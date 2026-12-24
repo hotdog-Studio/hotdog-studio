@@ -131,6 +131,18 @@ From the reviews of the Cypress branch ([design](../specs/2026-12-24-cypress-e2e
 - **Lint.** The rules report the usual ways to cross a layer, not every one (the README's known limits give an example). A row in `tests/unit/cypress-layers.test.ts` covers a rule, not every name in its list. `expect(x).to.contains('y')` in a spec is reported with the message for a query. `this.retries(2)` inside a test is not reported, and need not be: Cypress fails such a test itself ("Mocha `this.retries()` syntax is not supported"). An `.eq()` straight after another Chai call, as in `expect(a).to.be.a('string').eq('x')`, is reported as a pick; no spec has one. The ban on `assert` in an action and three of the plugin's preset rules have no row of their own (the fixed-wait row shows that the preset is wired in). `cypress/no-async-before` reports only a hook that has a title, which may be worth a report to `eslint-plugin-cypress`.
 - **Served-page checks.** The checks that a page ships no `style` attribute and no `style` element have no committed control that finds one, because no fixture page has either.
 
+## Product pages: carried forward (2026-12-24)
+
+From the [design](../specs/2026-12-24-product-pages-design.md), §11 and §14, and from building it.
+
+- **Reel Raffle's page is written and not in git.** `src/content/products/reel-raffle.md` and its screenshot folder sit in the working tree, untracked, for Thomas to read, change and add (the design, §12.9). The page is marked `draft: true`, so no build shows it, and it holds `TODO(thomas)` placeholders, so the content check refuses it once that flag comes off until he has dealt with each. Until then every build shows three products.
+- **Reel Raffle has no screenshots of the app itself.** Its pictures are of the public pages. The hat, a draw and a review are behind a login, and wait for a demo account or for Thomas to take them.
+- **The gates of roadmap step 6 should take in a product page**: visual regression, accessibility and Lighthouse, as they take in a case study.
+- **A product page's social image is its lead screenshot**, when the SEO work of roadmap step 3 adds social images.
+- **No test reads the real pages' HTML.** The browser tests see the fixture build. A real product page that gained a `style` attribute or a script, for example from a Markdown table with aligned columns, would pass every check here. Each real page was checked by hand when it was added. The checks against the built site in roadmap step 6 should cover it.
+- **Nothing checks that a screenshot still matches its product.** Each screenshot folder's `README.md` says how to retake its pictures.
+- **A product's `order` is unique among published products only.** A draft may share one, and under `npm run dev` the two then sort by name.
+
 ## Tooling on Thomas's machine
 
 - **Vitest and a lower-case drive letter (2026-12-24).** On Windows, Vitest fails to load every test file when it is started from a working directory whose drive letter is lower case (`c:\…`), with `TypeError: Cannot read properties of undefined (reading 'config')`. It was found during the Cypress work ([Cypress design](../specs/2026-12-24-cypress-e2e-design.md)) and is older than it. Start from `C:\…`. Worth a look, and perhaps a report upstream.

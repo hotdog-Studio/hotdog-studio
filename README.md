@@ -1,6 +1,6 @@
 # hotdog.studio
 
-The source of [hotdog.studio](https://hotdog.studio), Thomas Southcott's portfolio. It is a static [Astro](https://astro.build) site of case studies, photography albums and a public quality report, built to be evidence for its own message: the repository carries a real test suite and quality gates. The design is in the [design spec](docs/superpowers/specs/2026-10-14-hotdog-studio-portfolio-design.md).
+The source of [hotdog.studio](https://hotdog.studio), Thomas Southcott's portfolio. It is a static [Astro](https://astro.build) site of case studies, product pages, photography albums and a public quality report, built to be evidence for its own message: the repository carries a real test suite and quality gates. The design is in the [design spec](docs/superpowers/specs/2026-10-14-hotdog-studio-portfolio-design.md).
 
 ## Prerequisites
 
@@ -16,20 +16,21 @@ The source of [hotdog.studio](https://hotdog.studio), Thomas Southcott's portfol
 
 ## Scripts
 
-| Script                     | What it does                                                                                                                                                                                                                      |
-| -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `npm run dev`              | Processes the photos (drafts included), then starts the Astro dev server on <http://localhost:4321>. Drafts show here and nowhere else. Without `PHOTOS_DIR` it uses the fixture photos.                                          |
-| `npm run build`            | Runs `npm run check:content` and `npm run photos`, then builds the real site into `dist/`. Drafts are left out. It needs `PHOTOS_DIR`.                                                                                            |
-| `npm run build:fixtures`   | Runs the same build with `SITE_MODE=fixtures`, reading `fixtures/` (photos included) and writing `dist-fixtures/`.                                                                                                                |
-| `npm run photos`           | Runs only the photo pipeline: scans the albums, writes the derivatives to `public/photos/` and the manifest to `src/generated/`. In real mode it needs `PHOTOS_DIR`, and it leaves drafts out (only `npm run dev` includes them). |
-| `npm run fixtures:photos`  | Regenerates the committed fixture photos in `fixtures/photos/`. You rarely need this.                                                                                                                                             |
-| `npm run preview:fixtures` | Serves `dist-fixtures/` on <http://localhost:4321>. Build it first.                                                                                                                                                               |
-| `npm run lint`             | Runs `astro check`, a type check of `cypress/`, ESLint (no warnings allowed) and Prettier's check, then checks the case studies.                                                                                                  |
-| `npm run format`           | Rewrites every file with Prettier.                                                                                                                                                                                                |
-| `npm run test:unit`        | Runs the Vitest unit and component tests and writes a JUnit report to `reports/junit/unit.xml`.                                                                                                                                   |
-| `npm run test:e2e`         | Runs the Cypress suite against the fixture build in four passes and writes `reports/junit/e2e-<pass>.<hash>.xml`.                                                                                                                 |
-| `npm run e2e:open`         | Serves the fixture build and opens Cypress's interactive runner.                                                                                                                                                                  |
-| `npm run check:content`    | Checks the current mode's case studies against the content rules and fails on any error.                                                                                                                                          |
+| Script                      | What it does                                                                                                                                                                                                                      |
+| --------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `npm run dev`               | Processes the photos (drafts included), then starts the Astro dev server on <http://localhost:4321>. Drafts show here and nowhere else. Without `PHOTOS_DIR` it uses the fixture photos.                                          |
+| `npm run build`             | Runs `npm run check:content` and `npm run photos`, then builds the real site into `dist/`. Drafts are left out. It needs `PHOTOS_DIR`.                                                                                            |
+| `npm run build:fixtures`    | Runs the same build with `SITE_MODE=fixtures`, reading `fixtures/` (photos included) and writing `dist-fixtures/`.                                                                                                                |
+| `npm run photos`            | Runs only the photo pipeline: scans the albums, writes the derivatives to `public/photos/` and the manifest to `src/generated/`. In real mode it needs `PHOTOS_DIR`, and it leaves drafts out (only `npm run dev` includes them). |
+| `npm run fixtures:photos`   | Regenerates the committed fixture photos in `fixtures/photos/`. You rarely need this.                                                                                                                                             |
+| `npm run fixtures:products` | Regenerates the committed fixture screenshots in `fixtures/content/products/`. You rarely need this.                                                                                                                              |
+| `npm run preview:fixtures`  | Serves `dist-fixtures/` on <http://localhost:4321>. Build it first.                                                                                                                                                               |
+| `npm run lint`              | Runs `astro check`, a type check of `cypress/`, ESLint (no warnings allowed) and Prettier's check, then checks the case studies and the products.                                                                                 |
+| `npm run format`            | Rewrites every file with Prettier.                                                                                                                                                                                                |
+| `npm run test:unit`         | Runs the Vitest unit and component tests and writes a JUnit report to `reports/junit/unit.xml`.                                                                                                                                   |
+| `npm run test:e2e`          | Runs the Cypress suite against the fixture build in four passes and writes `reports/junit/e2e-<pass>.<hash>.xml`.                                                                                                                 |
+| `npm run e2e:open`          | Serves the fixture build and opens Cypress's interactive runner.                                                                                                                                                                  |
+| `npm run check:content`     | Checks the current mode's case studies and products against the content rules and fails on any error.                                                                                                                             |
 
 ## CI order
 
@@ -46,7 +47,7 @@ Step 5 serves what step 4 built, so keep that order.
 
 ## Viewing the site
 
-- **Fixture build.** Run `npm run build:fixtures`, then `npm run preview:fixtures`, and open <http://localhost:4321>. It uses made-up case studies that cover every source label, so the site looks complete without any real content.
+- **Fixture build.** Run `npm run build:fixtures`, then `npm run preview:fixtures`, and open <http://localhost:4321>. It uses made-up case studies that cover every source label, and made-up products, so the site looks complete without any real content.
 - **Real content, drafts included.** Run `npm run dev`, which uses real mode. A case study marked `draft: true` in its front matter shows under `npm run dev` and nowhere else, because `npm run build` and `npm run build:fixtures` both leave drafts out.
 
 `astro dev` keeps its content store in `.astro/`, which every mode shares, so switching `SITE_MODE` between dev sessions can print a harmless duplicate-slug warning.
@@ -56,6 +57,7 @@ Step 5 serves what step 4 built, so keep that order.
 The site's words live in two places:
 
 - `src/content/` holds the case studies (`src/content/work/`, one Markdown file each, named by its URL slug), the bio (`src/content/about.md`) and the "Other things I build" list (`src/content/other-projects.yaml`).
+- `src/content/products/` holds the product pages: one Markdown file each, named by its address under `/products`, with the product's screenshots in a folder of the same name beside it.
 - `src/site.config.ts` holds your name, job title, tagline, pitch, email, links, CV path and the open-to-work banner.
 
 When you write a case study:
@@ -64,6 +66,15 @@ When you write a case study:
 - Before a study leaves draft, remove every `<!-- prompt: … -->` comment and every `TODO(thomas)` placeholder. The content check fails the build while a published study still has either.
 - Front matter keys are strict. A misspelt key, such as `liveURL` for `liveUrl` or `Draft` for `draft`, fails the build instead of being ignored.
 - Quote any YAML value that contains `: `, as the scaffolded summaries are, for example `summary: 'Flaky tests: how I fixed them'`. Inside single quotes, write an apostrophe as `''`. An unquoted `: ` fails the build, which names the line and column.
+
+When you write a product page:
+
+- The front matter keys are in §5.1 of the [design](docs/superpowers/specs/2026-12-24-product-pages-design.md). They are strict, as a case study's are. `licence` is spelt the British way and is required with `repo`. A product with no `repo` is shown as private source.
+- The body has exactly three sections, in this order: `## What it does`, `## How it's built`, `## How it's tested`.
+- Give every product its own `order`. The content check fails when two published products share one.
+- `draft: true`, the prompt comments and the `TODO(thomas)` placeholders work as they do for a case study.
+- Screenshots are PNG files in the product's folder, listed under `screenshots` with their alt text. The first is the lead. The build turns them into AVIF and WebP, and the PNG is the full-size picture a visitor can open. A unit test fails on a screenshot that carries anything but the picture (a text chunk, EXIF, a timestamp, a colour profile), so save them without. Each folder's `README.md` says how its pictures were taken.
+- Do not use a Markdown table with aligned columns (`:---` or `---:`). The alignment becomes a `style` attribute, which the site's Content Security Policy forbids, and no test looks for it in real content.
 
 After editing, run `npm run format`. `npm run lint` checks the formatting too, Markdown included, and fails on any file that Prettier would change.
 
@@ -121,7 +132,7 @@ They test the fixture build, never the real site or the dev server.
 
 ### Passes
 
-A full run is four passes, one after another, and each runs every spec. On the Windows machine the suite was written on, a full run took 105 seconds on 2026-12-24.
+A full run is four passes, one after another, and each runs every spec. On the Windows machine the suite was written on, a full run took 87 seconds on 2026-12-24.
 
 | Pass           | Browser                                              | Viewport |
 | -------------- | ---------------------------------------------------- | -------- |
@@ -163,7 +174,7 @@ A Cypress query yields every element that matches, so an assertion meant for one
 - Real keys come from `cy.press()`, which WebKit does not support, so the four tests that need a real key are pending there. In Chrome, Esc goes through the DevTools protocol instead, because Chrome does not close a dialog on the Esc that `cy.press()` sends.
 - The test of a held arrow key sends synthetic `keydown` events.
 - One test needs a real click, which only Chromium browsers can be given, so it is pending in Firefox and WebKit.
-- That makes 1 test pending in `firefox` and 5 in `webkit`, of 66. So nothing here tests Safari's keyboard behaviour, or what it does with focus on a real click. The runner holds those two numbers (`scripts/e2e/passes.ts`), so a test that dropped out of a browser would fail the run.
+- That makes 1 test pending in `firefox` and 5 in `webkit`, of 93. So nothing here tests Safari's keyboard behaviour, or what it does with focus on a real click. The runner holds those two numbers (`scripts/e2e/passes.ts`), so a test that dropped out of a browser would fail the run.
 - The checks that pages ship no JavaScript or inline styles read the HTML as served, because Cypress adds a script of its own to every page it loads.
 - Chrome runs with its scrollbars hidden (`--hide-scrollbars`), and Firefox is told to draw overlay scrollbars (`ui.useOverlayScrollbars`), both in `cypress.config.ts`, so a page is as wide as its viewport, as it was in Playwright's Chromium. The three sideways-scroll tests assert that first.
 
@@ -189,5 +200,5 @@ JUnit goes to `reports/junit/`, one file for each spec in each pass, and each cl
 - The scrollbar flag applies to `npm run e2e:open` too, so Chrome shows no scrollbars there.
 - Lint reports the usual ways to cross a layer, not every one. A spec can still read from the page through `.its()` or inside a `.then()`, for example.
 - In the `webkit` pass, the tests of one spec share WebKit's allowance of 100 history updates in 10 seconds: WebKit counts them on the top frame, and Cypress keeps that frame for the whole spec. The lightbox spec stays well under it. A spec that used it up would fail in WebKit alone, on updates the browser refused.
-- The runner guards three of Cypress's settings against the environment, and no others. It refuses to start while the base URL or the retries are set there, and `npm run test:e2e` fails a pass that Cypress reports as run at another viewport, against another address or with retries on. An interactive run has no result to read back, so only the refusal covers `npm run e2e:open`. Both commands follow every other `CYPRESS_*` variable. With `CYPRESS_SPEC_PATTERN` set to two of the seven specs, a full run passed on 22 tests of the 66, and only the counts in its summary showed it. Closing that is in the [follow-ups note](docs/superpowers/notes/2026-10-17-m1-followups.md).
+- The runner guards three of Cypress's settings against the environment, and no others. It refuses to start while the base URL or the retries are set there, and `npm run test:e2e` fails a pass that Cypress reports as run at another viewport, against another address or with retries on. An interactive run has no result to read back, so only the refusal covers `npm run e2e:open`. Both commands follow every other `CYPRESS_*` variable. When the suite had seven specs and 66 tests, a full run with `CYPRESS_SPEC_PATTERN` set to two of them passed on 22 tests, and only the counts in its summary showed it. Closing that is in the [follow-ups note](docs/superpowers/notes/2026-10-17-m1-followups.md).
 - Nothing committed proves that the guards and the strict queries still refuse. They were proved by hand in each engine, and a self-check is listed as still to do in the [follow-ups note](docs/superpowers/notes/2026-10-17-m1-followups.md).
