@@ -107,6 +107,17 @@ describe('ProductShots', () => {
     ]);
   });
 
+  // A tall lead is drawn narrower than the column, so its slot also names the picture's own width:
+  // the browser then never draws it larger than its pixels.
+  it('tells the browser that a tall lead is never wider than the picture itself', async () => {
+    const doc = await render(screenshots.slice(2));
+    const sizes = [...doc.querySelectorAll('.lead source, .lead img')].map((node) =>
+      node.getAttribute('sizes'),
+    );
+    const own = 'min(100vw, 60rem, 780px)';
+    expect(sizes).toEqual([own, own, own]);
+  });
+
   it('encodes every width of every screenshot at quality 80', async () => {
     const doc = await render();
     const qualities = [...doc.querySelectorAll('section source')].flatMap((source) =>

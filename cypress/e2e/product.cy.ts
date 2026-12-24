@@ -1,4 +1,5 @@
 import * as productActions from '../actions/product';
+import * as siteActions from '../actions/site';
 import * as productPage from '../pages/product';
 import * as servedPage from '../pages/served';
 import * as sitePage from '../pages/site';
@@ -145,6 +146,24 @@ describe('Product', () => {
       productPage.leadBox().should(({ height }) => {
         expect(height).to.be.at.most(viewport.height);
       });
+    });
+  });
+
+  it("draws a tall lead in the picture's own shape, and no larger than its pixels", () => {
+    // The fixture's only screenshot is 780 pixels wide and 1688 tall.
+    const shape = 780 / 1688;
+    productActions.visit('fixture-private');
+    productPage.leadNaturalWidth().should('be.greaterThan', 0);
+    productPage.leadBox().should(({ width, height }) => {
+      expect(width / height, "in the pass's own window").to.be.closeTo(shape, 0.02);
+    });
+    // A window tall enough to leave the picture uncapped: it must stop at its own width.
+    siteActions.resizeTo(1280, 2400);
+    productActions.visit('fixture-private');
+    productPage.leadNaturalWidth().should('be.greaterThan', 0);
+    productPage.leadBox().should(({ width, height }) => {
+      expect(width / height, 'in a tall window').to.be.closeTo(shape, 0.02);
+      expect(width, 'in a tall window').to.be.at.most(780.5);
     });
   });
 

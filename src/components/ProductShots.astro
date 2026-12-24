@@ -13,6 +13,11 @@ const { screenshots } = Astro.props;
 const fullSize = async (src: ImageMetadata) => (await getImage({ src, format: 'png' })).src;
 
 const lead = leadScreenshot(screenshots);
+const tall = lead.src.height > lead.src.width;
+// A wide lead fills the column. A tall one is drawn narrower, and never wider than its own pixels.
+const leadSizes = tall
+  ? `min(100vw, 60rem, ${lead.src.width}px)`
+  : '(min-width: 64rem) 60rem, 100vw';
 const leadHref = await fullSize(lead.src);
 const rest = await Promise.all(
   screenshots.slice(1).map(async (shot) => ({ ...shot, href: await fullSize(shot.src) })),
@@ -20,7 +25,7 @@ const rest = await Promise.all(
 ---
 
 <section class="shots" aria-label="Screenshots">
-  <figure class:list={['lead', { tall: lead.src.height > lead.src.width }]}>
+  <figure class:list={['lead', { tall }]}>
     <a class="panel" href={leadHref}>
       <Picture
         src={lead.src}
@@ -28,7 +33,7 @@ const rest = await Promise.all(
         formats={['avif', 'webp']}
         fallbackFormat="webp"
         widths={[640, 1280, 1920]}
-        sizes="(min-width: 64rem) 60rem, 100vw"
+        sizes={leadSizes}
         quality={SHOT_QUALITY}
         loading="eager"
         class="shot"
@@ -90,12 +95,13 @@ const rest = await Promise.all(
   }
 
   /*
-   * A phone capture stays inside the window, and keeps its shape inside the shorter box. A wide
-   * picture capped the same way would be boxed in on a short window.
+   * A phone capture stays inside the window: its height is capped and its width follows, so the
+   * box keeps the picture's shape. A wide picture capped the same way would be boxed in on a short
+   * window.
    */
   .lead.tall .shot {
+    inline-size: auto;
     max-block-size: 80vh;
-    object-fit: contain;
   }
 
   /* Every tile is one shape, so a phone capture and a desktop one line up. */
