@@ -37,11 +37,15 @@ const QUERIES = [
   'contains',
   'filter',
   'find',
+  'findOne',
   'get',
   'getByLabelText',
   'getByRole',
   'getByText',
+  'getOne',
   'not',
+  'oneByRole',
+  'oneByText',
   'parents',
   'siblings',
   'within',
@@ -72,6 +76,12 @@ const noChaining = {
 const noForce = {
   selector: 'Property[key.name="force"][value.value=true]',
   message: 'No forced actions: a visitor cannot click what is covered or hidden.',
+};
+// A size, an attribute or a property is a fact for a page to yield. `.invoke()` is neither an act
+// nor a query, so without this a spec could read one for itself.
+const noInvoke = {
+  selector: method(['invoke']),
+  message: 'A spec never reads from the page itself: make it a fact that a page yields.',
 };
 const NO_EXCLUSIVE =
   'No .only, .skip or x-prefixed test in a committed spec: it drops coverage without a failure.';
@@ -162,6 +172,7 @@ export default defineConfig(
         noForce,
         acts('A spec never acts. Put this in an action.'),
         ...queries('A spec never queries. Put this in a page.'),
+        noInvoke,
         ...noExclusive,
       ],
       'no-restricted-imports': banImports('support', 'A spec imports only actions and pages.'),

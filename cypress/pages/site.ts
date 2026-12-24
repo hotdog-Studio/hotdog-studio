@@ -5,41 +5,47 @@ export function title(): Cypress.Chainable<string> {
 }
 
 export function main(): Cypress.Chainable<JQuery<HTMLElement>> {
-  return cy.getByRole('main');
+  return cy.oneByRole('main');
 }
 
 export function skipLink(): Cypress.Chainable<JQuery<HTMLElement>> {
-  return cy.getByRole('link', { name: 'Skip to content' });
+  return cy.oneByRole('link', { name: 'Skip to content' });
 }
 
-// A selector rather than a role: the question is what comes first in the document, whatever it is.
+export function skipLinkWidth(): Cypress.Chainable<number> {
+  return skipLink().invoke('outerWidth');
+}
+
+// The first link or button in the document. A selector, because position is the point and the two
+// roles have to be taken together.
 export function firstFocusable(): Cypress.Chainable<JQuery<HTMLElement>> {
   return cy.get<HTMLElement>('a[href], button').first();
 }
 
 export function nav(): Cypress.Chainable<JQuery<HTMLElement>> {
-  return cy.getByRole('navigation', { name: 'Main' });
+  return cy.oneByRole('navigation', { name: 'Main' });
 }
 
 export function navLinks(): Cypress.Chainable<JQuery<HTMLElement>> {
   return nav().getByRole('link');
 }
 
-export function currentNavLinks(): Cypress.Chainable<JQuery<HTMLElement>> {
-  return navLinks().filter('[aria-current]');
+// Anything in the navigation, not only its links: the attribute is wrong on any element.
+export function currentNavItems(): Cypress.Chainable<JQuery<HTMLElement>> {
+  return nav().find('[aria-current]');
 }
 
 export function footer(): Cypress.Chainable<JQuery<HTMLElement>> {
-  return cy.getByRole('contentinfo');
+  return cy.oneByRole('contentinfo');
 }
 
-// The innermost element that holds the text, so that a check on it is a check on the text itself.
+// The footer element whose own text, leaving out its children's, is exactly `text`.
 export function footerText(text: string): Cypress.Chainable<JQuery<HTMLElement>> {
-  return footer().contains(text);
+  return footer().oneByText(text);
 }
 
 export function footerLink(name: string): Cypress.Chainable<JQuery<HTMLElement>> {
-  return footer().getByRole('link', { name });
+  return footer().oneByRole('link', { name });
 }
 
 export function mainLeftEdge(): Cypress.Chainable<number> {

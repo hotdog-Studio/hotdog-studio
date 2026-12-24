@@ -11,7 +11,7 @@ describe('Layout', () => {
       siteActions.pressTab();
       sitePage.skipLink().should('have.focus');
       // Clipped to 1px until focused, which still counts as visible, so check the width.
-      sitePage.skipLink().invoke('outerWidth').should('be.greaterThan', 1);
+      sitePage.skipLinkWidth().should('be.greaterThan', 1);
       siteActions.pressEnter();
       sitePage.main().should('have.focus');
     },
@@ -26,7 +26,7 @@ describe('Layout', () => {
     siteActions.visit('/');
     // A renamed or removed nav matches nothing and would pass the check below, so find it first.
     sitePage.navLinks().should('have.length', 3);
-    sitePage.currentNavLinks().should('have.length', 0);
+    sitePage.currentNavItems().should('have.length', 0);
   });
 
   it('the footer shows the build stamp and links to the quality page', () => {

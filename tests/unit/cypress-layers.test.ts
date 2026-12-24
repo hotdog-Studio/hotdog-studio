@@ -161,6 +161,24 @@ describe('the lint rules that keep pages, actions and specs apart', { timeout: 3
       "before('a', async () => {\n  cy.wrap(1);\n});",
       'cypress/no-async-before: ',
     ],
+    [
+      'a spec that queries with a strict query',
+      SPEC,
+      page + inTest("sitePage.main().findOne('a').should('exist');"),
+      'A spec never queries',
+    ],
+    [
+      'an action that queries with a strict query',
+      ACTION,
+      inAction("cy.oneByRole('link').click();"),
+      'An action never queries',
+    ],
+    [
+      'a spec that reads from the page with invoke',
+      SPEC,
+      page + inTest("sitePage.skipLink().invoke('outerWidth').should('be.greaterThan', 1);"),
+      'A spec never reads from the page itself',
+    ],
   ])('report %s', async (_label, filePath, code, fragment) => {
     expect((await lint(filePath, code)).join('\n')).toContain(fragment);
   });
@@ -196,6 +214,24 @@ describe('the lint rules that keep pages, actions and specs apart', { timeout: 3
       'a page that queries',
       PAGE,
       "export const links = () => cy.getByRole('navigation', { name: 'Main' }).find('a');\nexport const title = () => cy.title();\nexport const status = (path: string) =>\n  cy.request({ url: path, failOnStatusCode: false }).its('status');",
+    ],
+    [
+      'a page that uses the strict queries',
+      PAGE,
+      "export const link = () => cy.oneByRole('navigation', { name: 'Main' }).findOne('a');\nexport const stamp = () => cy.getOne('footer').oneByText('local build');",
+    ],
+    [
+      'a page that reads a fact with invoke',
+      PAGE,
+      "export const width = () => cy.getOne('main').invoke('outerWidth');",
+    ],
+    [
+      'a spec that takes its and then from what a page yields',
+      SPEC,
+      page +
+        inTest(
+          "sitePage.navLinks().its(0).should('exist');\n  sitePage.title().then((title) => {\n    expect(title).to.equal('x');\n  });",
+        ),
     ],
   ])('leave %s alone', async (_label, filePath, code) => {
     expect(await lint(filePath, code)).toEqual([]);
