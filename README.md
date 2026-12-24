@@ -177,7 +177,7 @@ A Cypress query yields every element that matches, so an assertion meant for one
 - One test needs a real click, which only Chromium browsers can be given, so it is pending in Firefox and WebKit.
 - That makes 1 test pending in `firefox` and 5 in `webkit`, of 96. So nothing here tests Safari's keyboard behaviour, or what it does with focus on a real click. The runner holds those two numbers (`scripts/e2e/passes.ts`), so a test that dropped out of a browser would fail the run.
 - The checks that pages ship no JavaScript or inline styles read the HTML as served, because Cypress adds a script of its own to every page it loads.
-- Chrome runs with its scrollbars hidden (`--hide-scrollbars`), and Firefox is told to draw overlay scrollbars (`ui.useOverlayScrollbars`), both in `cypress.config.ts`, so a page is as wide as its viewport, as it was in Playwright's Chromium. The three sideways-scroll tests assert that first.
+- Chrome runs with its scrollbars hidden (`--hide-scrollbars`), and Firefox is told to draw overlay scrollbars (`ui.useOverlayScrollbars`), both in `cypress.config.ts`, so a page is as wide as its viewport, as it was in Playwright's Chromium. Every sideways-scroll test asserts that first.
 
 ### Guards
 
@@ -197,7 +197,7 @@ JUnit goes to `reports/junit/`, one file for each spec in each pass, and each cl
 - A guard that fires inside a hook fails the hook, and Cypress then skips the rest of that spec. The guards' own last check after each test is such a hook. The run still fails.
 - Requests made in a `before` hook are not guarded. No spec has one.
 - A role query sees native elements only. An element that has its role only from a `role` attribute is neither found nor counted as a second match.
-- On a machine where WebKit draws a scrollbar that takes room from the page, the three sideways-scroll tests fail on their check of the layout width until WebKit is told to hide it. Firefox's setting has only been tried on Windows.
+- On a machine where WebKit draws a scrollbar that takes room from the page, every sideways-scroll test fails on its check of the layout width until WebKit is told to hide it. Firefox's setting has only been tried on Windows.
 - The scrollbar flag applies to `npm run e2e:open` too, so Chrome shows no scrollbars there.
 - Lint reports the usual ways to cross a layer, not every one. A spec can still read from the page through `.its()` or inside a `.then()`, for example.
 - In the `webkit` pass, the tests of one spec share WebKit's allowance of 100 history updates in 10 seconds: WebKit counts them on the top frame, and Cypress keeps that frame for the whole spec. The lightbox spec stays well under it. A spec that used it up would fail in WebKit alone, on updates the browser refused.
