@@ -70,8 +70,11 @@ async function run({ passes, spec }: RunArgs): Promise<0 | 1> {
     runPass: (pass) => runPass(pass, spec),
   });
   console.log('');
-  for (const outcome of outcomes) console.log(summaryLine(outcome));
-  for (const failure of outcomes.flatMap((outcome) => outcome.failures)) console.log(failure);
+  for (const outcome of outcomes) {
+    console.log(summaryLine(outcome));
+    // Under its pass: the same test can fail in several, and the lines do not say which.
+    for (const failure of outcome.failures) console.log(`  ${failure}`);
+  }
   return exitCode(outcomes);
 }
 
