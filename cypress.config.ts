@@ -18,13 +18,18 @@ export default defineConfig({
     // root-level viewport loses to the values here.
     viewportWidth: 1280,
     viewportHeight: 720,
-    // Chrome draws a scrollbar that takes 15px from the page, so a 320px viewport was laid out
-    // 305px wide. Playwright's Chromium hid its scrollbars and the tests were written for that. The
-    // layout-width line in the sideways-scroll tests fails if this stops working.
+    // A scrollbar that takes room narrows the page: Chrome laid a 320px viewport out 305px wide, and
+    // Firefox 303px where it draws classic scrollbars. Playwright's Chromium hid its own, and the
+    // tests were written for that. So Chrome is told to hide them, and Firefox to draw them over the
+    // page, whatever the machine's own setting. The layout-width line in the sideways-scroll tests
+    // fails if a scrollbar takes room all the same.
     setupNodeEvents(on) {
       on('before:browser:launch', (browser, launchOptions) => {
         if (browser.family === 'chromium' && browser.name !== 'electron') {
           launchOptions.args.push('--hide-scrollbars');
+        }
+        if (browser.family === 'firefox') {
+          launchOptions.preferences['ui.useOverlayScrollbars'] = 1;
         }
         return launchOptions;
       });
