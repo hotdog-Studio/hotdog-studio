@@ -31,7 +31,7 @@ describe('Layout', () => {
 
   it('the footer shows the build stamp and links to the quality page', () => {
     siteActions.visit('/');
-    sitePage.footer().should('contain.text', 'local build');
+    sitePage.footerText('local build').should('be.visible');
     sitePage
       .footerLink('Built with Astro, tested with Playwright')
       .should('have.attr', 'href', '/quality');
@@ -46,7 +46,11 @@ describe('Layout', () => {
     ] as const) {
       siteActions.resizeTo(width, 800);
       siteActions.visit('/');
-      sitePage.mainLeftEdge().should('be.closeTo', gutter, 0.5);
+      // A callback, because the typed should('be.closeTo') takes no message, and a failure has to
+      // name its width.
+      sitePage.mainLeftEdge().should((left) => {
+        expect(left, `${width}px`).to.be.closeTo(gutter, 0.5);
+      });
     }
   });
 });

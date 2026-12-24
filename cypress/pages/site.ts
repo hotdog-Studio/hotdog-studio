@@ -33,6 +33,11 @@ export function footer(): Cypress.Chainable<JQuery<HTMLElement>> {
   return cy.getByRole('contentinfo');
 }
 
+// The innermost element that holds the text, so that a check on it is a check on the text itself.
+export function footerText(text: string): Cypress.Chainable<JQuery<HTMLElement>> {
+  return footer().contains(text);
+}
+
 export function footerLink(name: string): Cypress.Chainable<JQuery<HTMLElement>> {
   return footer().getByRole('link', { name });
 }
