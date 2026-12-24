@@ -57,8 +57,7 @@ Step 5 serves what step 4 built, so keep that order.
 
 The site's words live in two places:
 
-- `src/content/` holds the case studies (`src/content/work/`, one Markdown file each, named by its URL slug), the bio (`src/content/about.md`) and the "Other things I build" list (`src/content/other-projects.yaml`).
-- `src/content/products/` holds the product pages: one Markdown file each, named by its address under `/products`, with the product's screenshots in a folder of the same name beside it.
+- `src/content/` holds the case studies (`src/content/work/`, one Markdown file each, named by its URL slug), the product pages (`src/content/products/`, one Markdown file each, named by its address under `/products`, with the product's screenshots in a folder of the same name beside it), the bio (`src/content/about.md`) and the "Other things I build" list (`src/content/other-projects.yaml`).
 - `src/site.config.ts` holds your name, job title, tagline, pitch, email, links, CV path and the open-to-work banner.
 
 When you write a case study:

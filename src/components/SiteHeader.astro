@@ -56,7 +56,11 @@ const { name, pathname } = Astro.props;
     text-decoration-color: var(--color-accent);
   }
 
-  /* 40px is two pixels to each unit of the drawing, so its squares stay even on an ordinary screen. */
+  /*
+   * Drawn 40px square by its width and height attributes: two pixels to each unit of the drawing,
+   * so its squares stay even on an ordinary screen. `flex: none` stops the link's flex row
+   * squeezing it.
+   */
   .mark {
     flex: none;
   }

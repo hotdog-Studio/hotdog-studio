@@ -1,4 +1,4 @@
-// The work index: the case-study cards and the "Other things I build" strip.
+// The work index: the case-study cards, the Products strip and the "Other things I build" strip.
 import * as read from './read';
 import * as sitePage from './site';
 

@@ -23,7 +23,11 @@ const buildStamp = formatBuildStamp(process.env, resolveSiteMode(process.env.SIT
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{pageTitle}</title>
     <meta name="description" content={description} />
-    {/* A browser that can draw an SVG icon takes it. `sizes` keeps Chrome from the .ico. */}
+    {/*
+      Chrome and Firefox take the SVG and never ask for the .ico (checked by hand in version 159 of
+      each). `sizes` on the .ico is there for Chrome, which is reported to prefer an .ico without
+      it. Safari was not checked.
+    */}
     <link rel="icon" href="/favicon.ico" sizes="32x32" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
