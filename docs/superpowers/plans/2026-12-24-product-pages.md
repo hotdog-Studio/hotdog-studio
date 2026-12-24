@@ -97,7 +97,7 @@ What the design implies and a person is most likely to trip over, most likely fi
 | `cypress/e2e/products.cy.ts`, `cypress/e2e/product.cy.ts` | What should happen. |
 | `src/content/products/` | `cli-scroll-menu.md`, `aim.md`, `open-macro-builder.md`, each with a folder of screenshots and that folder's `README.md`. |
 
-**Changed:** `src/lib/content-schemas.ts`, `src/content.config.ts`, `scripts/content/case-study-rules.ts`, `package.json`, `src/styles/global.css`, `src/components/Hero.astro`, `SourceBadge.astro`, `SourceBlock.astro`, `CaseStudyCard.astro`, `AlbumCard.astro`, `CaseStudyHeader.astro`, `src/lib/nav.ts`, `src/lib/work.ts`, `src/pages/index.astro`, `src/pages/work/index.astro`, the Cypress `site`, `home` and `work` modules and the `home`, `work`, `layout` and `case-study` specs, `README.md`, and the two notes under `docs/superpowers/notes/`.
+**Changed:** `src/lib/content-schemas.ts`, `src/content.config.ts`, `scripts/content/case-study-rules.ts`, `package.json`, `src/styles/global.css`, `src/components/Hero.astro`, `SourceBadge.astro`, `SourceBlock.astro`, `CaseStudyCard.astro`, `AlbumCard.astro`, `CaseStudyHeader.astro`, `src/lib/nav.ts`, `src/lib/work.ts`, `src/pages/index.astro`, `src/pages/work/index.astro`, `src/pages/work/[slug].astro`, the Cypress `site`, `home` and `work` modules and the `home`, `work`, `layout` and `case-study` specs, `README.md`, and the two notes under `docs/superpowers/notes/`.
 
 **Removed:** `src/components/OtherProjects.astro`, `src/components/ReelRaffleCard.astro`, their two unit tests, and `REEL_RAFFLE_SLUG` and `reelRaffleCaseStudyHref` in `src/lib/work.ts`.
 
@@ -1893,7 +1893,7 @@ git commit -m "feat: add the product card, header and screenshots"
 **Files:**
 
 - Create: `src/pages/products/index.astro`, `src/pages/products/[slug].astro`
-- Modify: `src/lib/nav.ts`, `tests/unit/components/site-header.test.ts`
+- Modify: `src/lib/nav.ts`, `tests/unit/components/site-header.test.ts`, `src/pages/work/[slug].astro`, `src/styles/global.css`
 - Create: `cypress/pages/products.ts`, `cypress/pages/product.ts`, `cypress/actions/products.ts`, `cypress/actions/product.ts`, `cypress/e2e/products.cy.ts`, `cypress/e2e/product.cy.ts`
 - Modify: `cypress/pages/read.ts`, `cypress/pages/site.ts`, `cypress/pages/home.ts`, `cypress/pages/work.ts`, `cypress/actions/site.ts`, `cypress/e2e/home.cy.ts`, `cypress/e2e/work.cy.ts`, `cypress/e2e/layout.cy.ts`, `cypress/e2e/case-study.cy.ts`
 
@@ -1904,6 +1904,7 @@ git commit -m "feat: add the product card, header and screenshots"
   - `/products` and `/products/<slug>`, and `{ label: 'Products', href: '/products' }` second in `NAV_ITEMS`.
   - In `cypress/pages/site.ts`: `navLink` takes `'Work' | 'Products' | 'Photos' | 'About'`; `mentions(text)` moves here from `pages/work.ts` and `bodyColour()` from `pages/home.ts`, both unchanged.
   - In `cypress/pages/read.ts`: `shape(element: HTMLElement): number`, an element's drawn width over its height, and `attributes(elements, name): Cypress.Chainable<string[]>`, one attribute's value from each element.
+  - The class `.detail-column` in `src/styles/global.css`: the evenly spaced column of a page that shows one thing in detail. The case-study page and the product page both carry it.
   - `productsPage`, `productPage`, `productsActions` and `productActions`, as written out below. Task 7 uses none of them, but follows their pattern.
 
 - [ ] **Step 1: Change the header's unit test and see it fail**
@@ -2471,11 +2472,11 @@ Expected: FAIL in both specs. `dist-fixtures/` is the build Task 5 left, so `/pr
 
 `products` is `await getVisibleProducts()`. The intro is on the reading column (`max-inline-size: var(--measure)`) and muted.
 
-`src/pages/products/[slug].astro` follows `src/pages/work/[slug].astro`: `getStaticPaths` makes one page for each product `getVisibleProducts()` returns, with `props: { entry, others: otherProducts(products, entry.id) }`, so a draft gets no page outside `astro dev`. It imports `../../styles/prism.css`, because a product's body can hold a code sample. The page, inside the same evenly spaced column the case-study page uses:
+`src/pages/products/[slug].astro` follows `src/pages/work/[slug].astro`: `getStaticPaths` makes one page for each product `getVisibleProducts()` returns, with `props: { entry, others: otherProducts(products, entry.id) }`, so a draft gets no page outside `astro dev`. It imports `../../styles/prism.css`, because a product's body can hold a code sample. The page sits in the same evenly spaced column as a case study, and that is one rule, not two. Move the scoped `.study` rule out of `src/pages/work/[slug].astro` into `src/styles/global.css`, inside `@layer base`, after `.stack`, as `.detail-column`, with its comment reworded so that it is true of both pages; give the case-study page's wrapper that class in place of `study`, and leave no scoped rule that sets what the shared rule sets. The page:
 
 ```astro
 <BaseLayout title={data.name} description={data.summary}>
-  <div class="product">
+  <div class="detail-column">
     <ProductHeader
       name={data.name}
       tagline={data.tagline}
@@ -2517,6 +2518,8 @@ Expected: exit code 0, and the page list in the output includes `/products/index
 Run: `npm run test:e2e`
 Expected: four passes, 0 failed, 90 tests in each (66, and 7 and 17 new), pending 0, 1, 0 and 5.
 
+The case-study pages are drawn as before: compare them with the build from before this task, where nothing inside `main` has moved.
+
 If the lead screenshot is not drawn in one pass only, stop and report it with the pass and the picture's address. Do not weaken the test: all three engines drew a `<picture>` with AVIF and WebP sources when this was tried on 2026-12-24.
 
 - [ ] **Step 10: Run the static checks and the unit tests**
@@ -2530,7 +2533,7 @@ Expected: every test passes.
 - [ ] **Step 11: Commit**
 
 ```bash
-git add src/pages/products src/lib/nav.ts tests/unit/components/site-header.test.ts cypress/pages/products.ts cypress/pages/product.ts cypress/actions/products.ts cypress/actions/product.ts cypress/e2e/products.cy.ts cypress/e2e/product.cy.ts cypress/pages/read.ts cypress/pages/site.ts cypress/pages/home.ts cypress/pages/work.ts cypress/actions/site.ts cypress/e2e/home.cy.ts cypress/e2e/work.cy.ts cypress/e2e/layout.cy.ts cypress/e2e/case-study.cy.ts
+git add src/pages/products "src/pages/work/[slug].astro" src/styles/global.css src/lib/nav.ts tests/unit/components/site-header.test.ts cypress/pages/products.ts cypress/pages/product.ts cypress/actions/products.ts cypress/actions/product.ts cypress/e2e/products.cy.ts cypress/e2e/product.cy.ts cypress/pages/read.ts cypress/pages/site.ts cypress/pages/home.ts cypress/pages/work.ts cypress/actions/site.ts cypress/e2e/home.cy.ts cypress/e2e/work.cy.ts cypress/e2e/layout.cy.ts cypress/e2e/case-study.cy.ts
 git commit -m "feat: add the products index and the product page"
 ```
 
