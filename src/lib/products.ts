@@ -39,3 +39,9 @@ export function leadScreenshot<T>(screenshots: readonly T[]): T {
   if (lead === undefined) throw new Error('A product has at least one screenshot');
   return lead;
 }
+
+/**
+ * The quality every screenshot is encoded at. At Astro's default the AVIF is quality 50, which
+ * softens small text; at 80 a screenshot's text is as sharp as the source's.
+ */
+export const SHOT_QUALITY = 80;
