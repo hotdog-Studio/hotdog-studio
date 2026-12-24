@@ -59,7 +59,7 @@ These bind every task. A section sign (§) refers to the design.
 | `npm run build:fixtures` | Exit code 0. |
 | `npm run test:e2e` | Four passes, 0 failed. Pending tests: 0 in `chrome`, 1 in `firefox`, 0 in `chrome-phone`, 5 in `webkit`. Build the fixtures first: the suite serves `dist-fixtures/`. |
 
-The number of browser tests in each pass is 66 before this plan, 66 after Task 4, 90 after Task 6, 93 after Task 7, 96 after Task 12 and 97 after Task 13. The pending counts never change.
+The number of browser tests in each pass is 66 before this plan, 66 after Task 4, 90 after Task 6, 93 after Task 7, 96 after Task 12 and 98 after Task 13. The pending counts never change.
 
 From Task 3 until Task 8, `npm run check:content` and `npm run build` fail in real mode with `src/content/products: directory not found`. That is the rule of §5.3 doing its job: the first real product arrives in Task 8. Fixture mode passes throughout.
 
@@ -3441,27 +3441,30 @@ git add public/favicon.svg public/favicon.ico public/apple-touch-icon.png script
 git commit -m "feat: use the studio's hotdog as the site icon and in the header"
 ```
 
-### Task 13: A tall lead screenshot takes its own shape
+### Task 13: A tall lead screenshot takes its own shape, and holds its place
 
 Added on 2026-12-24 from a finding that Task 6's review left open. A lead screenshot that is taller than it is wide is drawn inside a box far wider than the picture: the `<img>` keeps the width its `width` attribute gives it, `max-block-size: 80vh` shortens only its height, and `object-fit: contain` then letterboxes the picture inside a wide bordered panel. Measured in Chrome and WebKit on the fixture page `/products/fixture-private`, whose one screenshot is 780 pixels wide and 1688 tall: the box is 780 by 576 in a 1280 by 720 window and 356 by 675 in a 390 by 844 one, where the picture's own shape gives 266 by 576 and 312 by 675.
 
-The fix is two changes to `src/components/ProductShots.astro`, both measured the same way:
+The fix sizes a tall lead from its height:
 
-- `inline-size: auto` on the tall lead, so that its width follows its capped height. `object-fit: contain` then has nothing left to do, and goes.
-- A `sizes` value for the tall lead that also names the picture's own width. With an automatic width, the picture's natural width is the slot that `sizes` names, which is 60rem. Without the file's width in it, a window 2400 pixels tall draws the 780-pixel picture 887 wide.
+- It keeps the height its `height` attribute gives, capped at 80% of the window, and its width follows from that height. The shared stylesheet resets every image's height to `auto`, so a class, `sized-by-height`, exempts a picture from the reset and lets its width be `auto` instead.
+- `object-fit: contain` stays, for a window too narrow for the width that goes with the capped height: the picture is fitted inside the box there, with a band above and below.
+- The tall lead's `sizes` also names the picture's own width, so the browser is told that the picture is never drawn wider than its pixels.
+
+This task was first written with both sides of the tall lead left `auto`. That gives the same box once the picture has arrived, and no box before: its implementer found, and the controller confirmed in Chrome, Firefox and WebKit, that the lead is then 0 by 0 until its picture arrives and that the next section moves down by about 550 pixels at 1280 by 720 when it does. With the height taken from the attribute, the box is the same while the picture is held back as after it arrives, in every window tried: 266 by 576 at 1280 by 720, 780 by 1688 at 1280 by 2400, 312 by 675 at 390 by 844, 237 by 512 at 320 by 640. In a 320 by 900 window the box is 286 by 720, where the picture's own shape would give 286 by 619.
 
 **Files:**
 
-- Modify: `src/components/ProductShots.astro`, `tests/unit/components/product-shots.test.ts`, `cypress/e2e/product.cy.ts`, `README.md`
+- Modify: `src/styles/global.css`, `src/components/ProductShots.astro`, `tests/unit/components/product-shots.test.ts`, `cypress/e2e/product.cy.ts`, `README.md`, `docs/superpowers/notes/2026-10-17-m1-followups.md`
 
 **Interfaces:**
 
 - Consumes: `leadBox` and `leadNaturalWidth` in `cypress/pages/product.ts`; `visit` in `cypress/actions/product.ts`; `resizeTo` in `cypress/actions/site.ts`.
-- Produces: nothing a later task uses.
+- Produces: the class `sized-by-height` in `src/styles/global.css`, for any picture whose height is what a rule limits.
 
-- [ ] **Step 1: Write the failing browser test**
+- [ ] **Step 1: Write the failing browser tests**
 
-`cypress/e2e/product.cy.ts`: import the site actions with the other imports (`import * as siteActions from '../actions/site';`), and add this test after "a product with one screenshot has no gallery, and its tall lead stays inside the window":
+`cypress/e2e/product.cy.ts`: import the site actions with the other imports (`import * as siteActions from '../actions/site';`), and add these two tests after "a product with one screenshot has no gallery, and its tall lead stays inside the window":
 
 ```ts
   it("draws a tall lead in the picture's own shape, and no larger than its pixels", () => {
@@ -3481,33 +3484,29 @@ The fix is two changes to `src/components/ProductShots.astro`, both measured the
       expect(width, 'in a tall window').to.be.at.most(780.5);
     });
   });
+
+  // What holds the page still while the picture loads: the box's height comes from the picture's
+  // `height` attribute and the window, never from the picture once it has arrived. A window too
+  // narrow for the width that goes with that height shows it: the box keeps the height.
+  it("settles a tall lead's height without waiting for the picture", () => {
+    siteActions.resizeTo(320, 900);
+    productActions.visit('fixture-private');
+    productPage.leadNaturalWidth().should('be.greaterThan', 0);
+    productPage.leadBox().should(({ width, height }) => {
+      expect(height, '80% of a window 900 pixels tall').to.be.closeTo(720, 0.5);
+      expect(width, 'held in by a window 320 pixels wide').to.be.below(300);
+    });
+  });
 ```
+
+The second test does not hold the picture back, because `cy.visit` waits for a page's pictures and a spec cannot see the page before they arrive. It pins the rule by the one thing the rule changes afterwards.
 
 Run: `npm run build:fixtures`, then `npm run test:e2e -- --pass chrome --pass chrome-phone --spec cypress/e2e/product.cy.ts`
-Expected: FAIL in the new test, in both passes, on its first shape check: the box's width over its height is about 1.35 in `chrome` and about 0.53 in `chrome-phone`, where the picture's is 0.46.
+Expected: FAIL in both new tests, in both passes. The first fails on its first shape check: the box's width over its height is about 1.35 in `chrome` and about 0.53 in `chrome-phone`, where the picture's is 0.46. The second fails on the height, which is about 618.9 where 720 is expected.
 
-- [ ] **Step 2: Let the tall lead's width follow its height, and see the test fail further on**
+- [ ] **Step 2: Write the failing unit tests**
 
-In the styles of `src/components/ProductShots.astro`, the `.lead.tall .shot` rule and its comment become:
-
-```css
-  /*
-   * A phone capture stays inside the window: its height is capped and its width follows, so the
-   * box keeps the picture's shape. A wide picture capped the same way would be boxed in on a short
-   * window.
-   */
-  .lead.tall .shot {
-    inline-size: auto;
-    max-block-size: 80vh;
-  }
-```
-
-Run: `npm run build:fixtures`, then `npm run test:e2e -- --pass chrome --spec cypress/e2e/product.cy.ts`
-Expected: FAIL in the new test, now on its last check: in the tall window the box is about 887 pixels wide, which is more than the picture's 780.
-
-- [ ] **Step 3: Write the failing unit test for the tall lead's `sizes`**
-
-In `tests/unit/components/product-shots.test.ts`, add this test after "tells the browser how wide each is drawn: the lead up to 60rem, a tile a share of the window":
+In `tests/unit/components/product-shots.test.ts`, add these two tests after "tells the browser how wide each is drawn: the lead up to 60rem, a tile a share of the window":
 
 ```ts
   // A tall lead is drawn narrower than the column, so its slot also names the picture's own width:
@@ -3520,14 +3519,51 @@ In `tests/unit/components/product-shots.test.ts`, add this test after "tells the
     const own = 'min(100vw, 60rem, 780px)';
     expect(sizes).toEqual([own, own, own]);
   });
+
+  // `sized-by-height` is global.css's class: a picture that carries it keeps the height its
+  // attribute gives, so the page holds still while the picture loads.
+  it('sizes a tall lead from its height, and no other picture', async () => {
+    const tall = await render(screenshots.slice(2));
+    const lead = tall.querySelector('.lead img');
+    expect(lead?.classList.contains('sized-by-height')).toBe(true);
+    expect([lead?.getAttribute('width'), lead?.getAttribute('height')]).toEqual(['780', '1688']);
+    const mixed = await render();
+    expect(mixed.querySelectorAll('.sized-by-height')).toHaveLength(0);
+  });
 ```
 
 Run: `npx vitest run tests/unit/components/product-shots.test.ts`
-Expected: FAIL in the new test: each of the three is `(min-width: 64rem) 60rem, 100vw`.
+Expected: FAIL in both new tests. In the first, each of the three is `(min-width: 64rem) 60rem, 100vw`. In the second, `expected false to be true`.
 
-- [ ] **Step 4: Name the picture's own width in a tall lead's `sizes`**
+- [ ] **Step 3: Let a picture be sized from its height**
 
-In the front matter of `src/components/ProductShots.astro`, work out once whether the lead is tall, and its `sizes` from that:
+In `src/styles/global.css`, inside `@layer base`, the image rule and its comment become:
+
+```css
+  /* A wide image shrinks to fit, keeping its shape, so nothing scrolls sideways at 320px. */
+  img,
+  video {
+    max-inline-size: 100%;
+  }
+
+  img:not(.sized-by-height),
+  video {
+    block-size: auto;
+  }
+
+  /*
+   * The other way round, for a picture whose height is what a rule limits: it keeps the height its
+   * `height` attribute gives, and its width follows. Both are known before the picture arrives, so
+   * the page does not jump when it does.
+   */
+  img.sized-by-height {
+    inline-size: auto;
+  }
+```
+
+- [ ] **Step 4: Size the tall lead from its height**
+
+In the front matter of `src/components/ProductShots.astro`, work out once whether the lead is tall, and its `sizes` and its class from that:
 
 ```ts
 const tall = lead.src.height > lead.src.width;
@@ -3535,16 +3571,43 @@ const tall = lead.src.height > lead.src.width;
 const leadSizes = tall
   ? `min(100vw, 60rem, ${lead.src.width}px)`
   : '(min-width: 64rem) 60rem, 100vw';
+// The class is global.css's: a tall lead takes its size from its height.
+const leadClass = tall ? 'shot sized-by-height' : 'shot';
 ```
 
-Use both in the template: the lead's `<figure>` takes `class:list={['lead', { tall }]}`, and its `<Picture>` takes `sizes={leadSizes}`.
+Use all three in the template: the lead's `<figure>` takes `class:list={['lead', { tall }]}`, and its `<Picture>` takes `sizes={leadSizes}` and `class={leadClass}`. The gallery tiles keep `class="shot"`.
+
+In the styles, the `.lead.tall .shot` rule and its comment become:
+
+```css
+  /*
+   * A phone capture stays inside the window: its height is capped, and its width follows because
+   * the picture is `sized-by-height` (global.css), so the box has the picture's shape, and has it
+   * before the picture arrives. Where the window is too narrow for that width, the picture is
+   * fitted inside the box, not stretched. A wide picture capped the same way would be boxed in on
+   * a short window.
+   */
+  .lead.tall .shot {
+    max-block-size: 80vh;
+    object-fit: contain;
+  }
+```
 
 Run: `npx vitest run tests/unit/components/product-shots.test.ts`
 Expected: every test in the file passes.
 
-- [ ] **Step 5: Bring the README up to date**
+Run: `npm run build:fixtures`, then `npm run test:e2e -- --pass chrome --pass chrome-phone --spec cypress/e2e/product.cy.ts`
+Expected: every test in the spec passes in both passes.
 
-In `README.md`, under "What is simulated": "of 96" becomes "of 97".
+- [ ] **Step 5: Bring the README and the notes up to date**
+
+In `README.md`, under "What is simulated": "of 96" becomes "of 98".
+
+In `docs/superpowers/notes/2026-10-17-m1-followups.md`, add this bullet as the last one of the section "Product pages: carried forward (2026-12-24)":
+
+```md
+- **No browser test holds a picture back.** A tall lead screenshot takes its height from its `height` attribute, so its box is the same before its picture arrives as after, and the page below it does not jump. The browser test pins the rule that does it (in a window too narrow for the picture, the box keeps that height) and not the moment itself, because Cypress's `visit` waits for the pictures. Measured by hand on 2026-12-24, with the picture held back: on the fixture page in Chrome 159 and Playwright's WebKit, and on a copy of its rules in Firefox 159. The rule's cost: a tall lead that is not as narrow as a phone capture is drawn with a band above and below it on a phone.
+```
 
 - [ ] **Step 6: Run everything**
 
@@ -3552,14 +3615,14 @@ Run: `npm run lint`
 Expected: exit code 0.
 
 Run: `npm run test:unit`
-Expected: every test passes. With the untracked Reel Raffle page in the working tree that is 690 tests: 689 before this task and 1 new.
+Expected: every test passes. With the untracked Reel Raffle page in the working tree that is 691 tests: 689 before this task and 2 new.
 
 Run: `npm run build:fixtures`, then `npm run test:e2e`
-Expected: four passes, 0 failed, 97 tests in each, pending 0, 1, 0 and 5.
+Expected: four passes, 0 failed, 98 tests in each, pending 0, 1, 0 and 5.
 
 - [ ] **Step 7: Commit**
 
 ```bash
-git add src/components/ProductShots.astro tests/unit/components/product-shots.test.ts cypress/e2e/product.cy.ts README.md
-git commit -m "fix: draw a tall lead screenshot in its own shape, no larger than its pixels"
+git add src/styles/global.css src/components/ProductShots.astro tests/unit/components/product-shots.test.ts cypress/e2e/product.cy.ts README.md docs/superpowers/notes/2026-10-17-m1-followups.md
+git commit -m "fix: draw a tall lead screenshot in its own shape, and hold its place while it loads"
 ```
