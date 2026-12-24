@@ -1,8 +1,9 @@
-// The two guards every test gets: it fails if its page logs a console error, or asks for something
+// The two guards every test gets: it fails if its page calls `console.error`, or asks for something
 // it should not.
 //
-// Known limit (design §6): an error or a request that fires after a test's last command can be
-// missed.
+// Known limits (design §6): an error or a request that fires after a test's last command can be
+// missed. A request made in a spec's `before` hook is not guarded, because the guard starts watching
+// requests in `beforeEach`.
 import { requestKind } from './request-kind';
 
 // Stands in for a badge, so no test depends on a third-party host and the page still lays out.
@@ -22,16 +23,28 @@ function failIfAny(): void {
   throw new Error(`The page misbehaved: ${message}`);
 }
 
+// What String() makes of it, or a stand-in: String() throws on an object with no prototype, and on
+// one whose toString does.
+function asText(value: unknown): string {
+  try {
+    return String(value);
+  } catch {
+    return '[unprintable]';
+  }
+}
+
 export function installGuards(): void {
-  // Every page load gets a wrapped console.error. It still prints.
+  // Every page load gets a wrapped console.error. It still prints. Nothing here may throw: the page
+  // made the call, so it would be the page that broke.
   Cypress.on('window:before:load', (win) => {
     const print = win.console.error.bind(win.console);
     win.console.error = (...args: unknown[]) => {
-      problems.push(`console.error: ${args.map(String).join(' ')}`);
+      problems.push(`console.error: ${args.map(asText).join(' ')}`);
       print(...args);
     };
   });
-  // Throwing here fails the running test at the step that caused the problem.
+  // Throwing here fails the running test at the next command to finish, which is usually, not
+  // always, the step that caused the problem.
   Cypress.on('command:end', failIfAny);
 
   beforeEach(() => {
