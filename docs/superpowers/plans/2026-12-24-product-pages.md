@@ -2583,12 +2583,8 @@ export function openShippedProduct(name: string): void {
 ```ts
   it('shows a card for every published product under Built and shipped, in their order', () => {
     homeActions.visit();
-    homePage
-      .shippedProductNames()
-      .should('deep.equal', ['Fixture private product', 'Fixture app']);
-    homePage
-      .shippedProductLink('Fixture app')
-      .should('have.attr', 'href', '/products/fixture-app');
+    homePage.shippedProductNames().should('deep.equal', ['Fixture private product', 'Fixture app']);
+    homePage.shippedProductLink('Fixture app').should('have.attr', 'href', '/products/fixture-app');
   });
 
   it('a product card opens its product page', () => {
