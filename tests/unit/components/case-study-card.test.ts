@@ -41,4 +41,10 @@ describe('CaseStudyCard', () => {
     const stack = doc.querySelectorAll('article ul[aria-label="Stack"] li');
     expect([...stack].map((item) => item.textContent)).toEqual(['Spring Boot', 'Cucumber']);
   });
+
+  // The shared stylesheet's whole-card link rules hang on these two class names.
+  it('is a link card, with its link in the title', async () => {
+    const doc = await renderHtml(CaseStudyCard, study);
+    expect(doc.querySelectorAll('article.link-card .title a')).toHaveLength(1);
+  });
 });

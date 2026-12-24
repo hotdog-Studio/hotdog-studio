@@ -13,3 +13,11 @@ export const widthsIn = (srcset: string | null | undefined): (string | undefined
 /** An element's text as a reader sees it: runs of white space are one space, and the ends are trimmed. */
 export const textOf = (element: Element | null | undefined): string | undefined =>
   element?.textContent.replace(/\s+/g, ' ').trim();
+
+/** What an image address asks of the image service, such as its format (`f`) or quality (`q`). */
+export const queryOf = (address: string | null | undefined): URLSearchParams =>
+  new URL(address ?? '', 'http://unit.test').searchParams;
+
+/** The quality each address in a srcset asks for. */
+export const qualitiesIn = (srcset: string | null | undefined): (string | null)[] =>
+  (srcset ?? '').split(', ').map((entry) => queryOf(entry.split(' ')[0]).get('q'));

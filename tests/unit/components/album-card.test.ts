@@ -45,4 +45,10 @@ describe('AlbumCard', () => {
     expect(doc.querySelector('img')?.getAttribute('alt')).toBe(cover.alt);
     expect(doc.querySelector('img')?.getAttribute('loading')).toBe('eager');
   });
+
+  // The shared stylesheet's whole-card link rules hang on these two class names.
+  it('is a link card, with its link in the title', async () => {
+    const doc = await renderHtml(AlbumCard, { album: makeAlbum(), loading: 'lazy' });
+    expect(doc.querySelectorAll('article.link-card .title a')).toHaveLength(1);
+  });
 });

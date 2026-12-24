@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import ProductCard from '../../../src/components/ProductCard.astro';
-import { fakeShot, textOf, widthsIn } from '../../support/product-shots';
+import { fakeShot, qualitiesIn, textOf, widthsIn } from '../../support/product-shots';
 import { renderHtml } from '../../support/render';
 
 // Not the fixtures' values, so a component that hard-codes them can't pass.
@@ -59,6 +59,24 @@ describe('ProductCard', () => {
     expect([img?.getAttribute('width'), img?.getAttribute('height')]).toEqual(['2560', '1600']);
   });
 
+  it('tells the browser how wide the picture is drawn', async () => {
+    const doc = await renderHtml(ProductCard, card);
+    const sizes = [...doc.querySelectorAll('article picture source')].map((source) =>
+      source.getAttribute('sizes'),
+    );
+    const drawn = '(min-width: 62rem) 30vw, (min-width: 40rem) 45vw, 100vw';
+    expect(sizes).toEqual([drawn, drawn]);
+  });
+
+  it('encodes every width of the picture at quality 80', async () => {
+    const doc = await renderHtml(ProductCard, card);
+    const qualities = [...doc.querySelectorAll('article picture source')].flatMap((source) =>
+      qualitiesIn(source.getAttribute('srcset')),
+    );
+    // Two widths in each of two formats.
+    expect(qualities).toEqual(['80', '80', '80', '80']);
+  });
+
   it('never offers the picture wider than its source', async () => {
     const doc = await renderHtml(ProductCard, { ...card, shot: fakeShot('small', 600, 400) });
     const source = doc.querySelector('article picture source');
@@ -73,5 +91,11 @@ describe('ProductCard', () => {
   it('writes no style attribute', async () => {
     const doc = await renderHtml(ProductCard, card);
     expect(doc.querySelector('[style]')).toBeNull();
+  });
+
+  // The shared stylesheet's whole-card link rules hang on these two class names.
+  it('is a link card, with its link in the title', async () => {
+    const doc = await renderHtml(ProductCard, card);
+    expect(doc.querySelectorAll('article.link-card .title a')).toHaveLength(1);
   });
 });

@@ -18,7 +18,7 @@ const { href, title, summary, stack, source, headingLevel = 3 } = Astro.props;
 const Heading = headingLevel === 2 ? 'h2' : 'h3';
 ---
 
-<article class="card panel">
+<article class="card link-card panel">
   <Heading class="title">
     <a href={href}>{title}</a>
   </Heading>
@@ -31,50 +31,10 @@ const Heading = headingLevel === 2 ? 'h2' : 'h3';
 
 <style>
   .card {
-    position: relative;
     display: flex;
     flex-direction: column;
     gap: 0.75rem;
     padding: clamp(1.25rem, 1rem + 1vw, 1.75rem);
-    transition: border-color 150ms ease-out;
-  }
-
-  .card:hover {
-    border-color: var(--color-text-muted);
-  }
-
-  .title {
-    margin: 0;
-    font-size: var(--step-1);
-  }
-
-  .title a {
-    color: var(--color-text);
-    text-decoration-line: none;
-  }
-
-  /* The link's box covers the card, so the whole card is the target, not just the title. */
-  .title a::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-    border-radius: var(--radius);
-  }
-
-  .card:hover .title a,
-  .title a:focus-visible {
-    text-decoration-line: underline;
-    text-decoration-color: var(--color-accent);
-  }
-
-  /* The focus ring goes round the whole card, which is what the link now covers. */
-  .title a:focus-visible {
-    outline: none;
-  }
-
-  .title a:focus-visible::after {
-    outline: var(--focus-ring);
-    outline-offset: 2px;
   }
 
   .summary {

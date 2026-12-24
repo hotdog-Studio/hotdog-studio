@@ -202,6 +202,50 @@
     background: var(--color-surface);
   }
 
+  /* A panel whose title link covers it, so the whole card is one target. Its layout is its own. */
+  .link-card {
+    position: relative;
+    transition: border-color 150ms ease-out;
+  }
+
+  .link-card:hover {
+    border-color: var(--color-text-muted);
+  }
+
+  .link-card .title {
+    margin: 0;
+    font-size: var(--step-1);
+  }
+
+  .link-card .title a {
+    color: var(--color-text);
+    text-decoration-line: none;
+  }
+
+  /* The link's box covers the card, so the whole card is the target, not just the title. */
+  .link-card .title a::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: var(--radius);
+  }
+
+  .link-card:hover .title a,
+  .link-card .title a:focus-visible {
+    text-decoration-line: underline;
+    text-decoration-color: var(--color-accent);
+  }
+
+  /* The focus ring goes round the whole card, which is what the link now covers. */
+  .link-card .title a:focus-visible {
+    outline: none;
+  }
+
+  .link-card .title a:focus-visible::after {
+    outline: var(--focus-ring);
+    outline-offset: 2px;
+  }
+
   /* At least 44px tall, a comfortable target on a phone. */
   .button {
     display: inline-flex;

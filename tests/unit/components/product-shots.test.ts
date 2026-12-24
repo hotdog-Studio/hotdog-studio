@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import ProductShots from '../../../src/components/ProductShots.astro';
-import { fakeShot, textOf, widthsIn } from '../../support/product-shots';
+import { fakeShot, qualitiesIn, queryOf, textOf, widthsIn } from '../../support/product-shots';
 import { renderHtml } from '../../support/render';
 
 // A wide lead, then one picture narrower than every width on offer and one taller than it is wide.
@@ -93,12 +93,44 @@ describe('ProductShots', () => {
     ]);
   });
 
+  it('tells the browser how wide each is drawn: the lead up to 60rem, a tile a share of the window', async () => {
+    const doc = await render();
+    const sizes = [...doc.querySelectorAll('section picture')].map((picture) =>
+      [...picture.querySelectorAll('source')].map((source) => source.getAttribute('sizes')),
+    );
+    const lead = '(min-width: 64rem) 60rem, 100vw';
+    const tile = '(min-width: 62rem) 30vw, (min-width: 40rem) 45vw, 100vw';
+    expect(sizes).toEqual([
+      [lead, lead],
+      [tile, tile],
+      [tile, tile],
+    ]);
+  });
+
+  it('encodes every width of every screenshot at quality 80', async () => {
+    const doc = await render();
+    const qualities = [...doc.querySelectorAll('section source')].flatMap((source) =>
+      qualitiesIn(source.getAttribute('srcset')),
+    );
+    // In each of two formats: three widths of the lead, and two of each of the two tiles.
+    expect(qualities).toEqual(Array(14).fill('80'));
+  });
+
   it('links every screenshot to its own full-size picture, and names the link by the picture alone', async () => {
     const doc = await render();
     const links = [...doc.querySelectorAll('section a')];
     expect(links).toHaveLength(3);
-    for (const [index, name] of ['wide.png', 'small.png', 'tall.png'].entries()) {
-      expect(links[index]?.getAttribute('href')).toContain(name);
+    const sources = [
+      ['wide.png', '2560'],
+      ['small.png', '935'],
+      ['tall.png', '780'],
+    ] as const;
+    for (const [index, [name, width]] of sources.entries()) {
+      const href = links[index]?.getAttribute('href');
+      expect(href).toContain(name);
+      // A PNG, and not a smaller copy: the address names no width, or the source's own.
+      expect(queryOf(href).get('f')).toBe('png');
+      expect([null, width]).toContain(queryOf(href).get('w'));
       expect(links[index]?.querySelectorAll('img')).toHaveLength(1);
       expect(textOf(links[index])).toBe('');
     }

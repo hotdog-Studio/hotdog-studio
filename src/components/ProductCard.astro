@@ -21,7 +21,7 @@ const { href, name, summary, kind, sourceLabel, shot, loading, headingLevel = 3 
 const Heading = headingLevel === 2 ? 'h2' : 'h3';
 ---
 
-<article class="card panel">
+<article class="card link-card panel">
   <Picture
     src={shot}
     alt=""
@@ -47,16 +47,10 @@ const Heading = headingLevel === 2 ? 'h2' : 'h3';
   /* No padding at the top or sides, so the picture runs to the card's edges. */
   .card {
     --card-padding: clamp(1.25rem, 1rem + 1vw, 1.75rem);
-    position: relative;
     display: flex;
     flex-direction: column;
     gap: 0.75rem;
     padding-block-end: var(--card-padding);
-    transition: border-color 150ms ease-out;
-  }
-
-  .card:hover {
-    border-color: var(--color-text-muted);
   }
 
   /* One shape for every card, whatever its source. The top left is where an app's window starts. */
@@ -73,42 +67,16 @@ const Heading = headingLevel === 2 ? 'h2' : 'h3';
   .title,
   .summary,
   .facts {
-    margin: 0;
     padding-inline: var(--card-padding);
+  }
+
+  .summary,
+  .facts {
+    margin: 0;
   }
 
   .title {
     padding-block-start: 0.5rem;
-    font-size: var(--step-1);
-  }
-
-  .title a {
-    color: var(--color-text);
-    text-decoration-line: none;
-  }
-
-  /* The link's box covers the card, so the whole card is the target, not just the title. */
-  .title a::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-    border-radius: var(--radius);
-  }
-
-  .card:hover .title a,
-  .title a:focus-visible {
-    text-decoration-line: underline;
-    text-decoration-color: var(--color-accent);
-  }
-
-  /* The focus ring goes round the whole card, which is what the link now covers. */
-  .title a:focus-visible {
-    outline: none;
-  }
-
-  .title a:focus-visible::after {
-    outline: var(--focus-ring);
-    outline-offset: 2px;
   }
 
   .summary {
