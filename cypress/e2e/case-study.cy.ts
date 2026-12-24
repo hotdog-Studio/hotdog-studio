@@ -116,6 +116,8 @@ describe('Case study', () => {
     caseStudyPage
       .mainLink('Repository')
       .should('have.attr', 'href', 'https://github.com/example/fixture-public');
+    // The same question finds both links here, so finding none on a private study is an answer.
+    caseStudyPage.repositoryLinks().should('have.length', 2);
   });
 
   it('a long code line scrolls inside its block, which keyboard users can focus', () => {
@@ -123,6 +125,7 @@ describe('Case study', () => {
     caseStudyActions.visit('fixture-public');
     caseStudyPage.firstCodeBlock().should('have.attr', 'tabindex', '0');
     caseStudyPage.firstCodeBlockOverflows().should('eq', true);
+    // The next line only means something if the layout is 320px wide.
     sitePage.layoutWidth().should('eq', 320);
     sitePage.scrollWidth().should('be.at.most', 320);
     caseStudyActions.focusFirstCodeBlock();

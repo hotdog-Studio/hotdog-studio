@@ -1,3 +1,4 @@
+import * as homeActions from '../actions/home';
 import * as siteActions from '../actions/site';
 import * as workActions from '../actions/work';
 import * as servedPage from '../pages/served';
@@ -6,7 +7,7 @@ import * as workPage from '../pages/work';
 
 describe('Work', () => {
   it('lists every published case study, featured first', () => {
-    siteActions.visit('/work');
+    workActions.visit();
     workPage
       .studyTitles()
       .should('deep.equal', [
@@ -18,7 +19,7 @@ describe('Work', () => {
   });
 
   it('does not list drafts', () => {
-    siteActions.visit('/work');
+    workActions.visit();
     // The published studies are listed, so finding no draft among them means something.
     workPage
       .studyTitles()
@@ -34,14 +35,14 @@ describe('Work', () => {
   });
 
   it('a card opens its case study', () => {
-    siteActions.visit('/work');
+    workActions.visit();
     workActions.openStudy('Fixture sanitized study');
     sitePage.address().should('eq', '/work/fixture-sanitized');
     sitePage.h1Texts().should('deep.equal', ['Fixture sanitized study']);
   });
 
   it('shows the Other things I build strip with repo links', () => {
-    siteActions.visit('/work');
+    workActions.visit();
     workPage.projectNames().should('deep.equal', ['Fixture project one', 'Fixture project two']);
     workPage
       .projectLink('Fixture project one')
@@ -49,13 +50,13 @@ describe('Work', () => {
   });
 
   it('Work is the current page in the header on the work index', () => {
-    siteActions.visit('/work');
+    workActions.visit();
     sitePage.navLink('Work').should('have.attr', 'aria-current', 'page');
     sitePage.currentNavItems().should('have.length', 1);
   });
 
   it('the header reaches the work index, and the site name returns home', () => {
-    siteActions.visit('/');
+    homeActions.visit();
     siteActions.followNavLink('Work');
     sitePage.address().should('eq', '/work');
     siteActions.followHomeLink();
@@ -63,12 +64,12 @@ describe('Work', () => {
   });
 
   it('is titled with the page name and the site name', () => {
-    siteActions.visit('/work');
+    workActions.visit();
     sitePage.title().should('eq', 'Work · Thomas Southcott');
   });
 
   it('has one h1, "Work"', () => {
-    siteActions.visit('/work');
+    workActions.visit();
     // Every h1 is listed, so a second one fails this too.
     sitePage.h1Texts().should('deep.equal', ['Work']);
   });
@@ -82,7 +83,7 @@ describe('Work', () => {
 
   it('the Other things I build columns line up with the case-study cards', () => {
     siteActions.resizeTo(1280, 800);
-    siteActions.visit('/work');
+    workActions.visit();
     workPage.firstColumns().should(({ card, project }) => {
       expect(project.x).to.be.closeTo(card.x, 0.5);
       expect(project.width).to.be.closeTo(card.width, 0.5);

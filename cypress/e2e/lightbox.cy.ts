@@ -1,4 +1,5 @@
 import * as albumActions from '../actions/album';
+import * as homeActions from '../actions/home';
 import * as lightboxActions from '../actions/lightbox';
 import * as siteActions from '../actions/site';
 import * as albumPage from '../pages/album';
@@ -108,6 +109,9 @@ describe('Lightbox', () => {
     lightboxPage.dialog().should('be.visible');
     // WebKit refuses history updates after about 100 in 10 seconds, and Firefox after about 200.
     // 119 moves from the first of three photos end on the third, which shows the burst happened.
+    // 120 moves are more than WebKit allows and fewer than Firefox does, so only the webkit pass
+    // can fail this test. If that pass ever goes, raise the burst past 200: 239 moves also end
+    // on the third photo.
     lightboxActions.nextInOneBurst(119);
     lightboxPage.counter().should('have.text', '3 / 3');
     lightboxActions.next();
@@ -144,7 +148,7 @@ describe('Lightbox', () => {
         // A visit that changes only the hash of the same URL doesn't reload the page, so the
         // script wouldn't start again. Leaving for another page first makes the next visit a real
         // load.
-        siteActions.visit('/');
+        homeActions.visit();
         albumActions.visit('album-newer', second);
         lightboxPage.dialog().should('be.visible');
         lightboxPage.counter().should('have.text', '2 / 3');
@@ -158,7 +162,7 @@ describe('Lightbox', () => {
     // The skip link's target, a stale or unknown id, and an escape that can't be decoded. If any
     // of them makes the script throw, Cypress fails the test for the uncaught error.
     for (const hash of ['main', '0000000000', '%E0%A4%A']) {
-      siteActions.visit('/');
+      homeActions.visit();
       albumActions.visit('album-newer', hash);
       sitePage.h1Texts().should((texts) => {
         expect(texts, hash).to.deep.equal(['Fixture newer album']);

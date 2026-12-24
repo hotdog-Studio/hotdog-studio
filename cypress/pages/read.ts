@@ -1,8 +1,14 @@
-// Text as a reader sees it: the old assertions collapsed runs of whitespace and trimmed the ends,
-// and Cypress does neither. Built from .invoke(), so Cypress retries each read with its query.
+// What a page reads from an element: its text, or its box.
+//
+// Text is as a reader sees it: the old assertions collapsed runs of whitespace and trimmed the ends,
+// and Cypress does neither. The text reads are built from .invoke(), so Cypress retries each with its
+// query.
 
-const collapse = (value: string): string => value.replace(/\s+/g, ' ').trim();
+export type Box = { x: number; y: number; width: number; height: number };
 
+export const collapse = (value: string): string => value.replace(/\s+/g, ' ').trim();
+
+// collapse(), as a chain that Cypress can retry.
 export function text(element: Cypress.Chainable<JQuery<HTMLElement>>): Cypress.Chainable<string> {
   return element.invoke('text').invoke('replace', /\s+/g, ' ').invoke('trim');
 }
@@ -14,4 +20,14 @@ export function texts(
   return elements
     .invoke('map', (_index: number, element: HTMLElement) => collapse(element.textContent ?? ''))
     .invoke('toArray') as Cypress.Chainable<string[]>;
+}
+
+// Where an element is drawn on the page. It throws if the element isn't laid out at all.
+export function box($element: JQuery<HTMLElement>): Box {
+  const element = $element[0];
+  if (element === undefined || element.getClientRects().length === 0) {
+    throw new Error(`${Cypress.dom.stringify($element, 'short')} has no box`);
+  }
+  const { x, y, width, height } = element.getBoundingClientRect();
+  return { x, y, width, height };
 }

@@ -20,8 +20,20 @@ export function thumbnails(): Cypress.Chainable<JQuery<HTMLElement>> {
   return grid().getByRole('link');
 }
 
+// Positions are counted as a visitor counts them. Cypress counts from 0 and takes a negative number
+// from the end, so without the check photo 0 would be the last one.
+function at(
+  photos: Cypress.Chainable<JQuery<HTMLElement>>,
+  position: number,
+): Cypress.Chainable<JQuery<HTMLElement>> {
+  if (!Number.isInteger(position) || position < 1) {
+    throw new Error(`Positions count from 1: there is no photo ${position}`);
+  }
+  return photos.eq(position - 1);
+}
+
 export function thumbnail(position: number): Cypress.Chainable<JQuery<HTMLElement>> {
-  return thumbnails().eq(position - 1);
+  return at(thumbnails(), position);
 }
 
 // The thumbnail's `id`, which is also the hash that opens its photo.
@@ -43,7 +55,7 @@ export function photoAlts(): Cypress.Chainable<string[]> {
 }
 
 export function photo(position: number): Cypress.Chainable<JQuery<HTMLElement>> {
-  return images().eq(position - 1);
+  return at(images(), position);
 }
 
 // Where each thumbnail's link points in the page as the server sends it. There is no role query on a

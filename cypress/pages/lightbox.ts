@@ -1,7 +1,6 @@
 // The album lightbox: the photo, its counter, caption and EXIF line, its buttons, and the links it
 // adds to fetch the neighbouring photos ahead of time.
-
-type Box = { x: number; y: number; width: number; height: number };
+import * as read from './read';
 
 // Found open or closed, so that "hidden" is said of a real element with this name. A closed dialog
 // that the page no longer had would not pass for one.
@@ -63,24 +62,18 @@ export function imageFormat(): Cypress.Chainable<string> {
     .invoke('replace', /^.*\./, '') as Cypress.Chainable<string>;
 }
 
-// Where an element is drawn on the page. It throws if the element isn't laid out at all.
-function boxOf($element: JQuery<HTMLElement>): Box {
-  const element = $element[0];
-  if (element === undefined || element.getClientRects().length === 0) {
-    throw new Error(`${Cypress.dom.stringify($element, 'short')} has no box`);
-  }
-  const { x, y, width, height } = element.getBoundingClientRect();
-  return { x, y, width, height };
-}
-
 // Read once, with then(), so a test first waits for something that shows the layout has settled.
-export function photoAndButtonBoxes(): Cypress.Chainable<{ image: Box; close: Box; next: Box }> {
+export function photoAndButtonBoxes(): Cypress.Chainable<{
+  image: read.Box;
+  close: read.Box;
+  next: read.Box;
+}> {
   return image().then(($image) =>
     closeButton().then(($close) =>
       nextButton().then(($next) => ({
-        image: boxOf($image),
-        close: boxOf($close),
-        next: boxOf($next),
+        image: read.box($image),
+        close: read.box($close),
+        next: read.box($next),
       })),
     ),
   );

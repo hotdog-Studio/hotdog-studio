@@ -1,3 +1,4 @@
+import * as homeActions from '../actions/home';
 import * as photosActions from '../actions/photos';
 import * as siteActions from '../actions/site';
 import * as photosPage from '../pages/photos';
@@ -30,7 +31,7 @@ describe('Photos', () => {
   });
 
   it('Photos is the current page in the header, and the header reaches it', () => {
-    siteActions.visit('/');
+    homeActions.visit();
     siteActions.followNavLink('Photos');
     sitePage.address().should('eq', '/photos');
     sitePage.navLink('Photos').should('have.attr', 'aria-current', 'page');

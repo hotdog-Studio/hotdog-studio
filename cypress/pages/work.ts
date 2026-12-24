@@ -24,7 +24,7 @@ export function studyLink(title: string): Cypress.Chainable<JQuery<HTMLElement>>
 // because a check that something is nowhere has to find it however the markup splits it, as in
 // `Fixture <em>draft</em> study`, and even where it is hidden.
 export function mentions(text: string): Cypress.Chainable<boolean> {
-  const wanted = text.replace(/\s+/g, ' ').trim().toLowerCase();
+  const wanted = read.collapse(text).toLowerCase();
   return read.text(cy.getOne<HTMLElement>('body')).invoke('toLowerCase').invoke('includes', wanted);
 }
 
@@ -37,8 +37,8 @@ export function projectLink(name: string): Cypress.Chainable<JQuery<HTMLElement>
 }
 
 function columns(element: JQuery<HTMLElement>): Columns {
-  const box = element[0]?.getBoundingClientRect();
-  return { x: box?.x ?? Number.NaN, width: box?.width ?? Number.NaN };
+  const { x, width } = read.box(element);
+  return { x, width };
 }
 
 // Where the first case-study card and the first project of the strip sit, taken together so that a

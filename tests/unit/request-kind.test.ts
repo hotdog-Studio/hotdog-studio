@@ -13,6 +13,7 @@ it.each([
   ['https://img.shields.io/badge/tests-passing-brightgreen', 'badge'],
   ['http://img.shields.io/badge/tests-passing-brightgreen', 'unexpected'], // the CSP allows https only
   ['https://img.shields.io.evil.example/badge/x', 'unexpected'],
+  ['https://img.shields.io@evil.example/badge/x', 'unexpected'], // the host is evil.example
   ['https://evil.example/img.shields.io/badge.svg', 'unexpected'],
   ['https://other.shields.io/badge/x', 'unexpected'],
   ['https://github.com/example/repo/actions/workflows/ci.yml/badge.svg', 'badge'],
@@ -20,6 +21,7 @@ it.each([
   ['https://github.com/example/repo', 'unexpected'], // only an .svg is a badge
   ['https://github.com/example/repo?file=badge.svg', 'unexpected'],
   ['https://github.com.evil.example/badge.svg', 'unexpected'],
+  ['http://github.com/example/repo/badge.svg', 'unexpected'], // the CSP allows https only
   ['https://raw.githubusercontent.com/example/repo/badge.svg', 'unexpected'],
   ['https://fonts.googleapis.com/css2?family=Inter', 'unexpected'],
   ['not a url', 'unexpected'],
