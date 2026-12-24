@@ -4,6 +4,7 @@ import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import cypress from 'cypress';
 import { parseArgs, UsageError, type RunArgs } from './args';
+import { settingsFromEnvironment } from './environment';
 import { reportBelongsTo, withPassInClassNames } from './junit';
 import { exitCode, summaryLine, toOutcome, type PassOutcome } from './outcome';
 import type { Pass } from './passes';
@@ -22,6 +23,15 @@ function readArgs(): RunArgs {
     console.error(error.message);
     process.exit(1);
   }
+}
+
+function refuseSettingsFromEnvironment(): void {
+  const names = settingsFromEnvironment(process.env);
+  if (names.length === 0) return;
+  console.error(
+    `Unset ${names.join(', ')} first: Cypress lets the environment beat this suite's settings, and the suite only ever tests the fixture build, with no retries`,
+  );
+  process.exit(1);
 }
 
 function addPassToReports(pass: Pass): void {
@@ -52,7 +62,7 @@ async function runPass(pass: Pass, spec: string | undefined): Promise<PassOutcom
     },
   });
   addPassToReports(pass);
-  return toOutcome(pass, result);
+  return toOutcome(pass, result, { wholeSuite: spec === undefined });
 }
 
 async function open(): Promise<void> {
@@ -79,6 +89,7 @@ async function run({ passes, spec }: RunArgs): Promise<0 | 1> {
 }
 
 const args = readArgs();
+refuseSettingsFromEnvironment();
 clearEarlierReports(REPORTS_DIR);
 try {
   if (args.open) {

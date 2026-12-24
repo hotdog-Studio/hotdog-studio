@@ -1,5 +1,6 @@
 // What a pass's Cypress result means for the run.
 import type { Pass } from './passes';
+import { SITE_URL } from './server';
 
 /** The parts of Cypress's Module API result that the runner reads. The real result fits it. */
 export interface RunResult {
@@ -8,7 +9,13 @@ export interface RunResult {
   readonly totalPending: number;
   readonly totalSkipped: number;
   readonly totalDuration: number;
-  readonly config: { readonly viewportWidth: number; readonly viewportHeight: number };
+  readonly config: {
+    readonly baseUrl: string | null;
+    /** A number, or an object with `runMode` and `openMode`. */
+    readonly retries: unknown;
+    readonly viewportWidth: number;
+    readonly viewportHeight: number;
+  };
   readonly runs: readonly {
     readonly spec: { readonly relative: string };
     readonly tests: readonly {
@@ -33,7 +40,7 @@ export interface PassOutcome {
   readonly seconds: number;
   /** One line per failed test: its spec, its full title and the first line of its error. */
   readonly failures: readonly string[];
-  /** Why this pass fails the run, or undefined when it is green. */
+  /** Everything that makes this pass fail the run, or undefined when it is green. */
   readonly problem: string | undefined;
 }
 
@@ -49,19 +56,48 @@ function failureLines(result: RunResult): string[] {
   });
 }
 
-function problemWith(pass: Pass, result: RunResult): string | undefined {
-  const { viewportWidth, viewportHeight } = result.config;
-  if (result.totalFailed > 0) return `${result.totalFailed} failed`;
-  // A viewport that Cypress ignored would leave the phone pass a second desktop pass, all green.
-  if (viewportWidth !== pass.viewportWidth || viewportHeight !== pass.viewportHeight) {
-    return `ran at ${viewportWidth}×${viewportHeight}, not ${pass.viewportWidth}×${pass.viewportHeight}`;
-  }
-  if (result.totalSkipped > 0) return `${result.totalSkipped} skipped after a failed hook`;
-  if (result.totalPassed + result.totalFailed === 0) return 'ran no tests';
-  return undefined;
+const RETRIES_OFF: readonly unknown[] = [0, false, null, undefined];
+
+function retriesAreOn(retries: unknown): boolean {
+  const inRunMode =
+    typeof retries === 'object' && retries !== null
+      ? (retries as { runMode?: unknown }).runMode
+      : retries;
+  return !RETRIES_OFF.includes(inRunMode);
 }
 
-export function toOutcome(pass: Pass, result: RunResult | StartFailure): PassOutcome {
+// First how the pass ran, which decides what its results are worth, then what its tests did.
+function problemsWith(pass: Pass, result: RunResult, wholeSuite: boolean): string[] {
+  const { baseUrl, retries, viewportWidth, viewportHeight } = result.config;
+  const problems: string[] = [];
+  // Read back from the result, because the environment beats what the runner passes to Cypress.
+  if (baseUrl !== SITE_URL) {
+    problems.push(`ran against ${baseUrl ?? 'no base URL'}, not the fixture build at ${SITE_URL}`);
+  }
+  // A viewport that Cypress ignored would leave the phone pass a second desktop pass, all green.
+  if (viewportWidth !== pass.viewportWidth || viewportHeight !== pass.viewportHeight) {
+    problems.push(
+      `ran at ${viewportWidth}×${viewportHeight}, not ${pass.viewportWidth}×${pass.viewportHeight}`,
+    );
+  }
+  if (retriesAreOn(retries)) {
+    problems.push(`ran with retries set to ${JSON.stringify(retries)}, not 0`);
+  }
+  if (result.totalFailed > 0) problems.push(`${result.totalFailed} failed`);
+  if (result.totalSkipped > 0) problems.push(`${result.totalSkipped} skipped after a failed hook`);
+  // A test that dropped out of a browser leaves nothing else behind: the pass would be green.
+  if (wholeSuite && result.totalPending !== pass.pending) {
+    problems.push(`${result.totalPending} pending, not ${pass.pending}`);
+  }
+  if (result.totalPassed + result.totalFailed === 0) problems.push('ran no tests');
+  return problems;
+}
+
+export function toOutcome(
+  pass: Pass,
+  result: RunResult | StartFailure,
+  ran: { wholeSuite: boolean } = { wholeSuite: false },
+): PassOutcome {
   if ('status' in result) {
     return {
       pass: pass.name,
@@ -73,6 +109,7 @@ export function toOutcome(pass: Pass, result: RunResult | StartFailure): PassOut
       problem: `did not start: ${result.message}`,
     };
   }
+  const problems = problemsWith(pass, result, ran.wholeSuite);
   return {
     pass: pass.name,
     passed: result.totalPassed,
@@ -80,7 +117,7 @@ export function toOutcome(pass: Pass, result: RunResult | StartFailure): PassOut
     pending: result.totalPending,
     seconds: result.totalDuration / 1000,
     failures: failureLines(result),
-    problem: problemWith(pass, result),
+    problem: problems.length === 0 ? undefined : problems.join('; '),
   };
 }
 

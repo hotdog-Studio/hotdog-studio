@@ -9,7 +9,17 @@ function passNamed(name: string): Pass {
 }
 
 const desktop = passNamed('chrome');
+const firefox = passNamed('firefox');
 const phone = passNamed('chrome-phone');
+const webkit = passNamed('webkit');
+
+// What Cypress reports of a pass that ran as the runner told it to.
+const config: RunResult['config'] = {
+  baseUrl: 'http://localhost:4321',
+  retries: 0,
+  viewportWidth: 1280,
+  viewportHeight: 720,
+};
 
 const result = (overrides: Partial<RunResult> = {}): RunResult => ({
   totalPassed: 66,
@@ -17,7 +27,7 @@ const result = (overrides: Partial<RunResult> = {}): RunResult => ({
   totalPending: 0,
   totalSkipped: 0,
   totalDuration: 41_500,
-  config: { viewportWidth: 1280, viewportHeight: 720 },
+  config,
   runs: [],
   ...overrides,
 });
@@ -80,13 +90,76 @@ describe('toOutcome', () => {
   });
 
   it('a pass that ran at the wrong size is a problem even when every test passed', () => {
-    const atDesktopSize = result({ config: { viewportWidth: 1280, viewportHeight: 720 } });
-    expect(toOutcome(phone, atDesktopSize).problem).toBe('ran at 1280×720, not 390×844');
+    expect(toOutcome(phone, result()).problem).toBe('ran at 1280×720, not 390×844');
   });
 
   it('tests skipped after a failed hook are a problem', () => {
     expect(toOutcome(desktop, result({ totalSkipped: 3 })).problem).toBe(
       '3 skipped after a failed hook',
+    );
+  });
+
+  it('a failed hook is reported with the tests it cost', () => {
+    const failedHook = result({ totalPassed: 61, totalFailed: 1, totalSkipped: 4 });
+    expect(toOutcome(desktop, failedHook).problem).toBe('1 failed; 4 skipped after a failed hook');
+  });
+
+  it.each([
+    ['another address', 'http://localhost:4399', 'http://localhost:4399'],
+    ['no address', null, 'no base URL'],
+  ])('a pass that ran against %s is a problem', (_label, baseUrl, printed) => {
+    expect(toOutcome(desktop, result({ config: { ...config, baseUrl } })).problem).toBe(
+      `ran against ${printed}, not the fixture build at http://localhost:4321`,
+    );
+  });
+
+  it.each([
+    [2, '2'],
+    [{ runMode: 2, openMode: 0 }, '{"runMode":2,"openMode":0}'],
+  ])('a pass that ran with retries set to %j is a problem', (retries, printed) => {
+    expect(toOutcome(desktop, result({ config: { ...config, retries } })).problem).toBe(
+      `ran with retries set to ${printed}, not 0`,
+    );
+  });
+
+  it.each([0, null, undefined, { runMode: 0, openMode: 0 }, { openMode: 2 }, { runMode: null }])(
+    'retries set to %j are off',
+    (retries) => {
+      expect(
+        toOutcome(desktop, result({ config: { ...config, retries } })).problem,
+      ).toBeUndefined();
+    },
+  );
+
+  it('a run of the whole suite is held to the number of tests its pass leaves pending', () => {
+    const twoPending = result({ totalPassed: 64, totalPending: 2 });
+    expect(toOutcome(firefox, twoPending, { wholeSuite: true }).problem).toBe('2 pending, not 1');
+    // One spec has a number of its own, which the pass does not know.
+    expect(toOutcome(firefox, twoPending).problem).toBeUndefined();
+    const fivePending = result({ totalPassed: 61, totalPending: 5 });
+    expect(toOutcome(webkit, fivePending, { wholeSuite: true }).problem).toBeUndefined();
+  });
+
+  it('a whole suite in which every test was pending says both things', () => {
+    const allPending = result({ totalPassed: 0, totalPending: 5 });
+    expect(toOutcome(desktop, allPending, { wholeSuite: true }).problem).toBe(
+      '5 pending, not 0; ran no tests',
+    );
+  });
+
+  it('every problem is listed: first how the pass ran, then what its tests did', () => {
+    const wrongInEveryWay = result({
+      config: {
+        baseUrl: 'http://localhost:4399',
+        retries: 2,
+        viewportWidth: 1280,
+        viewportHeight: 720,
+      },
+      totalPassed: 63,
+      totalFailed: 3,
+    });
+    expect(toOutcome(phone, wrongInEveryWay).problem).toBe(
+      'ran against http://localhost:4399, not the fixture build at http://localhost:4321; ran at 1280×720, not 390×844; ran with retries set to 2, not 0; 3 failed',
     );
   });
 });
