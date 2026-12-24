@@ -1796,7 +1796,7 @@ git commit -m "feat: add the product card, header and screenshots"
 - Produces:
   - `/products` and `/products/<slug>`, and `{ label: 'Products', href: '/products' }` second in `NAV_ITEMS`.
   - In `cypress/pages/site.ts`: `navLink` takes `'Work' | 'Products' | 'Photos' | 'About'`; `mentions(text)` moves here from `pages/work.ts` and `bodyColour()` from `pages/home.ts`, both unchanged.
-  - In `cypress/pages/read.ts`: `shape(element: HTMLElement): number`, an element's drawn width over its height.
+  - In `cypress/pages/read.ts`: `shape(element: HTMLElement): number`, an element's drawn width over its height, and `attributes(elements, name): Cypress.Chainable<string[]>`, one attribute's value from each element.
   - `productsPage`, `productPage`, `productsActions` and `productActions`, as written out below. Task 7 uses none of them, but follows their pattern.
 
 - [ ] **Step 1: Change the header's unit test and see it fail**
@@ -1842,7 +1842,20 @@ export function shape(element: HTMLElement): number {
   const { width, height } = element.getBoundingClientRect();
   return width / height;
 }
+
+// One value per element, so that comparing the list also checks how many there are. An empty string
+// for a missing attribute, because jQuery's map() drops a null and the list would come up short.
+export function attributes(
+  elements: Cypress.Chainable<JQuery<HTMLElement>>,
+  name: string,
+): Cypress.Chainable<string[]> {
+  return elements
+    .invoke('map', (_index: number, element: HTMLElement) => element.getAttribute(name) ?? '')
+    .invoke('toArray') as Cypress.Chainable<string[]>;
+}
 ```
+
+`cypress/pages/home.ts`: `latestThumbnailHrefs` reads its links with `read.attributes(…, 'href')` in place of its own `map`, so the suite has one way to read an attribute from a list.
 
 `cypress/pages/site.ts`: widen `navLink`'s label to `'Work' | 'Products' | 'Photos' | 'About'`, and move `mentions` in from `cypress/pages/work.ts` and `bodyColour` in from `cypress/pages/home.ts`, each with its comment and neither changed. `cypress/actions/site.ts`: widen `followNavLink`'s label the same way. Then point the three call sites at their new home: `sitePage.mentions(…)` twice in `cypress/e2e/work.cy.ts`, and `sitePage.bodyColour()` once in `cypress/e2e/home.cy.ts`.
 
@@ -1926,17 +1939,6 @@ function moreProducts(): Cypress.Chainable<JQuery<HTMLElement>> {
   return cy.oneByRole('region', { name: 'More products' });
 }
 
-// An empty string for a missing attribute, because jQuery's map() drops a null and the list would
-// come up short.
-function attributes(
-  elements: Cypress.Chainable<JQuery<HTMLElement>>,
-  name: string,
-): Cypress.Chainable<string[]> {
-  return elements
-    .invoke('map', (_index: number, element: HTMLElement) => element.getAttribute(name) ?? '')
-    .invoke('toArray') as Cypress.Chainable<string[]>;
-}
-
 export function kind(): Cypress.Chainable<string> {
   return read.text(header().findOne<HTMLElement>('.kind'));
 }
@@ -1963,12 +1965,12 @@ export function sourceBadge(): Cypress.Chainable<string> {
 
 // One entry per screenshot, the lead first.
 export function screenshotAlts(): Cypress.Chainable<string[]> {
-  return attributes(screenshots().getByRole('img'), 'alt');
+  return read.attributes(screenshots().getByRole('img'), 'alt');
 }
 
 // Where each screenshot's link leads, the lead's first.
 export function screenshotTargets(): Cypress.Chainable<string[]> {
-  return attributes(screenshots().getByRole('link'), 'href');
+  return read.attributes(screenshots().getByRole('link'), 'href');
 }
 
 export function captions(): Cypress.Chainable<string[]> {
