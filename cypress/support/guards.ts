@@ -16,7 +16,10 @@ function failIfAny(): void {
   const found = problems;
   // Emptied first, so that one problem fails one test once.
   problems = [];
-  throw new Error(`The page misbehaved:\n- ${found.join('\n- ')}`);
+  // One line, because the runner's summary prints only the first line of an error. A logged text
+  // can hold line breaks of its own.
+  const message = found.join('; ').replace(/\s*[\r\n]\s*/g, ' ');
+  throw new Error(`The page misbehaved: ${message}`);
 }
 
 export function installGuards(): void {
@@ -35,7 +38,9 @@ export function installGuards(): void {
     // A problem logged after the last test's final check must not fail this one.
     problems = [];
     // Middleware, so that no intercept a test adds can answer a request before the guard sees it.
-    cy.intercept({ url: '**', middleware: true }, (req) => {
+    // A regular expression, not the glob '**': the glob skips a URL whose last segment starts with
+    // a dot, so such a request would go unseen, and one to another origin would leave the machine.
+    cy.intercept({ url: /.*/, middleware: true }, (req) => {
       const siteOrigin = new URL(Cypress.config('baseUrl') ?? '').origin;
       const request = `${req.method} ${req.url}`;
       switch (requestKind(req.url, siteOrigin)) {
