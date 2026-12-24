@@ -45,9 +45,19 @@ describe('SiteHeader', () => {
     }
   });
 
-  it('links the name it was given home, keeping the hidden wordmark out of the link', async () => {
+  it('links home with the icon and the name it was given, and the icon adds no words', async () => {
     const doc = await renderHtml(SiteHeader, { name: 'Alex Example', pathname: '/' });
-    expect(doc.querySelector('a[href="/"]')?.textContent).toBe('Alex Example');
-    expect(doc.querySelector('[aria-hidden="true"]')?.textContent).toBe('hotdog.studio');
+    const home = doc.querySelector('a[href="/"]');
+    expect(home?.textContent?.trim()).toBe('Alex Example');
+    const icon = home?.querySelector('img');
+    expect(icon?.getAttribute('src')).toBe('/favicon.svg');
+    expect(icon?.getAttribute('alt')).toBe('');
+    expect([icon?.getAttribute('width'), icon?.getAttribute('height')]).toEqual(['40', '40']);
+  });
+
+  // The wordmark stood in for the icon. With both, the header would name the studio twice.
+  it('has no text wordmark beside the icon', async () => {
+    const doc = await renderHeader('/');
+    expect(doc.querySelector('header')?.textContent).not.toContain('hotdog');
   });
 });

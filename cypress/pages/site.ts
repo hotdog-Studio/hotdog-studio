@@ -68,6 +68,28 @@ export function homeLink(): Cypress.Chainable<JQuery<HTMLElement>> {
   return cy.oneByRole('link', { name: 'Thomas Southcott' });
 }
 
+// Whether the browser could draw the icon inside the home link. decode() is asked and not the
+// natural width: the SVG has a view box and no size of its own, so its natural width is the
+// browser's default (150 in Chrome and WebKit) and says nothing about the file.
+export function homeIconDecodes(): Cypress.Chainable<boolean> {
+  return homeLink()
+    .findOne<HTMLImageElement>('img')
+    .then(($icon) => {
+      const icon = $icon[0];
+      if (icon === undefined) throw new Error('the home link has no icon');
+      return icon.decode().then(
+        () => true,
+        () => false,
+      );
+    });
+}
+
+export function homeIconBox(): Cypress.Chainable<read.Box> {
+  return homeLink()
+    .findOne<HTMLElement>('img')
+    .then(($icon) => read.box($icon));
+}
+
 // Anything in the navigation, not only its links: the attribute is wrong on any element.
 export function currentNavItems(): Cypress.Chainable<JQuery<HTMLElement>> {
   return nav().find('[aria-current]');

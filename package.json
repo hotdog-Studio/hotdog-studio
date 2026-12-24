@@ -16,6 +16,7 @@
     "format": "prettier --write .",
     "fixtures:photos": "tsx scripts/fixtures/make-photos.ts",
     "fixtures:products": "tsx scripts/fixtures/make-product-shots.ts",
+    "icons": "tsx scripts/brand/make-icons.ts",
     "test:unit": "vitest run",
     "test:e2e": "tsx scripts/e2e/run.ts",
     "e2e:open": "tsx scripts/e2e/run.ts --open"

@@ -50,6 +50,11 @@ export function styleElements(path: string): Cypress.Chainable<string[]> {
   return startTags(path, 'style');
 }
 
+// The page's icon links as the server sends them, in document order.
+export function iconLinks(path: string): Cypress.Chainable<string[]> {
+  return startTags(path, 'link[rel="icon"], link[rel="apple-touch-icon"]');
+}
+
 export function status(path: string): Cypress.Chainable<number> {
   // A 404 is an answer here, not a reason for the request to fail the test.
   return cy.request({ url: path, failOnStatusCode: false }).its('status');

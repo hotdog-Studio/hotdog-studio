@@ -13,14 +13,10 @@ const { name, pathname } = Astro.props;
   Skip to content
 </a>
 <header class="site-header frame">
-  <div class="brand">
-    <a class="home" href="/">
-      {name}
-    </a>
-    <span class="wordmark" aria-hidden="true">
-      hotdog<span class="dot">.</span>studio
-    </span>
-  </div>
+  <a class="home" href="/">
+    <img class="mark" src="/favicon.svg" alt="" width="40" height="40" />
+    {name}
+  </a>
   <nav aria-label="Main">
     <ul class="bare-list">
       {NAV_ITEMS.map((item) => (
@@ -38,20 +34,16 @@ const { name, pathname } = Astro.props;
   .site-header {
     display: flex;
     flex-wrap: wrap;
-    align-items: baseline;
+    align-items: center;
     justify-content: space-between;
     gap: 0.25rem 2rem;
     padding-block: clamp(1.25rem, 1rem + 1.25vw, 2.25rem) 0;
   }
 
-  .brand {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    gap: 0 0.75rem;
-  }
-
   .home {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
     padding-block: 0.25rem;
     color: var(--color-text);
     font-weight: 700;
@@ -64,15 +56,9 @@ const { name, pathname } = Astro.props;
     text-decoration-color: var(--color-accent);
   }
 
-  /* A stand-in for the hotdog.studio icon (spec §15), with a dab of mustard on the dot. */
-  .wordmark {
-    color: var(--color-text-muted);
-    font-family: var(--font-mono);
-    font-size: var(--step--1);
-  }
-
-  .dot {
-    color: var(--color-accent);
+  /* 40px is two pixels to each unit of the drawing, so its squares stay even on an ordinary screen. */
+  .mark {
+    flex: none;
   }
 
   ul {

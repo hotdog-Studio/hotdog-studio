@@ -23,7 +23,10 @@ const buildStamp = formatBuildStamp(process.env, resolveSiteMode(process.env.SIT
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{pageTitle}</title>
     <meta name="description" content={description} />
+    {/* A browser that can draw an SVG icon takes it. `sizes` keeps Chrome from the .ico. */}
+    <link rel="icon" href="/favicon.ico" sizes="32x32" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
   </head>
   <body>
     <SiteHeader name={site.name} pathname={Astro.url.pathname} />
