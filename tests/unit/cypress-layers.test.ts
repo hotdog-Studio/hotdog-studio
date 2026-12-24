@@ -1,0 +1,157 @@
+import { ESLint } from 'eslint';
+import { describe, expect, it } from 'vitest';
+
+// Lints made-up files with the repository's own eslint.config.js. A file need not exist: only its
+// path matters, because the path is what picks a layer's rules.
+const eslint = new ESLint();
+
+async function lint(filePath: string, code: string): Promise<string[]> {
+  const [result] = await eslint.lintText(`${code}\n`, { filePath });
+  return (result?.messages ?? []).map(({ ruleId, message }) => `${ruleId}: ${message}`);
+}
+
+const SPEC = 'cypress/e2e/example.cy.ts';
+const ACTION = 'cypress/actions/example.ts';
+const PAGE = 'cypress/pages/example.ts';
+const page = "import * as sitePage from '../pages/site';\n";
+const actions = "import * as siteActions from '../actions/site';\n";
+const inTest = (body: string) => `it('a', () => {\n  ${body}\n});`;
+const inAction = (body: string) => `export function go(): void {\n  ${body}\n}`;
+
+describe('the lint rules that keep pages, actions and specs apart', { timeout: 30_000 }, () => {
+  it.each([
+    [
+      'a spec that uses cy',
+      SPEC,
+      inTest("cy.title().should('eq', 'x');"),
+      'A spec never uses cy or Cypress',
+    ],
+    [
+      'a spec that uses Cypress',
+      SPEC,
+      inTest("expect(Cypress.$('h1')).to.have.length(1);"),
+      'A spec never uses cy or Cypress',
+    ],
+    ['a spec that acts', SPEC, page + inTest('sitePage.main().click();'), 'A spec never acts'],
+    [
+      'a spec that queries',
+      SPEC,
+      page + inTest("sitePage.main().find('a').should('exist');"),
+      'A spec never queries',
+    ],
+    [
+      'a spec that imports plumbing',
+      SPEC,
+      "import { pressEscape } from '../support/real-input';\n" + inTest('pressEscape();'),
+      'A spec imports only actions and pages',
+    ],
+    ['a spec with it.only', SPEC, "it.only('a', () => {});", 'No .only, .skip'],
+    ['a spec with describe.skip', SPEC, "describe.skip('a', () => {});", 'No .only, .skip'],
+    ['a spec with xit', SPEC, "xit('a', () => {});", 'No .only, .skip'],
+    [
+      'an action that asserts with should',
+      ACTION,
+      page + inAction("sitePage.main().should('be.visible');"),
+      'An action never asserts',
+    ],
+    [
+      'an action that asserts with expect',
+      ACTION,
+      inAction('expect(1).to.equal(1);'),
+      'An action never asserts',
+    ],
+    [
+      'an action that queries with a selector',
+      ACTION,
+      inAction("cy.get('a').click();"),
+      'An action never queries',
+    ],
+    [
+      'an action that queries with a variable',
+      ACTION,
+      'export function go(selector: string): void {\n  cy.get(selector).click();\n}',
+      'An action never queries',
+    ],
+    [
+      'an action that queries inside a page chain',
+      ACTION,
+      page + inAction("sitePage.main().find('a').click();"),
+      'An action never queries',
+    ],
+    [
+      'an action that chains off an act',
+      ACTION,
+      page + inAction("sitePage.main().click().type('x');"),
+      'Do not chain off a command that acts',
+    ],
+    [
+      'an action that forces',
+      ACTION,
+      page + inAction('sitePage.main().click({ force: true });'),
+      'No forced actions',
+    ],
+    [
+      'an action that waits a fixed time',
+      ACTION,
+      inAction('cy.wait(500);'),
+      'Do not wait for arbitrary time periods',
+    ],
+    [
+      'a page that acts',
+      PAGE,
+      "export const link = () => cy.get('a').click();",
+      'A page never acts',
+    ],
+    ['a page that visits', PAGE, "export const open = () => cy.visit('/');", 'A page never acts'],
+    [
+      'a page that asserts',
+      PAGE,
+      "export const link = () => cy.get('a').should('be.visible');",
+      'A page never asserts',
+    ],
+    [
+      'a page that imports an action',
+      PAGE,
+      actions + 'export const all = () => siteActions;',
+      'A page never imports an action',
+    ],
+  ])('report %s', async (_label, filePath, code, fragment) => {
+    expect((await lint(filePath, code)).join('\n')).toContain(fragment);
+  });
+
+  it.each([
+    [
+      'a spec that calls actions and asserts on pages',
+      SPEC,
+      `${actions}${page}describe('Layout', () => {\n  it('a', { browser: '!webkit' }, () => {\n    siteActions.visit('/');\n    sitePage.title().should('eq', 'x').and('not.be.empty');\n  });\n});`,
+    ],
+    [
+      'a spec that filters an array',
+      SPEC,
+      page +
+        inTest(
+          "sitePage.title().then((title) => {\n    expect([title].filter((part) => part !== '').find((part) => part.length > 1)).to.equal('xy');\n  });",
+        ),
+    ],
+    [
+      'an action that acts through a page and presses a key',
+      ACTION,
+      page +
+        inAction(
+          "cy.visit('/');\n  sitePage.main().click();\n  sitePage.main().trigger('keydown', { key: 'ArrowRight' });\n  cy.press(Cypress.Keyboard.Keys.TAB);",
+        ),
+    ],
+    [
+      'an action that filters an array',
+      ACTION,
+      "export function longest(ids: readonly string[]): string | undefined {\n  return ids.filter((id) => id !== '').find((id) => id.length === 10);\n}",
+    ],
+    [
+      'a page that queries',
+      PAGE,
+      "export const links = () => cy.getByRole('navigation', { name: 'Main' }).find('a');\nexport const title = () => cy.title();\nexport const status = (path: string) =>\n  cy.request({ url: path, failOnStatusCode: false }).its('status');",
+    ],
+  ])('leave %s alone', async (_label, filePath, code) => {
+    expect(await lint(filePath, code)).toEqual([]);
+  });
+});
