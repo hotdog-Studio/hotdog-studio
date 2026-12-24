@@ -99,13 +99,12 @@ const rest = await Promise.all(
   /*
    * A phone capture stays inside the window: its height is capped, and its width follows because
    * the picture is `sized-by-height` (global.css), so the box has the picture's shape, and has it
-   * before the picture arrives. Where the window is too narrow for that width, the picture is
-   * fitted inside the box, not stretched. A wide picture capped the same way would be boxed in on
-   * a short window.
+   * before the picture arrives. Where the window is too narrow for that width, the same class fits
+   * the picture inside the box. A wide picture capped the same way would be boxed in on a short
+   * window.
    */
   .lead.tall .shot {
     max-block-size: 80vh;
-    object-fit: contain;
   }
 
   /* Every tile is one shape, so a phone capture and a desktop one line up. */

@@ -117,7 +117,8 @@
     max-inline-size: 100%;
   }
 
-  img:not(.sized-by-height),
+  /* `:where` keeps the rule as weak as a bare `img`, so any class in this layer still beats it. */
+  img:not(:where(.sized-by-height)),
   video {
     block-size: auto;
   }
@@ -125,10 +126,12 @@
   /*
    * The other way round, for a picture whose height is what a rule limits: it keeps the height its
    * `height` attribute gives, and its width follows. Both are known before the picture arrives, so
-   * the page does not jump when it does.
+   * the page does not jump when it does. Where its column is narrower than that width, the picture
+   * is fitted inside its box, not stretched.
    */
   img.sized-by-height {
     inline-size: auto;
+    object-fit: contain;
   }
 
   ::selection {

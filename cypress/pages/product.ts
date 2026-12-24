@@ -75,6 +75,12 @@ export function leadBox(): Cypress.Chainable<read.Box> {
     .then(($image) => read.box($image));
 }
 
+// How the lead's picture is fitted into its box: `contain` keeps the picture's shape where the
+// box has another.
+export function leadFit(): Cypress.Chainable<string> {
+  return screenshots().findOne<HTMLElement>('.lead img').invoke('css', 'object-fit');
+}
+
 // The gallery lists: one on a page with several screenshots, none on a page with one.
 export function galleries(): Cypress.Chainable<JQuery<HTMLElement>> {
   return screenshots().find<HTMLElement>('ul');
