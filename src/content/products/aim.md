@@ -1,6 +1,6 @@
 ---
 name: AIM
-tagline: Automatic Import Machine. Plug in a card and it copies and checks every file.
+tagline: Automatic Import Machine. Plug in a card and it copies and checks each new file.
 summary: Imports photos, videos and audio from memory cards and cameras as soon as they are plugged in, copies them to the places you choose and checks every copy.
 kind: Docker image and Windows app
 repo: https://github.com/hotdog-Studio/aim
@@ -37,11 +37,11 @@ screenshots:
     alt: 'The page of job 4, a successful import of the card "brackets": 40 files to import, 40 imported, none skipped or failed, 40 verified, 2.2 MB in 24 seconds. Two buttons open destination folders, and a grid shows the 40 thumbnails.'
     caption: A finished job in the demo. The thumbnails are generated test patterns, not photographs.
   - src: ./aim/cards.png
-    alt: 'The Cards page, listing 20 cards. Each entry has a name, the kind of source (a card reader, a drop folder, an rclone remote or a camera), when it was last seen and how many imports and files it has had, with buttons to forget its history or delete it.'
-    caption: Every card and source the demo has seen. AIM remembers what each destination has, so a card plugged in again copies nothing twice.
+    alt: 'The top of the Cards page, which says it lists 20 cards. Five are in view. Each has a name, the kind of source (a card reader, a drop folder, an rclone remote or a camera), when it was last seen and how many imports and files it has had, with buttons to forget its history or delete it.'
+    caption: The first of the cards and sources the demo has seen. AIM remembers what each destination has, so a card plugged in again copies nothing twice.
   - src: ./aim/settings.png
     alt: 'The Exporters section of the Settings page. A folder destination named "Photos (Year / Date)" writes to /import/photos, with a folder template of {YYYY}/{YYYY}-{MM}-{DD}, a filename template, and rows of tokens to click into a template.'
-    caption: A folder destination in the demo's settings. The templates set the dated folders that the copies are sorted into.
+    caption: A folder destination in the demo's settings. Its folder template sets the dated folders that the copies are sorted into.
   - src: ./aim/dashboard-phone.png
     alt: 'The same dashboard on a phone-sized screen: the status line, three imported sources and the "holiday" card part-way through its import, with a line of progress for each of nine destinations.'
     caption: The demo's dashboard at the width of a phone.
@@ -50,29 +50,29 @@ order: 2
 
 ## What it does
 
-AIM, the Automatic Import Machine, imports photos, videos and audio recordings from memory cards and cameras as soon as they are plugged in. It copies every new file to the destinations you choose, such as a NAS folder, Immich or any rclone remote, sorts the copies into dated folders and checks every one. It remembers what each destination has, so a card plugged in again copies nothing twice. Every card is mounted read-only.
+AIM imports photos, videos and audio recordings from memory cards and cameras as soon as they are plugged in. It copies every new file to the destinations you choose, such as a NAS folder, Immich or any rclone remote, sorts them into dated folders and checks every copy. It remembers what each destination has, so a card plugged in again copies nothing twice. Every card is mounted read-only.
 
 It runs as a Docker image on Linux or a desktop app on Windows, and its web UI shows each import live.
 
 ## How it's built
 
-AIM is four TypeScript packages: a worker that finds cards and imports them, a Next.js web app, an Electron shell for the desktop app and a shared core. The Docker image runs two Node processes that share one SQLite file.
+AIM is four TypeScript packages: a worker that finds cards and imports them, a Next.js web app, an Electron shell for the desktop app and a shared core. On Windows a C# console helper joins them. The Docker image runs two Node processes that share one SQLite file.
 
-Most of AIM's code, tests and documentation were written by Anthropic's Claude models, working as coding agents under my direction. I set the goals, make the product decisions and check the behaviour on real hardware. The agents write the code and the tests and review each other's work. That is not a promise that I have read every line. The suites and gates below are what stands behind the code.
+Most of AIM's code, tests and documentation were written by Anthropic's Claude models, working as coding agents under my direction. I set the goals, make the product decisions and check the behaviour on real hardware. The agents write the code and the tests and review each other's work. That is not a promise that I have read every line. The suites and gates below stand behind the code.
 
 ## How it's tested
 
 Every push runs four layers of tests without hardware, using fake devices and generated cards:
 
-- Unit tests in Vitest, for the pure logic.
+- Unit tests in Vitest, for pure logic.
 - Integration tests in Vitest with a real SQLite file, for the importer, exporters, migrations and the worker's HTTP API.
 - Component tests in Cypress, for the web UI's components in isolation.
 - End-to-end tests in Cypress against the built image, for whole flows such as a first run and a cancelled import.
 
 The tests mock only the edges: system commands, the clock and `fetch`. Two more stages put real tools behind those fakes. One runs the suites that need rclone, restic, ffmpeg and the rest, and fails, never skips, when one is missing. The other mounts exFAT, FAT32, NTFS and HFS+ images as loop devices, including a card pulled mid-copy, where the build host allows it. A nightly job adds an import into a real Immich server.
 
-Every push also checks each page with axe-core, in light and dark, at desktop and phone sizes. It must then pass a SonarQube gate: no new issue, at least 80% coverage of new code and at most 3% duplication.
+Every push also checks each page with axe-core, in light and dark, at desktop and phone sizes. Each push must then pass a SonarQube gate: no new issue, at least 80% coverage of new code and at most 3% duplication.
 
-On 24 December 2026 the repository held 446 Vitest test files, 54 Cypress component specs and the 29 end-to-end specs that run on every push.
+On 24 December 2026 the repository held 446 Vitest test files, 54 Cypress component specs and the 29 end-to-end specs every push runs.
 
-Not covered: no test has a real camera behind it. The Windows tests run on builds of `main`, not on every push. The arm64 image is built and started but not tested. The accessibility checks use no real screen reader and run in Chromium only.
+Not covered: no test has a real camera behind it. The Windows tests run on `main` and on request, not on every push. The arm64 image is built and started but not tested. The accessibility checks use no real screen reader and run in Chromium only.
