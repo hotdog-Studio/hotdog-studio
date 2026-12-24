@@ -30,7 +30,7 @@ Success looks like this:
 **Non-goals**
 
 - The gates that are not built yet: visual regression, accessibility, smoke, links, Lighthouse, container and release tests. §10 records how each moves off Playwright; their own plans decide the detail.
-- A self-check run that proves the guards can fail. It was already deferred to the gates milestone in the follow-ups note, and stays there.
+- A self-check run that proves the guards can fail. It was already deferred to the gates milestone in the follow-ups note, and stays there. The strict queries of §5 are in the same position: each was seen to refuse by hand in every engine, and nothing committed proves that it still does.
 - An HTML report, parallel workers, Cypress Cloud.
 
 **Anti-goals.** These would make the work a failure even if every test passed:
@@ -56,22 +56,31 @@ Within A there were two more choices:
 
 ## 4. What Cypress can and cannot do here
 
-These were checked on 2026-12-23 and 2026-12-24 with a throwaway probe against the fixture build: Cypress 16.7.0, Chrome 159, Firefox 159 and WebKit 27 (`playwright-webkit` 1.66.1) on Windows 11. They are the constraints the design works within.
+These were checked on 2026-12-23 and 2026-12-24 with a throwaway probe against the fixture build: Cypress 16.7.0, Chrome 159, Firefox 159 and WebKit 27 (`playwright-webkit` 1.66.1) on Windows 11. They are the constraints the design works within. Items 1 to 14 were checked before the build. Items 15 to 23 were found during it. The build also corrected item 5 and added to items 2 and 8.
 
 1. **Cypress adds a script to every page it loads.** The live DOM of the home page has one inline `<script>`; the server sent none. So "ships no JavaScript" and "no inline script" are asserted on the HTML as served, fetched with `cy.request()`, never on the live DOM. Cypress adds no `style` attributes and no `<style>` elements, so "sets no inline styles while the lightbox is open" can still read the live DOM.
-2. **Clicks are simulated.** After a simulated click on the lightbox photo, focus is on `<body>` and an arrow key does nothing. After a real click, focus is on the dialog and the arrow key moves, which is what a visitor gets. A real click needs the DevTools protocol, which Cypress exposes for Chromium browsers only (`Cypress.automation('remote:debugger:protocol', …)`). The protocol takes a point in the browser window, and the page under test sits inside a frame that the runner scales and offsets (to 0.61 at 1280×720 and 0.63 at 390×844 in a headless run). Cypress also hides `frameElement` from the page. So the point is worked out from the runner's side: find the frame whose window is the page's, and convert through its box.
+2. **Clicks are simulated.** After a simulated click on the lightbox photo, focus is on `<body>` and an arrow key does nothing. After a real click, focus is on the dialog and the arrow key moves, which is what a visitor gets. A real click needs the DevTools protocol, which Cypress exposes for Chromium browsers only (`Cypress.automation('remote:debugger:protocol', …)`). The protocol takes a point in the browser window, and the page under test sits inside a frame that the runner scales and offsets (to 0.61 at 1280×720 and 0.63 at 390×844 in a headless run). Cypress also hides `frameElement` from the page. So the point is worked out from the runner's side: find the frame whose window is the page's, and convert through its box. The protocol clicks whatever is at that point, where a Playwright click refused a target that was covered or had no box. So the click is checked: it fails unless the element itself receives a trusted `click` event. This check was added during the build, after a review showed that a covered photo left the test green.
 3. **`cy.press()` sends real keys in Chrome and Firefox.** Tab moves focus, Enter follows a link or opens the lightbox, and the arrows move it. In Firefox, Esc closes the dialog. In Chrome the events carry `keyCode` 0, and Chrome does not take such an Esc as a request to close a dialog. An Esc sent through the DevTools protocol with its key code (27) does close it.
 4. **`cy.press()` is not supported in WebKit**: it throws. Everything else tried in WebKit works, behind `experimentalWebKitSupport`. WebKit is also the only engine here that picks the WebP sources, so it alone exercises that fallback.
-5. **Built-in role queries are enough.** `cy.getByRole()` found every region, navigation, list, term, definition, image, article, dialog and button the current page objects use, in all three engines. It has no `level` option, so a heading level is a tag (`h1`, `h2`). A string name must match the whole accessible name. A closed dialog is found with `hidden: true` and no name, because a hidden element has no accessible name.
+5. **Built-in role queries are enough, within two limits.** `cy.getByRole()` found every region, navigation, list, term, definition, image, article, dialog and button the current page objects use, in all three engines. It has no `level` option, so a heading level is a tag (`h1`, `h2`). A string name must match the whole accessible name, in the same case, where Playwright accepted a name that contains the string in any case. The query sees native elements only: an element that has its role from a `role` attribute alone (a `div` with `role="button"`) is not found unless `native: false` is passed. A closed dialog is found with `hidden: true`, by its name like any other element. This item first said that a hidden element has no accessible name. That was wrong: a probe on 2026-12-24 found the closed dialog by its `aria-label` in all four passes, and found nothing under a wrong name.
 6. **`cy.intercept()` sees what the page asks for and nothing else.** On a case study with a badge it saw one external request (the badge) in every engine, and no background requests from the browser. `resourceType` is deprecated, so a request is classified by its URL. `cy.request()` is not intercepted.
 7. **A modified click's default action differs by engine under simulation.** WebKit navigates the frame to the image; Chrome and Firefox do nothing. The test must not depend on it.
-8. **A listener on `command:end` can fail the running test.** That is how the guards fail the right test at the step that caused the failure. An error logged after a test's last command otherwise surfaces in the next test.
+8. **A listener on `command:end` can fail the running test.** That is how the guards fail the right test, at the next command to finish after the problem. An error logged after a test's last command otherwise surfaces in the next test.
 9. **There is no JavaScript-off switch and no device emulation.** `cy.viewport()` only resizes.
 10. **Cypress strips `Content-Security-Policy` headers by default.** Nothing in this piece of work needs them, because the preview server sends none, but the smoke gate will (§10).
 11. **Per-test browser rules work**: `it(title, { browser: '!webkit' }, fn)` reports the test as pending in WebKit.
 12. **A pass's viewport has to be passed under the `e2e` key.** A root-level `viewportWidth` given to the Module API loses to the one in the config file's `e2e` block: the run stayed at 1280×720.
 13. **An unexpected request is refused with a stubbed reply, not `req.destroy()`.** Firefox asked ten times for a request that was destroyed. A stubbed 403 was asked for once in every engine.
 14. **The JUnit reporter leaves the pass out of a test's class name, and leaves pending tests out altogether** unless `includePending` is set. With `jenkinsMode` the class name is the `describe` title alone, so the four passes would report four identical results.
+15. **A query yields every element that matches.** A Playwright locator fails when it matches two. A Cypress assertion on several elements can pass on any one of them (`have.focus`) or read only the first (`have.attr`). So a page function that means one thing has to refuse a second match itself (§5).
+16. **`cy.getByText()` matches an element's own text.** Text that child elements split (`Fixture <em>draft</em> study`) is not found, where Playwright found it. An absence check built on it would pass whatever the page said.
+17. **In a chain of queries, only the last may find nothing.** A query that finds nothing fails the chain, even when another query and `should('have.length', 0)` follow it. A fact such as "the level-1 headings" therefore fails, and does not yield an empty list, on a page with no heading at all.
+18. **An element parsed from fetched HTML is not safe as a subject.** `should('have.length', 0)` passed on a list that held a `<script>` parsed from the served page, because Cypress does not count an element that is in no window. A fact from the served HTML is therefore plain data: start tags and attribute values, as strings.
+19. **Chrome draws a scrollbar that takes room from the page.** Under Cypress, a 320px viewport was laid out 305px wide in Chrome, and the phone pass 375px of its 390. Firefox and WebKit on this machine laid out the full width. Playwright's Chromium hid its scrollbars, and the old tests were written for that. `--hide-scrollbars`, added in a `before:browser:launch` handler, restores it for Chromium browsers. Cypress's documentation says launch arguments have no effect on Electron, which is not one of the passes.
+20. **The glob `**` in `cy.intercept()` skips a URL whose last segment starts with a dot.** A request for `/.missing.png` went unseen in Chrome, and `/.well-known/…` is a real case. A regular expression that matches everything sees it.
+21. **A failed hook skips the rest of the spec.** A failure in a root-level `afterEach`, which is where the guards make their last check, is reported against the test that had just run. Cypress then skips every test after it in that file.
+22. **`astro preview` moves to the next port when its own is taken.** It answered on 4322 while something else held 4321. So an answer on 4321 does not prove that the fixture build is what answers.
+23. **The typed chainers take no message, and lint rejects a property-style assertion in a callback.** `should('be.closeTo', n, delta, 'message')` works at runtime and fails the type check, so an assertion that needs a message is a callback around `expect(value, 'message')`. In a callback, `expect(element).to.be.visible` is an unused expression to `@typescript-eslint/no-unused-expressions`. `to.match(':visible')` and `to.match(':hidden')` say the same, and Cypress gives the two selectors its own visibility rules.
 
 ## 5. The model
 
@@ -85,42 +94,48 @@ cypress/
 
 **Pages** answer "what is there?". A page module exports functions that return a Cypress chain: elements (`lightboxPage.counter()`), or facts read from the page (the photo ids, the URL, the title, where a box sits, the HTML as served, a path's status code). A page never acts and never asserts.
 
+A page function that names one thing refuses two. A Cypress query yields every match (§4.15), so such a function ends in a strict query from `cypress/support/strict-queries.ts`: `oneByRole`, `oneByText`, `getOne` or `findOne`. Each is the built-in query (`getByRole`, `getByText`, `get`, `find`) with one more rule: more than one match fails, after the usual retries, with `Expected one element, found <n>`. Finding nothing is left to Cypress, so `should('not.exist')` works as before. A function that yields many has a plural name, and the spec asserts how many. `.first()`, `.last()` and `.eq()` pick one of many without saying how many there were, so they are used only where the position is the point: the first focusable element, the second thumbnail. This paragraph was added during the build, when the review of the first ported spec found that a second match went unnoticed.
+
 **Actions** answer "what does a visitor do?". An action module exports functions named in a visitor's words (`albumActions.openPhoto(2)`, `lightboxActions.closeWithEsc()`). An action finds its target through a page and acts. An action never asserts and never holds a selector.
 
-**Specs** answer "what should happen?". A spec calls actions, then asserts on what pages return, with `.should(...)`. A spec never uses `cy`, so it cannot hold a selector or act on its own.
+**Specs** answer "what should happen?". A spec calls actions, then asserts on what pages return, with `.should(...)`. A spec never uses `cy`, so it cannot hold a selector or act on its own. Nor does it read from the page itself: a size, an attribute or a property is a fact that a page yields. It may pick from what a page yielded (`.its(0)` on a list) and carry a value into the next assertion with `.then()`.
 
 ```ts
-it('Esc closes it, clears the hash and returns focus to the thumbnail that opened it', { browser: '!webkit' }, () => {
-  albumActions.visit('album-newer');
-  albumActions.openPhoto(1);
-  lightboxActions.pressRight();
-  lightboxPage.counter().should('have.text', '2 / 3');
-  lightboxActions.closeWithEsc();
-  lightboxPage.dialog().should('not.be.visible');
-  albumPage.thumbnail(1).should('have.focus');
-  sitePage.path().should('eq', '/photos/album-newer');
-});
+it(
+  'Esc closes it, clears the hash and returns focus to the thumbnail that opened it',
+  { browser: '!webkit' },
+  () => {
+    albumActions.visit('album-newer');
+    albumActions.openPhoto(1);
+    lightboxActions.pressRight();
+    lightboxPage.counter().should('have.text', '2 / 3');
+    lightboxActions.closeWithEsc();
+    lightboxPage.dialog().should('not.be.visible');
+    albumPage.thumbnail(1).should('have.focus');
+    sitePage.address().should('eq', '/photos/album-newer');
+  },
+);
 ```
 
-The names in this example are illustrations. The rules are the design.
+This is the test as built, in `cypress/e2e/lightbox.cy.ts`. The rules are the design; the names were left to the builder.
 
 **Enforced by lint.** ESLint fails when:
 
-- a spec uses the `cy` or `Cypress` globals, acts or queries on a chain a page gave it, imports plumbing from `support/`, or carries `.only` or `.skip`;
+- a spec uses the `cy` or `Cypress` globals, acts or queries on a chain a page gave it, reads from the page with `.invoke()`, imports plumbing from `support/`, or carries `.only` or `.skip`;
 - an action asserts (`should`, `and`, `expect`, `assert`), queries for itself (`cy.get`, `cy.getByRole`, `cy.getByText`, `cy.contains`, `.find` and the like), or chains a second command off an acting one;
 - a page acts (`click`, `type`, `press`, `visit`, `viewport`, `trigger`, `focus` and the like), asserts, or imports an action.
 
-A unit test runs ESLint over one deliberate violation per layer and expects each to be reported, so a mistyped file pattern cannot switch the rules off unnoticed. The same test checks that the rules leave ordinary code alone: an array's own `find` or `filter` is not a query. The recommended rules of `eslint-plugin-cypress` apply to the whole `cypress/` folder, with its rules against `force`, `pause` and `debug` added; among other things they ban fixed waits. The ban on `.only` replaces Playwright's `forbidOnly`.
+A unit test runs ESLint over a deliberate violation of each rule and expects each to be reported, so a mistyped file pattern cannot switch a rule off unnoticed. The same test checks that the rules leave ordinary code alone: an array's own `find` or `filter` is not a query. The recommended rules of `eslint-plugin-cypress` apply to the whole `cypress/` folder, with its rules against `pause`, `debug` and an `async` `before` hook added; among other things they ban fixed waits. `force: true` is banned by a rule of our own, because the plugin's rule only follows a chain that starts at `cy`. The ban on `.only` replaces Playwright's `forbidOnly`.
 
 ## 6. Running it
 
 `npm run test:e2e` runs `scripts/e2e/run.ts`, which:
 
-1. fails at once if `dist-fixtures/` has not been built, or if anything already answers on port 4321 (as today: a running dev server must never be tested by mistake);
-2. removes the JUnit files and screenshots an earlier run of this suite left behind, so a report can only describe this run;
-3. starts the fixture preview server and waits until it answers;
+1. removes the JUnit files and screenshots an earlier run of this suite left behind, so a report can only describe this run. It does this first, so that a run which then fails to start leaves no earlier report for CI to read;
+2. fails at once if `dist-fixtures/` has not been built, or if anything already answers on port 4321 (as today: a running dev server must never be tested by mistake);
+3. starts the fixture preview server, waits until it answers, and checks that what answers is the fixture build: the page served at `/` has to be `dist-fixtures/index.html`, byte for byte. An answer alone does not prove it (§4.22);
 4. runs the passes below in order through Cypress's Module API, each writing its own JUnit files;
-5. stops the server, prints one line per pass with what passed, failed and was pending, lists each failed test, and exits non-zero if any test failed, any pass could not start, or any pass ran no tests. A pass in which every test was pending ran no tests.
+5. stops the server, prints one line per pass with what passed, failed and was pending, lists each failed test under its pass with the first line of its error, and exits non-zero if any test failed, any pass could not start, any pass ran no tests, any pass ran at a viewport that is not its own (§4.12), or any pass left tests skipped after a failed hook (§4.21). A pass in which every test was pending ran no tests.
 
 | Pass | Browser | Viewport | Specs |
 |---|---|---|---|
@@ -131,14 +146,24 @@ A unit test runs ESLint over one deliberate violation per layer and expects each
 
 `npm run test:e2e -- --pass chrome` runs one pass, `-- --spec cypress/e2e/home.cy.ts` runs one spec in every pass, and `npm run e2e:open` starts the server and opens Cypress's interactive runner. An unknown pass name is an error that lists the passes. The pass table and the argument parsing are pure functions with unit tests.
 
-**Keys and clicks.** Actions press keys with `cy.press()`. The one exception is Esc in Chromium browsers, which goes through the DevTools protocol with its key code (§4.3). A test that needs a real key carries `{ browser: '!webkit' }`. The one test that needs a real click ("the arrow keys still move after a click on the photo itself") runs in Chromium browsers only, and asserts that focus landed on the dialog before it presses the key, so it cannot pass on a simulated click.
+**Keys and clicks.** Actions press keys with `cy.press()`. The one exception is Esc in Chromium browsers, which goes through the DevTools protocol with its key code (§4.3). A test that needs a real key carries `{ browser: '!webkit' }`. The one test that needs a real click ("the arrow keys still move after a click on the photo itself") runs in Chromium browsers only, and asserts that focus landed on the dialog before it presses the key, so it cannot pass on a simulated click. The real click fails unless the photo itself received it (§4.2), so a click that landed elsewhere in the dialog cannot pass either.
+
+**Scrollbars.** Chrome runs with its scrollbars hidden, as Playwright's Chromium did (§4.19), so a page is laid out as wide as its viewport. A test whose meaning depends on that says so first: each sideways-scroll check asserts that the layout is 320px wide, then that nothing is wider than 320px. The first line is the test of the flag. It also fails, where the check would otherwise weaken without a word, on a machine whose Firefox or WebKit draws a scrollbar that takes room.
 
 **Guards.** The support file gives every test two guards, as today:
 
 - **Console.** A `console.error` call fails the test. Cypress itself already fails a test on an uncaught error or an unhandled rejection from the page.
-- **Network.** A request to another origin is answered by the test and never reaches the network. A badge image gets a 1×1 SVG: that is any URL on `img.shields.io`, or an `.svg` on `github.com`, the two hosts the site's CSP allows images from. Anything else is refused and fails the test, which names the URL. A same-origin response of 400 or above also fails the test. The rule that sorts a URL into local, badge or unexpected is a pure function with unit tests, lookalike hosts included.
+- **Network.** A request to another origin is answered by the test and never reaches the network. A badge image gets a 1×1 SVG: that is any URL on `img.shields.io`, or an `.svg` on `github.com`, the two hosts the site's CSP allows images from. Anything else is refused and fails the test, which names the URL. A same-origin response of 400 or above also fails the test. The rule that sorts a URL into local, badge or unexpected is a pure function with unit tests, lookalike hosts included. The guard matches requests with a regular expression, because the glob `**` misses some (§4.20).
 
-The guards check after every command, so a failure belongs to the test and the step that caused it, and once more in `afterEach`. Known limit, unchanged from the Playwright guards: an error or a request that fires after a test's last command can be missed.
+The guards check after every command, so a failure belongs to the test that caused it, and once more in `afterEach`. A failure is one line, `The page misbehaved: <problem>; <problem>`, because the runner prints only the first line of an error.
+
+Known limits:
+
+- An error or a request that fires after a test's last command can be missed. This is unchanged from the Playwright guards.
+- The failure lands on the next command to finish, which is not always the step that caused it.
+- A guard that fires inside a hook fails the hook, and Cypress then skips the rest of that spec (§4.21). The runner fails the pass.
+- A request made in a spec's `before` hook is not guarded: the guard starts watching requests in `beforeEach`. No spec has a `before` hook.
+- Nothing committed proves that the guards still refuse (§2).
 
 **Reports.** JUnit goes to `reports/junit/`, one file per spec per pass, because Cypress's reporter writes per spec. Each test's class name starts with its pass, so Jenkins can tell the four results of one test apart, and a pending test is written as skipped (§4.14). Failure screenshots go under `reports/cypress/<pass>/`. No video.
 
@@ -156,20 +181,27 @@ It stays only if it is stable: five consecutive green runs of the pass on Thomas
 |---|---|
 | Five projects: Chromium, Firefox, WebKit, Pixel 7 and iPhone 14 | Four passes (§6). The two phone emulations (touch, user agent, pixel ratio) become one phone-sized Chrome pass, which checks layout only. |
 | WebKit runs all 66 tests with real input | WebKit runs the 61 tests that need no real key or real click. The five that do are pending there: the skip link, "opens from the keyboard with Enter", "the arrow keys and the buttons move between photos", "Esc closes it" and the click-on-the-photo test. Clicks are simulated, so Safari's own focus behaviour is no longer tested by a machine. |
-| "Ships no JavaScript, no inline styles" read from the live DOM | Read from the HTML as served (§4.1), which is the stricter reading of "ships". |
+| "Ships no JavaScript, no inline styles" read from the live DOM | Read from the HTML as served (§4.1), which is the stricter reading of "ships". It is also the narrower one: a script or a style that a page gave itself after it loaded would not be counted. The site's one script is the lightbox's, and a test of its own asserts that it sets no inline styles while it is open. |
 | A JavaScript-off context: a thumbnail click navigates to the full-size image | The served HTML's thumbnail links are checked, and the image the first one points at is fetched: status 200, `image/webp`. No browser navigates with JavaScript off. |
-| "The arrow keys still move after a click on the photo itself" in all five projects | Chromium browsers only, with a real click through the DevTools protocol (§4.2). |
+| "The arrow keys still move after a click on the photo itself" in all five projects | Chromium browsers only, with a real click through the DevTools protocol (§4.2). The click does not wait for the photo to become clickable, as Playwright's did: it fails at once if the photo does not receive it. |
 | Esc pressed the same way everywhere | A real key in Chrome and Firefox; Chrome's goes through the DevTools protocol (§4.3). |
 | A held key is a second real `keydown` | Every `keydown` in that test is synthetic, the repeat with `repeat: true`. The handler reads only that flag, and the test then runs in every engine. |
 | A real Ctrl+click, asserting the lightbox stays closed | A simulated Ctrl+click. The test also asserts that the page did not cancel the default action, which is stricter, then cancels it itself so that no engine navigates (§4.7). |
 | Tests that used a key only as a way to move or close | They use the Next and Close buttons, so they run in every engine: "the Close button does the same", the hash test and the preload test. Keys stay where the key is what is being tested. |
-| 120 real key presses for the history rate limit, then Esc | 120 moves with the Next button in one burst, then the Close button. Every engine can do it, and a burst is far inside WebKit's ten-second window, so a lost batching fix would show. |
+| 120 real key presses for the history rate limit, then Esc | 120 moves with the Next button, then the Close button: 119 in one burst, a check that the counter reads `3 / 3`, which shows that the burst happened, then one more. Every engine can do it, and a burst is far inside WebKit's ten-second window, so a lost batching fix would show. |
 | Parallel workers: 330 runs in 107 s | Serial within a pass, so expect it to be slower. The plan measures it. Cypress 16.7 has a new `--workers` flag if it needs help. |
+| A locator refused a second match | A page function that names one thing ends in a strict query, which refuses a second match (§5). A function that yields many is asserted by count. |
+| A role name matched if it contained the string, in any case, unless `exact: true` | The whole name, in the same case (§4.5): stricter. |
+| An element with its role from a `role` attribute was found, and counted as a second match | Role queries see native elements only (§4.5). The site's markup is native throughout, so nothing is missed today. A `div` with a role beside the real element would no longer be refused; a page that swapped a native element for one would now fail, where the old suite passed it. |
+| The draft study was looked for with `getByText`, which found text however elements split it | `getByText` misses split text (§4.16), so the check reads the whole page's text: `true` for a study that is listed, then `false` for the draft. |
+| "Does not build the draft album" asserted the 404 alone | It first asserts that the published album answers 200, as the case-study version of the test already did. |
+| `scrollWidth` at most 320, in a Chromium that hid its scrollbars | The same line, after one that asserts the layout is 320px wide (§6, scrollbars). |
+| `toBeCloseTo(n, 0)` refused a difference of exactly 0.5 | `be.closeTo(n, 0.5)` accepts it: Chai's bound is inclusive. Every value compared is a whole pixel or the same grid track, so no value sits on that edge. |
 | A trace kept on failure, and an HTML report | A screenshot on failure, and JUnit only. |
 
 ## 9. What changes in the repository
 
-- **Added:** `cypress.config.ts`; `cypress/` (`e2e/`, `actions/`, `pages/`, `support/` and its own `tsconfig.json`); `scripts/e2e/` (the runner); unit tests for the pass table, the request classifier and the lint rules.
+- **Added:** `cypress.config.ts`; `cypress/` (`e2e/`, `actions/`, `pages/`, `support/` and its own `tsconfig.json`); `scripts/e2e/` (the runner); unit tests for the runner's parts (its arguments and pass table, what a pass's result means, the reports it clears, the JUnit class names, its order of work and its server checks), for the request classifier and for the lint rules.
 - **Removed:** `playwright.config.ts`, `tests/e2e/`, `tests/support/pages/`, `tests/support/fixtures.ts`, and the Playwright entries in `.gitignore`. `tests/unit/` and the unit helpers in `tests/support/` stay.
 - **Dependencies:** out go `@playwright/test` and `eslint-plugin-playwright`. In come `cypress` 16.7.0, `eslint-plugin-cypress` and `playwright-webkit`, pinned exactly like the rest.
 - **Scripts:** `test:e2e` runs the new runner. `e2e:open` is new. `lint` also type-checks `cypress/` against its own `tsconfig.json`, because the root one cannot see Cypress's globals.
@@ -205,6 +237,25 @@ One more note for the container plan: `cypress` and `playwright-webkit` download
 8. **Old test titles are kept**, inside one `describe` per file so the JUnit reads well.
 9. **The work is on branch `cypress-e2e`** in the main checkout, as M1 and M2 were. Nothing is pushed.
 10. **The runner clears earlier reports, names the pass in each JUnit class name, and takes `--spec`** (§6).
+
+Made during the build, on 2026-12-24. The plan's "Decisions the design leaves open" gives sixteen decisions with their reasons. Those that changed what this document says are repeated here, together with the rulings made while the plan ran.
+
+11. **Each commit names the model that made it** in its `Co-Authored-By` trailer: Claude Sonnet 5.6 for the implementers' commits, Claude Fable 5.2 for the controller's. The commits on `main` all name Claude Opus 5.5. One name throughout would cost a rewrite of each message, which is still possible because nothing is pushed.
+12. **Reports are cleared before the runner checks anything else**, so a run that fails to start leaves no earlier report behind (§6).
+13. **The runner refuses to run unless what answers is the fixture build** (§4.22, §6). It compares the home page only.
+14. **A guard failure is one line, and the guard matches requests with a regular expression** (§4.20, §6).
+15. **A page function that names one thing refuses two**, through four strict queries (§5).
+16. **Lint reports `.invoke()` in a spec** (§5).
+17. **Role queries keep Cypress's default and see native elements only** (§4.5, §8). To reverse it, overwrite `getByRole` in `cypress/support/` so that `native` defaults to `false`.
+18. **A port is at least as strong as the test it replaces.** Each implementer set every old assertion beside the line that replaced it, and a reviewer checked the list against both files. An assertion that something is absent was proved by changing the page until it failed, because changing the expected value proves nothing when the query can never find anything (§4.18).
+19. **Two assertions the plan had weakened were restored**: the footer's build stamp is asserted visible, not merely present in the text, and the gutter check names the width it failed at.
+20. **The draft check reads the whole page's text** (§8).
+21. **A fact from the served HTML is plain data** (§4.18).
+22. **`be.closeTo(n, 0.5)` stands for `toBeCloseTo(n, 0)`**, with its inclusive bound (§8).
+23. **Chrome hides its scrollbars, and each sideways-scroll check asserts the layout width first** (§4.19, §6). Asserting `scrollWidth` against the page's own width alone was rejected: it would judge Chrome at 305px, a width nobody asked for.
+24. **The closed lightbox is found by its name**, and a visibility assertion that needs a message uses `to.match(':hidden')` (§4.5, §4.23).
+25. **The thumbnail links are checked against what the album serves.** Each links to its own photo's largest size (1600, 600 and 1200 pixels wide in the fixtures), so the first is held to the old pattern exactly and every one to the same pattern with any width.
+26. **A real click has to prove that it landed** (§4.2). The plan's code sent the click and checked nothing; the review of the lightbox spec found that a click anywhere on the dialog would have passed.
 
 ## 12. Left to the builder
 
