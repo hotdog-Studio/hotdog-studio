@@ -28,7 +28,9 @@ describe('Work', () => {
         'Fixture private study',
         'Reel Raffle (fixture)',
       ]);
-    workPage.textMentions('Fixture draft study').should('have.length', 0);
+    // The same question finds a study that is listed, so "no" for the draft is an answer.
+    workPage.mentions('Fixture public study').should('eq', true);
+    workPage.mentions('Fixture draft study').should('eq', false);
   });
 
   it('a card opens its case study', () => {

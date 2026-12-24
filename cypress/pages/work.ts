@@ -20,10 +20,12 @@ export function studyLink(title: string): Cypress.Chainable<JQuery<HTMLElement>>
   return sitePage.main().oneByRole('link', { name: title });
 }
 
-// Every element that mentions `text`, in any case and with anything round it: the loose match is the
-// stronger one for a check that there are none.
-export function textMentions(text: string): Cypress.Chainable<JQuery<HTMLElement>> {
-  return cy.getByText(text, { exact: false });
+// Whether the page's text contains `text`, in any case. The whole page's and not one element's,
+// because a check that something is nowhere has to find it however the markup splits it, as in
+// `Fixture <em>draft</em> study`, and even where it is hidden.
+export function mentions(text: string): Cypress.Chainable<boolean> {
+  const wanted = text.replace(/\s+/g, ' ').trim().toLowerCase();
+  return read.text(cy.getOne<HTMLElement>('body')).invoke('toLowerCase').invoke('includes', wanted);
 }
 
 export function projectNames(): Cypress.Chainable<string[]> {
