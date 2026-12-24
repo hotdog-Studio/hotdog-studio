@@ -11,7 +11,8 @@
 >   adds product pages and a step that points every product's repository and package at its page.
 > - The [Cypress design](2026-12-24-cypress-e2e-design.md) replaces Playwright with Cypress. It
 >   supersedes §8.3, the tooling named in §8.4 to §8.9, the execution environment in §9, the test
->   folders in §12 and decision 1 in §14. Its §10 says how.
+>   folders in §12, decision 1 in §14 and the footer's line in §4.1, which now ends "tested with
+>   Cypress". Its §10 says how.
 >
 > Everything else here stands.
 

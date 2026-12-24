@@ -8,7 +8,7 @@ The source of [hotdog.studio](https://hotdog.studio), Thomas Southcott's portfol
 - Install the dependencies with `npm ci`.
 - `npm ci` also downloads Cypress and Playwright's WebKit build. If npm has not run the install scripts of `cypress` and `playwright-webkit` (npm 11 warns that they are "not yet covered by allowScripts"), `npx cypress install` and `npx playwright install webkit` fetch the same downloads.
 - `npm run test:e2e` also needs Chrome, and Firefox 140 or newer, installed on the machine.
-- On Linux, the `webkit` pass also needs system packages, which `npx playwright install-deps webkit` installs. The suite has only been run on Windows so far.
+- On Linux, Cypress needs the system packages that its documentation lists (the `cypress/included` Docker image has them), and the `webkit` pass also needs those that `npx playwright install-deps webkit` installs. The suite has only been run on Windows so far.
 
 ## Build modes
 
@@ -117,7 +117,7 @@ The browser tests are written in Cypress and took over from a Playwright suite. 
 They test the fixture build, never the real site or the dev server.
 
 1. Build the fixtures with `npm run build:fixtures`. The suite serves whatever is in `dist-fixtures/`, so run this first, and again after any change to the site.
-2. Run the suite with `npm run test:e2e`. The runner (`scripts/e2e/`) starts its own preview server on port 4321 and stops it at the end. It refuses to start if anything already answers there, so stop `npm run dev` or `npm run preview:fixtures` first. Once its server answers, it refuses to run unless the home page served there is, byte for byte, the one in `dist-fixtures/`.
+2. Run the suite with `npm run test:e2e`. The runner (`scripts/e2e/`) starts its own preview server on port 4321 and stops it at the end. It refuses to start if anything already answers there, so stop `npm run dev` or `npm run preview:fixtures` first. It also refuses to start while `CYPRESS_BASE_URL` or `CYPRESS_RETRIES` is set in the environment: Cypress lets the environment beat a project's own settings, and either would change what a run means. Once its server answers, it refuses to run unless the home page served there is, byte for byte, the one in `dist-fixtures/`.
 
 ### Passes
 
@@ -130,14 +130,14 @@ A full run is four passes, one after another, and each runs every spec. On the W
 | `chrome-phone` | Chrome                                               | 390×844  |
 | `webkit`       | WebKit, Playwright's build (experimental in Cypress) | 1280×720 |
 
-`chrome-phone` is a phone-sized window, not an emulated phone. A pass fails if a test fails, if it cannot start, if it runs no tests or at a viewport other than its own, or if a failed hook makes it skip tests.
+`chrome-phone` is a phone-sized window, not an emulated phone. A pass fails if a test fails, if it cannot start, if it runs no tests, or if a failed hook makes it skip tests. It also fails if Cypress reports that it ran at a viewport other than its own, against an address other than the runner's server, or with retries on. In a run of the whole suite it fails as well if the number of pending tests is not the one given under "What is simulated".
 
 ```
 npm run test:e2e -- --pass chrome
 npm run test:e2e -- --spec cypress/e2e/home.cy.ts
 ```
 
-The first runs one pass, and `--pass` can be given more than once. The second runs one spec in every pass. To work on a test, `npm run e2e:open` serves the fixture build and opens Cypress's interactive runner.
+The first runs one pass, and `--pass` can be given more than once. The second runs one spec in every pass. To work on a test, `npm run e2e:open` serves the fixture build and opens Cypress's interactive runner. It opens at the desktop size, 1280×720, whichever pass a failure came from.
 
 ### Three layers
 
@@ -145,13 +145,13 @@ The first runs one pass, and `--pass` can be given more than once. The second ru
 - **Actions** (`cypress/actions/`) only do what a visitor does, such as visiting, clicking, pressing a key or resizing the window.
 - **Specs** (`cypress/e2e/`) only say what should happen: they call actions and assert on what pages return.
 
-ESLint keeps them apart, and `tests/unit/cypress-layers.test.ts` proves that each layer rule can fail, by linting a deliberate breach of it. A spec may not read from the page itself either: a size or an attribute is a fact that a page yields, and lint reports `.invoke()` in a spec. A failed test is never retried, and lint bans fixed waits and `force: true`.
+ESLint keeps them apart, and `tests/unit/cypress-layers.test.ts` proves that each layer rule can fail, by linting a deliberate breach of it. A spec may not read from the page itself either: a size or an attribute is a fact that a page yields, and lint reports `.invoke()` in a spec. Nor may a spec or an action pick from what a page yields (`.first()`, `.eq()` and the like): which element is meant is for the page to say. A test cannot set its own retries or switch test isolation off, and `.only`, `.skip` and `this.skip()` are reported. A failed test is never retried, and lint bans fixed waits and `force: true`.
 
 To add a test:
 
 1. Ask a page for what you need, adding a function to `cypress/pages/` if none yields it.
 2. If the visitor does something new, add an action to `cypress/actions/`.
-3. Write the spec from those two. Import each module as a namespace whose name ends in `Page` or `Actions`, so that lint can let a spec call `siteActions.visit()` while still reporting `sitePage.main().click()`.
+3. Write the spec from those two. Import each module as a namespace whose name ends in `Page` or `Actions`, because lint goes by that name. It takes a call on such a namespace, such as `siteActions.visit()` or `lightboxActions.next()`, for one of the suite's own functions, and the same word further along a chain, as in `sitePage.main().click()`, for a Cypress command. Do not name a page function after a Cypress command all the same: lint would report `sitePage.viewport()` as an act.
 
 ### One thing, one match
 
@@ -163,9 +163,9 @@ A Cypress query yields every element that matches, so an assertion meant for one
 - Real keys come from `cy.press()`, which WebKit does not support, so the four tests that need a real key are pending there. In Chrome, Esc goes through the DevTools protocol instead, because Chrome does not close a dialog on the Esc that `cy.press()` sends.
 - The test of a held arrow key sends synthetic `keydown` events.
 - One test needs a real click, which only Chromium browsers can be given, so it is pending in Firefox and WebKit.
-- That makes 1 test pending in `firefox` and 5 in `webkit`, of 66. So nothing here tests Safari's keyboard behaviour, or what it does with focus on a real click.
+- That makes 1 test pending in `firefox` and 5 in `webkit`, of 66. So nothing here tests Safari's keyboard behaviour, or what it does with focus on a real click. The runner holds those two numbers (`scripts/e2e/passes.ts`), so a test that dropped out of a browser would fail the run.
 - The checks that pages ship no JavaScript or inline styles read the HTML as served, because Cypress adds a script of its own to every page it loads.
-- Chrome runs with its scrollbars hidden (`--hide-scrollbars`, set in `cypress.config.ts`), as Playwright's Chromium did, so a page is as wide as its viewport. The three sideways-scroll tests assert that first.
+- Chrome runs with its scrollbars hidden (`--hide-scrollbars`), and Firefox is told to draw overlay scrollbars (`ui.useOverlayScrollbars`), both in `cypress.config.ts`, so a page is as wide as its viewport, as it was in Playwright's Chromium. The three sideways-scroll tests assert that first.
 
 ### Guards
 
@@ -176,7 +176,7 @@ Every test gets two guards, from `cypress/support/guards.ts`:
 
 ### Reports
 
-JUnit goes to `reports/junit/`, one file for each spec in each pass, and each class name starts with its pass. Failure screenshots go to `reports/cypress/<pass>/`. There is no video and no HTML report. `npm run test:e2e` and `npm run e2e:open` both begin by removing the reports of the last browser run.
+JUnit goes to `reports/junit/`, one file for each spec in each pass, and each class name starts with its pass. Failure screenshots go to `reports/cypress/<pass>/`. There is no video and no HTML report. `npm run test:e2e` and `npm run e2e:open` both remove the reports of the last browser run before they start anything. A run refused for its arguments, or for what the environment sets, leaves them where they are.
 
 ### Known limits
 
@@ -185,6 +185,9 @@ JUnit goes to `reports/junit/`, one file for each spec in each pass, and each cl
 - A guard that fires inside a hook fails the hook, and Cypress then skips the rest of that spec. The guards' own last check after each test is such a hook. The run still fails.
 - Requests made in a `before` hook are not guarded. No spec has one.
 - A role query sees native elements only. An element that has its role only from a `role` attribute is neither found nor counted as a second match.
-- On a machine where Firefox or WebKit draws a scrollbar that takes room from the page, the three sideways-scroll tests fail on their check of the layout width until that engine is told to hide it.
+- On a machine where WebKit draws a scrollbar that takes room from the page, the three sideways-scroll tests fail on their check of the layout width until WebKit is told to hide it. Firefox's setting has only been tried on Windows.
 - The scrollbar flag applies to `npm run e2e:open` too, so Chrome shows no scrollbars there.
+- Lint reports the usual ways to cross a layer, not every one. A spec can still read from the page through `.its()` or inside a `.then()`, for example.
+- In the `webkit` pass, the tests of one spec share WebKit's allowance of 100 history updates in 10 seconds: WebKit counts them on the top frame, and Cypress keeps that frame for the whole spec. The lightbox spec stays well under it. A spec that used it up would fail in WebKit alone, on updates the browser refused.
+- `npm run e2e:open` follows `CYPRESS_*` settings other than the two the runner refuses, because there is no result to read back from an interactive run.
 - Nothing committed proves that the guards and the strict queries still refuse. They were proved by hand in each engine, and a self-check is listed as still to do in the [follow-ups note](docs/superpowers/notes/2026-10-17-m1-followups.md).

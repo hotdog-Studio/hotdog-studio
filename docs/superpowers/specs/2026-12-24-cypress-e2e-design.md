@@ -30,7 +30,7 @@ Success looks like this:
 **Non-goals**
 
 - The gates that are not built yet: visual regression, accessibility, smoke, links, Lighthouse, container and release tests. §10 records how each moves off Playwright; their own plans decide the detail.
-- A self-check run that proves the guards can fail. It was already deferred to the gates milestone in the follow-ups note, and stays there. The strict queries of §5 are in the same position: each was seen to refuse by hand in every engine, and nothing committed proves that it still does.
+- A self-check that proves the guards can fail. It was already deferred to the gates milestone in the follow-ups note, and stays there. The note says how it can run inside the ordinary run. The strict queries of §5 are in the same position: each was seen to refuse by hand in every engine, and nothing committed proves that it still does.
 - An HTML report, parallel workers, Cypress Cloud.
 
 **Anti-goals.** These would make the work a failure even if every test passed:
@@ -98,7 +98,7 @@ A page function that names one thing refuses two. A Cypress query yields every m
 
 **Actions** answer "what does a visitor do?". An action module exports functions named in a visitor's words (`albumActions.openPhoto(2)`, `lightboxActions.closeWithEsc()`). An action finds its target through a page and acts. An action never asserts and never holds a selector.
 
-**Specs** answer "what should happen?". A spec calls actions, then asserts on what pages return, with `.should(...)`. A spec never uses `cy`, so it cannot hold a selector or act on its own. Nor does it read from the page itself: a size, an attribute or a property is a fact that a page yields. It may pick from what a page yielded (`.its(0)` on a list) and carry a value into the next assertion with `.then()`.
+**Specs** answer "what should happen?". A spec calls actions, then asserts on what pages return, with `.should(...)`. A spec never uses `cy`, so it cannot hold a selector or act on its own. Nor does it read from the page itself: a size, an attribute or a property is a fact that a page yields. It may take an item from a list of values that a page yielded (`.its(0)`) and carry a value into the next assertion with `.then()`, but it may not pick an element by its position: which one is meant is for the page to say.
 
 ```ts
 it(
@@ -121,8 +121,8 @@ This is the test as built, in `cypress/e2e/lightbox.cy.ts`. The rules are the de
 
 **Enforced by lint.** ESLint fails when:
 
-- a spec uses the `cy` or `Cypress` globals, acts or queries on a chain a page gave it, reads from the page with `.invoke()`, imports plumbing from `support/`, or carries `.only` or `.skip`;
-- an action asserts (`should`, `and`, `expect`, `assert`), queries for itself (`cy.get`, `cy.getByRole`, `cy.getByText`, `cy.contains`, `.find` and the like), or chains a second command off an acting one;
+- a spec uses the `cy` or `Cypress` globals, acts or queries on a chain a page gave it, reads from the page with `.invoke()`, picks by position from what a page yields (`.first()`, `.last()`, `.eq()`, `.next()`, `.prev()`, `.parent()`, or `.children()` with no selector), imports plumbing from `support/`, sets a test's own `retries` or `testIsolation`, or carries `.only`, `.skip` or `this.skip()`;
+- an action asserts (`should`, `and`, `expect`, `assert`), queries for itself (`cy.get`, `cy.getByRole`, `cy.getByText`, `cy.contains`, `.find` and the like), picks by position in any of the same ways, or chains a second command off an acting one;
 - a page acts (`click`, `type`, `press`, `visit`, `viewport`, `trigger`, `focus` and the like), asserts, or imports an action.
 
 A unit test runs ESLint over a deliberate violation of each rule and expects each to be reported, so a mistyped file pattern cannot switch a rule off unnoticed. The same test checks that the rules leave ordinary code alone: an array's own `find` or `filter` is not a query. The recommended rules of `eslint-plugin-cypress` apply to the whole `cypress/` folder, with its rules against `pause`, `debug` and an `async` `before` hook added; among other things they ban fixed waits. `force: true` is banned by a rule of our own, because the plugin's rule only follows a chain that starts at `cy`. The ban on `.only` replaces Playwright's `forbidOnly`.
@@ -131,11 +131,11 @@ A unit test runs ESLint over a deliberate violation of each rule and expects eac
 
 `npm run test:e2e` runs `scripts/e2e/run.ts`, which:
 
-1. removes the JUnit files and screenshots an earlier run of this suite left behind, so a report can only describe this run. It does this first, so that a run which then fails to start leaves no earlier report for CI to read;
-2. fails at once if `dist-fixtures/` has not been built, or if anything already answers on port 4321 (as today: a running dev server must never be tested by mistake);
+1. removes the JUnit files and screenshots an earlier run of this suite left behind, so a report can only describe this run. It does this before it starts anything, so that a run which then fails to start leaves no earlier report for CI to read. Only arguments it cannot read, and the check of the environment in step 2, come sooner, and a run refused by either leaves the earlier reports where they are;
+2. fails at once if the environment sets Cypress's `baseUrl` or `retries` (`CYPRESS_BASE_URL` or `CYPRESS_RETRIES`, in any letter case, with or without the later underscores), because Cypress lets the environment beat both the config file and what the runner passes to it. It also fails at once if `dist-fixtures/` has not been built, or if anything already answers on port 4321 (as today: a running dev server must never be tested by mistake);
 3. starts the fixture preview server, waits until it answers, and checks that what answers is the fixture build: the page served at `/` has to be `dist-fixtures/index.html`, byte for byte. An answer alone does not prove it (§4.22);
 4. runs the passes below in order through Cypress's Module API, each writing its own JUnit files;
-5. stops the server, prints one line per pass with what passed, failed and was pending, lists each failed test under its pass with the first line of its error, and exits non-zero if any test failed, any pass could not start, any pass ran no tests, any pass ran at a viewport that is not its own (§4.12), or any pass left tests skipped after a failed hook (§4.21). A pass in which every test was pending ran no tests.
+5. stops the server, prints one line per pass with what passed, failed and was pending and with everything that was wrong with the pass, not only the first thing, lists each failed test under its pass with the first line of its error, and exits non-zero if any test failed, any pass could not start, any pass ran no tests, any pass ran at a viewport that is not its own (§4.12), Cypress reports that any pass ran against another address or with retries on, or any pass left tests skipped after a failed hook (§4.21). In a run of the whole suite, a pass whose number of pending tests is not its own (§8) does the same. A pass in which every test was pending ran no tests.
 
 | Pass | Browser | Viewport | Specs |
 |---|---|---|---|
@@ -148,7 +148,7 @@ A unit test runs ESLint over a deliberate violation of each rule and expects eac
 
 **Keys and clicks.** Actions press keys with `cy.press()`. The one exception is Esc in Chromium browsers, which goes through the DevTools protocol with its key code (§4.3). A test that needs a real key carries `{ browser: '!webkit' }`. The one test that needs a real click ("the arrow keys still move after a click on the photo itself") runs in Chromium browsers only, and asserts that focus landed on the dialog before it presses the key, so it cannot pass on a simulated click. The real click fails unless the photo itself received it (§4.2), so a click that landed elsewhere in the dialog cannot pass either.
 
-**Scrollbars.** Chrome runs with its scrollbars hidden, as Playwright's Chromium did (§4.19), so a page is laid out as wide as its viewport. A test whose meaning depends on that says so first: each sideways-scroll check asserts that the layout is 320px wide, then that nothing is wider than 320px. The first line is the test of the flag. It also fails, where the check would otherwise weaken without a word, on a machine whose Firefox or WebKit draws a scrollbar that takes room.
+**Scrollbars.** Chrome runs with its scrollbars hidden, as Playwright's Chromium did (§4.19), and Firefox is told to draw its scrollbars over the page, through its `ui.useOverlayScrollbars` preference in the same hook. So a page is laid out as wide as its viewport. A test whose meaning depends on that says so first: each sideways-scroll check asserts that the layout is 320px wide, then that nothing is wider than 320px. The first line is the test of the flag. It also fails, where the check would otherwise weaken without a word, on a machine whose WebKit draws a scrollbar that takes room, or whose Firefox ignores the preference and draws one.
 
 **Guards.** The support file gives every test two guards, as today:
 
@@ -176,6 +176,8 @@ The pass runs every spec in Playwright's WebKit build through Cypress's experime
 
 It stays only if it is stable: five consecutive green runs of the pass on Thomas's machine before the work is called done. If it is not, the pass, the flag and the package are removed, and Safari is checked by hand on a real iPhone and a Mac before launch. The iPhone check is already in the follow-ups note.
 
+The rate-limit test ("closing still works after more moves than the history rate limit allows") can fail in this pass only: its 120 moves are more than WebKit allows in ten seconds and fewer than Firefox does. The final review took the lightbox's batching away in a scratch copy and saw the test fail in WebKit, on the address, and pass in Chrome and Firefox. So if this pass is ever removed, the burst has to grow past Firefox's limit of about 200 (239 moves also end on the third photo), or the test can no longer fail anywhere.
+
 **Result, 2026-12-24.** The `webkit` pass ran five times in a row on Thomas's machine and was green every time: 61 passed, 0 failed and 5 pending, in 42 to 44 s a run. The pass stays.
 
 ## 8. What changes in coverage
@@ -202,10 +204,13 @@ It stays only if it is stable: five consecutive green runs of the pass on Thomas
 | `toBeCloseTo(n, 0)` refused a difference of exactly 0.5 | `be.closeTo(n, 0.5)` accepts it: Chai's bound is inclusive. Every value compared is a whole pixel or the same grid track, so no value sits on that edge. |
 | A trace kept on failure, and an HTML report | A screenshot on failure, and JUnit only. |
 | The console guard heard every error the browser's console reported, including the messages the browser writes itself: a CSP violation, a refused MIME type, a failed integrity check | The guard hears calls to `console.error`. Cypress fails a test on an uncaught error or an unhandled rejection, and the network guard catches a response of 400 or above. A message the browser writes itself is not heard. None is known on the fixture build: the Playwright suite passed there with its guard on. The smoke gate's check for CSP violations needs another way to hear them (§10, and the follow-ups note). |
+| The network guard answered any image request to another host with a placeholder, and failed the test for any other request to another host. "Another host" meant any host but `localhost`, on any port | A request to another origin fails the test unless its URL is on `img.shields.io` or is an `.svg` on `github.com` (§6). Stricter in two ways: an image from any other host now fails, and another port on `localhost` is another origin. Weaker in one: the two badge hosts are judged by URL alone, so a script or a `fetch` to one of them would be answered with the placeholder and pass. |
+| No environment variable could change the base URL or the retries that the config file set | Cypress also reads them from the environment (`CYPRESS_BASE_URL`, `CYPRESS_RETRIES`) and lets it win. The runner refuses to start while either is set, and fails a pass that Cypress reports as run against another address or with retries on (§6). |
+| The private studies were asserted to link no repository | The same, and the public study is asserted to link its two through the same page function, so the check can fail. |
 
 ## 9. What changes in the repository
 
-- **Added:** `cypress.config.ts`; `cypress/` (`e2e/`, `actions/`, `pages/`, `support/` and its own `tsconfig.json`); `scripts/e2e/` (the runner); unit tests for the runner's parts (its arguments and pass table, what a pass's result means, the reports it clears, the JUnit class names, its order of work and its server checks), for the request classifier and for the lint rules.
+- **Added:** `cypress.config.ts`; `cypress/` (`e2e/`, `actions/`, `pages/`, `support/` and its own `tsconfig.json`); `scripts/e2e/` (the runner); unit tests for the runner's parts (its arguments and pass table, the settings it refuses from the environment, what a pass's result means, the reports it clears, the JUnit class names, its order of work and its server checks), for the request classifier and for the lint rules.
 - **Removed:** `playwright.config.ts`, `tests/e2e/`, `tests/support/pages/`, `tests/support/fixtures.ts`, and the Playwright entries in `.gitignore`. `tests/unit/` and the unit helpers in `tests/support/` stay.
 - **Dependencies:** out go `@playwright/test` and `eslint-plugin-playwright`. In come `cypress` 16.7.0, `eslint-plugin-cypress` and `playwright-webkit`, pinned exactly like the rest.
 - **Scripts:** `test:e2e` runs the new runner. `e2e:open` is new. `lint` also type-checks `cypress/` against its own `tsconfig.json`, because the root one cannot see Cypress's globals.
@@ -216,6 +221,7 @@ It stays only if it is stable: five consecutive green runs of the pass on Thomas
 
 | Spec section | Change |
 |---|---|
+| §4.1 footer | The line reads "Built with Astro, tested with Cypress" (§9). |
 | §8.3 functional tests | Replaced by this document. |
 | §8.4 visual regression | Still Chromium only and still inside a pinned Docker image, now `cypress/included`, with screenshots compared by a Cypress plugin. The gates plan picks the plugin. |
 | §8.5 accessibility | axe-core driven from Cypress over every route. AIM does this with `cypress-axe`. |
@@ -245,7 +251,7 @@ One more note for the container plan: `cypress` and `playwright-webkit` download
 Made during the build, on 2026-12-24. The plan's "Decisions the design leaves open" gives sixteen decisions with their reasons. Those that changed what this document says are repeated here, together with the rulings made while the plan ran.
 
 11. **Each commit names the model that made it** in its `Co-Authored-By` trailer: Claude Sonnet 5.6 for the implementers' commits, Claude Fable 5.2 for the controller's. The commits on `main` all name Claude Opus 5.5. One name throughout would cost a rewrite of each message, which is still possible because nothing is pushed.
-12. **Reports are cleared before the runner checks anything else**, so a run that fails to start leaves no earlier report behind (§6).
+12. **Reports are cleared before the runner starts anything**, so a run that fails to start leaves no earlier report behind. Only its arguments and the environment are checked sooner (§6).
 13. **The runner refuses to run unless what answers is the fixture build** (§4.22, §6). It compares the home page only.
 14. **A guard failure is one line, and the guard matches requests with a regular expression** (§4.20, §6).
 15. **A page function that names one thing refuses two**, through four strict queries (§5).
@@ -261,6 +267,7 @@ Made during the build, on 2026-12-24. The plan's "Decisions the design leaves op
 25. **The thumbnail links are checked against what the album serves.** Each links to its own photo's largest size (1600, 600 and 1200 pixels wide in the fixtures), so the first is held to the old pattern exactly and every one to the same pattern with any width.
 26. **A real click has to prove that it landed** (§4.2). The plan's code sent the click and checked nothing; the review of the lightbox spec found that a click anywhere on the dialog would have passed.
 27. **The console guard's narrower hearing is written down, not closed** (§8). The review of the README found it after the suite was built: this document had described the guard correctly in §6 and had not listed the loss in §8. Closing it is new plumbing with its own proof in four engines, and it is in the follow-ups note for the gates plan.
+28. **What the final review changed** (2026-12-24). The runner refuses to start while the environment sets Cypress's `baseUrl` or `retries`, and fails a pass that Cypress reports as run against another address or with retries on; a pass's problems are all printed, not only the first; each pass's number of pending tests is pinned (§6). Firefox is told to draw overlay scrollbars (§6). Lint also reports picking by position in a spec or an action, a test that sets its own retries or test isolation, and `this.skip()` (§5). Left as they were, and written in the follow-ups note: the self-check, `e2e:open` at a pass's viewport, and signal handling in the runner.
 
 ## 12. Left to the builder
 
