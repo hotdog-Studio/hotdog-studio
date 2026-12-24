@@ -183,6 +183,16 @@
     margin-block-end: 0;
   }
 
+  /*
+   * The column of a page about one thing, such as a case study or a product. A gap rather than
+   * margins, as on the other pages, so its parts are evenly spaced.
+   */
+  .detail-column {
+    display: flex;
+    flex-direction: column;
+    gap: clamp(2rem, 1.5rem + 2vw, 3rem);
+  }
+
   /* Muted secondary line, such as an album's date and photo count. Scoped to p: the case study header's dl also uses the class name. */
   p.meta {
     margin: 0;

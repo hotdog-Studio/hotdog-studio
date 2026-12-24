@@ -30,8 +30,8 @@ describe('Work', () => {
         'Reel Raffle (fixture)',
       ]);
     // The same question finds a study that is listed, so "no" for the draft is an answer.
-    workPage.mentions('Fixture public study').should('eq', true);
-    workPage.mentions('Fixture draft study').should('eq', false);
+    sitePage.mentions('Fixture public study').should('eq', true);
+    sitePage.mentions('Fixture draft study').should('eq', false);
   });
 
   it('a card opens its case study', () => {

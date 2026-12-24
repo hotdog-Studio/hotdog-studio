@@ -1,0 +1,45 @@
+---
+import ProductCard from '../../components/ProductCard.astro';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { getVisibleProducts } from '../../lib/product-entries';
+import { leadScreenshot, productHref, productSourceLabel } from '../../lib/products';
+
+const products = await getVisibleProducts();
+---
+
+<BaseLayout
+  title="Products"
+  description="Things I built and shipped, each with screenshots and an account of how it is built and tested."
+>
+  <div class="stack">
+    <h1>Products</h1>
+    <p class="intro">
+      Things I built and shipped: each page shows the product running and says how it is built and
+      tested.
+    </p>
+    {products.length > 0 && (
+      <div class="card-grid">
+        {products.map(({ id, data }) => (
+          <ProductCard
+            href={productHref(id)}
+            name={data.name}
+            summary={data.summary}
+            kind={data.kind}
+            sourceLabel={productSourceLabel(data.repo)}
+            shot={leadScreenshot(data.screenshots).src}
+            loading="eager"
+            headingLevel={2}
+          />
+        ))}
+      </div>
+    )}
+  </div>
+</BaseLayout>
+
+<style>
+  /* On the reading column, and quieter than the cards it introduces. */
+  .intro {
+    max-inline-size: var(--measure);
+    color: var(--color-text-muted);
+  }
+</style>

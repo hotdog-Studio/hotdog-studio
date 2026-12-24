@@ -70,7 +70,7 @@ describe('Home', () => {
 
   it('the primary hero action is filled in the text colour, leaving mustard to links', () => {
     homeActions.visit();
-    homePage.bodyColour().then((text) => {
+    sitePage.bodyColour().then((text) => {
       homePage.heroLink('See my work').should('have.css', 'background-color', text);
     });
   });

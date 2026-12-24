@@ -31,3 +31,20 @@ export function box($element: JQuery<HTMLElement>): Box {
   const { x, y, width, height } = element.getBoundingClientRect();
   return { x, y, width, height };
 }
+
+// An element's width over its height, as drawn: 1.6 for a 16:10 box.
+export function shape(element: HTMLElement): number {
+  const { width, height } = element.getBoundingClientRect();
+  return width / height;
+}
+
+// One value per element, so that comparing the list also checks how many there are. An empty string
+// for a missing attribute, because jQuery's map() drops a null and the list would come up short.
+export function attributes(
+  elements: Cypress.Chainable<JQuery<HTMLElement>>,
+  name: string,
+): Cypress.Chainable<string[]> {
+  return elements
+    .invoke('map', (_index: number, element: HTMLElement) => element.getAttribute(name) ?? '')
+    .invoke('toArray') as Cypress.Chainable<string[]>;
+}

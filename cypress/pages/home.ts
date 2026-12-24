@@ -49,17 +49,5 @@ export function latestPhotosLink(name: string): Cypress.Chainable<JQuery<HTMLEle
 }
 
 export function latestThumbnailHrefs(): Cypress.Chainable<string[]> {
-  return (
-    latestPhotos()
-      .getByRole('list')
-      .getByRole('link')
-      // An empty string, because jQuery's map() drops a null and the list would come up short.
-      .invoke('map', (_index: number, link: HTMLElement) => link.getAttribute('href') ?? '')
-      .invoke('toArray') as Cypress.Chainable<string[]>
-  );
-}
-
-// The text colour of the page, as computed.
-export function bodyColour(): Cypress.Chainable<string> {
-  return cy.getOne('body').invoke('css', 'color');
+  return read.attributes(latestPhotos().getByRole('list').getByRole('link'), 'href');
 }

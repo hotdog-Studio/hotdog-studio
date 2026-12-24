@@ -26,7 +26,7 @@ describe('Layout', () => {
   it('no navigation item is current on the home page', () => {
     homeActions.visit();
     // A renamed or removed nav matches nothing and would pass the check below, so find it first.
-    sitePage.navLinks().should('have.length', 3);
+    sitePage.navLinks().should('have.length', 4);
     sitePage.currentNavItems().should('have.length', 0);
   });
 

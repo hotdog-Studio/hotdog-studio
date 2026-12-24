@@ -1,0 +1,63 @@
+---
+import { render, type CollectionEntry } from 'astro:content';
+import LinkStrip from '../../components/LinkStrip.astro';
+import ProductHeader from '../../components/ProductHeader.astro';
+import ProductShots from '../../components/ProductShots.astro';
+import SourceBlock from '../../components/SourceBlock.astro';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { getVisibleProducts } from '../../lib/product-entries';
+import { otherProducts, productHref, productSource } from '../../lib/products';
+import '../../styles/prism.css';
+
+/** One page per product this build shows, so a draft gets no page outside `astro dev`. */
+export async function getStaticPaths() {
+  const products = await getVisibleProducts();
+  return products.map((entry) => ({
+    params: { slug: entry.id },
+    props: { entry, others: otherProducts(products, entry.id) },
+  }));
+}
+
+interface Props {
+  entry: CollectionEntry<'products'>;
+  others: CollectionEntry<'products'>[];
+}
+
+const { entry, others } = Astro.props;
+const { data } = entry;
+const { Content } = await render(entry);
+---
+
+<BaseLayout title={data.name} description={data.summary}>
+  <div class="detail-column">
+    <ProductHeader
+      name={data.name}
+      tagline={data.tagline}
+      summary={data.summary}
+      kind={data.kind}
+      action={data.action}
+      repo={data.repo}
+      links={data.links}
+      stack={data.stack}
+    />
+    <ProductShots screenshots={data.screenshots} />
+    <article class="prose">
+      <Content />
+    </article>
+    <SourceBlock
+      source={productSource(data.repo)}
+      repo={data.repo}
+      licence={data.licence}
+      badges={data.badges}
+    />
+    <LinkStrip
+      id="more-products"
+      heading="More products"
+      items={others.map(({ id, data: other }) => ({
+        name: other.name,
+        description: other.summary,
+        href: productHref(id),
+      }))}
+    />
+  </div>
+</BaseLayout>

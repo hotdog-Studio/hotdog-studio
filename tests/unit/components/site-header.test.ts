@@ -26,14 +26,23 @@ describe('SiteHeader', () => {
     expect(firstLink?.getAttribute('href')).toBe('#main');
   });
 
-  it('lists Work, Photos and About in the Main navigation', async () => {
+  it('lists Work, Products, Photos and About in the Main navigation', async () => {
     const doc = await renderHeader('/');
     const links = [...doc.querySelectorAll('nav[aria-label="Main"] a')];
     expect(links.map((link) => [link.textContent, link.getAttribute('href')])).toEqual([
       ['Work', '/work'],
+      ['Products', '/products'],
       ['Photos', '/photos'],
       ['About', '/about'],
     ]);
+  });
+
+  it('marks only Products as current on the index and on a product page', async () => {
+    for (const pathname of ['/products', '/products/fixture-app']) {
+      const doc = await renderHeader(pathname);
+      const current = [...doc.querySelectorAll('[aria-current="page"]')];
+      expect(current.map((element) => element.textContent)).toEqual(['Products']);
+    }
   });
 
   it('links the name it was given home, keeping the hidden wordmark out of the link', async () => {

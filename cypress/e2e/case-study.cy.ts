@@ -81,7 +81,14 @@ describe('Case study', () => {
 
   it('no page scrolls sideways at 320px', () => {
     siteActions.resizeTo(320, 640);
-    for (const path of ['/', '/work', '/work/fixture-public']) {
+    for (const path of [
+      '/',
+      '/work',
+      '/work/fixture-public',
+      '/products',
+      '/products/fixture-app',
+      '/products/fixture-private',
+    ]) {
       siteActions.visit(path);
       // A scrollbar that takes room would make the check after this one pass on up to its own width
       // of sideways scroll. cypress.config.ts hides Chrome's and overlays Firefox's.

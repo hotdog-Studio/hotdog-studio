@@ -22,7 +22,7 @@ const { Content } = await render(entry);
 ---
 
 <BaseLayout title={data.title} description={data.summary}>
-  <div class="study">
+  <div class="detail-column">
     <CaseStudyHeader
       title={data.title}
       summary={data.summary}
@@ -44,12 +44,3 @@ const { Content } = await render(entry);
     </article>
   </div>
 </BaseLayout>
-
-<style>
-  /* A gap rather than margins, as on the other pages, so the three parts are evenly spaced. */
-  .study {
-    display: flex;
-    flex-direction: column;
-    gap: clamp(2rem, 1.5rem + 2vw, 3rem);
-  }
-</style>

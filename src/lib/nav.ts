@@ -1,6 +1,7 @@
 /** The main navigation (spec §4.1), in display order. */
 export const NAV_ITEMS = [
   { label: 'Work', href: '/work' },
+  { label: 'Products', href: '/products' },
   { label: 'Photos', href: '/photos' },
   { label: 'About', href: '/about' },
 ] as const;

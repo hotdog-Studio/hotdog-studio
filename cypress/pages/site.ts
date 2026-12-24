@@ -22,6 +22,19 @@ export function main(): Cypress.Chainable<JQuery<HTMLElement>> {
   return cy.oneByRole('main');
 }
 
+// Whether the page's text contains `text`, in any case. The whole page's and not one element's,
+// because a check that something is nowhere has to find it however the markup splits it, as in
+// `Fixture <em>draft</em> study`, and even where it is hidden.
+export function mentions(text: string): Cypress.Chainable<boolean> {
+  const wanted = read.collapse(text).toLowerCase();
+  return read.text(cy.getOne<HTMLElement>('body')).invoke('toLowerCase').invoke('includes', wanted);
+}
+
+// The text colour of the page, as computed.
+export function bodyColour(): Cypress.Chainable<string> {
+  return cy.getOne('body').invoke('css', 'color');
+}
+
 export function skipLink(): Cypress.Chainable<JQuery<HTMLElement>> {
   return cy.oneByRole('link', { name: 'Skip to content' });
 }
@@ -45,7 +58,7 @@ export function navLinks(): Cypress.Chainable<JQuery<HTMLElement>> {
 }
 
 export function navLink(
-  label: 'Work' | 'Photos' | 'About',
+  label: 'Work' | 'Products' | 'Photos' | 'About',
 ): Cypress.Chainable<JQuery<HTMLElement>> {
   return nav().oneByRole('link', { name: label });
 }

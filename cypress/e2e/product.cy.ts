@@ -1,0 +1,187 @@
+import * as productActions from '../actions/product';
+import * as productPage from '../pages/product';
+import * as servedPage from '../pages/served';
+import * as sitePage from '../pages/site';
+
+describe('Product', () => {
+  it('the header gives the kind, the name, the tagline and the summary', () => {
+    productActions.visit('fixture-app');
+    productPage.kind().should('eq', 'Fixture desktop app');
+    // Every h1 is listed, so a second one fails this too.
+    sitePage.h1Texts().should('deep.equal', ['Fixture app']);
+    productPage.tagline().should('eq', 'Fixture tagline for an open-source product.');
+    productPage
+      .summary()
+      .should(
+        'eq',
+        'A made-up open-source product with a repository, a licence, a badge, extra links and three screenshots.',
+      );
+  });
+
+  it('the header leads with the main button, then the repository and the extra links', () => {
+    productActions.visit('fixture-app');
+    productPage
+      .headerLinkNames()
+      .should('deep.equal', [
+        'Open the fixture configurator page',
+        'Repository',
+        'Releases',
+        'Wiki',
+      ]);
+    productPage
+      .headerLink('Open the fixture configurator page')
+      .should('have.attr', 'href', 'https://example.com/fixture-app');
+    productPage
+      .headerLink('Repository')
+      .should('have.attr', 'href', 'https://github.com/example/fixture-app');
+    productPage
+      .headerLink('Releases')
+      .should('have.attr', 'href', 'https://github.com/example/fixture-app/releases');
+    productPage
+      .headerLink('Wiki')
+      .should('have.attr', 'href', 'https://github.com/example/fixture-app/wiki');
+  });
+
+  it('the main button is filled in the text colour, leaving mustard to links', () => {
+    productActions.visit('fixture-app');
+    sitePage.bodyColour().then((text) => {
+      productPage
+        .headerLink('Open the fixture configurator page')
+        .should('have.css', 'background-color', text);
+    });
+  });
+
+  it('the header lists the stack and badges an open-source product', () => {
+    productActions.visit('fixture-app');
+    productPage.stackNames().should('deep.equal', ['TypeScript', 'Vitest']);
+    productPage.sourceBadge().should('eq', 'Open source');
+  });
+
+  it('with a repository: the source panel names the licence, links the repository and shows the badge', () => {
+    productActions.visit('fixture-app');
+    productPage.sourceText().should('contain', 'Open source under the MIT licence.');
+    productPage
+      .sourceLink('View the repository')
+      .should('have.attr', 'href', 'https://github.com/example/fixture-app');
+    productPage.sourceImage('release').should('be.visible');
+  });
+
+  it('without a repository: says the source is private and links no repository anywhere', () => {
+    // The same question finds both links on the open-source page, so finding none is an answer.
+    productActions.visit('fixture-app');
+    productPage.repositoryLinks().should('have.length', 2);
+    productActions.visit('fixture-private');
+    productPage.sourceBadge().should('eq', 'Private source');
+    productPage
+      .sourceText()
+      .should('eq', 'Source is private. Happy to walk through it in interview.');
+    productPage.repositoryLinks().should('have.length', 0);
+  });
+
+  it('renders the three sections in order', () => {
+    productActions.visit('fixture-app');
+    // Smart punctuation renders the source's straight apostrophe as U+2019.
+    productPage
+      .sectionTitles()
+      .should('deep.equal', ['What it does', 'How it’s built', 'How it’s tested']);
+  });
+
+  it('shows the lead screenshot and the gallery, with their captions', () => {
+    productActions.visit('fixture-app');
+    productPage
+      .screenshotAlts()
+      .should('deep.equal', [
+        'Fixture: the wide lead screenshot',
+        'Fixture: a second wide screenshot',
+        'Fixture: a tall phone screenshot',
+      ]);
+    // The third screenshot has no caption, so there are two.
+    productPage
+      .captions()
+      .should('deep.equal', [
+        'The lead screenshot, as wide as a desktop window.',
+        'A second screenshot, the same shape as the lead.',
+      ]);
+  });
+
+  it('every screenshot links to its own full-size picture, which is served as a PNG', () => {
+    productActions.visit('fixture-app');
+    productPage.screenshotTargets().then((targets) => {
+      expect(targets).to.have.length(3);
+      expect(new Set(targets).size, 'different pictures').to.equal(3);
+      for (const target of targets) {
+        servedPage.contentType(target).should('eq', 'image/png');
+      }
+    });
+  });
+
+  it('draws the lead screenshot, no wider than 60rem', () => {
+    productActions.visit('fixture-app');
+    productPage.leadNaturalWidth().should('be.greaterThan', 0);
+    productPage.leadBox().should(({ width }) => {
+      expect(width).to.be.at.most(960.5);
+    });
+  });
+
+  it('gives the gallery tiles one shape, whatever the shape of the screenshot', () => {
+    productActions.visit('fixture-app');
+    // One screenshot is wide and one is tall, so equal shapes mean the tile sets the shape.
+    productPage.galleryTileShapes().should((shapes) => {
+      expect(shapes).to.have.length(2);
+      for (const shape of shapes) expect(shape).to.be.closeTo(1.6, 0.02);
+    });
+  });
+
+  it('a product with one screenshot has no gallery, and its tall lead stays inside the window', () => {
+    // The gallery is found on the other page, so finding none here is an answer.
+    productActions.visit('fixture-app');
+    productPage.galleries().should('have.length', 1);
+    productActions.visit('fixture-private');
+    productPage
+      .screenshotAlts()
+      .should('deep.equal', ['Fixture: a tall screenshot that is the only one']);
+    productPage.galleries().should('have.length', 0);
+    sitePage.viewportSize().then((viewport) => {
+      productPage.leadBox().should(({ height }) => {
+        expect(height).to.be.at.most(viewport.height);
+      });
+    });
+  });
+
+  it('More products lists the other products and not the page’s own', () => {
+    productActions.visit('fixture-app');
+    productPage.moreProductNames().should('deep.equal', ['Fixture private product']);
+    productPage
+      .moreProductLink('Fixture private product')
+      .should('have.attr', 'href', '/products/fixture-private');
+    productActions.visit('fixture-private');
+    productPage.moreProductNames().should('deep.equal', ['Fixture app']);
+  });
+
+  it('Products stays the current page in the header on a product page', () => {
+    productActions.visit('fixture-app');
+    sitePage.navLink('Products').should('have.attr', 'aria-current', 'page');
+    sitePage.currentNavItems().should('have.length', 1);
+  });
+
+  it('is titled with the product name and the site name', () => {
+    productActions.visit('fixture-app');
+    sitePage.title().should('eq', 'Fixture app · Thomas Southcott');
+  });
+
+  it('does not build a draft product', () => {
+    // A published product is served, so the draft's 404 means it was left out, not that none was built.
+    servedPage.status('/products/fixture-app').should('eq', 200);
+    servedPage.status('/products/fixture-draft').should('eq', 404);
+  });
+
+  it('declares en-GB and ships no client-side JavaScript or inline styles', () => {
+    for (const path of ['/products/fixture-app', '/products/fixture-private']) {
+      servedPage.lang(path).should('eq', 'en-GB');
+      servedPage.scripts(path).should('have.length', 0);
+      // The pictures, the highlighted code sample and the badge all get by without inline styles.
+      servedPage.styleAttributes(path).should('have.length', 0);
+      servedPage.styleElements(path).should('have.length', 0);
+    }
+  });
+});
