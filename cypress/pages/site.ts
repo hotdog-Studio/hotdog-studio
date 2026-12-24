@@ -76,3 +76,13 @@ export function footerLink(name: string): Cypress.Chainable<JQuery<HTMLElement>>
 export function mainLeftEdge(): Cypress.Chainable<number> {
   return main().its(0).invoke('getBoundingClientRect').its('x');
 }
+
+// How wide the page's content is: more than the viewport's width means it scrolls sideways.
+export function scrollWidth(): Cypress.Chainable<number> {
+  return cy.document().its('documentElement.scrollWidth');
+}
+
+// The width the page is laid out in: the viewport's, less any scrollbar that takes room.
+export function layoutWidth(): Cypress.Chainable<number> {
+  return cy.document().its('documentElement.clientWidth');
+}
