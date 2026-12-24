@@ -118,6 +118,17 @@ describe('ProductShots', () => {
     expect(sizes).toEqual([own, own, own]);
   });
 
+  // `sized-by-height` is global.css's class: a picture that carries it keeps the height its
+  // attribute gives, so the page holds still while the picture loads.
+  it('sizes a tall lead from its height, and no other picture', async () => {
+    const tall = await render(screenshots.slice(2));
+    const lead = tall.querySelector('.lead img');
+    expect(lead?.classList.contains('sized-by-height')).toBe(true);
+    expect([lead?.getAttribute('width'), lead?.getAttribute('height')]).toEqual(['780', '1688']);
+    const mixed = await render();
+    expect(mixed.querySelectorAll('.sized-by-height')).toHaveLength(0);
+  });
+
   it('encodes every width of every screenshot at quality 80', async () => {
     const doc = await render();
     const qualities = [...doc.querySelectorAll('section source')].flatMap((source) =>

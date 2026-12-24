@@ -167,6 +167,19 @@ describe('Product', () => {
     });
   });
 
+  // What holds the page still while the picture loads: the box's height comes from the picture's
+  // `height` attribute and the window, never from the picture once it has arrived. A window too
+  // narrow for the width that goes with that height shows it: the box keeps the height.
+  it("settles a tall lead's height without waiting for the picture", () => {
+    siteActions.resizeTo(320, 900);
+    productActions.visit('fixture-private');
+    productPage.leadNaturalWidth().should('be.greaterThan', 0);
+    productPage.leadBox().should(({ width, height }) => {
+      expect(height, '80% of a window 900 pixels tall').to.be.closeTo(720, 0.5);
+      expect(width, 'held in by a window 320 pixels wide').to.be.below(300);
+    });
+  });
+
   it('More products lists the other products and not the page’s own', () => {
     productActions.visit('fixture-app');
     productPage.moreProductNames().should('deep.equal', ['Fixture private product']);

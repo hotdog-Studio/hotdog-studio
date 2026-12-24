@@ -18,6 +18,8 @@ const tall = lead.src.height > lead.src.width;
 const leadSizes = tall
   ? `min(100vw, 60rem, ${lead.src.width}px)`
   : '(min-width: 64rem) 60rem, 100vw';
+// The class is global.css's: a tall lead takes its size from its height.
+const leadClass = tall ? 'shot sized-by-height' : 'shot';
 const leadHref = await fullSize(lead.src);
 const rest = await Promise.all(
   screenshots.slice(1).map(async (shot) => ({ ...shot, href: await fullSize(shot.src) })),
@@ -36,7 +38,7 @@ const rest = await Promise.all(
         sizes={leadSizes}
         quality={SHOT_QUALITY}
         loading="eager"
-        class="shot"
+        class={leadClass}
       />
     </a>
     {lead.caption && <figcaption>{lead.caption}</figcaption>}
@@ -95,13 +97,15 @@ const rest = await Promise.all(
   }
 
   /*
-   * A phone capture stays inside the window: its height is capped and its width follows, so the
-   * box keeps the picture's shape. A wide picture capped the same way would be boxed in on a short
-   * window.
+   * A phone capture stays inside the window: its height is capped, and its width follows because
+   * the picture is `sized-by-height` (global.css), so the box has the picture's shape, and has it
+   * before the picture arrives. Where the window is too narrow for that width, the picture is
+   * fitted inside the box, not stretched. A wide picture capped the same way would be boxed in on
+   * a short window.
    */
   .lead.tall .shot {
-    inline-size: auto;
     max-block-size: 80vh;
+    object-fit: contain;
   }
 
   /* Every tile is one shape, so a phone capture and a desktop one line up. */

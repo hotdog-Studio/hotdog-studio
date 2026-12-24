@@ -142,6 +142,7 @@ From the [design](../specs/2026-12-24-product-pages-design.md), §11 and §14, a
 - **No test reads the real pages' HTML.** The browser tests see the fixture build. A real product page that gained a `style` attribute or a script, for example from a Markdown table with aligned columns, would pass every check here. Each real page was checked by hand when it was added. The checks against the built site in roadmap step 6 should cover it.
 - **Nothing checks that a screenshot still matches its product.** Each screenshot folder's `README.md` says how to retake its pictures.
 - **A product's `order` is unique among published products only.** A draft may share one, and under `npm run dev` the two then sort by name.
+- **No browser test holds a picture back.** A tall lead screenshot takes its height from its `height` attribute, so its box is the same before its picture arrives as after, and the page below it does not jump. The browser test pins the rule that does it (in a window too narrow for the picture, the box keeps that height) and not the moment itself, because Cypress's `visit` waits for the pictures. Measured by hand on 2026-12-24, with the picture held back: on the fixture page in Chrome 159 and Playwright's WebKit, and on a copy of its rules in Firefox 159. The rule's cost: a tall lead that is not as narrow as a phone capture is drawn with a band above and below it on a phone.
 
 ## Tooling on Thomas's machine
 

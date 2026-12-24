@@ -115,7 +115,20 @@
   img,
   video {
     max-inline-size: 100%;
+  }
+
+  img:not(.sized-by-height),
+  video {
     block-size: auto;
+  }
+
+  /*
+   * The other way round, for a picture whose height is what a rule limits: it keeps the height its
+   * `height` attribute gives, and its width follows. Both are known before the picture arrives, so
+   * the page does not jump when it does.
+   */
+  img.sized-by-height {
+    inline-size: auto;
   }
 
   ::selection {
