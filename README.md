@@ -132,7 +132,7 @@ They test the fixture build, never the real site or the dev server.
 
 ### Passes
 
-A full run is four passes, one after another, and each runs every spec. On the Windows machine the suite was written on, a full run took 87 seconds on 2026-12-24.
+A full run is four passes, one after another, and each runs every spec. On the Windows machine the suite was written on, a full run took 202 seconds from start to finish on 2026-12-24.
 
 | Pass           | Browser                                              | Viewport |
 | -------------- | ---------------------------------------------------- | -------- |
