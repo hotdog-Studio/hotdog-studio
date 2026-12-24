@@ -4,6 +4,7 @@ import {
   aboutSchema,
   caseStudySchema,
   otherProjectSchema,
+  productSchema,
   SOURCES,
 } from '../../src/lib/content-schemas';
 
@@ -277,5 +278,172 @@ describe('aboutSchema', () => {
     const result = about.safeParse({ headShot: 'me.jpg' });
     expect(result.success).toBe(false);
     expect(result.error?.issues).toEqual([unknownKeyIssue('headShot')]);
+  });
+});
+
+const product = productSchema(z.string());
+// Not the fixtures' values, so a schema that hard-codes them can't pass.
+const validProduct = {
+  name: 'Tide Tracker',
+  tagline: 'Tide tables in your terminal.',
+  summary: 'A command-line tide table for the east coast.',
+  kind: 'Command-line tool',
+  action: { label: 'Get it', href: 'https://example.com/tide-tracker' },
+  stack: ['Go'],
+  screenshots: [{ src: './tide-tracker/main.png', alt: 'The tide table for Whitby.' }],
+  order: 1,
+};
+const productIssues = (input: object) =>
+  product.safeParse({ ...validProduct, ...input }).error?.issues ?? [];
+const productPaths = (input: object) => productIssues(input).map((i) => i.path.join('.'));
+const withoutKey = (key: string) =>
+  Object.fromEntries(Object.entries(validProduct).filter(([name]) => name !== key));
+const OPEN = { repo: REPO, licence: 'MIT' };
+const releaseBadge = {
+  label: 'release',
+  src: 'https://img.shields.io/badge/release-v1-blue',
+  href: REPO,
+};
+
+describe('productSchema: required keys', () => {
+  it('accepts a product with only the required keys, and defaults draft to false', () => {
+    const parsed = product.parse(validProduct);
+    expect(parsed.draft).toBe(false);
+    expect([parsed.repo, parsed.licence, parsed.links, parsed.badges]).toEqual([
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+    ]);
+  });
+  it.each(['name', 'tagline', 'summary', 'kind', 'action', 'stack', 'screenshots', 'order'])(
+    'requires %s',
+    (key) => {
+      const issues = product.safeParse(withoutKey(key)).error?.issues ?? [];
+      expect(issues.map((i) => i.path.join('.'))).toEqual([key]);
+    },
+  );
+  it.each([
+    ['tagline', 80],
+    ['summary', 160],
+    ['kind', 40],
+  ] as const)('%s takes %i characters and not one more', (key, max) => {
+    expect(productPaths({ [key]: 'x'.repeat(max) })).toEqual([]);
+    expect(productPaths({ [key]: 'x'.repeat(max + 1) })).toEqual([key]);
+  });
+  it.each(['name', 'tagline', 'summary', 'kind'])('rejects an empty %s', (key) => {
+    expect(productPaths({ [key]: '' })).toEqual([key]);
+  });
+  it('requires at least one stack entry and one screenshot, and no empty stack entry', () => {
+    expect(productPaths({ stack: [] })).toEqual(['stack']);
+    expect(productPaths({ stack: [''] })).toEqual(['stack.0']);
+    expect(productPaths({ screenshots: [] })).toEqual(['screenshots']);
+  });
+  it('requires order to be a whole number', () => {
+    expect(productPaths({ order: 1.5 })).toEqual(['order']);
+    expect(productPaths({ order: '2' })).toEqual(['order']);
+  });
+});
+
+describe('productSchema: repo, licence and badges', () => {
+  it.each([
+    [undefined, undefined, true],
+    [REPO, 'MIT', true],
+    [REPO, undefined, false],
+    [undefined, 'MIT', false],
+  ])('repo=%s with licence=%s is valid: %s', (repo, licence, valid) => {
+    expect(product.safeParse({ ...validProduct, repo, licence }).success).toBe(valid);
+  });
+  it('reports a missing licence, and one with no repo, on the licence key, and says why', () => {
+    expect(productIssues({ repo: REPO }).map((i) => [i.path.join('.'), i.message])).toEqual([
+      ['licence', 'licence is required when the product has a repo'],
+    ]);
+    expect(productIssues({ licence: 'MIT' }).map((i) => [i.path.join('.'), i.message])).toEqual([
+      ['licence', 'licence is only allowed when the product has a repo'],
+    ]);
+  });
+  it('rejects an empty licence', () => {
+    expect(productPaths({ repo: REPO, licence: '' })).toEqual(['licence']);
+  });
+  it('rejects the American spelling instead of dropping it, and names the key', () => {
+    expect(productIssues({ repo: REPO, license: 'MIT' })).toContainEqual(
+      unknownKeyIssue('license'),
+    );
+  });
+  it.each(['javascript:alert(1)', 'mailto:me@example.com', 'github.com/example/tide-tracker'])(
+    'rejects the non-web repo %s',
+    (repo) => expect(productPaths({ repo, licence: 'MIT' })).toEqual(['repo']),
+  );
+  it('allows badges only with a repo, and reports them on the badges key', () => {
+    expect(productPaths({ ...OPEN, badges: [releaseBadge] })).toEqual([]);
+    expect(productPaths({ badges: [releaseBadge] })).toEqual(['badges']);
+    expect(productPaths({ badges: [] })).toEqual(['badges']);
+    expect(productIssues({ badges: [] }).map((i) => i.message)).toEqual([
+      'badges are only allowed when the product has a repo',
+    ]);
+  });
+  it('holds a badge to the badge hosts, and names the badge that is wrong', () => {
+    const elsewhere = { ...releaseBadge, src: 'https://example.com/badge.svg' };
+    expect(productPaths({ ...OPEN, badges: [releaseBadge, elsewhere] })).toEqual(['badges.1.src']);
+  });
+});
+
+describe('productSchema: action and links', () => {
+  it('requires a label and a web link for the action', () => {
+    expect(productPaths({ action: { label: 'Get it' } })).toEqual(['action.href']);
+    expect(productPaths({ action: { label: '', href: 'https://example.com' } })).toEqual([
+      'action.label',
+    ]);
+    expect(productPaths({ action: { label: 'Get it', href: 'javascript:alert(1)' } })).toEqual([
+      'action.href',
+    ]);
+  });
+  it('rejects a key it does not know inside a link', () => {
+    const action = { label: 'Get it', href: 'https://example.com', title: 'x' };
+    expect(productIssues({ action })).toEqual([
+      expect.objectContaining({ code: 'unrecognized_keys', keys: ['title'], path: ['action'] }),
+    ]);
+  });
+  it('accepts extra links, an empty list included, and names the link that is wrong', () => {
+    const wiki = { label: 'Wiki', href: 'https://example.com/wiki' };
+    expect(productPaths({ links: [wiki] })).toEqual([]);
+    expect(productPaths({ links: [] })).toEqual([]);
+    expect(productPaths({ links: [wiki, { label: 'Docs', href: 'docs.example.com' }] })).toEqual([
+      'links.1.href',
+    ]);
+  });
+});
+
+describe('productSchema: screenshots', () => {
+  it('requires alt text, and lets a caption be left out but not left empty', () => {
+    expect(productPaths({ screenshots: [{ src: './a.png' }] })).toEqual(['screenshots.0.alt']);
+    expect(productPaths({ screenshots: [{ src: './a.png', alt: '' }] })).toEqual([
+      'screenshots.0.alt',
+    ]);
+    expect(productPaths({ screenshots: [{ src: './a.png', alt: 'A.', caption: 'One.' }] })).toEqual(
+      [],
+    );
+    expect(productPaths({ screenshots: [{ src: './a.png', alt: 'A.', caption: '' }] })).toEqual([
+      'screenshots.0.caption',
+    ]);
+  });
+  it('validates each src with the schema it is given', () => {
+    const issues = productSchema(z.number()).safeParse(validProduct).error?.issues ?? [];
+    expect(issues.map((i) => i.path.join('.'))).toEqual(['screenshots.0.src']);
+  });
+  it('rejects a misspelt key in a screenshot, such as Alt, and names it', () => {
+    expect(productIssues({ screenshots: [{ src: './a.png', Alt: 'A.' }] })).toContainEqual(
+      expect.objectContaining({
+        code: 'unrecognized_keys',
+        keys: ['Alt'],
+        path: ['screenshots', 0],
+      }),
+    );
+  });
+});
+
+describe('productSchema: unknown keys', () => {
+  it('rejects Draft: true, which would otherwise publish the product', () => {
+    expect(productIssues({ Draft: true })).toEqual([unknownKeyIssue('Draft')]);
   });
 });

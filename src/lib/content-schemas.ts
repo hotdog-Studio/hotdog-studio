@@ -94,6 +94,57 @@ export function caseStudySchema<C extends z.ZodType>(cover: C) {
     });
 }
 
+/** A link a product page offers: its main button, or one of the extra links. */
+export const linkSchema = z.strictObject({
+  label: nonEmpty(),
+  href: z.httpUrl({ error: WEB_URL_ERROR }),
+});
+export type ProductLink = z.output<typeof linkSchema>;
+
+/**
+ * Frontmatter of a product (design §5). `image` is the schema of one screenshot's `src`: Astro's
+ * `image()` in the content collection, a plain string in tests.
+ *
+ * Strict, so a misspelt key fails the build and names the key. Zod would otherwise drop it:
+ * `Draft: true` would publish the product, and `license` would lose the licence without a word.
+ * The cross-field rules are issues on the field that needs fixing, so a build error names it.
+ */
+export function productSchema<I extends z.ZodType>(image: I) {
+  return z
+    .strictObject({
+      name: nonEmpty(),
+      tagline: nonEmpty().max(80),
+      summary: nonEmpty().max(160),
+      kind: nonEmpty().max(40),
+      repo: z.httpUrl({ error: WEB_URL_ERROR }).optional(),
+      licence: nonEmpty().optional(),
+      action: linkSchema,
+      links: z.array(linkSchema).optional(),
+      stack: z.array(nonEmpty()).min(1),
+      badges: z.array(badgeSchema).optional(),
+      screenshots: z
+        .array(z.strictObject({ src: image, alt: nonEmpty(), caption: nonEmpty().optional() }))
+        .min(1),
+      order: z.int(),
+      draft: z.boolean().default(false),
+    })
+    .superRefine((product, ctx) => {
+      const report = (field: string, message: string) =>
+        ctx.addIssue({ code: 'custom', path: [field], message });
+      const hasRepo = product.repo !== undefined;
+
+      if (hasRepo && product.licence === undefined) {
+        report('licence', 'licence is required when the product has a repo');
+      }
+      if (!hasRepo && product.licence !== undefined) {
+        report('licence', 'licence is only allowed when the product has a repo');
+      }
+      if (!hasRepo && product.badges !== undefined) {
+        report('badges', 'badges are only allowed when the product has a repo');
+      }
+    });
+}
+
 /**
  * Not strict: each entry arrives with the positional `id` that `withPositionalIds` adds for the
  * `file()` loader, and this schema drops it.
