@@ -67,7 +67,7 @@ From Task 3 until Task 8, `npm run check:content` and `npm run build` fail in re
 
 What the design implies and a person is most likely to trip over, most likely first. Each has a test in the task named.
 
-1. **A screenshot retaken with a tool that writes metadata** (a text chunk naming the software or the user, EXIF, a colour profile naming the monitor). The site strips metadata from photos, so a reader expects none here either. Task 3 adds a unit test over every PNG under both products folders, with a control that shows the check can fail.
+1. **A screenshot retaken with a tool that writes metadata** (a text chunk naming the software or the user, EXIF, a colour profile naming the monitor). The site strips metadata from photos, so a reader expects none here either. Task 3 adds a unit test over every PNG under both products folders, with a control that shows the check can fail. The test allows only the chunk types that make up the picture, so metadata of a kind nobody listed fails as well.
 2. **A tall screenshot as a product's lead, or as its only screenshot** (a phone capture). The lead must stay inside the window and must not push the page sideways, and a page with one screenshot must have no empty gallery. Task 5 covers the markup; Task 6 covers the layout with the fixture `fixture-private`, whose only screenshot is 780 by 1688.
 3. **The longest button label and a four-item header at 320px.** They must wrap, not scroll. The fixture's button label is longer than any real one, and Task 6 adds the three product addresses to the 320px test.
 4. **A product with only the required keys.** No empty link row, caption, gallery list or badge container. Tasks 4 and 5 assert each absence in a unit test, beside a control that finds the element when the key is present.
@@ -763,7 +763,7 @@ git commit -m "feat: check products against the content rules"
 - Produces:
   - The `products` collection: `glob({ pattern: '*.md', base: `${base}/products` })` with `schema: ({ image }) => productSchema(image())`. An entry's `id` is its file name without `.md`.
   - `getVisibleProducts(): Promise<CollectionEntry<'products'>[]>` in `src/lib/product-entries.ts`: the products this build shows (drafts only under `astro dev`), sorted with `sortProducts`.
-  - In `tests/support/png-chunks.ts`: `METADATA_CHUNKS = ['tEXt', 'zTXt', 'iTXt', 'eXIf', 'tIME', 'iCCP']`, `chunkTypes(png: Buffer): string[]` and `metadataChunks(png: Buffer): string[]`.
+  - In `tests/support/png-chunks.ts`: `PICTURE_CHUNKS = ['IHDR', 'PLTE', 'IDAT', 'IEND', 'tRNS', 'sRGB', 'gAMA', 'cHRM', 'pHYs']` (the chunk types a screenshot may hold), `chunkTypes(png: Buffer): string[]` and `metadataChunks(png: Buffer): string[]` (every chunk type that is not in `PICTURE_CHUNKS`, in file order).
   - npm scripts: `fixtures:products`, and product checks in `check:content` and `lint`.
   - The fixture products the browser tests of Tasks 6 and 7 assert, word for word as below.
 
@@ -773,7 +773,7 @@ Create `tests/unit/png-chunks.test.ts`:
 
 ```ts
 import { describe, expect, it } from 'vitest';
-import { METADATA_CHUNKS, chunkTypes, metadataChunks } from '../support/png-chunks';
+import { PICTURE_CHUNKS, chunkTypes, metadataChunks } from '../support/png-chunks';
 
 const SIGNATURE = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
 // One chunk: a four-byte length, a four-letter type, the data, and a four-byte checksum that the
@@ -801,17 +801,42 @@ describe('chunkTypes', () => {
 });
 
 describe('metadataChunks', () => {
-  it('lists the chunks that can carry text, EXIF, a timestamp or a colour profile', () => {
-    expect(METADATA_CHUNKS).toEqual(['tEXt', 'zTXt', 'iTXt', 'eXIf', 'tIME', 'iCCP']);
+  it('allows only the chunks that are the picture or say how to draw it', () => {
+    expect(PICTURE_CHUNKS).toEqual([
+      'IHDR',
+      'PLTE',
+      'IDAT',
+      'IEND',
+      'tRNS',
+      'sRGB',
+      'gAMA',
+      'cHRM',
+      'pHYs',
+    ]);
   });
-  it.each(METADATA_CHUNKS)('finds a %s chunk', (type) => {
-    expect(metadataChunks(png(chunk('IHDR', Buffer.alloc(13)), chunk(type), chunk('IEND')))).toEqual(
-      [type],
-    );
+  // Text, EXIF, a timestamp and a colour profile.
+  it.each(['tEXt', 'zTXt', 'iTXt', 'eXIf', 'tIME', 'iCCP'])('reports a %s chunk', (type) => {
+    const file = png(chunk('IHDR', Buffer.alloc(13)), chunk(type), chunk('IEND'));
+    expect(metadataChunks(file)).toEqual([type]);
   });
-  it('finds none in a PNG that has only its picture', () => {
-    const file = png(chunk('IHDR', Buffer.alloc(13)), chunk('IDAT', Buffer.alloc(5)), chunk('IEND'));
+  // Content credentials, and a chunk private to one tool.
+  it.each(['caBX', 'vpAg'])('reports a %s chunk, which the list does not name', (type) => {
+    const file = png(chunk('IHDR', Buffer.alloc(13)), chunk(type), chunk('IEND'));
+    expect(metadataChunks(file)).toEqual([type]);
+  });
+  it.each(PICTURE_CHUNKS)('does not report a %s chunk', (type) => {
+    const file = png(chunk('IHDR', Buffer.alloc(13)), chunk(type), chunk('IEND'));
     expect(metadataChunks(file)).toEqual([]);
+  });
+  it('reports several chunks in file order', () => {
+    const file = png(
+      chunk('IHDR', Buffer.alloc(13)),
+      chunk('tEXt'),
+      chunk('IDAT', Buffer.alloc(5)),
+      chunk('tIME'),
+      chunk('IEND'),
+    );
+    expect(metadataChunks(file)).toEqual(['tEXt', 'tIME']);
   });
 });
 ```
@@ -823,7 +848,7 @@ Expected: FAIL, because `tests/support/png-chunks.ts` does not exist.
 
 - [ ] **Step 3: Write `tests/support/png-chunks.ts`**
 
-`chunkTypes` checks the eight-byte signature (throwing `new Error('not a PNG')` otherwise), then walks the chunks: a big-endian `uint32` length, a four-character type, then `length + 4` bytes to skip. `metadataChunks` filters `chunkTypes` to those in `METADATA_CHUNKS`.
+`chunkTypes` checks the eight-byte signature (throwing `new Error('not a PNG')` otherwise), then walks the chunks: a big-endian `uint32` length, a four-character type, then `length + 4` bytes to skip. `metadataChunks` filters `chunkTypes` to those that are not in `PICTURE_CHUNKS`. The list names what is allowed, not what is banned, so that a chunk type nobody thought of (content credentials, a tool's private chunk) fails too.
 
 - [ ] **Step 4: Run it and see it pass**
 
@@ -844,12 +869,14 @@ import { metadataChunks } from '../support/png-chunks';
 // The fixture products, and the real ones once there are any.
 const ROOTS = ['fixtures/content/products', 'src/content/products'];
 const FIXTURES = path.join('fixtures', 'content', 'products');
+// Windows Explorer and macOS Finder make these, and `.gitignore` already ignores them.
+const OS_FILES = new Set(['Thumbs.db', 'desktop.ini', '.DS_Store']);
 
 // Collected at module level so that it.each can use the lists.
 const files = ROOTS.filter((root) => existsSync(root)).flatMap((root) =>
   readdirSync(root, { recursive: true })
     .map((name) => path.join(root, String(name)))
-    .filter((file) => statSync(file).isFile()),
+    .filter((file) => statSync(file).isFile() && !OS_FILES.has(path.basename(file))),
 );
 const screenshots = files.filter((file) => file.toLowerCase().endsWith('.png'));
 
@@ -870,7 +897,7 @@ describe('product screenshots', () => {
   });
 
   // The site strips metadata from photos. A screenshot tool can write some too: the software, the
-  // user, the time, or the monitor's colour profile.
+  // user, the time, or the monitor's colour profile. Any chunk that is not the picture fails.
   it.each(screenshots)('%s carries no metadata', (file) => {
     expect(metadataChunks(readFileSync(file))).toEqual([]);
   });
@@ -2933,7 +2960,7 @@ Expected: four passes, 0 failed, 93 tests in each, pending 0, 1, 0 and 5. Add up
    - The body has exactly three sections, in this order: `## What it does`, `## How it's built`, `## How it's tested`.
    - Give every product its own `order`. The content check fails when two published products share one.
    - `draft: true`, the prompt comments and the `TODO(thomas)` placeholders work as they do for a case study.
-   - Screenshots are PNG files in the product's folder, listed under `screenshots` with their alt text. The first is the lead. The build turns them into AVIF and WebP, and the PNG is the full-size picture a visitor can open. A unit test fails on a screenshot that carries metadata (a text chunk, EXIF, a timestamp or a colour profile), so save them without. Each folder's `README.md` says how its pictures were taken.
+   - Screenshots are PNG files in the product's folder, listed under `screenshots` with their alt text. The first is the lead. The build turns them into AVIF and WebP, and the PNG is the full-size picture a visitor can open. A unit test fails on a screenshot that carries anything but the picture (a text chunk, EXIF, a timestamp, a colour profile), so save them without. Each folder's `README.md` says how its pictures were taken.
    - Do not use a Markdown table with aligned columns (`:---` or `---:`). The alignment becomes a `style` attribute, which the site's Content Security Policy forbids, and no test looks for it in real content.
    ```
 
