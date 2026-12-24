@@ -58,7 +58,7 @@ The tests are written in Pester: 354 `It` blocks in nine files, counted in the s
 
 Only a few private functions touch the console, such as the ones that read a key, write a frame and ask for the window size. The tests replace those with fakes. Keys come from a list the test wrote, and every frame ends up in a variable where the test reads it as text. So the tests need no console, and run on a build server.
 
-The tests of the pseudo console are the exception. They start real commands and type to them: a `Read-Host` that gets answered, an arrow key, Ctrl+C, a forced stop that takes the started programs with it, a resize, 100,000 lines of output, and one of the module's own menus run inside the frame and driven with keys.
+The tests of the pseudo console are the exception. A pseudo console needs no window, so these start real commands and type to them: a `Read-Host` that gets answered, an arrow key, Ctrl+C, a forced stop that takes the started programs with it, a resize, 100,000 lines of output, and one of the module's own menus run inside the frame and driven with keys.
 
 Some tests guard one thing each:
 

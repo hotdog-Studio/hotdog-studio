@@ -32,13 +32,13 @@ badges:
 screenshots:
   - src: ./aim/dashboard.png
     alt: 'The AIM dashboard during an import. A card named "holiday" is importing at 2.2 MB/s with 16 seconds left. Two folder destinations are done at 35 of 35 files, an rclone remote is at 18 of 35 and six more destinations are pending. Above it are three sources already imported, and below it a table of recent jobs.'
-    caption: The demo that comes with AIM, part-way through importing a card. It needs no hardware. Its card reader is a stand-in, and so are the media servers the screen labels "(fake)".
+    caption: The demo that comes with AIM, part-way through importing a card. It needs no hardware. Its card reader and camera are stand-ins, and so are the media servers the screen labels "(fake)".
   - src: ./aim/job.png
     alt: 'The page of job 4, a successful import of the card "brackets": 40 files to import, 40 imported, none skipped or failed, 40 verified, 2.2 MB in 24 seconds. Two buttons open destination folders, and a grid shows the 40 thumbnails.'
     caption: A finished job in the demo. The thumbnails are generated test patterns, not photographs.
   - src: ./aim/cards.png
-    alt: 'The top of the Cards page, which says it lists 20 cards. Five are in view. Each has a name, the kind of source (a card reader, a drop folder, an rclone remote or a camera), when it was last seen and how many imports and files it has had, with buttons to forget its history or delete it.'
-    caption: The first of the cards and sources the demo has seen. AIM remembers what each destination has, so a card plugged in again copies nothing twice.
+    alt: 'The top of the Cards page, which says it lists 20 cards. Five are shown in full, and the first line of a sixth. Each has a name, the kind of source (a card reader, a drop folder, an rclone remote or a camera), when it was last seen and how many imports and files it has had, with buttons to forget its history or delete it.'
+    caption: The top of the list of cards and sources the demo has seen. The Nikon is its stand-in camera. AIM remembers what each destination has, so a card plugged in again copies nothing twice.
   - src: ./aim/settings.png
     alt: 'The Exporters section of the Settings page. A folder destination named "Photos (Year / Date)" writes to /import/photos, with a folder template of {YYYY}/{YYYY}-{MM}-{DD}, a filename template, and rows of tokens to click into a template.'
     caption: A folder destination in the demo's settings. Its folder template sets the dated folders that the copies are sorted into.
@@ -69,7 +69,7 @@ Every push runs four layers of tests without hardware, using fake devices and ge
 - Component tests in Cypress, for the web UI's components in isolation.
 - End-to-end tests in Cypress against the built image, for whole flows such as a first run and a cancelled import.
 
-The tests mock only the edges: system commands, the clock and `fetch`. Two more stages put real tools behind those fakes. One runs the suites that need rclone, restic, ffmpeg and the rest, and fails, never skips, when one is missing. The other mounts exFAT, FAT32, NTFS and HFS+ images as loop devices, including a card pulled mid-copy, where the build host allows it. A nightly job adds an import into a real Immich server.
+The tests mock only the edges: system commands, the clock and `fetch`. Two more stages put real tools behind those fakes. One runs the suites that need rclone, restic, ffmpeg and the rest, and fails, never skips, when one is missing. Where the build host allows it, the other mounts exFAT, FAT32, NTFS and HFS+ images as loop devices, including a card pulled mid-copy. A nightly job adds an import into a real Immich server.
 
 Every push also checks each page with axe-core, in light and dark, at desktop and phone sizes. Each push must then pass a SonarQube gate: no new issue, at least 80% coverage of new code and at most 3% duplication.
 

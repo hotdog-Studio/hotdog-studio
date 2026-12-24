@@ -23,6 +23,17 @@ APP_VERSION=1.0.10 node node_modules/vite/bin/vite.js --host localhost --port 51
 
 The configurator works on a folder that the browser's folder picker hands it, and a headless browser has no picker. So one thing is replaced: `window.showDirectoryPicker` returns an empty folder named `Open-Macro-Builder` in the browser's own private file system. Everything after that is the app's own doing.
 
+In Playwright that is an init script on the browser context, added before the page is opened:
+
+```js
+await context.addInitScript(() => {
+  window.showDirectoryPicker = async () =>
+    (await navigator.storage.getDirectory()).getDirectoryHandle('Open-Macro-Builder', {
+      create: true,
+    });
+});
+```
+
 1. Open `http://localhost:5199/` and choose "Open folder", then "Set up", then "Edit a copy in local/", then "AutoHotkey". Tick "PowerShell" as well.
 2. `pad-shape.png`: the Pad shape tab, with the key F22 selected.
 3. `layers.png`: the Layers tab, with the Chrome key selected.

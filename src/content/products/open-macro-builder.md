@@ -75,4 +75,4 @@ Every command must have an end-to-end case or a stated reason for having none, a
 
 On 24 December 2026 the source held 99 Vitest and 39 Pester test files.
 
-Some limits: the AutoHotkey version has no unit tests of its own, and is covered by the end-to-end test and by Pester tests that read its scripts. SonarQube has no analyser for PowerShell or AutoHotkey, so those scripts get only its text and secrets checks, and the PowerShell version's C# is left out. The end-to-end test leaves out the power commands, which lock or shut down the PC. Some other cases cannot run on the build machine, which for one thing has no second monitor.
+Some limits: the AutoHotkey version has no unit tests of its own, and is covered by the end-to-end test and by Pester tests that read its scripts. SonarQube has no analyser for PowerShell or AutoHotkey, so those scripts get only its text and secrets checks. The PowerShell version's C# is not analysed. The end-to-end test leaves out the power commands, which lock or shut down the PC. Some other cases cannot run on the build machine, which for one thing has no second monitor.
