@@ -45,3 +45,10 @@ export function leadScreenshot<T>(screenshots: readonly T[]): T {
  * softens small text; at 80 a screenshot's text is as sharp as the source's.
  */
 export const SHOT_QUALITY = 80;
+
+/**
+ * A screenshot drawn in one cell of `.card-grid`, as a product card or a gallery tile: the widths
+ * it is offered at, and how wide the browser is told the cell is.
+ */
+export const TILE_WIDTHS: number[] = [480, 960];
+export const TILE_SIZES = '(min-width: 62rem) 30vw, (min-width: 40rem) 45vw, 100vw';
