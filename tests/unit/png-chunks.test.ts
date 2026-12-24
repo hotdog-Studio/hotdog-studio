@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { METADATA_CHUNKS, chunkTypes, metadataChunks } from '../support/png-chunks';
+import { PICTURE_CHUNKS, chunkTypes, metadataChunks } from '../support/png-chunks';
 
 const SIGNATURE = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
 // One chunk: a four-byte length, a four-letter type, the data, and a four-byte checksum that the
@@ -27,20 +27,41 @@ describe('chunkTypes', () => {
 });
 
 describe('metadataChunks', () => {
-  it('lists the chunks that can carry text, EXIF, a timestamp or a colour profile', () => {
-    expect(METADATA_CHUNKS).toEqual(['tEXt', 'zTXt', 'iTXt', 'eXIf', 'tIME', 'iCCP']);
+  it('allows only the chunks that are the picture or say how to draw it', () => {
+    expect(PICTURE_CHUNKS).toEqual([
+      'IHDR',
+      'PLTE',
+      'IDAT',
+      'IEND',
+      'tRNS',
+      'sRGB',
+      'gAMA',
+      'cHRM',
+      'pHYs',
+    ]);
   });
-  it.each(METADATA_CHUNKS)('finds a %s chunk', (type) => {
-    expect(
-      metadataChunks(png(chunk('IHDR', Buffer.alloc(13)), chunk(type), chunk('IEND'))),
-    ).toEqual([type]);
+  // Text, EXIF, a timestamp and a colour profile.
+  it.each(['tEXt', 'zTXt', 'iTXt', 'eXIf', 'tIME', 'iCCP'])('reports a %s chunk', (type) => {
+    const file = png(chunk('IHDR', Buffer.alloc(13)), chunk(type), chunk('IEND'));
+    expect(metadataChunks(file)).toEqual([type]);
   });
-  it('finds none in a PNG that has only its picture', () => {
+  // Content credentials, and a chunk private to one tool.
+  it.each(['caBX', 'vpAg'])('reports a %s chunk, which the list does not name', (type) => {
+    const file = png(chunk('IHDR', Buffer.alloc(13)), chunk(type), chunk('IEND'));
+    expect(metadataChunks(file)).toEqual([type]);
+  });
+  it.each(PICTURE_CHUNKS)('does not report a %s chunk', (type) => {
+    const file = png(chunk('IHDR', Buffer.alloc(13)), chunk(type), chunk('IEND'));
+    expect(metadataChunks(file)).toEqual([]);
+  });
+  it('reports several chunks in file order', () => {
     const file = png(
       chunk('IHDR', Buffer.alloc(13)),
+      chunk('tEXt'),
       chunk('IDAT', Buffer.alloc(5)),
+      chunk('tIME'),
       chunk('IEND'),
     );
-    expect(metadataChunks(file)).toEqual([]);
+    expect(metadataChunks(file)).toEqual(['tEXt', 'tIME']);
   });
 });

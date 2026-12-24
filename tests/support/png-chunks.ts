@@ -1,8 +1,18 @@
 /**
- * The chunk types that can carry something other than the picture: text, EXIF, a timestamp or a
- * colour profile.
+ * The chunk types that are the picture or say how to draw it. Anything else is reported: text,
+ * EXIF, a timestamp, a colour profile, content credentials, a tool's private chunk.
  */
-export const METADATA_CHUNKS = ['tEXt', 'zTXt', 'iTXt', 'eXIf', 'tIME', 'iCCP'];
+export const PICTURE_CHUNKS = [
+  'IHDR',
+  'PLTE',
+  'IDAT',
+  'IEND',
+  'tRNS',
+  'sRGB',
+  'gAMA',
+  'cHRM',
+  'pHYs',
+];
 
 const SIGNATURE = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
 
@@ -22,7 +32,7 @@ export function chunkTypes(png: Buffer): string[] {
   return types;
 }
 
-/** The chunks of a PNG that are in `METADATA_CHUNKS`. */
+/** The chunks of a PNG that are not in `PICTURE_CHUNKS`, in file order. */
 export function metadataChunks(png: Buffer): string[] {
-  return chunkTypes(png).filter((type) => METADATA_CHUNKS.includes(type));
+  return chunkTypes(png).filter((type) => !PICTURE_CHUNKS.includes(type));
 }

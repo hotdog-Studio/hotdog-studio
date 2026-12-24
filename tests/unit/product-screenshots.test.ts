@@ -7,12 +7,14 @@ import { metadataChunks } from '../support/png-chunks';
 // The fixture products, and the real ones once there are any.
 const ROOTS = ['fixtures/content/products', 'src/content/products'];
 const FIXTURES = path.join('fixtures', 'content', 'products');
+// Windows Explorer and macOS Finder make these, and `.gitignore` already ignores them.
+const OS_FILES = new Set(['Thumbs.db', 'desktop.ini', '.DS_Store']);
 
 // Collected at module level so that it.each can use the lists.
 const files = ROOTS.filter((root) => existsSync(root)).flatMap((root) =>
   readdirSync(root, { recursive: true })
     .map((name) => path.join(root, String(name)))
-    .filter((file) => statSync(file).isFile()),
+    .filter((file) => statSync(file).isFile() && !OS_FILES.has(path.basename(file))),
 );
 const screenshots = files.filter((file) => file.toLowerCase().endsWith('.png'));
 
@@ -33,7 +35,7 @@ describe('product screenshots', () => {
   });
 
   // The site strips metadata from photos. A screenshot tool can write some too: the software, the
-  // user, the time, or the monitor's colour profile.
+  // user, the time, or the monitor's colour profile. Any chunk that is not the picture fails.
   it.each(screenshots)('%s carries no metadata', (file) => {
     expect(metadataChunks(readFileSync(file))).toEqual([]);
   });
