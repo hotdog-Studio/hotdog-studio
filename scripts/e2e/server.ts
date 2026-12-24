@@ -1,11 +1,13 @@
 // The server the suite tests: `astro preview` of the fixture build, and nothing else.
 import { spawn } from 'node:child_process';
 import { existsSync } from 'node:fs';
+import { readFile } from 'node:fs/promises';
 import { setTimeout as sleep } from 'node:timers/promises';
 
 export const SITE_URL = 'http://localhost:4321';
 
 const PORT = new URL(SITE_URL).port;
+const BUILT_HOME_PAGE = 'dist-fixtures/index.html';
 /** How long one request may take. Windows takes about two seconds to refuse a local connection. */
 const REQUEST_TIMEOUT_MS = 5000;
 const POLL_MS = 100;
@@ -25,6 +27,17 @@ export function answers(url: string): Promise<boolean> {
   return replies(url, REQUEST_TIMEOUT_MS);
 }
 
+/** Whether what is served at `url` is, byte for byte, the content of `file`. */
+export async function serves(url: string, file: string): Promise<boolean> {
+  try {
+    const expected = await readFile(file);
+    const response = await fetch(url, { signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS) });
+    return expected.equals(Buffer.from(await response.arrayBuffer()));
+  } catch {
+    return false;
+  }
+}
+
 export async function waitUntilAnswering(url: string, timeoutMs: number): Promise<void> {
   const deadline = Date.now() + timeoutMs;
   for (let left = timeoutMs; left > 0; left = deadline - Date.now()) {
@@ -35,7 +48,7 @@ export async function waitUntilAnswering(url: string, timeoutMs: number): Promis
 }
 
 export async function startPreview(): Promise<{ stop(): Promise<void> }> {
-  if (!existsSync('dist-fixtures/index.html')) {
+  if (!existsSync(BUILT_HOME_PAGE)) {
     throw new Error('Run `npm run build:fixtures` first');
   }
   if (await answers(SITE_URL)) {
@@ -64,6 +77,14 @@ export async function startPreview(): Promise<{ stop(): Promise<void> }> {
         throw new Error(`The preview server exited with code ${code} before it answered`);
       }),
     ]);
+    // The reply need not be from the process just started. A server too slow for the check above,
+    // or one that has taken the port since, keeps it: Astro's preview then moves to another port
+    // rather than exit. So ask whether what answers is the thing to be tested.
+    if (!(await serves(`${SITE_URL}/`, BUILT_HOME_PAGE))) {
+      throw new Error(
+        `What answers on ${SITE_URL} is not the fixture build: something else has the port. Stop it first`,
+      );
+    }
   } catch (error) {
     await stop();
     throw error;

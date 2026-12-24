@@ -1,13 +1,16 @@
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
-import { afterEach, describe, expect, it } from 'vitest';
-import { answers, waitUntilAnswering } from '../../scripts/e2e/server';
+import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
+import { answers, serves, waitUntilAnswering } from '../../scripts/e2e/server';
 
 const listening = new Set<Server>();
 
-function replying(status: number): Server {
-  return createServer((_request, response) => response.writeHead(status).end());
+function replying(status: number, body = ''): Server {
+  return createServer((_request, response) => response.writeHead(status).end(body));
 }
 
 /** Starts the server, on any port unless one is given, and returns its URL. */
@@ -57,5 +60,36 @@ describe('waitUntilAnswering', () => {
   it('waitUntilAnswering() rejects, naming the URL, when nothing answers in time', async () => {
     const free = await freeUrl();
     await expect(waitUntilAnswering(free, 600)).rejects.toThrow(free);
+  });
+});
+
+describe('serves', () => {
+  const page = '<!doctype html><title>Thomas Southcott</title>\n';
+  let dir: string;
+  let file: string;
+  beforeAll(() => {
+    dir = mkdtempSync(join(tmpdir(), 'e2e-server-'));
+    file = join(dir, 'index.html');
+    writeFileSync(file, page);
+  });
+  afterAll(() => {
+    rmSync(dir, { recursive: true, force: true });
+  });
+
+  it('serves() is true for a server that replies with the bytes of the file', async () => {
+    expect(await serves(await listen(replying(200, page)), file)).toBe(true);
+  });
+
+  it('serves() is false for a server that replies with other bytes', async () => {
+    // One byte short of the file: nothing less than the whole of it will do.
+    expect(await serves(await listen(replying(200, page.trimEnd())), file)).toBe(false);
+  });
+
+  it('serves() is false when nothing listens', async () => {
+    expect(await serves(await freeUrl(), file)).toBe(false);
+  });
+
+  it('serves() is false when the file cannot be read', async () => {
+    expect(await serves(await listen(replying(200)), join(dir, 'missing.html'))).toBe(false);
   });
 });
