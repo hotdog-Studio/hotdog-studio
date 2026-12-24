@@ -97,6 +97,7 @@ Thomas reviewed the fixture build (`/`, `/work` and the three case-study source 
 - **Code-token contrast:** confirm axe covers a real page with a code block, or add a unit test that parses `tokens.css`.
 - Keep `--ignore-lock` wherever a harness starts `astro preview`.
 - **Strict queries need the self-check too (2026-12-24,** [Cypress design](../specs/2026-12-24-cypress-e2e-design.md)**).** The self-check that the "Guard self-tests" item defers should cover the strict queries in `cypress/support/strict-queries.ts` as well as the guards. Nothing committed proves that either still refuses.
+- **The console guard hears `console.error` only (2026-12-24,** [Cypress design](../specs/2026-12-24-cypress-e2e-design.md)**).** The Playwright guard heard every error the browser's console reported, including the browser's own messages (a CSP violation, a refused MIME type, a failed integrity check). Nothing on the fixture build is known to produce one today: the Playwright suite passed there with that guard, and a failed response or an uncaught error still fails a test, through the network guard or Cypress. The smoke gate's "no CSP violations" check therefore needs another way to hear them. Worth trying there: a `securitypolicyviolation` listener and a capture-phase `error` listener on the window, added where the guard wraps `console.error`.
 
 ## Deferred from the M2 reviews
 
