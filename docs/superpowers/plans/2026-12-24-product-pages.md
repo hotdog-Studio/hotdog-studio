@@ -103,6 +103,8 @@ What the design implies and a person is most likely to trip over, most likely fi
 
 **Left alone:** the case-study collection and its rules' behaviour, `src/content/work/`, and the fixture case study `fixtures/content/work/reel-raffle.md`.
 
+Tasks 12 and 13 were added during the run, after this map was written. Their files are listed in those tasks, and the section at the end of this plan lists what the last fix pass changed.
+
 ## Outside the tasks
 
 Work for whoever runs the plan, not for a task's implementer. None of it makes a commit of its own, except a fix.
@@ -3646,3 +3648,16 @@ Expected: four passes, 0 failed, 98 tests in each, pending 0, 1, 0 and 5.
 git add src/styles/global.css src/components/ProductShots.astro tests/unit/components/product-shots.test.ts cypress/pages/product.ts cypress/e2e/product.cy.ts README.md docs/superpowers/notes/2026-10-17-m1-followups.md
 git commit -m "fix: draw a tall lead screenshot in its own shape, and hold its place while it loads"
 ```
+
+---
+
+## After the tasks: the whole-branch review and its fix pass (2026-12-24)
+
+The review of the whole branch found nothing wrong with what the pages do, and one thing missing from the notes. Its one fix pass made the changes below, in commits `3d90bd5`, `a028529` and `d9c5433`. The tasks above do not show them: where a task quotes a text that is changed here, the tree has the text described here.
+
+- **The three real pages and their screenshot notes** (Tasks 8 to 10) took the wording corrections that their task reviews had left open: six files, each replaced by a prepared one.
+- **`TILE_WIDTHS` and `TILE_SIZES` in `src/lib/products.ts`** name the widths and the `sizes` of a tile picture, which `ProductCard.astro` and `ProductShots.astro` (Task 5) each wrote out. The fixture build is byte for byte what it was.
+- **Four comments**: the head of `src/styles/prism.css` names product pages too; line 1 of `cypress/pages/work.ts` names the Products strip; the comment over `.mark` in `SiteHeader.astro` and the one over the icon links in `BaseLayout.astro` (Task 12) say only what was checked.
+- **`README.md`** (Task 11): under "Writing content", the product pages are folded into the `src/content/` bullet, so "two places" is true again.
+- **The follow-ups note** (Tasks 11 and 13): the test count in the `CYPRESS_*` item is 98 and dated; the tall-lead bullet says "much nearer to square" and "on a phone held upright"; and four bullets are new, on the side-project list that repeats a product, the hand check of the icon, the unit suite's one run on Linux, and what the reviews left.
+- **The roadmap note** (Task 11): the first-deploy list names the side-project list.
