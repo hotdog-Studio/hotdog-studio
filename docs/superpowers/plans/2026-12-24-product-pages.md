@@ -59,7 +59,7 @@ These bind every task. A section sign (§) refers to the design.
 | `npm run build:fixtures` | Exit code 0. |
 | `npm run test:e2e` | Four passes, 0 failed. Pending tests: 0 in `chrome`, 1 in `firefox`, 0 in `chrome-phone`, 5 in `webkit`. Build the fixtures first: the suite serves `dist-fixtures/`. |
 
-The number of browser tests in each pass is 66 before this plan, 66 after Task 4, 90 after Task 6 and 93 after Task 7. The pending counts never change.
+The number of browser tests in each pass is 66 before this plan, 66 after Task 4, 90 after Task 6, 93 after Task 7, 96 after Task 12 and 97 after Task 13. The pending counts never change.
 
 From Task 3 until Task 8, `npm run check:content` and `npm run build` fail in real mode with `src/content/products: directory not found`. That is the rule of §5.3 doing its job: the first real product arrives in Task 8. Fixture mode passes throughout.
 
@@ -3017,7 +3017,7 @@ git commit -m "feat: add Open Macro Builder's product page"
 - [ ] **Step 1: Time a full run of the browser tests**
 
 Run: `npm run build:fixtures`, then `npm run test:e2e`
-Expected: four passes, 0 failed, 93 tests in each, pending 0, 1, 0 and 5. Add up the four times the summary prints: Step 2 uses the total.
+Expected: four passes, 0 failed, 93 tests in each, pending 0, 1, 0 and 5. Time the second command by the clock, from its start to its end (`start=$(date +%s)` before it, `echo $(($(date +%s) - start))` after it): Step 2 uses those seconds. The four times the summary prints leave out the browser launches and the server's start, so their sum is not how long a run takes.
 
 - [ ] **Step 2: Bring the README up to date**
 
@@ -3043,7 +3043,7 @@ Expected: four passes, 0 failed, 93 tests in each, pending 0, 1, 0 and 5. Add up
    - Do not use a Markdown table with aligned columns (`:---` or `---:`). The alignment becomes a `style` attribute, which the site's Content Security Policy forbids, and no test looks for it in real content.
    ```
 
-5. Under "End-to-end tests", "Passes": replace the timing sentence's figure and date with the total from Step 1 and today's date.
+5. Under "End-to-end tests", "Passes": the timing sentence says how long a full run took from start to finish, in the seconds from Step 1, and gives the date. If two timed runs differ, it gives both and names the pass that made the difference.
 6. Under "What is simulated": "of 66" becomes "of 93".
 7. Under "Known limits", the sentence about `CYPRESS_SPEC_PATTERN` describes a run made when the suite was smaller. Reword it so that its numbers are plainly that run's: "When the suite had seven specs and 66 tests, a full run with `CYPRESS_SPEC_PATTERN` set to two of them passed on 22 tests, and only the counts in its summary showed it."
 
@@ -3085,4 +3085,477 @@ Expected: exit code 0.
 ```bash
 git add README.md docs/superpowers/notes/2026-10-17-m1-followups.md docs/superpowers/notes/2026-12-24-roadmap.md
 git commit -m "docs: describe the product pages and what they leave to do"
+```
+
+### Task 12: The studio's icon: the favicon set and the header
+
+Added on 2026-12-24, after Thomas wrote "you can find the proper icon in macropad project with all the versions needed". This task's requirements come from the first design, `docs/superpowers/specs/2026-10-14-hotdog-studio-portfolio-design.md`: §4.1 ("the name "Thomas Southcott" links home, alongside the hotdog.studio icon (§15)"), §5 ("Favicons generated from the hotdog.studio icon") and §15 ("Without it the header uses a text wordmark"). The Global Constraints above bind it as they bind every task.
+
+The icon is a hotdog drawn as pixel art on an 18 by 18 grid. Its SVG has a view box of `-1 -1 20 20`, which is the grid with one unit of margin all round, and no width or height of its own. It comes from Thomas's public repository `hotdog-Studio/Open-Macro-Builder` at commit `217467d`. Two files are ready, outside git, in `.superpowers/sdd/2026-12-24-product-pages/task-12-assets/`:
+
+- `favicon.svg` is that repository's `img/icon.svg`. Only its label (now `hotdog.studio`) and its comment differ: every `<rect>` is unchanged.
+- `favicon.ico` is that repository's `img/icon.ico`, byte for byte. It holds nine sizes, from 16 to 256 pixels.
+
+Decisions already made:
+
+- The set is three files: `/favicon.ico`, `/favicon.svg` and `/apple-touch-icon.png`. There is no web app manifest.
+- The home-screen picture is 180 pixels square. It is the SVG drawn at 9 pixels a unit, so every square of the drawing is a whole block of pixels, on the site's dark background `#111111`, because iOS paints a see-through corner black.
+- In the header the icon sits inside the home link, before the name, 40 pixels square, with an empty `alt`: the name beside it is the link's text. It replaces the text wordmark `hotdog.studio`, which stood in for it. Measured in Chrome and WebKit on the fixture build: with the header's items centred on each other, the name and the navigation share one centre line, and the home page still fits a 320px window.
+
+**Files:**
+
+- Replace: `public/favicon.svg`
+- Create: `public/favicon.ico`, `public/apple-touch-icon.png`, `scripts/brand/touch-icon.ts`, `scripts/brand/make-icons.ts`, `tests/unit/site-icons.test.ts`
+- Modify: `package.json`, `src/layouts/BaseLayout.astro`, `src/components/SiteHeader.astro`, `tests/unit/components/site-header.test.ts`, `cypress/pages/site.ts`, `cypress/pages/served.ts`, `cypress/e2e/layout.cy.ts`, `README.md`
+
+**Interfaces:**
+
+- Consumes: `metadataChunks` in `tests/support/png-chunks.ts`; `startTags` and `contentType` in `cypress/pages/served.ts`; `homeLink` in `cypress/pages/site.ts`; `box` in `cypress/pages/read.ts`.
+- Produces: `renderTouchIcon(svg: Buffer): Promise<Buffer>`, `TOUCH_ICON_SIZE` and `TOUCH_ICON_GROUND` in `scripts/brand/touch-icon.ts`, and the npm script `icons`. Nothing a later task uses.
+
+- [ ] **Step 1: Put the two prepared files in place**
+
+```bash
+cp .superpowers/sdd/2026-12-24-product-pages/task-12-assets/favicon.svg public/favicon.svg
+cp .superpowers/sdd/2026-12-24-product-pages/task-12-assets/favicon.ico public/favicon.ico
+cmp .superpowers/sdd/2026-12-24-product-pages/task-12-assets/favicon.svg public/favicon.svg
+cmp .superpowers/sdd/2026-12-24-product-pages/task-12-assets/favicon.ico public/favicon.ico
+```
+
+Expected: both `cmp` commands print nothing. Do not edit either file.
+
+- [ ] **Step 2: Write the failing unit tests for the three files**
+
+Create `tests/unit/site-icons.test.ts`:
+
+```ts
+import { readFileSync } from 'node:fs';
+import sharp from 'sharp';
+import { describe, expect, it } from 'vitest';
+import {
+  renderTouchIcon,
+  TOUCH_ICON_GROUND,
+  TOUCH_ICON_SIZE,
+} from '../../scripts/brand/touch-icon';
+import { metadataChunks } from '../support/png-chunks';
+
+const svg = readFileSync('public/favicon.svg');
+const ico = readFileSync('public/favicon.ico');
+const touch = readFileSync('public/apple-touch-icon.png');
+
+// The drawing is 20 units wide: an 18 by 18 grid with one unit of margin all round.
+const UNITS = 20;
+const pixels = (png: Buffer) => sharp(png).raw().toBuffer({ resolveWithObject: true });
+
+describe('the site icons', () => {
+  // The SVG is served under the site's Content Security Policy and drawn as a picture, so it has to
+  // need nothing but itself.
+  it('the SVG is a 20-unit drawing with no script, no style and no link out', () => {
+    const text = svg.toString('utf8');
+    expect(text.startsWith('<svg xmlns="http://www.w3.org/2000/svg" viewBox="-1 -1 20 20" ')).toBe(
+      true,
+    );
+    for (const banned of ['<script', '<style', 'style=', 'href', '<image', '<foreignObject']) {
+      expect(text.includes(banned), banned).toBe(false);
+    }
+  });
+
+  it('the SVG is labelled with the site, not with the product it was first drawn for', () => {
+    expect(svg.toString('utf8')).toContain('role="img" aria-label="hotdog.studio"');
+  });
+
+  // An .ico file starts with a zero, a 1 for "icons" and the number of pictures. Each picture then
+  // has a 16-byte entry whose first byte is its width, with 0 standing for 256.
+  it('the .ico holds the nine sizes Windows asks an icon for', () => {
+    expect([ico.readUInt16LE(0), ico.readUInt16LE(2)]).toEqual([0, 1]);
+    const sizes = Array.from(
+      { length: ico.readUInt16LE(4) },
+      (_, index) => ico.readUInt8(6 + index * 16) || 256,
+    );
+    expect(sizes).toEqual([16, 24, 32, 48, 64, 72, 96, 128, 256]);
+  });
+
+  it('the touch icon is 180 pixels square, opaque and carries no metadata', async () => {
+    expect(TOUCH_ICON_SIZE).toBe(180);
+    const { width, height, hasAlpha } = await sharp(touch).metadata();
+    expect([width, height, hasAlpha]).toEqual([180, 180, false]);
+    expect(metadataChunks(touch)).toEqual([]);
+  });
+
+  // Whoever edits the SVG and forgets `npm run icons` fails here.
+  it('the touch icon is the picture the script draws from the SVG today', async () => {
+    const drawn = await pixels(await renderTouchIcon(svg));
+    const committed = await pixels(touch);
+    expect(committed.data.equals(drawn.data)).toBe(true);
+  });
+
+  // Nine pixels to a unit, so no square of the drawing is smeared into its neighbour.
+  it("the touch icon keeps every square of the drawing whole, in the drawing's own colours", async () => {
+    expect(TOUCH_ICON_GROUND).toBe('#111111');
+    const { data, info } = await pixels(touch);
+    const cell = TOUCH_ICON_SIZE / UNITS;
+    const colours = new Set<string>();
+    const mixed: string[] = [];
+    for (let row = 0; row < UNITS; row += 1) {
+      for (let column = 0; column < UNITS; column += 1) {
+        const inCell = new Set<string>();
+        for (let y = row * cell; y < (row + 1) * cell; y += 1) {
+          for (let x = column * cell; x < (column + 1) * cell; x += 1) {
+            const at = (y * info.width + x) * info.channels;
+            inCell.add(`#${data.subarray(at, at + 3).toString('hex')}`);
+          }
+        }
+        if (inCell.size !== 1) mixed.push(`${column},${row}`);
+        for (const colour of inCell) colours.add(colour);
+      }
+    }
+    expect(mixed).toEqual([]);
+    const fills = svg.toString('utf8').match(/(?<=fill=")#[0-9a-f]{6}(?=")/g) ?? [];
+    expect([...colours].sort()).toEqual([...new Set([TOUCH_ICON_GROUND, ...fills])].sort());
+  });
+});
+```
+
+- [ ] **Step 3: Run them and see them fail**
+
+Run: `npx vitest run tests/unit/site-icons.test.ts`
+Expected: FAIL. The file cannot be loaded, because `scripts/brand/touch-icon` does not exist yet.
+
+- [ ] **Step 4: Write the script that draws the home-screen picture**
+
+Create `scripts/brand/touch-icon.ts`. The density is what makes the picture 180 pixels square with whole squares: sharp draws an SVG at 72 dots an inch as one pixel a unit, and the drawing is 20 units wide.
+
+```ts
+import sharp from 'sharp';
+
+/** The size iOS asks a home-screen icon for. */
+export const TOUCH_ICON_SIZE = 180;
+/**
+ * The site's dark background (`--color-bg` in the dark scheme). iOS paints a see-through corner
+ * black, so the ground is filled.
+ */
+export const TOUCH_ICON_GROUND = '#111111';
+// The SVG's view box is 20 units wide. sharp draws an SVG at 72 dots an inch as one pixel a unit.
+const UNITS = 20;
+
+/**
+ * The icon as a home-screen picture: every unit of the drawing a whole block of pixels, on a flat
+ * ground.
+ */
+export async function renderTouchIcon(svg: Buffer): Promise<Buffer> {
+  return sharp(svg, { density: (72 * TOUCH_ICON_SIZE) / UNITS })
+    .flatten({ background: TOUCH_ICON_GROUND })
+    .png()
+    .toBuffer();
+}
+```
+
+Create `scripts/brand/make-icons.ts`:
+
+```ts
+import { readFile, writeFile } from 'node:fs/promises';
+import { renderTouchIcon } from './touch-icon';
+
+// Draws the committed home-screen icon from the committed SVG. Run it after editing the SVG.
+const SOURCE = 'public/favicon.svg';
+const TARGET = 'public/apple-touch-icon.png';
+
+await writeFile(TARGET, await renderTouchIcon(await readFile(SOURCE)));
+console.log(`wrote ${TARGET}`);
+```
+
+In `package.json`, add this script after `fixtures:products`:
+
+```json
+"icons": "tsx scripts/brand/make-icons.ts",
+```
+
+Run: `npm run icons`
+Expected: `wrote public/apple-touch-icon.png`
+
+- [ ] **Step 5: Run the unit tests and see them pass**
+
+Run: `npx vitest run tests/unit/site-icons.test.ts`
+Expected: 6 passed.
+
+- [ ] **Step 6: Change the header's unit test, and see it fail**
+
+In `tests/unit/components/site-header.test.ts`, replace the last test ("links the name it was given home, keeping the hidden wordmark out of the link") with these two:
+
+```ts
+  it('links home with the icon and the name it was given, and the icon adds no words', async () => {
+    const doc = await renderHtml(SiteHeader, { name: 'Alex Example', pathname: '/' });
+    const home = doc.querySelector('a[href="/"]');
+    expect(home?.textContent?.trim()).toBe('Alex Example');
+    const icon = home?.querySelector('img');
+    expect(icon?.getAttribute('src')).toBe('/favicon.svg');
+    expect(icon?.getAttribute('alt')).toBe('');
+    expect([icon?.getAttribute('width'), icon?.getAttribute('height')]).toEqual(['40', '40']);
+  });
+
+  // The wordmark stood in for the icon. With both, the header would name the studio twice.
+  it('has no text wordmark beside the icon', async () => {
+    const doc = await renderHeader('/');
+    expect(doc.querySelector('header')?.textContent).not.toContain('hotdog');
+  });
+```
+
+Run: `npx vitest run tests/unit/components/site-header.test.ts`
+Expected: FAIL in both new tests: the home link has no `img`, and the header's text still contains `hotdog.studio`.
+
+- [ ] **Step 7: Write the browser tests, and see two of them fail**
+
+`cypress/pages/served.ts`, add after `styleElements`:
+
+```ts
+// The page's icon links as the server sends them, in document order.
+export function iconLinks(path: string): Cypress.Chainable<string[]> {
+  return startTags(path, 'link[rel="icon"], link[rel="apple-touch-icon"]');
+}
+```
+
+`cypress/pages/site.ts`, add after `homeLink`:
+
+```ts
+// Whether the browser could draw the icon inside the home link. decode() is asked and not the
+// natural width: the SVG has a view box and no size of its own, so its natural width is the
+// browser's default (150 in Chrome and WebKit) and says nothing about the file.
+export function homeIconDecodes(): Cypress.Chainable<boolean> {
+  return homeLink()
+    .findOne<HTMLImageElement>('img')
+    .then(($icon) => {
+      const icon = $icon[0];
+      if (icon === undefined) throw new Error('the home link has no icon');
+      return icon.decode().then(
+        () => true,
+        () => false,
+      );
+    });
+}
+
+export function homeIconBox(): Cypress.Chainable<read.Box> {
+  return homeLink()
+    .findOne<HTMLElement>('img')
+    .then(($icon) => read.box($icon));
+}
+```
+
+`cypress/e2e/layout.cy.ts`: import the served page with the other imports (`import * as servedPage from '../pages/served';`), and add these three tests at the end of the `describe`:
+
+```ts
+  it('declares the icon three ways, and the server has each file', () => {
+    servedPage
+      .iconLinks('/')
+      .should('deep.equal', [
+        '<link rel="icon" href="/favicon.ico" sizes="32x32">',
+        '<link rel="icon" href="/favicon.svg" type="image/svg+xml">',
+        '<link rel="apple-touch-icon" href="/apple-touch-icon.png">',
+      ]);
+    servedPage.contentType('/favicon.ico').should('eq', 'image/x-icon');
+    servedPage.contentType('/favicon.svg').should('eq', 'image/svg+xml');
+    servedPage.contentType('/apple-touch-icon.png').should('eq', 'image/png');
+  });
+
+  it('draws the icon inside the home link, 40 pixels square', () => {
+    homeActions.visit();
+    sitePage.homeIconDecodes().should('eq', true);
+    sitePage.homeIconBox().should(({ width, height }) => {
+      expect([width, height]).to.deep.equal([40, 40]);
+    });
+  });
+
+  it('the header and its icon fit a 320px window', () => {
+    siteActions.resizeTo(320, 800);
+    homeActions.visit();
+    sitePage.layoutWidth().should('eq', 320);
+    sitePage.scrollWidth().should('be.at.most', 320);
+  });
+```
+
+Run: `npm run build:fixtures`, then `npm run test:e2e -- --pass chrome --spec cypress/e2e/layout.cy.ts`
+Expected: FAIL in the first two new tests. The first finds one icon link where it expects three. The second finds no `img` inside the home link. The third passes already: it is there to guard the change, because the icon makes the home link wider.
+
+- [ ] **Step 8: Declare the three icons in the page head**
+
+In `src/layouts/BaseLayout.astro`, replace the one `<link rel="icon" …>` line with these four:
+
+```astro
+    {/* A browser that can draw an SVG icon takes it. `sizes` keeps Chrome from the .ico. */}
+    <link rel="icon" href="/favicon.ico" sizes="32x32" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+```
+
+- [ ] **Step 9: Put the icon in the header**
+
+In `src/components/SiteHeader.astro`, the `<div class="brand">` and everything in it become one link:
+
+```astro
+  <a class="home" href="/">
+    <img class="mark" src="/favicon.svg" alt="" width="40" height="40" />
+    {name}
+  </a>
+```
+
+In the same file's styles:
+
+- `.site-header`: `align-items` becomes `center`. The home link's first item is now a picture, and a picture's baseline is its bottom edge, so `baseline` would hang the navigation from the bottom of the icon.
+- `.home` gains `display: inline-flex;`, `align-items: center;` and `gap: 0.5rem;`, and keeps what it has.
+- Add `.mark { flex: none; }`, under a comment that gives the reason for the size: 40px is two pixels to each unit of the drawing, so its squares stay even on an ordinary screen.
+- Delete the `.brand`, `.wordmark` and `.dot` rules and the comment above `.wordmark`.
+
+Run: `npx vitest run tests/unit/components/site-header.test.ts`
+Expected: 7 passed.
+
+- [ ] **Step 10: Bring the README up to date**
+
+In `README.md`:
+
+1. In the Scripts table, add this row after the `npm run fixtures:products` row, then run `npx prettier --write README.md` so that the table's columns line up again:
+
+   ```md
+   | `npm run icons` | Draws `public/apple-touch-icon.png` from `public/favicon.svg`. Run it after changing the icon. |
+   ```
+
+2. Under "What is simulated": "of 93" becomes "of 96".
+
+- [ ] **Step 11: Run everything**
+
+Run: `npm run lint`
+Expected: exit code 0.
+
+Run: `npm run test:unit`
+Expected: every test passes. With the untracked Reel Raffle page in the working tree that is 689 tests: 682 before this task, 6 in the new file and 1 more in the header's.
+
+Run: `npm run build:fixtures`, then `npm run test:e2e`
+Expected: four passes, 0 failed, 96 tests in each, pending 0, 1, 0 and 5.
+
+- [ ] **Step 12: Commit**
+
+```bash
+git add public/favicon.svg public/favicon.ico public/apple-touch-icon.png scripts/brand/touch-icon.ts scripts/brand/make-icons.ts package.json src/layouts/BaseLayout.astro src/components/SiteHeader.astro tests/unit/site-icons.test.ts tests/unit/components/site-header.test.ts cypress/pages/site.ts cypress/pages/served.ts cypress/e2e/layout.cy.ts README.md
+git commit -m "feat: use the studio's hotdog as the site icon and in the header"
+```
+
+### Task 13: A tall lead screenshot takes its own shape
+
+Added on 2026-12-24 from a finding that Task 6's review left open. A lead screenshot that is taller than it is wide is drawn inside a box far wider than the picture: the `<img>` keeps the width its `width` attribute gives it, `max-block-size: 80vh` shortens only its height, and `object-fit: contain` then letterboxes the picture inside a wide bordered panel. Measured in Chrome and WebKit on the fixture page `/products/fixture-private`, whose one screenshot is 780 pixels wide and 1688 tall: the box is 780 by 576 in a 1280 by 720 window and 356 by 675 in a 390 by 844 one, where the picture's own shape gives 266 by 576 and 312 by 675.
+
+The fix is two changes to `src/components/ProductShots.astro`, both measured the same way:
+
+- `inline-size: auto` on the tall lead, so that its width follows its capped height. `object-fit: contain` then has nothing left to do, and goes.
+- A `sizes` value for the tall lead that also names the picture's own width. With an automatic width, the picture's natural width is the slot that `sizes` names, which is 60rem. Without the file's width in it, a window 2400 pixels tall draws the 780-pixel picture 887 wide.
+
+**Files:**
+
+- Modify: `src/components/ProductShots.astro`, `tests/unit/components/product-shots.test.ts`, `cypress/e2e/product.cy.ts`, `README.md`
+
+**Interfaces:**
+
+- Consumes: `leadBox` and `leadNaturalWidth` in `cypress/pages/product.ts`; `visit` in `cypress/actions/product.ts`; `resizeTo` in `cypress/actions/site.ts`.
+- Produces: nothing a later task uses.
+
+- [ ] **Step 1: Write the failing browser test**
+
+`cypress/e2e/product.cy.ts`: import the site actions with the other imports (`import * as siteActions from '../actions/site';`), and add this test after "a product with one screenshot has no gallery, and its tall lead stays inside the window":
+
+```ts
+  it("draws a tall lead in the picture's own shape, and no larger than its pixels", () => {
+    // The fixture's only screenshot is 780 pixels wide and 1688 tall.
+    const shape = 780 / 1688;
+    productActions.visit('fixture-private');
+    productPage.leadNaturalWidth().should('be.greaterThan', 0);
+    productPage.leadBox().should(({ width, height }) => {
+      expect(width / height, "in the pass's own window").to.be.closeTo(shape, 0.02);
+    });
+    // A window tall enough to leave the picture uncapped: it must stop at its own width.
+    siteActions.resizeTo(1280, 2400);
+    productActions.visit('fixture-private');
+    productPage.leadNaturalWidth().should('be.greaterThan', 0);
+    productPage.leadBox().should(({ width, height }) => {
+      expect(width / height, 'in a tall window').to.be.closeTo(shape, 0.02);
+      expect(width, 'in a tall window').to.be.at.most(780.5);
+    });
+  });
+```
+
+Run: `npm run build:fixtures`, then `npm run test:e2e -- --pass chrome --pass chrome-phone --spec cypress/e2e/product.cy.ts`
+Expected: FAIL in the new test, in both passes, on its first shape check: the box's width over its height is about 1.35 in `chrome` and about 0.53 in `chrome-phone`, where the picture's is 0.46.
+
+- [ ] **Step 2: Let the tall lead's width follow its height, and see the test fail further on**
+
+In the styles of `src/components/ProductShots.astro`, the `.lead.tall .shot` rule and its comment become:
+
+```css
+  /*
+   * A phone capture stays inside the window: its height is capped and its width follows, so the
+   * box keeps the picture's shape. A wide picture capped the same way would be boxed in on a short
+   * window.
+   */
+  .lead.tall .shot {
+    inline-size: auto;
+    max-block-size: 80vh;
+  }
+```
+
+Run: `npm run build:fixtures`, then `npm run test:e2e -- --pass chrome --spec cypress/e2e/product.cy.ts`
+Expected: FAIL in the new test, now on its last check: in the tall window the box is about 887 pixels wide, which is more than the picture's 780.
+
+- [ ] **Step 3: Write the failing unit test for the tall lead's `sizes`**
+
+In `tests/unit/components/product-shots.test.ts`, add this test after "tells the browser how wide each is drawn: the lead up to 60rem, a tile a share of the window":
+
+```ts
+  // A tall lead is drawn narrower than the column, so its slot also names the picture's own width:
+  // the browser then never draws it larger than its pixels.
+  it('tells the browser that a tall lead is never wider than the picture itself', async () => {
+    const doc = await render(screenshots.slice(2));
+    const sizes = [...doc.querySelectorAll('.lead source, .lead img')].map((node) =>
+      node.getAttribute('sizes'),
+    );
+    const own = 'min(100vw, 60rem, 780px)';
+    expect(sizes).toEqual([own, own, own]);
+  });
+```
+
+Run: `npx vitest run tests/unit/components/product-shots.test.ts`
+Expected: FAIL in the new test: each of the three is `(min-width: 64rem) 60rem, 100vw`.
+
+- [ ] **Step 4: Name the picture's own width in a tall lead's `sizes`**
+
+In the front matter of `src/components/ProductShots.astro`, work out once whether the lead is tall, and its `sizes` from that:
+
+```ts
+const tall = lead.src.height > lead.src.width;
+// A wide lead fills the column. A tall one is drawn narrower, and never wider than its own pixels.
+const leadSizes = tall
+  ? `min(100vw, 60rem, ${lead.src.width}px)`
+  : '(min-width: 64rem) 60rem, 100vw';
+```
+
+Use both in the template: the lead's `<figure>` takes `class:list={['lead', { tall }]}`, and its `<Picture>` takes `sizes={leadSizes}`.
+
+Run: `npx vitest run tests/unit/components/product-shots.test.ts`
+Expected: every test in the file passes.
+
+- [ ] **Step 5: Bring the README up to date**
+
+In `README.md`, under "What is simulated": "of 96" becomes "of 97".
+
+- [ ] **Step 6: Run everything**
+
+Run: `npm run lint`
+Expected: exit code 0.
+
+Run: `npm run test:unit`
+Expected: every test passes. With the untracked Reel Raffle page in the working tree that is 690 tests: 689 before this task and 1 new.
+
+Run: `npm run build:fixtures`, then `npm run test:e2e`
+Expected: four passes, 0 failed, 97 tests in each, pending 0, 1, 0 and 5.
+
+- [ ] **Step 7: Commit**
+
+```bash
+git add src/components/ProductShots.astro tests/unit/components/product-shots.test.ts cypress/e2e/product.cy.ts README.md
+git commit -m "fix: draw a tall lead screenshot in its own shape, no larger than its pixels"
 ```
