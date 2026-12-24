@@ -3,3 +3,16 @@
 export function visit(path: string): void {
   cy.visit(path);
 }
+
+export function resizeTo(width: number, height: number): void {
+  cy.viewport(width, height);
+}
+
+// cy.press() sends the key through the browser itself, so focus moves as it would for a visitor.
+export function pressTab(): void {
+  cy.press(Cypress.Keyboard.Keys.TAB);
+}
+
+export function pressEnter(): void {
+  cy.press(Cypress.Keyboard.Keys.ENTER);
+}
