@@ -60,6 +60,7 @@ Thomas reviewed the fixture build (`/`, `/work` and the three case-study source 
 - **SEO (M3).** An album's `og:image` is its cover's largest WebP.
 - **Quality summary (M4).** `photosWithAlt` comes from the count of photos where `altIsFallback` is false.
 - **iOS Safari (Thomas, before M6):** check the full-height lightbox on a real iPhone with Safari's dynamic toolbar. It passes in the iPhone 14 emulation only.
+  - **Restated 2026-12-24** ([Cypress design](../specs/2026-12-24-cypress-e2e-design.md)). The iPhone 14 emulation went with Playwright. No machine now tests Safari's own focus behaviour or the phone emulations, so this check matters more (design §7 and §8).
 - **Lightbox announcements (M5 a11y):** the counter is a polite live region, so screen readers hear "2 / 3" (often read as "2 slash 3"), but not the photo's alt text or caption. Consider announcing "<alt>, photo 2 of 3".
 - **Lightbox hash timing:** the hash follows a move after a 250 ms pause, which keeps WebKit's history rate limit at bay. Opening and closing update it at once. A copied URL within 250 ms of a move points at the previous photo.
 
@@ -69,6 +70,7 @@ Thomas reviewed the fixture build (`/`, `/work` and the three case-study source 
 - **Wide Markdown tables** (GFM is on) scroll the page sideways at 320px. Add a `.prose` table wrapper or overflow rule before real studies are published.
 - Give the web-URL error message and the non-empty-string helper one shared home. Today they are duplicated across content-schemas.ts and site-config-schema.ts.
 - **Console-guard opt-out** (an option fixture), needed for the §8.3 `/quality` test that intercepts a 404.
+  - **Restated 2026-12-24** ([Cypress design](../specs/2026-12-24-cypress-e2e-design.md)). The `/quality` test will need a way to expect one failed request; `cypress/support/guards.ts` has none yet.
 - Extend the scaffold checks to the prompt in `src/content/about.md` and the `TODO(thomas)` in `src/content/other-projects.yaml`.
 - Copying `fixtures/quality/summary.json` only in fixtures mode needs a build hook or a per-mode `publicDir`.
 - `Astro.site` inside `getStaticPaths` is deprecated; use `import.meta.env.SITE`.
@@ -78,16 +80,23 @@ Thomas reviewed the fixture build (`/`, `/work` and the three case-study source 
 ## M4 / M5 (gates, container)
 
 - **Playwright config:** one `playwright.config.ts` with a global `webServer` and a single JUnit path won't fit the prod, container and release projects. Use separate config files, or start the `webServer` conditionally.
+  - **Restated 2026-12-24** ([Cypress design](../specs/2026-12-24-cypress-e2e-design.md)). The runner's pass table (`scripts/e2e/passes.ts`) is where a prod, container or release target would be added. A target's URL would replace `SITE_URL` in `scripts/e2e/server.ts` and `baseUrl` in `cypress.config.ts`, which are two separate constants today.
 - **`offlineRouting` treats only `localhost` as local.** Compare against `baseURL`'s origin, so a `TARGET_URL` on `127.0.0.1` or a container host works.
+  - **Closed 2026-12-24** ([Cypress design](../specs/2026-12-24-cypress-e2e-design.md)). The network guard compares origins (`cypress/support/request-kind.ts`).
 - **Placeholder gate:** add a release check that fails on `TODO(thomas)` or `linkedin.com/in/TODO`. The links gate skips linkedin.com by design.
 - Guard self-tests: use `test.fail()` specs for `consoleGuard` and `offlineRouting`. Document the known limit that an external request fired as a test's very last action can be missed.
+  - **Restated 2026-12-24** ([Cypress design](../specs/2026-12-24-cypress-e2e-design.md)). Still deferred to the gates milestone. Cypress has no `test.fail()`, so a self-check would be a separate run whose spec is expected to fail, like the hand check in Task 3 of the [Cypress plan](../plans/2026-12-24-cypress-e2e.md). The known limit is documented in `cypress/support/guards.ts`.
 - Guard `page.unrouteAll` in the `offlineRouting` teardown with `if (!page.isClosed())`.
+  - **Closed 2026-12-24** ([Cypress design](../specs/2026-12-24-cypress-e2e-design.md)). Nothing is torn down by hand: Cypress drops intercepts between tests.
 - Use `expect.poll` for the skip-link bounding-box read (`layout.spec.ts`).
+  - **Closed 2026-12-24** ([Cypress design](../specs/2026-12-24-cypress-e2e-design.md)). The width is read through `.invoke()`, which retries.
 - Make the hero page-object locator independent of the fixture name.
 - Move the `linkWithText` test helper into `tests/support/`; it is copied in three component tests.
 - Check that the Playwright Docker image's Node is at least 24.16, because `engine-strict` is on. Decide on npm's esbuild `allowScripts` notice when the CI image is set up.
+  - **Restated 2026-12-24** ([Cypress design](../specs/2026-12-24-cypress-e2e-design.md)). The image is now `cypress/included`: check that its Node is at least 24.16. The `allowScripts` notice now also covers `cypress` and `playwright-webkit`, whose install scripts download what the suite runs in. On Linux the `webkit` pass also needs `npx playwright install-deps webkit`.
 - **Code-token contrast:** confirm axe covers a real page with a code block, or add a unit test that parses `tokens.css`.
 - Keep `--ignore-lock` wherever a harness starts `astro preview`.
+- **Strict queries need the self-check too (2026-12-24,** [Cypress design](../specs/2026-12-24-cypress-e2e-design.md)**).** The self-check that the "Guard self-tests" item defers should cover the strict queries in `cypress/support/strict-queries.ts` as well as the guards. Nothing committed proves that either still refuses.
 
 ## Deferred from the M2 reviews
 
@@ -99,6 +108,7 @@ Thomas reviewed the fixture build (`/`, `/work` and the three case-study source 
 - **README.** Add a sentence saying symlinked folders inside an album are reported as unsupported files.
 - **Unrecognised system files.** `ehthumbs.db` and macOS `Icon` files fail as unsupported, because they aren't on the ignore list. Add them if Thomas's share has them.
 - **Tests (M4).** Add a clock-based test (Playwright's `page.clock`) proving that closing the lightbox cancels a pending hash write. Assert `aria-atomic` on the counter.
+  - **Restated 2026-12-24** ([Cypress design](../specs/2026-12-24-cypress-e2e-design.md)). The clock-based test uses `cy.clock()` and `cy.tick()`.
 - **Accessibility (M5).** Consider `aria-haspopup="dialog"` on the album thumbnails. Holding Enter on a thumbnail may cycle the lightbox open and closed with history writes, which only leaves a stale hash. The counter announces "2 / 3" but not the alt text (already noted).
 
 ## M6 (content), for Thomas
@@ -106,3 +116,7 @@ Thomas reviewed the fixture build (`/`, `/work` and the three case-study source 
 - Supply the inputs in §15, including `public/cv/thomas-southcott-cv.pdf` (the "Download CV" link points there), the real LinkedIn URL, and the Elden-Ring-Fullscreen-Map one-liner.
 - When a study leaves draft, the checker and build fail on leftover `<!-- prompt: … -->` markers, `TODO(thomas)` placeholders and misspelt frontmatter keys.
 - If a study uses `h4` headings, add `.prose` spacing for them.
+
+## Tooling on Thomas's machine
+
+- **Vitest and a lower-case drive letter (2026-12-24).** On Windows, Vitest fails to load every test file when it is started from a working directory whose drive letter is lower case (`c:\…`), with `TypeError: Cannot read properties of undefined (reading 'config')`. It was found during the Cypress work ([Cypress design](../specs/2026-12-24-cypress-e2e-design.md)) and is older than it. Start from `C:\…`. Worth a look, and perhaps a report upstream.

@@ -33,7 +33,7 @@ describe('Layout', () => {
     siteActions.visit('/');
     sitePage.footerText('local build').should('be.visible');
     sitePage
-      .footerLink('Built with Astro, tested with Playwright')
+      .footerLink('Built with Astro, tested with Cypress')
       .should('have.attr', 'href', '/quality');
   });
 

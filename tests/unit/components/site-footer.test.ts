@@ -21,9 +21,9 @@ describe('SiteFooter', () => {
     expect(doc.querySelector('.build-stamp')?.textContent).toBe('Build #42 · abc1234');
   });
 
-  it('links the Astro and Playwright line to the quality page', async () => {
+  it('links the Astro and Cypress line to the quality page', async () => {
     const doc = await renderHtml(SiteFooter, props);
-    const link = linkWithText(doc, 'Built with Astro, tested with Playwright');
+    const link = linkWithText(doc, 'Built with Astro, tested with Cypress');
     expect(link?.getAttribute('href')).toBe('/quality');
   });
 
