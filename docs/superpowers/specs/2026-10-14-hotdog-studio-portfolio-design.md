@@ -5,6 +5,16 @@
 - **Owner:** Thomas Southcott (github.com/thomassouthcott)
 - **Domain:** https://hotdog.studio
 
+> **Amended 2026-12-24.** Two later documents change this spec:
+>
+> - The [revised roadmap](../notes/2026-12-24-roadmap.md) replaces the milestone order in §16. It
+>   adds product pages and a step that points every product's repository and package at its page.
+> - The [Cypress design](2026-12-24-cypress-e2e-design.md) replaces Playwright with Cypress. It
+>   supersedes §8.3, the tooling named in §8.4 to §8.9, the execution environment in §9, the test
+>   folders in §12 and decision 1 in §14. Its §10 says how.
+>
+> Everything else here stands.
+
 ## 0. How to use this spec
 
 This is the design for **project 1 of 5** (see §13). To implement it, open a fresh
