@@ -1,4 +1,5 @@
 // An album page: the title, the month and count, and the grid of thumbnails.
+import { nextClickWasLeftToTheBrowser } from '../support/click-default';
 import * as read from './read';
 import * as servedPage from './served';
 import * as sitePage from './site';
@@ -13,6 +14,24 @@ function images(): Cypress.Chainable<JQuery<HTMLElement>> {
 
 export function metaText(): Cypress.Chainable<string> {
   return read.text(sitePage.main().findOne<HTMLElement>('.meta'));
+}
+
+export function thumbnails(): Cypress.Chainable<JQuery<HTMLElement>> {
+  return grid().getByRole('link');
+}
+
+export function thumbnail(position: number): Cypress.Chainable<JQuery<HTMLElement>> {
+  return thumbnails().eq(position - 1);
+}
+
+// The thumbnail's `id`, which is also the hash that opens its photo.
+export function photoId(position: number): Cypress.Chainable<string> {
+  return thumbnail(position).its(0).its('id');
+}
+
+// Whether the click that albumActions.ctrlClickPhoto() made was left alone by the page.
+export function lastClickWasLeftToTheBrowser(): Cypress.Chainable<boolean> {
+  return nextClickWasLeftToTheBrowser();
 }
 
 // One entry per image, in order, so that comparing the list also checks how many there are. An image

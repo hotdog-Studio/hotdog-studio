@@ -1,0 +1,258 @@
+import * as albumActions from '../actions/album';
+import * as lightboxActions from '../actions/lightbox';
+import * as siteActions from '../actions/site';
+import * as albumPage from '../pages/album';
+import * as lightboxPage from '../pages/lightbox';
+import * as servedPage from '../pages/served';
+import * as sitePage from '../pages/site';
+
+describe('Lightbox', () => {
+  it('opens on click with the photo, its counter and caption', () => {
+    albumActions.visit('album-newer');
+    albumActions.openPhoto(1);
+    lightboxPage.dialog().should('be.visible');
+    lightboxPage.image().should('have.attr', 'alt', 'Fixture: a mustard gradient');
+    lightboxPage.counter().should('have.text', '1 / 3');
+    lightboxPage.caption().should('have.text', 'Fixture caption one.');
+  });
+
+  it('sets no inline styles while it is open', () => {
+    albumActions.visit('album-newer');
+    albumActions.openPhoto(1);
+    lightboxPage.dialog().should('be.visible');
+    sitePage.styledInline().should('have.length', 0);
+  });
+
+  it('opens from the keyboard with Enter', { browser: '!webkit' }, () => {
+    albumActions.visit('album-newer');
+    albumActions.focusPhoto(2);
+    siteActions.pressEnter();
+    lightboxPage.dialog().should('be.visible');
+    lightboxPage.counter().should('have.text', '2 / 3');
+  });
+
+  it(
+    'the arrow keys and the buttons move between photos, wrapping at both ends',
+    { browser: '!webkit' },
+    () => {
+      albumActions.visit('album-newer');
+      albumActions.openPhoto(1);
+      lightboxPage.counter().should('have.text', '1 / 3');
+      lightboxActions.pressRight();
+      lightboxPage.counter().should('have.text', '2 / 3');
+      lightboxActions.next();
+      lightboxPage.counter().should('have.text', '3 / 3');
+      lightboxActions.next();
+      lightboxPage.counter().should('have.text', '1 / 3');
+      lightboxActions.pressLeft();
+      lightboxPage.counter().should('have.text', '3 / 3');
+      lightboxActions.previous();
+      lightboxPage.counter().should('have.text', '2 / 3');
+    },
+  );
+
+  it(
+    'the arrow keys still move after a click on the photo itself',
+    { browser: { family: 'chromium' } },
+    () => {
+      albumActions.visit('album-newer');
+      albumActions.openPhoto(1);
+      // The photo can't take focus, so every engine moves focus to the dialog itself, as WebKit
+      // also does for a click on a button. The keys must still reach the lightbox from there.
+      lightboxActions.clickPhoto();
+      // Only a real click moves focus, so a simulated one cannot pass this.
+      lightboxPage.dialog().should('have.focus');
+      lightboxActions.pressRight();
+      lightboxPage.counter().should('have.text', '2 / 3');
+    },
+  );
+
+  it('moving to a photo without a caption hides the caption', () => {
+    albumActions.visit('album-newer');
+    albumActions.openPhoto(1);
+    lightboxPage.caption().should('have.text', 'Fixture caption one.');
+    lightboxActions.next();
+    lightboxPage.counter().should('have.text', '2 / 3');
+    lightboxPage.caption().should('not.be.visible');
+  });
+
+  it(
+    'Esc closes it, clears the hash and returns focus to the thumbnail that opened it',
+    { browser: '!webkit' },
+    () => {
+      albumActions.visit('album-newer');
+      albumActions.openPhoto(1);
+      lightboxActions.pressRight();
+      lightboxPage.counter().should('have.text', '2 / 3');
+      lightboxActions.closeWithEsc();
+      lightboxPage.dialog().should('not.be.visible');
+      albumPage.thumbnail(1).should('have.focus');
+      sitePage.address().should('eq', '/photos/album-newer');
+    },
+  );
+
+  it('the Close button does the same', () => {
+    albumActions.visit('album-newer');
+    albumActions.openPhoto(1);
+    lightboxActions.next();
+    lightboxPage.counter().should('have.text', '2 / 3');
+    lightboxActions.close();
+    lightboxPage.dialog().should('not.be.visible');
+    albumPage.thumbnail(1).should('have.focus');
+    sitePage.address().should('eq', '/photos/album-newer');
+  });
+
+  it('closing still works after more moves than the history rate limit allows', () => {
+    albumActions.visit('album-newer');
+    albumActions.openPhoto(1);
+    lightboxPage.dialog().should('be.visible');
+    // WebKit refuses history updates after about 100 in 10 seconds, and Firefox after about 200.
+    // 119 moves from the first of three photos end on the third, which shows the burst happened.
+    lightboxActions.nextInOneBurst(119);
+    lightboxPage.counter().should('have.text', '3 / 3');
+    lightboxActions.next();
+    lightboxPage.counter().should('have.text', '1 / 3');
+    lightboxActions.close();
+    lightboxPage.dialog().should('not.be.visible');
+    albumPage.thumbnail(1).should('have.focus');
+    sitePage.address().should('eq', '/photos/album-newer');
+  });
+
+  it('a held arrow key moves once, not once per repeat', () => {
+    albumActions.visit('album-newer');
+    albumActions.openPhoto(1);
+    lightboxActions.keyDown('ArrowRight');
+    lightboxPage.counter().should('have.text', '2 / 3');
+    // While a key is held, each further keydown arrives with `repeat` set.
+    lightboxActions.keyDown('ArrowRight', { repeat: true });
+    // A fresh press lands after the repeat: back on 1 if the repeat was ignored, 2 if it moved.
+    lightboxActions.keyDown('ArrowLeft');
+    lightboxPage.counter().should('have.text', '1 / 3');
+  });
+
+  it('the hash follows the photo, and loading the album with it opens that photo', () => {
+    albumActions.visit('album-newer');
+    // The ids of album-newer's three photos are read in grid order, so there have to be three.
+    albumPage.thumbnails().should('have.length', 3);
+    albumPage.photoId(1).then((first) => {
+      albumPage.photoId(2).then((second) => {
+        albumActions.openPhoto(1);
+        sitePage.address().should('eq', `/photos/album-newer#${first}`);
+        lightboxActions.next();
+        sitePage.address().should('eq', `/photos/album-newer#${second}`);
+
+        // A visit that changes only the hash of the same URL doesn't reload the page, so the
+        // script wouldn't start again. Leaving for another page first makes the next visit a real
+        // load.
+        siteActions.visit('/');
+        albumActions.visit('album-newer', second);
+        lightboxPage.dialog().should('be.visible');
+        lightboxPage.counter().should('have.text', '2 / 3');
+        lightboxActions.close();
+        albumPage.thumbnail(2).should('have.focus');
+      });
+    });
+  });
+
+  it('an album URL whose hash is not a photo opens nothing', () => {
+    // The skip link's target, a stale or unknown id, and an escape that can't be decoded. If any
+    // of them makes the script throw, Cypress fails the test for the uncaught error.
+    for (const hash of ['main', '0000000000', '%E0%A4%A']) {
+      siteActions.visit('/');
+      albumActions.visit('album-newer', hash);
+      sitePage.h1Texts().should((texts) => {
+        expect(texts, hash).to.deep.equal(['Fixture newer album']);
+      });
+      lightboxPage.dialog().should((dialog) => {
+        expect(dialog, hash).to.match(':hidden');
+      });
+    }
+  });
+
+  it('shows the EXIF line only in albums with showExif', () => {
+    albumActions.visit('album-newer');
+    albumActions.openPhoto(1);
+    lightboxPage.exif().should('have.text', 'FixtureCam X1 · 35 mm · f/1.8 · 1/250 s · ISO 100');
+
+    albumActions.visit('album-older');
+    albumActions.openPhoto(1);
+    lightboxPage.dialog().should('be.visible');
+    lightboxPage.counter().should('have.text', '1 / 2');
+    lightboxPage.exif().should('not.be.visible');
+  });
+
+  it('preloads the neighbouring photos, once each, in the format the browser chose', () => {
+    albumActions.visit('album-newer');
+    // The ids of album-newer's three photos are read in grid order, so there have to be three.
+    albumPage.thumbnails().should('have.length', 3);
+    albumPage.photoId(1).then((first) => {
+      albumPage.photoId(2).then((second) => {
+        albumPage.photoId(3).then((third) => {
+          albumActions.openPhoto(1);
+
+          // The next photo, and the previous one, wrapped round from the end.
+          lightboxPage.preloadLinks().should('have.length', 2);
+          lightboxPage.preloadSrcsets().should((srcsets) => {
+            for (const id of [second, third]) {
+              expect(
+                srcsets.some((srcset) => srcset.includes(id)),
+                `a preload of ${id}`,
+              ).to.equal(true);
+            }
+          });
+          // The preloads use the format the browser picked for the photo on show, never both.
+          lightboxPage.imageFormat().then((format) => {
+            lightboxPage.preloadSrcsets().should((srcsets) => {
+              // Counted here too, so that an empty list cannot pass the loop.
+              expect(srcsets).to.have.length(2);
+              for (const srcset of srcsets) {
+                for (const candidate of srcset.split(', '))
+                  expect(candidate).to.contain(`.${format} `);
+              }
+            });
+          });
+          lightboxPage.sizedPreloadLinks().should('have.length', 2);
+
+          // On the second photo, only the first is new: the third was preloaded already. Both
+          // links are added together, so a count of 3 can't be seen on the way to a duplicate's 4.
+          lightboxActions.next();
+          lightboxPage.counter().should('have.text', '2 / 3');
+          lightboxPage.preloadLinks().should('have.length', 3);
+          lightboxPage.preloadSrcsets().should((srcsets) => {
+            expect(srcsets.at(-1)).to.contain(first);
+          });
+        });
+      });
+    });
+  });
+
+  it('a modified click keeps the browser default and leaves the lightbox closed', () => {
+    albumActions.visit('album-newer');
+    albumActions.ctrlClickPhoto(1);
+    // A Ctrl+click belongs to the browser, which opens the image in a new tab.
+    albumPage.lastClickWasLeftToTheBrowser().should('eq', true);
+    lightboxPage.dialog().should('not.be.visible');
+  });
+
+  it('the photo sits inside the viewport, between the bar and the buttons', () => {
+    albumActions.visit('album-newer');
+    // The portrait photo: the tallest, so the likeliest to push past the buttons.
+    albumActions.openPhoto(2);
+    lightboxPage.counter().should('have.text', '2 / 3');
+    sitePage.viewportSize().then((viewport) => {
+      lightboxPage.photoAndButtonBoxes().should((layout) => {
+        const { image, close, next } = layout;
+        expect(image.x).to.be.at.least(0);
+        expect(image.x + image.width).to.be.at.most(viewport.width);
+        expect(image.y).to.be.at.least(close.y + close.height);
+        expect(image.y + image.height).to.be.at.most(next.y);
+        expect(next.y + next.height).to.be.at.most(viewport.height);
+      });
+    });
+  });
+
+  it('the album page ships one external module script and no inline script', () => {
+    servedPage.inlineScripts('/photos/album-newer').should('have.length', 0);
+    servedPage.moduleScripts('/photos/album-newer').should('have.length', 1);
+  });
+});

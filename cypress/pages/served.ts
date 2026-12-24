@@ -33,6 +33,15 @@ export function scripts(path: string): Cypress.Chainable<string[]> {
   return startTags(path, 'script');
 }
 
+export function inlineScripts(path: string): Cypress.Chainable<string[]> {
+  return startTags(path, 'script:not([src])');
+}
+
+// The site's own module scripts, as Astro writes them.
+export function moduleScripts(path: string): Cypress.Chainable<string[]> {
+  return startTags(path, 'script[type="module"][src^="/_astro/"]');
+}
+
 export function styleAttributes(path: string): Cypress.Chainable<string[]> {
   return startTags(path, '[style]');
 }

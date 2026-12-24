@@ -86,3 +86,14 @@ export function scrollWidth(): Cypress.Chainable<number> {
 export function layoutWidth(): Cypress.Chainable<number> {
   return cy.document().its('documentElement.clientWidth');
 }
+
+// Every element with a `style` attribute, in the live DOM: what a script has set as well as what
+// the server sent.
+export function styledInline(): Cypress.Chainable<JQuery<HTMLElement>> {
+  return cy.get<HTMLElement>('[style]');
+}
+
+// The page's window, which is the viewport the test runs at.
+export function viewportSize(): Cypress.Chainable<{ width: number; height: number }> {
+  return cy.window().then((page) => ({ width: page.innerWidth, height: page.innerHeight }));
+}
