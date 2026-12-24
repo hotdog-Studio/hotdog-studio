@@ -1,5 +1,6 @@
 ---
 import type { Source } from '../lib/content-schemas';
+import { sourceLabel } from '../lib/work';
 import SourceBadge from './SourceBadge.astro';
 import StackTags from './StackTags.astro';
 
@@ -38,7 +39,7 @@ const { title, summary, role, period, stack, source, repo, liveUrl } = Astro.pro
   )}
   <div class="facts">
     <StackTags stack={stack} />
-    <SourceBadge source={source} />
+    <SourceBadge label={sourceLabel(source)} />
   </div>
   {(repo || liveUrl) && (
     <div class="links">

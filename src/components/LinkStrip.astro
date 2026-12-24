@@ -1,22 +1,23 @@
 ---
-import type { OtherProject } from '../lib/content-schemas';
-
 interface Props {
-  projects: readonly OtherProject[];
+  id: string;
+  heading: string;
+  items: readonly { name: string; description: string; href: string }[];
 }
 
-const { projects } = Astro.props;
+const { id, heading, items } = Astro.props;
+const headingId = `${id}-heading`;
 
 // role="list" keeps the list a list in Safari, which drops the role from a list with no bullets.
 ---
 
-{projects.length > 0 && (
-  <section aria-labelledby="other-projects-heading">
-    <h2 id="other-projects-heading">Other things I build</h2>
-    <ul class="projects card-grid bare-list" role="list">
-      {projects.map(({ name, description, repo }) => (
+{items.length > 0 && (
+  <section aria-labelledby={headingId}>
+    <h2 id={headingId}>{heading}</h2>
+    <ul class="strip card-grid bare-list" role="list">
+      {items.map(({ name, description, href }) => (
         <li>
-          <a href={repo}>{name}</a>
+          <a href={href}>{name}</a>
           <p>{description}</p>
         </li>
       ))}
@@ -29,7 +30,7 @@ const { projects } = Astro.props;
    * Columns as wide as the case-study cards above them, so the two line up. The .card-grid tracks
    * are auto-fill, so a short strip keeps that width instead of stretching across the frame.
    */
-  .projects {
+  .strip {
     row-gap: 1.5rem;
   }
 

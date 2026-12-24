@@ -1,7 +1,7 @@
 ---
 import { getCollection } from 'astro:content';
 import CaseStudyCard from '../../components/CaseStudyCard.astro';
-import OtherProjects from '../../components/OtherProjects.astro';
+import LinkStrip from '../../components/LinkStrip.astro';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import { getVisibleCaseStudies } from '../../lib/case-studies';
 import { caseStudyHref, sortForIndex } from '../../lib/work';
@@ -32,6 +32,10 @@ const projects = (await getCollection('otherProjects'))
         </div>
       )}
     </div>
-    <OtherProjects projects={projects} />
+    <LinkStrip
+      id="other-projects"
+      heading="Other things I build"
+      items={projects.map(({ name, description, repo }) => ({ name, description, href: repo }))}
+    />
   </div>
 </BaseLayout>

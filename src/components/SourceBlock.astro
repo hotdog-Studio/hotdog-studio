@@ -5,15 +5,21 @@ interface Props {
   source: Source;
   repo?: string | undefined;
   privateNote?: string | undefined;
+  licence?: string | undefined;
   badges?: readonly Badge[] | undefined;
 }
 
-const { source, repo, privateNote, badges = [] } = Astro.props;
+const { source, repo, privateNote, licence, badges = [] } = Astro.props;
 const isPrivate = source === 'private';
 const isSanitized = source === 'sanitized';
 ---
 
 <section class="source panel" aria-label="Source">
+  {!isPrivate && licence && (
+    <>
+      <p class="licence">Open source under the {licence} licence.</p>{' '}
+    </>
+  )}
   {isPrivate && <p class="callout">Source is private. Happy to walk through it in interview.</p>}
   {isSanitized && (
     <p class="callout">

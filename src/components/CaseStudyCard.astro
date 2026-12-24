@@ -1,5 +1,6 @@
 ---
 import type { Source } from '../lib/content-schemas';
+import { sourceLabel } from '../lib/work';
 import SourceBadge from './SourceBadge.astro';
 import StackTags from './StackTags.astro';
 
@@ -24,7 +25,7 @@ const Heading = headingLevel === 2 ? 'h2' : 'h3';
   <p class="summary">{summary}</p>
   <div class="facts">
     <StackTags stack={stack} />
-    <SourceBadge source={source} />
+    <SourceBadge label={sourceLabel(source)} />
   </div>
 </article>
 

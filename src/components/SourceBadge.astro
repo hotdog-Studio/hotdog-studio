@@ -1,15 +1,12 @@
 ---
-import type { Source } from '../lib/content-schemas';
-import { sourceLabel } from '../lib/work';
-
 interface Props {
-  source: Source;
+  label: string;
 }
 
-const { source } = Astro.props;
+const { label } = Astro.props;
 ---
 
-<span class="source-badge">{sourceLabel(source)}</span>
+<span class="source-badge">{label}</span>
 
 <style>
   /* Badges are one of the accent's three jobs (spec §7), with links and focus rings. */

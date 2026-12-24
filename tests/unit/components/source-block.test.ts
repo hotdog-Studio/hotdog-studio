@@ -100,4 +100,33 @@ describe('SourceBlock', () => {
     expect(doc.querySelectorAll('a').length).toBe(0);
     expect(doc.querySelectorAll('img').length).toBe(0);
   });
+
+  it('names the licence of an open-source product, ahead of its repository link', async () => {
+    const source = await renderSource({
+      source: 'public',
+      repo,
+      licence: 'GPL-3.0',
+      badges: [testsBadge],
+    });
+    expect(source?.querySelector('.licence')?.textContent).toBe(
+      'Open source under the GPL-3.0 licence.',
+    );
+    expect(source?.textContent.replace(/\s+/g, ' ').trim()).toMatch(
+      /^Open source under the GPL-3\.0 licence\. View the repository/,
+    );
+    expect(badgesIn(source)).toEqual([['tests', testsBadge.src, '20', testsBadge.href]]);
+  });
+
+  it('says nothing about a licence when it is given none', async () => {
+    const source = await renderSource({ source: 'public', repo });
+    expect(source?.querySelector('.licence')).toBeNull();
+    expect(source?.textContent).not.toContain('licence');
+  });
+
+  it('keeps a private source to its one sentence, even when given a licence', async () => {
+    const source = await renderSource({ source: 'private', licence: 'MIT' });
+    expect(source?.textContent.trim()).toBe(
+      'Source is private. Happy to walk through it in interview.',
+    );
+  });
 });
