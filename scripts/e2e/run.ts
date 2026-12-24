@@ -89,8 +89,8 @@ async function run({ passes, spec }: RunArgs): Promise<0 | 1> {
 }
 
 const args = readArgs();
-refuseSettingsFromEnvironment();
 clearEarlierReports(REPORTS_DIR);
+refuseSettingsFromEnvironment();
 try {
   if (args.open) {
     await open();

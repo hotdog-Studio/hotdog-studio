@@ -176,7 +176,7 @@ Every test gets two guards, from `cypress/support/guards.ts`:
 
 ### Reports
 
-JUnit goes to `reports/junit/`, one file for each spec in each pass, and each class name starts with its pass. Failure screenshots go to `reports/cypress/<pass>/`. There is no video and no HTML report. `npm run test:e2e` and `npm run e2e:open` both remove the reports of the last browser run before they start anything. A run refused for its arguments, or for what the environment sets, leaves them where they are.
+JUnit goes to `reports/junit/`, one file for each spec in each pass, and each class name starts with its pass. Failure screenshots go to `reports/cypress/<pass>/`. There is no video and no HTML report. `npm run test:e2e` and `npm run e2e:open` both begin by removing the reports of the last browser run.
 
 ### Known limits
 

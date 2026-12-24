@@ -84,7 +84,7 @@ describe('Case study', () => {
     for (const path of ['/', '/work', '/work/fixture-public']) {
       siteActions.visit(path);
       // A scrollbar that takes room would make the check after this one pass on up to its own width
-      // of sideways scroll. cypress.config.ts hides Chrome's.
+      // of sideways scroll. cypress.config.ts hides Chrome's and overlays Firefox's.
       sitePage.layoutWidth().should((width) => {
         expect(width, path).to.equal(320);
       });

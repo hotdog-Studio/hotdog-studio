@@ -6,12 +6,15 @@ describe('settingsFromEnvironment', () => {
     expect(settingsFromEnvironment({})).toEqual([]);
   });
 
-  it.each(['CYPRESS_BASE_URL', 'CYPRESS_baseUrl', 'cypress_base_url', 'CYPRESS_RETRIES'])(
-    'reports %s under the name it was given',
-    (name) => {
-      expect(settingsFromEnvironment({ PATH: '/bin', [name]: 'x' })).toEqual([name]);
-    },
-  );
+  it.each([
+    'CYPRESS_BASE_URL',
+    'CYPRESS_baseUrl',
+    'cypress_base_url',
+    'CYPRESS_BASE-URL',
+    'CYPRESS_RETRIES',
+  ])('reports %s under the name it was given', (name) => {
+    expect(settingsFromEnvironment({ PATH: '/bin', [name]: 'x' })).toEqual([name]);
+  });
 
   it('reports both, sorted', () => {
     expect(settingsFromEnvironment({ CYPRESS_RETRIES: '2', CYPRESS_BASE_URL: 'x' })).toEqual([
