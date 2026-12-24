@@ -89,4 +89,26 @@ describe('Work', () => {
       expect(project.width).to.be.closeTo(card.width, 0.5);
     });
   });
+
+  it('shows the Products strip above Other things I build, linking each product to its page', () => {
+    workActions.visit();
+    workPage.stripHeadings().should('deep.equal', ['Products', 'Other things I build']);
+    workPage.productNames().should('deep.equal', ['Fixture private product', 'Fixture app']);
+    workPage.productLink('Fixture app').should('have.attr', 'href', '/products/fixture-app');
+    workPage
+      .productSummaries()
+      .should('deep.equal', [
+        'A made-up product with no repository, only the required keys and one tall screenshot.',
+        'A made-up open-source product with a repository, a licence, a badge, extra links and three screenshots.',
+      ]);
+  });
+
+  it('the Products strip lines up with the Other things I build strip', () => {
+    siteActions.resizeTo(1280, 800);
+    workActions.visit();
+    workPage.firstStripColumns().should(({ product, project }) => {
+      expect(product.x).to.be.closeTo(project.x, 0.5);
+      expect(product.width).to.be.closeTo(project.width, 0.5);
+    });
+  });
 });

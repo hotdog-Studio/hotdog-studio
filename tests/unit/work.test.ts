@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 import {
   caseStudyHref,
   isVisible,
-  reelRaffleCaseStudyHref,
   selectFeatured,
   sortForIndex,
   sourceLabel,
@@ -141,18 +140,5 @@ describe('sourceLabel', () => {
 describe('caseStudyHref', () => {
   it('links to the study under /work', () => {
     expect(caseStudyHref('import-photos')).toBe('/work/import-photos');
-  });
-});
-
-describe('reelRaffleCaseStudyHref', () => {
-  it('links the Reel Raffle case study only when it is visible', () => {
-    expect(reelRaffleCaseStudyHref([s('reel-raffle')])).toBe('/work/reel-raffle');
-    expect(reelRaffleCaseStudyHref([s('other')])).toBeUndefined();
-  });
-  it('matches the id exactly, not the title or part of the id', () => {
-    const titled = s('reel-raffle', { title: 'Reel Raffle' });
-    expect(reelRaffleCaseStudyHref([titled])).toBe('/work/reel-raffle');
-    const lookalikes = [s('other', { title: 'reel-raffle' }), s('reel-raffle-notes')];
-    expect(reelRaffleCaseStudyHref(lookalikes)).toBeUndefined();
   });
 });

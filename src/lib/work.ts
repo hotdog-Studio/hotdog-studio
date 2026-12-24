@@ -81,17 +81,3 @@ export function sourceLabel(source: Source): 'Public' | 'Public edition' | 'Priv
 export function caseStudyHref(id: string): string {
   return `/work/${id}`;
 }
-
-/** The id of the Reel Raffle case study, which is also its slug in the URL. */
-export const REEL_RAFFLE_SLUG = 'reel-raffle';
-
-/**
- * Where the Reel Raffle card links to inside the site (spec §4.2): the case study when it is among
- * `studies`, otherwise `undefined`, so the link never points at a draft or a missing page. Pass the
- * studies the build shows.
- */
-export function reelRaffleCaseStudyHref(studies: readonly StudyLike[]): string | undefined {
-  return studies.some((study) => study.id === REEL_RAFFLE_SLUG)
-    ? caseStudyHref(REEL_RAFFLE_SLUG)
-    : undefined;
-}

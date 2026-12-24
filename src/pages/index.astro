@@ -4,15 +4,18 @@ import CaseStudyCard from '../components/CaseStudyCard.astro';
 import Hero from '../components/Hero.astro';
 import LatestPhotos from '../components/LatestPhotos.astro';
 import OpenToWorkBanner from '../components/OpenToWorkBanner.astro';
-import ReelRaffleCard from '../components/ReelRaffleCard.astro';
+import ProductCard from '../components/ProductCard.astro';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import { getVisibleCaseStudies } from '../lib/case-studies';
 import { loadPhotoManifest } from '../lib/photo-manifest';
-import { caseStudyHref, reelRaffleCaseStudyHref, selectFeatured } from '../lib/work';
+import { getVisibleProducts } from '../lib/product-entries';
+import { leadScreenshot, productHref, productSourceLabel } from '../lib/products';
+import { caseStudyHref, selectFeatured } from '../lib/work';
 import '../generated/photo-placeholders.css';
 
 const studies = await getVisibleCaseStudies();
 const featured = selectFeatured(studies);
+const products = await getVisibleProducts();
 const newest = (await loadPhotoManifest()).albums[0];
 ---
 
@@ -38,7 +41,24 @@ const newest = (await loadPhotoManifest()).albums[0];
         </div>
       </section>
     )}
-    <ReelRaffleCard url={site.links.reelRaffle} caseStudyHref={reelRaffleCaseStudyHref(studies)} />
+    {products.length > 0 && (
+      <section aria-labelledby="built-and-shipped-heading">
+        <h2 id="built-and-shipped-heading">Built and shipped</h2>
+        <div class="card-grid">
+          {products.map(({ id, data }) => (
+            <ProductCard
+              href={productHref(id)}
+              name={data.name}
+              summary={data.summary}
+              kind={data.kind}
+              sourceLabel={productSourceLabel(data.repo)}
+              shot={leadScreenshot(data.screenshots).src}
+              loading="lazy"
+            />
+          ))}
+        </div>
+      </section>
+    )}
     {newest && <LatestPhotos album={newest} />}
   </div>
 </BaseLayout>

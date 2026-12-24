@@ -9,3 +9,7 @@ export function visit(): void {
 export function openFeaturedStudy(title: string): void {
   homePage.featuredLink(title).click();
 }
+
+export function openShippedProduct(name: string): void {
+  homePage.shippedProductLink(name).click();
+}

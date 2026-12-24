@@ -32,12 +32,17 @@ describe('Home', () => {
     homePage.heroLink('Email me').should('have.attr', 'href', 'mailto:hello@example.com');
   });
 
-  it('the Reel Raffle card links to the product and to its published case study', () => {
+  it('shows a card for every published product under Built and shipped, in their order', () => {
     homeActions.visit();
-    homePage
-      .reelRaffleLink('Visit reelraffle.org')
-      .should('have.attr', 'href', 'https://reelraffle.org');
-    homePage.reelRaffleLink('Read the case study').should('have.attr', 'href', '/work/reel-raffle');
+    homePage.shippedProductNames().should('deep.equal', ['Fixture private product', 'Fixture app']);
+    homePage.shippedProductLink('Fixture app').should('have.attr', 'href', '/products/fixture-app');
+  });
+
+  it('a product card opens its product page', () => {
+    homeActions.visit();
+    homeActions.openShippedProduct('Fixture private product');
+    sitePage.address().should('eq', '/products/fixture-private');
+    sitePage.h1Texts().should('deep.equal', ['Fixture private product']);
   });
 
   it('shows the latest photos from the newest published album', () => {

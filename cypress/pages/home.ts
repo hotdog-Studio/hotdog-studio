@@ -1,4 +1,4 @@
-// The home page: the open-to-work banner, the hero, the featured work, the Reel Raffle card and the
+// The home page: the open-to-work banner, the hero, the featured work, the product cards and the
 // latest photos.
 import * as read from './read';
 
@@ -40,8 +40,16 @@ export function heroLink(name: string): Cypress.Chainable<JQuery<HTMLElement>> {
   return hero().oneByRole('link', { name });
 }
 
-export function reelRaffleLink(name: string): Cypress.Chainable<JQuery<HTMLElement>> {
-  return region('Built and shipped').oneByRole('link', { name });
+function shipped(): Cypress.Chainable<JQuery<HTMLElement>> {
+  return region('Built and shipped');
+}
+
+export function shippedProductNames(): Cypress.Chainable<string[]> {
+  return read.texts(shipped().getByRole('heading').filter<HTMLElement>('h3'));
+}
+
+export function shippedProductLink(name: string): Cypress.Chainable<JQuery<HTMLElement>> {
+  return shipped().oneByRole('link', { name });
 }
 
 export function latestPhotosLink(name: string): Cypress.Chainable<JQuery<HTMLElement>> {

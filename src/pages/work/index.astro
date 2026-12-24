@@ -4,9 +4,12 @@ import CaseStudyCard from '../../components/CaseStudyCard.astro';
 import LinkStrip from '../../components/LinkStrip.astro';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import { getVisibleCaseStudies } from '../../lib/case-studies';
+import { getVisibleProducts } from '../../lib/product-entries';
+import { productHref } from '../../lib/products';
 import { caseStudyHref, sortForIndex } from '../../lib/work';
 
 const studies = sortForIndex(await getVisibleCaseStudies());
+const products = await getVisibleProducts();
 // getCollection promises no order. The loader's positional ids ('000', '001', ...) follow the file.
 const projects = (await getCollection('otherProjects'))
   .toSorted((a, b) => a.id.localeCompare(b.id))
@@ -32,6 +35,15 @@ const projects = (await getCollection('otherProjects'))
         </div>
       )}
     </div>
+    <LinkStrip
+      id="products"
+      heading="Products"
+      items={products.map(({ id, data }) => ({
+        name: data.name,
+        description: data.summary,
+        href: productHref(id),
+      }))}
+    />
     <LinkStrip
       id="other-projects"
       heading="Other things I build"
