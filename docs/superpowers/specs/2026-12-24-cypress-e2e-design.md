@@ -1,7 +1,7 @@
 # Browser tests on Cypress, with pages and actions kept apart: design
 
 - **Date:** 2026-12-24
-- **Status:** Approach approved by Thomas in conversation on 2026-12-23. The calls made without his explicit sign-off are listed in §11.
+- **Status:** Built on branch `cypress-e2e` on 2026-12-24. Thomas approved the approach in conversation on 2026-12-23 and then said to get started, so he has not reviewed this document or the plan: the calls made without his explicit sign-off are listed in §11. Where the build proved this document wrong, or found a constraint it did not know, the text was corrected on 2026-12-24 and says so.
 - **Owner:** Thomas Southcott
 - **Amends:** the [portfolio design spec](2026-10-14-hotdog-studio-portfolio-design.md). §10 lists the sections it replaces.
 
@@ -152,7 +152,7 @@ A unit test runs ESLint over a deliberate violation of each rule and expects eac
 
 **Guards.** The support file gives every test two guards, as today:
 
-- **Console.** A `console.error` call fails the test. Cypress itself already fails a test on an uncaught error or an unhandled rejection from the page.
+- **Console.** A `console.error` call fails the test. Cypress itself already fails a test on an uncaught error or an unhandled rejection from the page. A message the browser writes to the console itself is not heard (§8).
 - **Network.** A request to another origin is answered by the test and never reaches the network. A badge image gets a 1×1 SVG: that is any URL on `img.shields.io`, or an `.svg` on `github.com`, the two hosts the site's CSP allows images from. Anything else is refused and fails the test, which names the URL. A same-origin response of 400 or above also fails the test. The rule that sorts a URL into local, badge or unexpected is a pure function with unit tests, lookalike hosts included. The guard matches requests with a regular expression, because the glob `**` misses some (§4.20).
 
 The guards check after every command, so a failure belongs to the test that caused it, and once more in `afterEach`. A failure is one line, `The page misbehaved: <problem>; <problem>`, because the runner prints only the first line of an error.
@@ -163,6 +163,7 @@ Known limits:
 - The failure lands on the next command to finish, which is not always the step that caused it.
 - A guard that fires inside a hook fails the hook, and Cypress then skips the rest of that spec (§4.21). The runner fails the pass.
 - A request made in a spec's `before` hook is not guarded: the guard starts watching requests in `beforeEach`. No spec has a `before` hook.
+- The console guard hears calls to `console.error` only. The Playwright guard heard every error the console reported, the browser's own messages included (§8).
 - Nothing committed proves that the guards still refuse (§2).
 
 **Reports.** JUnit goes to `reports/junit/`, one file per spec per pass, because Cypress's reporter writes per spec. Each test's class name starts with its pass, so Jenkins can tell the four results of one test apart, and a pending test is written as skipped (§4.14). Failure screenshots go under `reports/cypress/<pass>/`. No video.
@@ -174,6 +175,8 @@ Known limits:
 The pass runs every spec in Playwright's WebKit build through Cypress's experimental support, which needs the `playwright-webkit` package. It covers Safari's layout and JavaScript engines, the WebP fallback, and the history rate limit the lightbox works around. It cannot cover the keyboard (§4.4), or what Safari does with focus on a real click (§4.2).
 
 It stays only if it is stable: five consecutive green runs of the pass on Thomas's machine before the work is called done. If it is not, the pass, the flag and the package are removed, and Safari is checked by hand on a real iPhone and a Mac before launch. The iPhone check is already in the follow-ups note.
+
+**Result, 2026-12-24.** The `webkit` pass ran five times in a row on Thomas's machine and was green every time: 61 passed, 0 failed and 5 pending, in 42 to 44 s a run. The pass stays.
 
 ## 8. What changes in coverage
 
@@ -189,7 +192,7 @@ It stays only if it is stable: five consecutive green runs of the pass on Thomas
 | A real Ctrl+click, asserting the lightbox stays closed | A simulated Ctrl+click. The test also asserts that the page did not cancel the default action, which is stricter, then cancels it itself so that no engine navigates (§4.7). |
 | Tests that used a key only as a way to move or close | They use the Next and Close buttons, so they run in every engine: "the Close button does the same", the hash test and the preload test. Keys stay where the key is what is being tested. |
 | 120 real key presses for the history rate limit, then Esc | 120 moves with the Next button, then the Close button: 119 in one burst, a check that the counter reads `3 / 3`, which shows that the burst happened, then one more. Every engine can do it, and a burst is far inside WebKit's ten-second window, so a lost batching fix would show. |
-| Parallel workers: 330 runs in 107 s | Serial within a pass, so expect it to be slower. The plan measures it. Cypress 16.7 has a new `--workers` flag if it needs help. |
+| Parallel workers: 330 runs in 107 s | Serial within a pass. Measured on 2026-12-24 on Thomas's machine: `npm run test:e2e` took 105 s for its four passes (264 runs, 6 of them pending), against 107 s for the old suite's 330 runs. That is far inside the five minutes at which the plan would have tried `--workers`, so the passes stay serial. |
 | A locator refused a second match | A page function that names one thing ends in a strict query, which refuses a second match (§5). A function that yields many is asserted by count. |
 | A role name matched if it contained the string, in any case, unless `exact: true` | The whole name, in the same case (§4.5): stricter. |
 | An element with its role from a `role` attribute was found, and counted as a second match | Role queries see native elements only (§4.5). The site's markup is native throughout, so nothing is missed today. A `div` with a role beside the real element would no longer be refused; a page that swapped a native element for one would now fail, where the old suite passed it. |
@@ -198,6 +201,7 @@ It stays only if it is stable: five consecutive green runs of the pass on Thomas
 | `scrollWidth` at most 320, in a Chromium that hid its scrollbars | The same line, after one that asserts the layout is 320px wide (§6, scrollbars). |
 | `toBeCloseTo(n, 0)` refused a difference of exactly 0.5 | `be.closeTo(n, 0.5)` accepts it: Chai's bound is inclusive. Every value compared is a whole pixel or the same grid track, so no value sits on that edge. |
 | A trace kept on failure, and an HTML report | A screenshot on failure, and JUnit only. |
+| The console guard heard every error the browser's console reported, including the messages the browser writes itself: a CSP violation, a refused MIME type, a failed integrity check | The guard hears calls to `console.error`. Cypress fails a test on an uncaught error or an unhandled rejection, and the network guard catches a response of 400 or above. A message the browser writes itself is not heard. None is known on the fixture build: the Playwright suite passed there with its guard on. The smoke gate's check for CSP violations needs another way to hear them (§10, and the follow-ups note). |
 
 ## 9. What changes in the repository
 
@@ -215,7 +219,7 @@ It stays only if it is stable: five consecutive green runs of the pass on Thomas
 | §8.3 functional tests | Replaced by this document. |
 | §8.4 visual regression | Still Chromium only and still inside a pinned Docker image, now `cypress/included`, with screenshots compared by a Cypress plugin. The gates plan picks the plugin. |
 | §8.5 accessibility | axe-core driven from Cypress over every route. AIM does this with `cypress-axe`. |
-| §8.6 smoke, links, privacy | Smoke becomes a Cypress spec. Cypress strips CSP headers unless `experimentalCspAllowList` is set (§4.10), so the "no CSP violations" check must set it or be made outside Cypress. Links and privacy use no browser framework and are unchanged. |
+| §8.6 smoke, links, privacy | Smoke becomes a Cypress spec. Cypress strips CSP headers unless `experimentalCspAllowList` is set (§4.10), so the "no CSP violations" check must set it or be made outside Cypress. It cannot lean on the console guard either, which does not hear the browser's own messages (§8). Links and privacy use no browser framework and are unchanged. |
 | §8.7 Lighthouse | Unchanged, except that `CHROME_PATH` points at the Chrome in the Cypress image. |
 | §8.8 container, §8.9 release smoke | Header, cache, routing and summary checks are plain HTTP and need no browser framework. The container plan decides between Vitest with `fetch` and `cy.request()`. |
 | §9 CI contract | Step 5's output becomes `reports/junit/e2e-*.xml` and `reports/cypress/`. The execution environment becomes `cypress/included:<pinned>` in place of the Playwright image. The WebKit pass needs extra system packages on Linux (`npx playwright install-deps webkit`), so the container plan also decides where that pass runs. |
@@ -256,6 +260,7 @@ Made during the build, on 2026-12-24. The plan's "Decisions the design leaves op
 24. **The closed lightbox is found by its name**, and a visibility assertion that needs a message uses `to.match(':hidden')` (§4.5, §4.23).
 25. **The thumbnail links are checked against what the album serves.** Each links to its own photo's largest size (1600, 600 and 1200 pixels wide in the fixtures), so the first is held to the old pattern exactly and every one to the same pattern with any width.
 26. **A real click has to prove that it landed** (§4.2). The plan's code sent the click and checked nothing; the review of the lightbox spec found that a click anywhere on the dialog would have passed.
+27. **The console guard's narrower hearing is written down, not closed** (§8). The review of the README found it after the suite was built: this document had described the guard correctly in §6 and had not listed the loss in §8. Closing it is new plumbing with its own proof in four engines, and it is in the follow-ups note for the gates plan.
 
 ## 12. Left to the builder
 
