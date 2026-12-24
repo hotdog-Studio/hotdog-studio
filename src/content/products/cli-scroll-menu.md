@@ -56,7 +56,7 @@ Jenkins builds every branch, and a green build of `main` is released to the Powe
 
 The tests are written in Pester: 354 `It` blocks in nine files, counted in the source on 24 December 2026.
 
-Only a few private functions touch the console: the ones that read a key, write a frame and ask for the window size. The tests replace those with fakes. Keys come from a list the test wrote, and every frame ends up in a variable where the test reads it as text. So the tests need no console, and run on a build server.
+Only a few private functions touch the console, such as the ones that read a key, write a frame and ask for the window size. The tests replace those with fakes. Keys come from a list the test wrote, and every frame ends up in a variable where the test reads it as text. So the tests need no console, and run on a build server.
 
 The tests of the pseudo console are the exception. They start real commands and type to them: a `Read-Host` that gets answered, an arrow key, Ctrl+C, a forced stop that takes the started programs with it, a resize, 100,000 lines of output, and one of the module's own menus run inside the frame and driven with keys.
 
@@ -68,4 +68,4 @@ Some tests guard one thing each:
 
 A failed test stops the build.
 
-The tests do not cover how a menu looks, or Windows 10, because both of my machines run Windows 11. The build server runs them on Windows PowerShell 5.1 only, although the module also supports PowerShell 7. The build has no linter and measures no coverage.
+The tests never open a menu on a screen, so they do not cover how one looks there. Nor do they cover Windows 10: both of my machines run Windows 11. The build server runs them on Windows PowerShell 5.1 only, although the module also supports PowerShell 7. The build has no linter and measures no coverage.
