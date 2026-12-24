@@ -1,7 +1,16 @@
 // What a visitor does on any page of the site.
+import * as sitePage from '../pages/site';
 
 export function visit(path: string): void {
   cy.visit(path);
+}
+
+export function followNavLink(label: 'Work' | 'Photos' | 'About'): void {
+  sitePage.navLink(label).click();
+}
+
+export function followHomeLink(): void {
+  sitePage.homeLink().click();
 }
 
 export function resizeTo(width: number, height: number): void {

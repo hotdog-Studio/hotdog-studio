@@ -1,0 +1,42 @@
+// A page as the server sends it, for what the live DOM cannot say: Cypress adds a script to every
+// page it loads.
+//
+// Nothing here yields a parsed element. Cypress takes one for a page element, and its `have.length`
+// drops those that are in no window, as none of these are: `have.length 0` would pass on a page full
+// of scripts. So an element is yielded as its start tag, which a failure can also show.
+
+export function html(path: string): Cypress.Chainable<Document> {
+  return cy
+    .request<string>(path)
+    .its('body')
+    .then((body) => new DOMParser().parseFromString(body, 'text/html'));
+}
+
+export function lang(path: string): Cypress.Chainable<string | null> {
+  // The cast, because the types of then() take a null for "keep the subject", which Cypress does
+  // only for undefined.
+  return html(path).then((document) =>
+    document.documentElement.getAttribute('lang'),
+  ) as Cypress.Chainable<string | null>;
+}
+
+function startTags(path: string, selector: string): Cypress.Chainable<string[]> {
+  return html(path).then((document) =>
+    Array.from(document.querySelectorAll(selector), (element) => {
+      // Without its children, so that a tag on <html> does not print the whole page.
+      return (element.cloneNode(false) as Element).outerHTML;
+    }),
+  );
+}
+
+export function scripts(path: string): Cypress.Chainable<string[]> {
+  return startTags(path, 'script');
+}
+
+export function styleAttributes(path: string): Cypress.Chainable<string[]> {
+  return startTags(path, '[style]');
+}
+
+export function styleElements(path: string): Cypress.Chainable<string[]> {
+  return startTags(path, 'style');
+}

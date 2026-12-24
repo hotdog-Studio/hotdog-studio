@@ -1,7 +1,21 @@
 // What every page of the site has.
+import * as read from './read';
 
 export function title(): Cypress.Chainable<string> {
   return cy.title();
+}
+
+// Everything after the origin: path, query and fragment. The site's own origin is taken off the
+// whole address, so a page on another origin keeps its own and matches no path.
+export function address(): Cypress.Chainable<string> {
+  const siteOrigin = new URL(Cypress.config('baseUrl') ?? '').origin;
+  return cy.location('href').invoke('replace', siteOrigin, '');
+}
+
+// A role query first and then the tag, because role queries have no `level` option. It leaves out an
+// h1 that is hidden, so a page whose only h1 is hidden does not pass for having one.
+export function h1Texts(): Cypress.Chainable<string[]> {
+  return read.texts(cy.getByRole('heading').filter<HTMLElement>('h1'));
 }
 
 export function main(): Cypress.Chainable<JQuery<HTMLElement>> {
@@ -28,6 +42,17 @@ export function nav(): Cypress.Chainable<JQuery<HTMLElement>> {
 
 export function navLinks(): Cypress.Chainable<JQuery<HTMLElement>> {
   return nav().getByRole('link');
+}
+
+export function navLink(
+  label: 'Work' | 'Photos' | 'About',
+): Cypress.Chainable<JQuery<HTMLElement>> {
+  return nav().oneByRole('link', { name: label });
+}
+
+// The site name in the header, which leads home.
+export function homeLink(): Cypress.Chainable<JQuery<HTMLElement>> {
+  return cy.oneByRole('link', { name: 'Thomas Southcott' });
 }
 
 // Anything in the navigation, not only its links: the attribute is wrong on any element.
