@@ -45,3 +45,7 @@ export function status(path: string): Cypress.Chainable<number> {
   // A 404 is an answer here, not a reason for the request to fail the test.
   return cy.request({ url: path, failOnStatusCode: false }).its('status');
 }
+
+export function contentType(path: string): Cypress.Chainable<string> {
+  return cy.request(path).its('headers').its('content-type') as Cypress.Chainable<string>;
+}
