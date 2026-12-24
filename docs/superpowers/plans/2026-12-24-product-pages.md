@@ -1215,7 +1215,7 @@ Expected: FAIL, because `LinkStrip.astro` does not exist.
 
 - [ ] **Step 3: Write `LinkStrip.astro` from `OtherProjects.astro`, and use it on `/work`**
 
-Copy `OtherProjects.astro`'s markup and its scoped styles, comments included, and take the id, the heading and the items from the props. In `src/pages/work/index.astro`, replace `<OtherProjects projects={projects} />` with:
+Copy `OtherProjects.astro`'s markup and its scoped styles, and take the id, the heading and the items from the props. Keep the style comments, reworded so that each is true wherever the strip is used: under the card grid on `/work`, and on a product page, where no cards sit above it and its items are products, not repositories. In `src/pages/work/index.astro`, replace `<OtherProjects projects={projects} />` with:
 
 ```astro
 <LinkStrip
