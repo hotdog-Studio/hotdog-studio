@@ -3106,7 +3106,7 @@ Decisions already made:
 
 - Replace: `public/favicon.svg`
 - Create: `public/favicon.ico`, `public/apple-touch-icon.png`, `scripts/brand/touch-icon.ts`, `scripts/brand/make-icons.ts`, `tests/unit/site-icons.test.ts`
-- Modify: `package.json`, `src/layouts/BaseLayout.astro`, `src/components/SiteHeader.astro`, `tests/unit/components/site-header.test.ts`, `cypress/pages/site.ts`, `cypress/pages/served.ts`, `cypress/e2e/layout.cy.ts`, `README.md`
+- Modify: `package.json`, `src/layouts/BaseLayout.astro`, `src/components/SiteHeader.astro`, `tests/unit/components/site-header.test.ts`, `cypress/pages/site.ts`, `cypress/pages/served.ts`, `cypress/e2e/layout.cy.ts`, `README.md`, `docs/superpowers/notes/2026-10-17-m1-followups.md`
 
 **Interfaces:**
 
@@ -3419,6 +3419,10 @@ In `README.md`:
 
 2. Under "What is simulated": "of 93" becomes "of 96".
 
+3. Stop counting the sideways-scroll tests, because this task adds a fourth and a count would go stale again. Every test that reads the page's scroll width asserts the layout width first, so "every" is true. Under "What is simulated", "The three sideways-scroll tests assert that first." becomes "Every sideways-scroll test asserts that first." Under "Known limits", "the three sideways-scroll tests fail on their check of the layout width" becomes "every sideways-scroll test fails on its check of the layout width".
+
+In `docs/superpowers/notes/2026-10-17-m1-followups.md`, for the same reason: "the three sideways-scroll tests fail on their layout-width line" becomes "every sideways-scroll test fails on its layout-width line".
+
 - [ ] **Step 11: Run everything**
 
 Run: `npm run lint`
@@ -3433,7 +3437,7 @@ Expected: four passes, 0 failed, 96 tests in each, pending 0, 1, 0 and 5.
 - [ ] **Step 12: Commit**
 
 ```bash
-git add public/favicon.svg public/favicon.ico public/apple-touch-icon.png scripts/brand/touch-icon.ts scripts/brand/make-icons.ts package.json src/layouts/BaseLayout.astro src/components/SiteHeader.astro tests/unit/site-icons.test.ts tests/unit/components/site-header.test.ts cypress/pages/site.ts cypress/pages/served.ts cypress/e2e/layout.cy.ts README.md
+git add public/favicon.svg public/favicon.ico public/apple-touch-icon.png scripts/brand/touch-icon.ts scripts/brand/make-icons.ts package.json src/layouts/BaseLayout.astro src/components/SiteHeader.astro tests/unit/site-icons.test.ts tests/unit/components/site-header.test.ts cypress/pages/site.ts cypress/pages/served.ts cypress/e2e/layout.cy.ts README.md docs/superpowers/notes/2026-10-17-m1-followups.md
 git commit -m "feat: use the studio's hotdog as the site icon and in the header"
 ```
 
