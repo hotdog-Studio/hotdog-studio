@@ -16,6 +16,7 @@ const PAGE = 'cypress/pages/example.ts';
 const PLUMBING = 'cypress/support/example.ts';
 const page = "import * as sitePage from '../pages/site';\n";
 const actions = "import * as siteActions from '../actions/site';\n";
+const lightbox = "import * as lightboxActions from '../actions/lightbox';\n";
 const inTest = (body: string) => `it('a', () => {\n  ${body}\n});`;
 const inAction = (body: string) => `export function go(): void {\n  ${body}\n}`;
 
@@ -44,7 +45,7 @@ describe('the lint rules that keep pages, actions and specs apart', { timeout: 3
       'a spec that imports plumbing',
       SPEC,
       "import { pressEscape } from '../support/real-input';\n" + inTest('pressEscape();'),
-      'A spec imports only actions and pages',
+      'A spec never imports from support/. Call an action or ask a page.',
     ],
     ['a spec with it.only', SPEC, "it.only('a', () => {});", 'No .only, .skip'],
     ['a spec with describe.skip', SPEC, "describe.skip('a', () => {});", 'No .only, .skip'],
@@ -179,6 +180,36 @@ describe('the lint rules that keep pages, actions and specs apart', { timeout: 3
       page + inTest("sitePage.skipLink().invoke('outerWidth').should('be.greaterThan', 1);"),
       'A spec never reads from the page itself',
     ],
+    ...['first()', 'last()', 'eq(1)', 'next()', 'prev()', 'parent()', 'children()'].map((call) => [
+      `a spec that picks by position with ${call}`,
+      SPEC,
+      page + inTest(`sitePage.navLinks().${call}.should('exist');`),
+      'A spec never picks from what a page yields. Put this in a page.',
+    ]),
+    [
+      'an action that picks by position',
+      ACTION,
+      page + inAction('sitePage.navLinks().first().click();'),
+      'An action never picks an element. Ask a page for it.',
+    ],
+    [
+      'a test that sets its own retries',
+      SPEC,
+      "it('a', { retries: 3 }, () => {});",
+      'A test never sets its own retries or test isolation',
+    ],
+    [
+      'a suite that switches test isolation off',
+      SPEC,
+      "describe('a', { testIsolation: false }, () => {});",
+      'A test never sets its own retries or test isolation',
+    ],
+    [
+      'a test that skips itself',
+      SPEC,
+      "it('a', function () {\n  this.skip();\n});",
+      'No .only, .skip',
+    ],
   ])('report %s', async (_label, filePath, code, fragment) => {
     expect((await lint(filePath, code)).join('\n')).toContain(fragment);
   });
@@ -233,6 +264,18 @@ describe('the lint rules that keep pages, actions and specs apart', { timeout: 3
           "sitePage.navLinks().its(0).should('exist');\n  sitePage.title().then((title) => {\n    expect(title).to.equal('x');\n  });",
         ),
     ],
+    [
+      'a spec that calls an action named like a pick',
+      SPEC,
+      lightbox + inTest('lightboxActions.next();'),
+    ],
+    [
+      'a spec that compares with eq',
+      SPEC,
+      inTest('expect(1).to.eq(1);\n  expect(1).eq(1);\n  expect(1).to.not.eq(2);'),
+    ],
+    ['a test with a browser rule', SPEC, "it('a', { browser: '!webkit' }, () => {});"],
+    ['a page that picks by position', PAGE, "export const link = () => cy.get('a').first();"],
   ])('leave %s alone', async (_label, filePath, code) => {
     expect(await lint(filePath, code)).toEqual([]);
   });

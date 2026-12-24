@@ -49,6 +49,31 @@ const QUERIES = [
   'siblings',
   'within',
 ];
+// Each takes one element out of several, or steps from one to another. `children` belongs here only
+// without a selector: with one it is a query, above.
+const PICKS = ['eq', 'first', 'last', 'next', 'parent', 'prev'];
+// The words between an expect() and Chai's own eq().
+const CHAI_CHAIN = [
+  'also',
+  'and',
+  'at',
+  'be',
+  'been',
+  'but',
+  'deep',
+  'does',
+  'has',
+  'have',
+  'is',
+  'not',
+  'of',
+  'same',
+  'still',
+  'that',
+  'to',
+  'which',
+  'with',
+];
 const named = (names) => `/^(${names.join('|')})$/`;
 const method = (names) =>
   `CallExpression[callee.type="MemberExpression"][callee.property.name=${named(names)}]`;
@@ -67,6 +92,13 @@ const queries = (message) => [
     message,
   },
 ];
+// Which element is meant is for a page to say. Left alone: a function of the suite's own, such as
+// `lightboxActions.next()`, and Chai's `expect(count).to.eq(1)`.
+const picks = (message) =>
+  [method(PICKS), `${method(['children'])}[arguments.length=0]`].map((picking) => ({
+    selector: `${picking}:not([callee.object.name=/(Actions|Page)$/]):not([callee.object.callee.name="expect"]):not([callee.object.property.name=${named(CHAI_CHAIN)}])`,
+    message,
+  }));
 const noChaining = {
   selector: `CallExpression[callee.object.type="CallExpression"][callee.object.callee.property.name=${named(ACTS)}]`,
   message:
@@ -94,7 +126,17 @@ const noExclusive = [
     selector: 'CallExpression[callee.name=/^x(describe|context|it|specify)$/]',
     message: NO_EXCLUSIVE,
   },
+  {
+    selector: 'CallExpression[callee.object.type="ThisExpression"][callee.property.name="skip"]',
+    message: NO_EXCLUSIVE,
+  },
 ];
+const noOwnSettings = {
+  selector:
+    'CallExpression[callee.name=/^(describe|context|it|specify)$/] > ObjectExpression > Property[key.name=/^(retries|testIsolation)$/]',
+  message:
+    "A test never sets its own retries or test isolation: the suite's settings live in cypress.config.ts.",
+};
 const banGlobals = (names, message) => ['error', ...names.map((name) => ({ name, message }))];
 const banImports = (folder, message) => [
   'error',
@@ -143,10 +185,15 @@ export default defineConfig(
         noForce,
         acts('A spec never acts. Put this in an action.'),
         ...queries('A spec never queries. Put this in a page.'),
+        ...picks('A spec never picks from what a page yields. Put this in a page.'),
         noInvoke,
+        noOwnSettings,
         ...noExclusive,
       ],
-      'no-restricted-imports': banImports('support', 'A spec imports only actions and pages.'),
+      'no-restricted-imports': banImports(
+        'support',
+        'A spec never imports from support/. Call an action or ask a page.',
+      ),
     },
   },
   {
@@ -161,6 +208,7 @@ export default defineConfig(
         noForce,
         asserts('An action never asserts. Assert in the spec.'),
         ...queries('An action never queries. Ask a page for the element.'),
+        ...picks('An action never picks an element. Ask a page for it.'),
         noChaining,
       ],
     },
