@@ -97,7 +97,7 @@ What the design implies and a person is most likely to trip over, most likely fi
 | `cypress/e2e/products.cy.ts`, `cypress/e2e/product.cy.ts` | What should happen. |
 | `src/content/products/` | `cli-scroll-menu.md`, `aim.md`, `open-macro-builder.md`, each with a folder of screenshots and that folder's `README.md`. |
 
-**Changed:** `src/lib/content-schemas.ts`, `src/content.config.ts`, `scripts/content/case-study-rules.ts`, `package.json`, `src/styles/global.css`, `src/components/Hero.astro`, `SourceBadge.astro`, `SourceBlock.astro`, `CaseStudyCard.astro`, `CaseStudyHeader.astro`, `src/lib/nav.ts`, `src/lib/work.ts`, `src/pages/index.astro`, `src/pages/work/index.astro`, the Cypress `site`, `home` and `work` modules and the `home`, `work`, `layout` and `case-study` specs, `README.md`, and the two notes under `docs/superpowers/notes/`.
+**Changed:** `src/lib/content-schemas.ts`, `src/content.config.ts`, `scripts/content/case-study-rules.ts`, `package.json`, `src/styles/global.css`, `src/components/Hero.astro`, `SourceBadge.astro`, `SourceBlock.astro`, `CaseStudyCard.astro`, `AlbumCard.astro`, `CaseStudyHeader.astro`, `src/lib/nav.ts`, `src/lib/work.ts`, `src/pages/index.astro`, `src/pages/work/index.astro`, the Cypress `site`, `home` and `work` modules and the `home`, `work`, `layout` and `case-study` specs, `README.md`, and the two notes under `docs/superpowers/notes/`.
 
 **Removed:** `src/components/OtherProjects.astro`, `src/components/ReelRaffleCard.astro`, their two unit tests, and `REEL_RAFFLE_SLUG` and `reelRaffleCaseStudyHref` in `src/lib/work.ts`.
 
@@ -1334,8 +1334,8 @@ The two `git rm` deletions from Step 3 are already staged.
 **Files:**
 
 - Create: `src/components/ProductCard.astro`, `src/components/ProductHeader.astro`, `src/components/ProductShots.astro`, `tests/support/product-shots.ts`
-- Modify: `src/lib/products.ts`
-- Test: `tests/unit/components/product-card.test.ts`, `product-header.test.ts`, `product-shots.test.ts` (all new)
+- Modify: `src/lib/products.ts`, `src/styles/global.css`, `src/components/CaseStudyCard.astro`, `src/components/AlbumCard.astro`
+- Test: `tests/unit/components/product-card.test.ts`, `product-header.test.ts`, `product-shots.test.ts` (all new); `case-study-card.test.ts` and `album-card.test.ts` (one test more each)
 
 **Interfaces:**
 
@@ -1346,6 +1346,7 @@ The two `git rm` deletions from Step 3 are already staged.
   - `ProductHeader.astro`, props `{ name: string; tagline: string; summary: string; kind: string; action: ProductLink; repo?: string | undefined; links?: readonly ProductLink[] | undefined; stack: readonly string[] }`.
   - `ProductShots.astro`, props `{ screenshots: readonly { src: ImageMetadata; alt: string; caption?: string | undefined }[] }`.
   - The class names the browser tests of Task 6 find: `.kind`, `.tagline`, `.summary` and `.actions` in the header; `.lead` and `.gallery` in the screenshots.
+  - The class `.link-card` in `src/styles/global.css`: a card that is one link. It carries the stretched link, the hover and the focus ring, which `CaseStudyCard.astro` and `AlbumCard.astro` each held a copy of before this task. A card that is one link is an `<article class="card link-card panel">` with its link inside a heading of class `title`.
 
 How every screenshot is rendered, in all three places:
 
@@ -1390,6 +1391,14 @@ export const widthsIn = (srcset: string | null | undefined): (string | undefined
 /** An element's text as a reader sees it: runs of white space are one space, and the ends are trimmed. */
 export const textOf = (element: Element | null | undefined): string | undefined =>
   element?.textContent.replace(/\s+/g, ' ').trim();
+
+/** What an image address asks of the image service, such as its format (`f`) or quality (`q`). */
+export const queryOf = (address: string | null | undefined): URLSearchParams =>
+  new URL(address ?? '', 'http://unit.test').searchParams;
+
+/** The quality each address in a srcset asks for. */
+export const qualitiesIn = (srcset: string | null | undefined): (string | null)[] =>
+  (srcset ?? '').split(', ').map((entry) => queryOf(entry.split(' ')[0]).get('q'));
 ```
 
 - [ ] **Step 2: Write the failing tests for the card**
@@ -1399,7 +1408,7 @@ Create `tests/unit/components/product-card.test.ts`:
 ```ts
 import { describe, expect, it } from 'vitest';
 import ProductCard from '../../../src/components/ProductCard.astro';
-import { fakeShot, textOf, widthsIn } from '../../support/product-shots';
+import { fakeShot, qualitiesIn, textOf, widthsIn } from '../../support/product-shots';
 import { renderHtml } from '../../support/render';
 
 // Not the fixtures' values, so a component that hard-codes them can't pass.
@@ -1458,6 +1467,24 @@ describe('ProductCard', () => {
     expect([img?.getAttribute('width'), img?.getAttribute('height')]).toEqual(['2560', '1600']);
   });
 
+  it('tells the browser how wide the picture is drawn', async () => {
+    const doc = await renderHtml(ProductCard, card);
+    const sizes = [...doc.querySelectorAll('article picture source')].map((source) =>
+      source.getAttribute('sizes'),
+    );
+    const drawn = '(min-width: 62rem) 30vw, (min-width: 40rem) 45vw, 100vw';
+    expect(sizes).toEqual([drawn, drawn]);
+  });
+
+  it('encodes every width of the picture at quality 80', async () => {
+    const doc = await renderHtml(ProductCard, card);
+    const qualities = [...doc.querySelectorAll('article picture source')].flatMap((source) =>
+      qualitiesIn(source.getAttribute('srcset')),
+    );
+    // Two widths in each of two formats.
+    expect(qualities).toEqual(['80', '80', '80', '80']);
+  });
+
   it('never offers the picture wider than its source', async () => {
     const doc = await renderHtml(ProductCard, { ...card, shot: fakeShot('small', 600, 400) });
     const source = doc.querySelector('article picture source');
@@ -1473,21 +1500,39 @@ describe('ProductCard', () => {
     const doc = await renderHtml(ProductCard, card);
     expect(doc.querySelector('[style]')).toBeNull();
   });
+
+  // The shared stylesheet's whole-card link rules hang on these two class names.
+  it('is a link card, with its link in the title', async () => {
+    const doc = await renderHtml(ProductCard, card);
+    expect(doc.querySelectorAll('article.link-card .title a')).toHaveLength(1);
+  });
 });
 ```
 
+Add one test to the end of the `describe` in each of `tests/unit/components/case-study-card.test.ts` and `tests/unit/components/album-card.test.ts`. The case-study card's:
+
+```ts
+  // The shared stylesheet's whole-card link rules hang on these two class names.
+  it('is a link card, with its link in the title', async () => {
+    const doc = await renderHtml(CaseStudyCard, study);
+    expect(doc.querySelectorAll('article.link-card .title a')).toHaveLength(1);
+  });
+```
+
+The album card's is the same, rendered with `renderHtml(AlbumCard, { album: makeAlbum(), loading: 'lazy' })`.
+
 - [ ] **Step 3: Run them and see them fail**
 
-Run: `npx vitest run tests/unit/components/product-card.test.ts`
-Expected: FAIL, because `ProductCard.astro` does not exist.
+Run: `npx vitest run tests/unit/components/product-card.test.ts tests/unit/components/case-study-card.test.ts tests/unit/components/album-card.test.ts`
+Expected: FAIL: `ProductCard.astro` does not exist, and neither existing card is a `link-card` yet.
 
-- [ ] **Step 4: Write `ProductCard.astro`, and add `SHOT_QUALITY` to `src/lib/products.ts`**
+- [ ] **Step 4: Write `ProductCard.astro`, share the whole-card link rules, and add `SHOT_QUALITY` to `src/lib/products.ts`**
 
-An `<article class="card panel">` holding the `<Picture>` (the tile-and-card row of the table above, with `alt=""`), then the heading with the link, the summary, and a row with `<span class="kind">` and `<SourceBadge label={sourceLabel} />`. Take the stretched link, the hover and the focus ring from `CaseStudyCard.astro`, so the whole card is the target. The picture is cropped to one shape whatever its source: `aspect-ratio: 16 / 10`, `object-fit: cover`, `object-position: top left`, the full width of the card.
+An `<article class="card link-card panel">` holding the `<Picture>` (the tile-and-card row of the table above, with `alt=""`), then the heading with the link (class `title`), the summary, and a row with `<span class="kind">` and `<SourceBadge label={sourceLabel} />`. The whole card is the target, and that comes from `link-card`, not from rules of the card's own. `CaseStudyCard.astro` and `AlbumCard.astro` each hold a copy of the stretched link, the hover and the focus ring: move those rules, with their comments, into `src/styles/global.css`, inside `@layer base`, after `.panel` and before `.button`, written once under `.link-card` (`.link-card`, `.link-card:hover`, `.link-card .title`, `.link-card .title a`, its `::after`, and its hover and `:focus-visible` rules). Give both cards the class and leave each component its own layout only, so that no scoped rule sets a property the shared rules set: a scoped rule is unlayered and would beat them. `ReelRaffleCard.astro` is a card that is not one link: leave it alone. The picture is cropped to one shape whatever its source: `aspect-ratio: 16 / 10`, `object-fit: cover`, `object-position: top left`, the full width of the card.
 
 - [ ] **Step 5: Run them and see them pass**
 
-Run: `npx vitest run tests/unit/components/product-card.test.ts`
+Run: `npx vitest run tests/unit/components/product-card.test.ts tests/unit/components/case-study-card.test.ts tests/unit/components/album-card.test.ts`
 Expected: PASS.
 
 - [ ] **Step 6: Write the failing tests for the header**
@@ -1612,7 +1657,7 @@ Create `tests/unit/components/product-shots.test.ts`:
 ```ts
 import { describe, expect, it } from 'vitest';
 import ProductShots from '../../../src/components/ProductShots.astro';
-import { fakeShot, textOf, widthsIn } from '../../support/product-shots';
+import { fakeShot, qualitiesIn, queryOf, textOf, widthsIn } from '../../support/product-shots';
 import { renderHtml } from '../../support/render';
 
 // A wide lead, then one picture narrower than every width on offer and one taller than it is wide.
@@ -1672,13 +1717,13 @@ describe('ProductShots', () => {
 
   it('gives every image the size of its source, so the page does not jump as they load', async () => {
     const doc = await render();
-    expect(images(doc).map((img) => [img.getAttribute('width'), img.getAttribute('height')])).toEqual(
-      [
-        ['2560', '1600'],
-        ['935', '628'],
-        ['780', '1688'],
-      ],
-    );
+    expect(
+      images(doc).map((img) => [img.getAttribute('width'), img.getAttribute('height')]),
+    ).toEqual([
+      ['2560', '1600'],
+      ['935', '628'],
+      ['780', '1688'],
+    ]);
   });
 
   it('offers each as AVIF then WebP: the lead up to 1920 wide, a tile up to 960, and none wider than its source', async () => {
@@ -1705,12 +1750,44 @@ describe('ProductShots', () => {
     ]);
   });
 
+  it('tells the browser how wide each is drawn: the lead up to 60rem, a tile a share of the window', async () => {
+    const doc = await render();
+    const sizes = [...doc.querySelectorAll('section picture')].map((picture) =>
+      [...picture.querySelectorAll('source')].map((source) => source.getAttribute('sizes')),
+    );
+    const lead = '(min-width: 64rem) 60rem, 100vw';
+    const tile = '(min-width: 62rem) 30vw, (min-width: 40rem) 45vw, 100vw';
+    expect(sizes).toEqual([
+      [lead, lead],
+      [tile, tile],
+      [tile, tile],
+    ]);
+  });
+
+  it('encodes every width of every screenshot at quality 80', async () => {
+    const doc = await render();
+    const qualities = [...doc.querySelectorAll('section source')].flatMap((source) =>
+      qualitiesIn(source.getAttribute('srcset')),
+    );
+    // In each of two formats: three widths of the lead, and two of each of the two tiles.
+    expect(qualities).toEqual(Array(14).fill('80'));
+  });
+
   it('links every screenshot to its own full-size picture, and names the link by the picture alone', async () => {
     const doc = await render();
     const links = [...doc.querySelectorAll('section a')];
     expect(links).toHaveLength(3);
-    for (const [index, name] of ['wide.png', 'small.png', 'tall.png'].entries()) {
-      expect(links[index]?.getAttribute('href')).toContain(name);
+    const sources = [
+      ['wide.png', '2560'],
+      ['small.png', '935'],
+      ['tall.png', '780'],
+    ] as const;
+    for (const [index, [name, width]] of sources.entries()) {
+      const href = links[index]?.getAttribute('href');
+      expect(href).toContain(name);
+      // A PNG, and not a smaller copy: the address names no width, or the source's own.
+      expect(queryOf(href).get('f')).toBe('png');
+      expect([null, width]).toContain(queryOf(href).get('w'));
       expect(links[index]?.querySelectorAll('img')).toHaveLength(1);
       expect(textOf(links[index])).toBe('');
     }
@@ -1797,12 +1874,15 @@ Run: `npm run lint`
 Expected: exit code 0.
 
 Run: `npm run build:fixtures`
-Expected: exit code 0. No page uses the components yet, so the site is unchanged.
+Expected: exit code 0. No page uses the new components yet, and the case-study and album cards are drawn as before, now from the shared rules.
+
+Run: `npm run test:e2e`
+Expected: four passes with no failure, and the 66 tests in each that there were before this task. No browser test asserts a card's hover, its focus ring or its whole-card target, so also compare `/`, `/work` and `/photos` with the build from before this task: at rest, hovered and focused from the keyboard each card is drawn as it was, and a click away from its title still opens it.
 
 - [ ] **Step 14: Commit**
 
 ```bash
-git add src/components/ProductCard.astro src/components/ProductHeader.astro src/components/ProductShots.astro src/lib/products.ts tests/support/product-shots.ts tests/unit/components/product-card.test.ts tests/unit/components/product-header.test.ts tests/unit/components/product-shots.test.ts
+git add src/components/ProductCard.astro src/components/ProductHeader.astro src/components/ProductShots.astro src/components/CaseStudyCard.astro src/components/AlbumCard.astro src/styles/global.css src/lib/products.ts tests/support/product-shots.ts tests/unit/components/product-card.test.ts tests/unit/components/product-header.test.ts tests/unit/components/product-shots.test.ts tests/unit/components/case-study-card.test.ts tests/unit/components/album-card.test.ts
 git commit -m "feat: add the product card, header and screenshots"
 ```
 
