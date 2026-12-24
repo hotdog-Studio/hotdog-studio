@@ -110,8 +110,8 @@ describe('Lightbox', () => {
     // WebKit refuses history updates after about 100 in 10 seconds, and Firefox after about 200.
     // 119 moves from the first of three photos end on the third, which shows the burst happened.
     // 120 moves are more than WebKit allows and fewer than Firefox does, so only the webkit pass
-    // can fail this test. If that pass ever goes, raise the burst past 200: 239 moves also end
-    // on the third photo.
+    // can catch the loss of the lightbox's batching. If that pass ever goes, raise the burst past
+    // 200: 239 moves also end on the third photo.
     lightboxActions.nextInOneBurst(119);
     lightboxPage.counter().should('have.text', '3 / 3');
     lightboxActions.next();

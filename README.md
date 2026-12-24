@@ -151,7 +151,7 @@ To add a test:
 
 1. Ask a page for what you need, adding a function to `cypress/pages/` if none yields it.
 2. If the visitor does something new, add an action to `cypress/actions/`.
-3. Write the spec from those two. Import each module as a namespace whose name ends in `Page` or `Actions`, because lint goes by that name. It takes a call on such a namespace, such as `siteActions.visit()` or `lightboxActions.next()`, for one of the suite's own functions, and the same word further along a chain, as in `sitePage.main().click()`, for a Cypress command. Do not name a page function after a Cypress command all the same: lint would report `sitePage.viewport()` as an act.
+3. Write the spec from those two. Import each module as a namespace whose name ends in `Page` or `Actions`, because lint goes by that name: it leaves `siteActions.visit()` and `lightboxActions.next()` alone as calls to the suite's own functions, and reports an act or a pick further along a chain, as in `sitePage.main().click()`. It goes no further than that, so a function of your own that is named after a Cypress command can still be reported: `sitePage.viewport()` as an act, and `photosActions.filter('x')` as a query.
 
 ### One thing, one match
 
@@ -189,5 +189,5 @@ JUnit goes to `reports/junit/`, one file for each spec in each pass, and each cl
 - The scrollbar flag applies to `npm run e2e:open` too, so Chrome shows no scrollbars there.
 - Lint reports the usual ways to cross a layer, not every one. A spec can still read from the page through `.its()` or inside a `.then()`, for example.
 - In the `webkit` pass, the tests of one spec share WebKit's allowance of 100 history updates in 10 seconds: WebKit counts them on the top frame, and Cypress keeps that frame for the whole spec. The lightbox spec stays well under it. A spec that used it up would fail in WebKit alone, on updates the browser refused.
-- `npm run e2e:open` follows `CYPRESS_*` settings other than the two the runner refuses, because there is no result to read back from an interactive run.
+- The runner guards three of Cypress's settings against the environment, and no others. It refuses to start while the base URL or the retries are set there, and `npm run test:e2e` fails a pass that Cypress reports as run at another viewport, against another address or with retries on. An interactive run has no result to read back, so only the refusal covers `npm run e2e:open`. Both commands follow every other `CYPRESS_*` variable. With `CYPRESS_SPEC_PATTERN` set to two of the seven specs, a full run passed on 22 tests of the 66, and only the counts in its summary showed it. Closing that is in the [follow-ups note](docs/superpowers/notes/2026-10-17-m1-followups.md).
 - Nothing committed proves that the guards and the strict queries still refuse. They were proved by hand in each engine, and a self-check is listed as still to do in the [follow-ups note](docs/superpowers/notes/2026-10-17-m1-followups.md).
