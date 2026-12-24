@@ -1,6 +1,6 @@
 {
   "extends": "astro/tsconfigs/strictest",
-  "include": ["./**/*.ts", "../cypress.config.ts"],
+  "include": ["./**/*.ts", "../cypress.config.ts", "../scripts/e2e/run.ts"],
   "compilerOptions": {
     "types": ["cypress", "node"]
   }
