@@ -13,6 +13,7 @@ async function lint(filePath: string, code: string): Promise<string[]> {
 const SPEC = 'cypress/e2e/example.cy.ts';
 const ACTION = 'cypress/actions/example.ts';
 const PAGE = 'cypress/pages/example.ts';
+const PLUMBING = 'cypress/support/example.ts';
 const page = "import * as sitePage from '../pages/site';\n";
 const actions = "import * as siteActions from '../actions/site';\n";
 const inTest = (body: string) => `it('a', () => {\n  ${body}\n});`;
@@ -114,6 +115,51 @@ describe('the lint rules that keep pages, actions and specs apart', { timeout: 3
       PAGE,
       actions + 'export const all = () => siteActions;',
       'A page never imports an action',
+    ],
+    [
+      'a page that asserts with expect',
+      PAGE,
+      inAction('expect(1).to.equal(1);'),
+      'A page never asserts',
+    ],
+    [
+      'a page that asserts with assert',
+      PAGE,
+      inAction('assert.equal(1, 1);'),
+      'A page never asserts',
+    ],
+    [
+      'an action that asserts with and',
+      ACTION,
+      page + inAction("sitePage.main().and('be.visible');"),
+      'An action never asserts',
+    ],
+    [
+      'a spec that forces',
+      SPEC,
+      actions + inTest('siteActions.open({ force: true });'),
+      'No forced actions',
+    ],
+    [
+      'a page that forces',
+      PAGE,
+      "export const link = () => cy.get('a').click({ force: true });",
+      'No forced actions',
+    ],
+    [
+      'plumbing that forces',
+      PLUMBING,
+      inAction("cy.get('a').click({ force: true });"),
+      'No forced actions',
+    ],
+    ['plumbing that pauses', PLUMBING, inAction('cy.pause();'), 'cypress/no-pause: '],
+    ['plumbing that debugs', PLUMBING, inAction('cy.debug();'), 'cypress/no-debug: '],
+    // The plugin's rule sees only a titled hook that uses cy, so the sample has to be one.
+    [
+      'an async before hook',
+      PLUMBING,
+      "before('a', async () => {\n  cy.wrap(1);\n});",
+      'cypress/no-async-before: ',
     ],
   ])('report %s', async (_label, filePath, code, fragment) => {
     expect((await lint(filePath, code)).join('\n')).toContain(fragment);
