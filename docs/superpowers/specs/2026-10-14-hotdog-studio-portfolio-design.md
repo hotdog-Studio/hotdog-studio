@@ -5,7 +5,7 @@
 - **Owner:** Thomas Southcott (github.com/thomassouthcott)
 - **Domain:** https://hotdog.studio
 
-> **Amended 2026-12-24.** Two later documents change this spec:
+> **Amended 2026-12-24 and 2026-12-25.** Four later documents change this spec:
 >
 > - The [revised roadmap](../notes/2026-12-24-roadmap.md) replaces the milestone order in §16. It
 >   adds product pages and a step that points every product's repository and package at its page.
@@ -13,6 +13,11 @@
 >   supersedes §8.3, the tooling named in §8.4 to §8.9, the execution environment in §9, the test
 >   folders in §12, decision 1 in §14 and the footer's line in §4.1, which now ends "tested with
 >   Cypress". Its §10 says how.
+> - The [product-pages design](2026-12-24-product-pages-design.md) adds a page for each product and
+>   the Products section. Its §11 says what it changes here.
+> - The [About and side-projects design](2026-12-25-about-and-side-projects-design.md) replaces the
+>   Work section with side projects and builds the About page. Its §9 says what it replaces here.
+>   §4.9, §8.7 and §8.8 still name `/work`, and are to be read with `/side-projects` in its place.
 >
 > Everything else here stands.
 

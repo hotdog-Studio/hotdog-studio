@@ -1753,3 +1753,17 @@ These are for the person running the plan, not for a task's implementer.
 1. The whole-branch review, its one fix pass and a scoped re-review.
 2. The write-up of §6.5 is laid over `src/content/case-studies/cypress-framework.md` from its copy outside git, formatted with Prettier at that path, and left uncommitted. `npm run lint` must still exit 0 with it in place: it is a draft, so the content check skips it.
 3. The gates once more on the final tree, and the real build.
+
+## What changed after this plan was written
+
+Added 2026-12-25, when the branch was finished. The plan above stands as it was written, apart from the three corrections the pre-flight scan made before Task 1 (`sectionHeadings()` has one home, in `cypress/pages/site.ts`; Task 3's Step 12 counts each heading's own text; the stale-collection constraint names the three cache folders).
+
+- **Task 2, Step 12.** The leftover search returns three lines, not two. The third is the name of the home page's test, "... and no Featured work", which stays.
+- **Task 3, Step 12.** The real build first failed on `/about`: Astro's content store still held the About entry as the old schema had parsed it. Building once with `--force` cleared it. The README's "Viewing the site" section says why.
+- **Task 4.** The README no longer counts the browser tests by hand. "Of 98" had gone stale within this branch, and it now reads "out of more than a hundred in each pass".
+- **The whole-branch review** found no defect in the code that ships. Its one fix pass:
+  - pinned what three tests' names and the design promise: a draft with `featured` or `featuredOrder` is rejected too, the contact links come after the CV button, and a role's parts are in the order of design §4.5. The unit suite has 707 tests;
+  - listed the fixture projects out of name order, so that a sort by name would fail the browser tests;
+  - gave a role's points solid bullets, gave `region()` one home in `cypress/pages/site.ts`, renamed `LinkList.astro`'s class, and corrected comments, the roadmap, the follow-ups note and the README;
+  - changed "earned me" to "got me" in the TTD-JUnit line, in the content and in design §6.1.
+- **"After the last task", item 2, was not done as written,** and nor was the Global Constraints line it rests on. The write-up is not laid over the stub: a changed tracked file is picked up by `git commit -a`, and git will not switch branches over it. The text stays outside git, the follow-ups note says where it is and how to lay it in, and design §6.5 and §13 say the same.

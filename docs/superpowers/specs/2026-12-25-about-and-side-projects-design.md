@@ -164,7 +164,7 @@ Claude writes the real content from what Thomas said on 2026-12-25, from his pub
 | Name | Description | From |
 |---|---|---|
 | import-photos | The Python prototype for AIM. A command-line tool that copies photos off a card or camera, reads each one's EXIF date and sorts them into folders by month. It has a pytest suite. | His words ("the prototype for AIM"); the repository's README and tests |
-| TTD-JUnit | University coursework in classic test-driven development: a small training-record manager in Java, written test first with JUnit. It is also the repository that earned me GitHub's Arctic Code Vault badge, for being in the 2020 archive. | What he said of it (§1, point 4); the repository; his GitHub profile, which names this repository under that badge |
+| TTD-JUnit | University coursework in classic test-driven development: a small training-record manager in Java, written test first with JUnit. It is also the repository that got me GitHub's Arctic Code Vault badge, for being in the 2020 archive. | What he said of it (§1, point 4); the repository; his GitHub profile, which names this repository under that badge |
 | Keybrook | The hitbox for keyboard warriors. | Unchanged: his own line |
 | Elden-Ring-Fullscreen-Map | A browser extension that opens the Elden Ring wiki's interactive map and restyles the page so the map fills the screen. | The repository's README and manifest. It replaces the `TODO(thomas)` placeholder. |
 
@@ -194,7 +194,7 @@ A draft of two short paragraphs from facts he has given: what he does, where he 
 - **Sources.** The private repository's Cypress code, its docs and its git history, read on 2026-12-25 as they stood on 10 November 2026. Every number is counted by a command or quoted from a dated comment or commit, and is given with its date.
 - **Left out.** Secrets, host names and addresses, and anything else that says how the live site is protected or how the tests are let into it. Code is shown only in short pieces that say nothing about the live site.
 - **AI assistance.** The page says how the suite was written, from the commit history, as the product pages do. The sentence is his to keep, reword or cut.
-- **Not committed by Claude.** The committed file is a draft that holds the title, a summary and one prompt line. The written text is laid over it in the working tree at the end of the build, as an uncommitted change, with a second copy outside git. He reads it under `npm run dev` and commits it, or says to. A `draft` flag would not be enough, for the reason the product-pages design gives in its §12.9: the file would be public in the repository's history the moment the branch is pushed.
+- **Not committed by Claude.** The committed file is a draft that holds the title, a summary and one prompt line. The written text is kept outside git, in the git-ignored folder `.superpowers/research/side-projects/cypress-framework/`. It is not laid over the committed file: a changed tracked file is picked up by `git commit -a`, and git will not switch branches over it. He copies it over the committed file to read it under `npm run dev`, and commits it when he has, or says to. A `draft` flag would not be enough, for the reason the product-pages design gives in its §12.9: the file would be public in the repository's history the moment the branch is pushed.
 
 ## 7. Tests
 
@@ -227,6 +227,7 @@ Browser (Cypress, fixture build):
 ## 9. What this changes in earlier documents
 
 - Original spec §4 (the page table and the header), §4.2 (featured work and the hero's button), §4.3 and §4.4 (`/work`), §5.2 (the `featured` keys, the six sections, the seven scaffolds), §5.3 and §14.13 (the featured trio) are replaced by this document. §4.8 is built, less the headshot.
+- Original spec §4.9 (the 404 page's links), §8.7 (the pages Lighthouse reads) and §8.8 (the container's routing checks) still name `/work`. They are not rewritten here: each is to be read with `/side-projects` in its place when it is built, and the follow-ups note says what else each needs.
 - Product-pages design §4.1 (the header), §4.5 and §12.6 (the Products strip on `/work`) and §12.11 (the two unwritten case studies stay) are replaced.
 - The roadmap's steps 3 and 7 change: the About page is built here, and "the remaining case studies" becomes the one write-up.
 
@@ -247,8 +248,8 @@ Each says what it costs if it is wrong.
 11. **The About page's parts and their order** (§4.5), and the shape of its front matter (§5.3). Cost: this is his CV on the web, so it is the layout most worth his eye.
 12. **The words of §6**: the four descriptions, the work history's points, the skills and the bio are Claude's drafts. Cost: each is a line or two to change. The work history says only what he has said or written himself.
 13. **"the bm" was read as the Balancing Mechanism, the employer is named "Cubic Transportation"** as his README has it, **and all four employer scaffolds he had removed were read as Cubic's.** Cost: a word each, or a point moved to another employer.
-14. **Naming his current employer beside an open-to-work banner** is what he asked for when he gave the dates. It is worth a second look before the first deploy.
-15. **The Cypress write-up is not committed by Claude** (§6.5). Cost: until he commits it, the real site lists four side projects and has no write-up.
+14. **Naming his current employer beside an open-to-work banner** is what he asked for when he gave the dates. It is worth a second look before the push, which makes the repository public before any deploy.
+15. **The Cypress write-up is not committed by Claude, and is not laid over the committed file** (§6.5). Cost: until he commits it, the real site lists four side projects and has no write-up, and he copies it in to read it as a page.
 16. **What the write-up says about AI assistance** (§6.5). Cost: as with the product pages, it is the wording most worth his attention.
 17. **The work is on a local branch, `about-and-side-projects`, on top of `product-pages`,** built by subagents task by task with a review after each. Nothing is pushed.
 
@@ -265,3 +266,12 @@ Each says what it costs if it is wrong.
 - A content check for placeholders in `about.md` and `side-projects.yaml`.
 - The 404 page, `/quality`, SEO and metadata: the rest of roadmap step 3.
 - Thomas's inputs: his job titles, Cubic's dates, points of interest from Volue, whether education belongs, his own bio, and the CV as a PDF.
+
+## 13. Amended after the whole-branch review
+
+2026-12-25. The review of the finished branch changed these parts of this document:
+
+- §6.1: the TTD-JUnit line says the repository "got me" the badge, where it said "earned me".
+- §6.5 and §10.15: the write-up is kept outside git and is not laid over the committed file. As first written, it was to be laid over as an uncommitted change.
+- §9: three more sections of the original spec are named.
+- §10.14: the second look is due before the push, not the deploy.
