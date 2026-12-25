@@ -6,7 +6,12 @@
 
 Nothing has been deployed yet, so none of the steps for a deploy has been run. The order of what is left to do is in the [roadmap](../docs/superpowers/notes/2026-12-24-roadmap.md), and what was put off is in the [follow-ups note](../docs/superpowers/notes/2026-10-17-m1-followups.md).
 
-The commands here are written for a POSIX shell, run from the root of the repository.
+The commands here are written for a POSIX shell, run from the root of the repository. In PowerShell a variable is set on a line of its own first, as the README shows under [Photos](../README.md#photos). For example:
+
+```powershell
+$env:TARGET_URL = 'https://hotdog.studio'
+npm run test:prod
+```
 
 ## Before the first deploy
 
@@ -27,7 +32,7 @@ One warning from the follow-ups note: `/quality` describes all ten gates in the 
 
 `IMAGE_TAG` names a tag of `hotdog-studio` that the Docker engine which runs the compose file already has: nothing in this repository pushes or pulls one.
 
-The file's default, `latest`, exists only once roadmap step 6 has built the release image. Until then the image to run is a candidate, `IMAGE_TAG=<n>-candidate`. These three commands make it and test it. Run all three on one checkout, with one `BUILD_NUMBER` and `GIT_COMMIT` in the environment:
+The file's default, `latest`, exists only once roadmap step 6 has built the release image. Until then the image to run is a candidate, `IMAGE_TAG=<n>-candidate`. These three commands make it and test it, and need Node, the dependencies that `npm ci` installs, and Docker (see the [prerequisites](../README.md#prerequisites)). Run all three on one checkout, with one `BUILD_NUMBER` and `GIT_COMMIT` in the environment:
 
 ```
 npm run build
@@ -35,7 +40,7 @@ npm run image:candidate
 npm run test:prod
 ```
 
-`<n>` is `BUILD_NUMBER`. Without one, the tag is `local-candidate`. Build with `PHOTOS_DIR` set to your own photos. An image built from `PHOTOS_DIR=fixtures/photos` holds made-up photos and is never one to deploy.
+`<n>` is `BUILD_NUMBER`. Without one, the tag is `local-candidate`. Give every image that is deployed a `BUILD_NUMBER` of its own: a date such as `20261226` will do. A second build under a number already used, or under none, takes the tag for itself and leaves the earlier image without a name, and then there is nothing to roll back to. Build with `PHOTOS_DIR` set to your own photos. An image built from `PHOTOS_DIR=fixtures/photos` holds made-up photos and is never one to deploy.
 
 ## Deploying
 
@@ -50,7 +55,7 @@ IMAGE_TAG=<tag> docker compose -f deploy/docker-compose.yml up -d
   ```
 
 - `IMAGE_TAG` and `PROXY_NETWORK` can both live in `deploy/.env`, which Compose reads because it lies beside the compose file, and which git ignores.
-- Compose names the project after the folder, `deploy`. Where another project on the machine lives in a folder of that name, add `-p hotdog-studio` to every command, so that the two are not taken for one.
+- Compose names the project after the folder, `deploy`. Where another project on the machine lives in a folder of that name, add `-p hotdog-studio` to every `docker compose` command, straight after `compose`, so that the two are not taken for one.
 
 ## Nginx Proxy Manager
 
@@ -62,13 +67,14 @@ IMAGE_TAG=<tag> docker compose -f deploy/docker-compose.yml up -d
 ## Cloudflare
 
 - Set the SSL mode to Full (strict).
-- Turn HSTS on. It is set here and not in the container, because TLS ends before the container.
+- Turn Always Use HTTPS on. It moves a visit over plain HTTP to HTTPS; HSTS reaches only a browser that has already come over HTTPS.
+- Turn HSTS on. It is set here and not in the container, because TLS ends before the container. Turn it on once the site answers over HTTPS, and begin with a short max age, because Cloudflare's page on HSTS warns that a site whose HTTPS is taken away while HSTS is on cannot be reached until the max age has run out.
 - Turn Email Address Obfuscation off. It rewrites the e-mail addresses in a page and adds a script of Cloudflare's own to it, on a site where most pages are tested to ship no script at all.
 - Set Browser Cache TTL to "Respect Existing Headers". Its default of four hours replaces a shorter time that the origin gives.
 
-The last two are changes from Cloudflare's defaults. They are taken from Cloudflare's documentation and have not been tried.
+Email Address Obfuscation and Browser Cache TTL are changes from Cloudflare's defaults. Everything in this list is taken from Cloudflare's documentation (read 2026-12-25) and has not been tried.
 
-A deploy needs no purge: a file with a hash in its name does not change under that name, and everything else is `no-cache`, which Cloudflare does not keep. The exception is a photo that has been encoded again. Its hash is of the original, so it keeps its address ([finishing design](../docs/superpowers/specs/2026-12-25-finishing-design.md), §5), and Cloudflare and a visitor may hold the older encoding for up to a year. Purge `/photos/` where that matters.
+A deploy needs no purge: a file with a hash in its name does not change under that name, and everything else is `no-cache`, which Cloudflare does not keep. The exception is a photo that has been encoded again. Its hash is of the original, so it keeps its address ([finishing design](../docs/superpowers/specs/2026-12-25-finishing-design.md), §5), and Cloudflare and a visitor may hold the older encoding for up to a year. Purge `/photos/` where that matters. A purge empties Cloudflare's copy only, and a browser that already has the file keeps it for its year.
 
 ## After a deploy
 
@@ -77,6 +83,8 @@ The container should show as `(healthy)`:
 ```
 docker ps --filter name=hotdog-studio
 ```
+
+The filter also lists a candidate that a test run left behind, whose name begins `hotdog-studio-candidate-`.
 
 The first of these should answer 200 with the four security headers (`Content-Security-Policy`, `X-Content-Type-Options`, `Referrer-Policy` and `Permissions-Policy`), and the second 301 with a `location` of `/about`:
 
@@ -91,13 +99,23 @@ Then run the checks against the live site, from a checkout whose `dist/` is the 
 TARGET_URL=https://hotdog.studio npm run test:prod
 ```
 
-This runs the routing, header, caching and compression checks through both proxies. It skips the checks that look inside the container, the addresses that climb out of the site, gzip over HTTP/1.0, the 400 and the 204 for the missing summary. It stops at once if the home page it is served is not the one in `dist/`. It has never been run through a proxy: a check that fails there may be the proxy's doing, and its name says where to look.
+It needs Node and the dependencies that `npm ci` installs (see the [prerequisites](../README.md#prerequisites)), and no Docker. It runs the routing, header, caching and compression checks through both proxies. It skips the checks that look inside the container, the addresses that climb out of the site, gzip over HTTP/1.0, the 400 and the 204 for the missing summary. It stops at once if the home page it is served is not the one in `dist/`. It has never been run through a proxy: a check that fails there may be the proxy's doing, and its name says where to look.
 
 ## Rolling back
+
+To list the tags the machine has:
+
+```
+docker image ls hotdog-studio
+```
+
+Then start the one to go back to:
 
 ```
 IMAGE_TAG=<previous> docker compose -f deploy/docker-compose.yml up -d
 ```
+
+Where `IMAGE_TAG` is kept in `deploy/.env`, change it there too. A value given on the command line holds for that one command, and the next plain `up -d` would bring the newer image back.
 
 Keep the last five release images. Remove an older one by its tag, and never with a prune, which takes other projects' images too:
 
@@ -111,7 +129,15 @@ docker image rm hotdog-studio:<n>
 docker logs hotdog-studio
 ```
 
-The health check asks for the home page every thirty seconds, and each time adds a line. The compose file sets no limit, so the engine's own log settings decide how much is kept.
+nginx writes one line to the container's log for every request, and the health check adds one every thirty seconds. A visitor's line, in the base image's log format, holds the address that the proxy forwarded for them and the name their browser gives.
+
+The compose file sets no limit, so the engine's logging driver decides how much is kept. To name the driver:
+
+```
+docker info --format '{{.LoggingDriver}}'
+```
+
+`json-file`, which Docker's documentation gives as the default, does no rotation and keeps everything; `local` keeps about 100 MB for a container. A change of the engine's default reaches only containers made after it. This is from Docker's documentation, read 2026-12-25. The machine that will run the site was not looked at.
 
 ## How the container is confined
 

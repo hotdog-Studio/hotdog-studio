@@ -243,7 +243,7 @@ npm run image:candidate
 npm run test:prod
 ```
 
-Run all three with one `BUILD_NUMBER` and `GIT_COMMIT`, or with neither. After any change to `dist/` or `docker/`, run them again from `npm run image:candidate`. The checks compare the files in the container with those in `dist/` and `docker/nginx/`, so an image of another build fails them.
+Run all three with one `BUILD_NUMBER` and `GIT_COMMIT`, or with neither. After any change to `dist/` or `docker/`, run them again from `npm run image:candidate`. The checks compare the files in the container with those in `dist/` and `docker/nginx/`, so an image made before a change to either fails them. A change to `docker/Dockerfile` alone is not seen, so build the image again after one.
 
 The checks are Vitest files in `tests/container/`, with a config of their own, `vitest.container.config.ts`. They are not part of `npm run test:unit`. They check:
 
