@@ -63,3 +63,33 @@ export function status(path: string): Cypress.Chainable<number> {
 export function contentType(path: string): Cypress.Chainable<string> {
   return cy.request(path).its('headers').its('content-type') as Cypress.Chainable<string>;
 }
+
+// The content of every meta whose property or name is `key`.
+export function metas(path: string, key: string): Cypress.Chainable<string[]> {
+  return html(path).then((document) =>
+    Array.from(
+      document.querySelectorAll(`meta[property="${key}"], meta[name="${key}"]`),
+      (tag) => tag.getAttribute('content') ?? '',
+    ),
+  );
+}
+
+// The href of every canonical link.
+export function canonicals(path: string): Cypress.Chainable<string[]> {
+  return html(path).then((document) =>
+    Array.from(
+      document.querySelectorAll('link[rel="canonical"]'),
+      (link) => link.getAttribute('href') ?? '',
+    ),
+  );
+}
+
+// How many pixels wide a PNG is: bytes 16 to 19 of the file, big-endian, in its first chunk.
+export function pngWidth(path: string): Cypress.Chainable<number> {
+  return cy
+    .request<string>({ url: path, encoding: 'binary' })
+    .its('body')
+    .then((body) =>
+      [16, 17, 18, 19].reduce((width, at) => width * 256 + body.charCodeAt(at), 0),
+    ) as Cypress.Chainable<number>;
+}

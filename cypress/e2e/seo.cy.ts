@@ -1,0 +1,102 @@
+import * as servedPage from '../pages/served';
+
+const SITE = 'https://hotdog.studio';
+// Every page of the fixture build but the 404 page. A page added to the site is added here.
+const PAGES = [
+  '/',
+  '/about',
+  '/photos',
+  '/photos/album-newer',
+  '/photos/album-older',
+  '/products',
+  '/products/fixture-app',
+  '/products/fixture-private',
+  '/quality',
+  '/side-projects',
+  '/side-projects/fixture-live',
+  '/side-projects/fixture-private',
+  '/side-projects/fixture-public',
+  '/side-projects/fixture-sanitized',
+];
+// The path of an address on the site, which is where the test server has the same file.
+const pathOf = (address: string): string => new URL(address).pathname;
+
+describe('Search engines and link previews', () => {
+  it('every page but the 404 page names its own address, with no trailing slash, as canonical and as og:url, and only a case study is an article', () => {
+    for (const path of PAGES) {
+      servedPage.canonicals(path).should('deep.equal', [`${SITE}${path}`]);
+      servedPage.metas(path, 'og:url').should('deep.equal', [`${SITE}${path}`]);
+      servedPage
+        .metas(path, 'og:type')
+        .should('deep.equal', [path.startsWith('/side-projects/') ? 'article' : 'website']);
+    }
+    servedPage.canonicals('/404.html').should('deep.equal', []);
+    servedPage.metas('/404.html', 'og:url').should('deep.equal', []);
+  });
+
+  it("a page with no picture of its own previews with the site's, which the server has, 1200 pixels wide", () => {
+    for (const path of [
+      '/',
+      '/about',
+      '/photos',
+      '/products',
+      '/quality',
+      '/side-projects',
+      '/side-projects/fixture-live',
+    ]) {
+      servedPage.metas(path, 'og:image').should('deep.equal', [`${SITE}/og-default.png`]);
+    }
+    servedPage
+      .metas('/', 'og:title')
+      .should('deep.equal', ['Thomas Southcott · Fixture QA Engineer']);
+    servedPage.contentType('/og-default.png').should('eq', 'image/png');
+    servedPage.pngWidth('/og-default.png').should('eq', 1200);
+  });
+
+  // A page with a picture of its own: its alt text, the picture's path on the site, what the server
+  // calls it, and a PNG's width. The wide lead is 1600 pixels across as it was taken and the tall
+  // one 780. The older album's cover is its second photo.
+  for (const [path, alt, address, type, width] of [
+    [
+      '/products/fixture-app',
+      'Fixture: the wide lead screenshot',
+      /^\/_astro\/wide\.[\w-]+\.png$/,
+      'image/png',
+      1200,
+    ],
+    [
+      '/products/fixture-private',
+      'Fixture: a tall screenshot that is the only one',
+      /^\/_astro\/tall-only\.[\w-]+\.png$/,
+      'image/png',
+      780,
+    ],
+    [
+      '/side-projects/fixture-public',
+      'Fixture public study',
+      /^\/_astro\/wide\.[\w-]+\.png$/,
+      'image/png',
+      1200,
+    ],
+    [
+      '/photos/album-older',
+      'Fixture: older photo two',
+      /^\/photos\/album-older\/[0-9a-f]{10}-\d+\.webp$/,
+      'image/webp',
+      undefined,
+    ],
+  ] as const) {
+    it(`${path} previews with a picture of its own: a PNG no wider than 1200 pixels and never enlarged, or an album cover's largest WebP`, () => {
+      servedPage.metas(path, 'og:image:alt').should('deep.equal', [alt]);
+      servedPage.metas(path, 'og:image').then(([image = '', ...more]) => {
+        expect([
+          more.length,
+          image.startsWith(`${SITE}/`),
+          address.test(pathOf(image)),
+        ]).to.deep.equal([0, true, true]);
+        servedPage.contentType(pathOf(image)).should('eq', type);
+        if (width !== undefined) servedPage.pngWidth(pathOf(image)).should('eq', width);
+      });
+    });
+  }
+});

@@ -4,6 +4,7 @@ import CaseStudyHeader from '../../components/CaseStudyHeader.astro';
 import SourceBlock from '../../components/SourceBlock.astro';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import { getVisibleCaseStudies } from '../../lib/case-study-entries';
+import { socialImage } from '../../lib/social-image';
 import '../../styles/prism.css';
 
 /** One page per study this build shows, so a draft gets no page outside `astro dev`. */
@@ -19,9 +20,11 @@ interface Props {
 const { entry } = Astro.props;
 const { data } = entry;
 const { Content } = await render(entry);
+// A study without a cover previews with the site's picture.
+const image = data.cover === undefined ? undefined : await socialImage(data.cover, data.title);
 ---
 
-<BaseLayout title={data.title} description={data.summary}>
+<BaseLayout title={data.title} description={data.summary} type="article" image={image}>
   <div class="detail-column">
     <CaseStudyHeader
       title={data.title}

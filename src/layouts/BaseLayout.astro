@@ -5,6 +5,13 @@ import site from '@site-config';
 import SiteFooter from '../components/SiteFooter.astro';
 import SiteHeader from '../components/SiteHeader.astro';
 import { formatBuildStamp } from '../lib/build-stamp';
+import {
+  absoluteUrl,
+  canonicalUrl,
+  defaultSocialImage,
+  pageTitle,
+  type SocialImage,
+} from '../lib/seo';
 import { resolveSiteMode } from '../lib/site-mode';
 
 interface Props {
@@ -12,10 +19,22 @@ interface Props {
   description: string;
   /** Asks search engines to leave the page out of their results. */
   noindex?: boolean;
+  /** The picture a link preview shows. Without one, the site's own. */
+  image?: SocialImage | undefined;
+  /** What a link preview is told the page is. */
+  type?: 'website' | 'article';
 }
 
-const { title, description, noindex = false } = Astro.props;
-const pageTitle = title ? `${title} · ${site.name}` : site.name;
+const {
+  title,
+  description,
+  noindex = false,
+  image = defaultSocialImage(site.name),
+  type = 'website',
+} = Astro.props;
+const documentTitle = pageTitle(site, title);
+// A page that search engines leave out has no address to offer them.
+const canonical = noindex ? undefined : canonicalUrl(import.meta.env.SITE, Astro.url.pathname);
 const buildStamp = formatBuildStamp(process.env, resolveSiteMode(process.env.SITE_MODE));
 ---
 
@@ -23,9 +42,19 @@ const buildStamp = formatBuildStamp(process.env, resolveSiteMode(process.env.SIT
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>{pageTitle}</title>
+    <title>{documentTitle}</title>
     <meta name="description" content={description} />
     {noindex && <meta name="robots" content="noindex" />}
+    {canonical && <link rel="canonical" href={canonical} />}
+    <meta property="og:title" content={documentTitle} />
+    <meta property="og:description" content={description} />
+    {canonical && <meta property="og:url" content={canonical} />}
+    <meta property="og:site_name" content={site.name} />
+    <meta property="og:locale" content="en_GB" />
+    <meta property="og:type" content={type} />
+    <meta property="og:image" content={absoluteUrl(import.meta.env.SITE, image.src)} />
+    <meta property="og:image:alt" content={image.alt} />
+    <meta name="twitter:card" content="summary_large_image" />
     {/*
       Chrome and Firefox take the SVG and never ask for the .ico (checked by hand in version 159 of
       each). `sizes` on the .ico is there for Chrome, which is reported to prefer an .ico without

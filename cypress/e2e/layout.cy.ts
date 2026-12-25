@@ -19,9 +19,9 @@ describe('Layout', () => {
     },
   );
 
-  it('the home page is titled with the site name', () => {
+  it('the home page is titled with the name and the job title', () => {
     homeActions.visit();
-    sitePage.title().should('eq', 'Thomas Southcott');
+    sitePage.title().should('eq', 'Thomas Southcott · Fixture QA Engineer');
   });
 
   it('no navigation item is current on the home page', () => {

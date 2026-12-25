@@ -3,7 +3,13 @@ import Lightbox from '../../components/Lightbox.astro';
 import PhotoGrid from '../../components/PhotoGrid.astro';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import { loadPhotoManifest } from '../../lib/photo-manifest';
-import { formatAlbumDate, formatPhotoCount, lightboxItems } from '../../lib/photos';
+import {
+  coverPhoto,
+  formatAlbumDate,
+  formatPhotoCount,
+  largestWebp,
+  lightboxItems,
+} from '../../lib/photos';
 import type { Album } from '../../lib/photos-schema';
 import '../../generated/photo-placeholders.css';
 
@@ -19,11 +25,13 @@ interface Props {
 const { album } = Astro.props;
 const count = formatPhotoCount(album.photos.length);
 const month = formatAlbumDate(album.date);
+const cover = coverPhoto(album);
 ---
 
 <BaseLayout
   title={album.title}
   description={album.description ?? `${album.title}: ${count} from ${month}.`}
+  image={{ src: largestWebp(cover), alt: cover.alt }}
 >
   <div class="stack">
     <header class="stack">

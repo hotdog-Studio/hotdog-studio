@@ -6,7 +6,8 @@ import ProductShots from '../../components/ProductShots.astro';
 import SourceBlock from '../../components/SourceBlock.astro';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import { getVisibleProducts } from '../../lib/product-entries';
-import { otherProducts, productHref, productSource } from '../../lib/products';
+import { leadScreenshot, otherProducts, productHref, productSource } from '../../lib/products';
+import { socialImage } from '../../lib/social-image';
 import '../../styles/prism.css';
 
 /** One page per product this build shows, so a draft gets no page outside `astro dev`. */
@@ -26,9 +27,14 @@ interface Props {
 const { entry, others } = Astro.props;
 const { data } = entry;
 const { Content } = await render(entry);
+const lead = leadScreenshot(data.screenshots);
 ---
 
-<BaseLayout title={data.name} description={data.summary}>
+<BaseLayout
+  title={data.name}
+  description={data.summary}
+  image={await socialImage(lead.src, lead.alt)}
+>
   <div class="detail-column">
     <ProductHeader
       name={data.name}

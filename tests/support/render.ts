@@ -14,3 +14,25 @@ export async function renderHtml(
   const html = await container.renderToString(Component, { props });
   return parseHTML(`<!doctype html><html><body>${html}</body></html>`).document;
 }
+
+/**
+ * Renders a whole page, such as the layout, as the page at `path`, with `body` in its slot. The
+ * request's origin is not the site's own, so a tag that echoes the request cannot pass for one
+ * that names the site.
+ */
+export async function renderPage(
+  Component: AstroComponentFactory,
+  {
+    props = {},
+    path = '/',
+    body = '',
+  }: { props?: Record<string, unknown>; path?: string; body?: string } = {},
+): Promise<Document> {
+  const container = await experimental_AstroContainer.create();
+  const html = await container.renderToString(Component, {
+    props,
+    slots: { default: body },
+    request: new Request(new URL(path, 'https://unit.test')),
+  });
+  return parseHTML(html).document;
+}
