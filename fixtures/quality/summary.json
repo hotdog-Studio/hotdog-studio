@@ -1,0 +1,225 @@
+{
+  "schemaVersion": 1,
+  "build": {
+    "number": "128",
+    "commit": "0123456789abcdef0123456789abcdef01234567",
+    "commitUrl": "https://github.com/hotdog-Studio/hotdog-studio/commit/0123456789abcdef0123456789abcdef01234567",
+    "builtAt": "2026-12-20T14:03:00Z",
+    "ci": "Jenkins"
+  },
+  "gates": [
+    {
+      "id": "unit",
+      "label": "Unit and component tests",
+      "status": "passed",
+      "figures": [
+        {
+          "label": "Tests",
+          "value": "707"
+        },
+        {
+          "label": "Failed",
+          "value": "0"
+        },
+        {
+          "label": "Skipped",
+          "value": "0"
+        }
+      ],
+      "detail": {
+        "tests": 707,
+        "failed": 0,
+        "skipped": 0
+      }
+    },
+    {
+      "id": "e2e",
+      "label": "Browser tests",
+      "status": "passed",
+      "figures": [
+        {
+          "label": "Tests",
+          "value": "448"
+        },
+        {
+          "label": "Failed",
+          "value": "0"
+        },
+        {
+          "label": "Pending",
+          "value": "6"
+        }
+      ],
+      "detail": {
+        "tests": 448,
+        "failed": 0,
+        "pending": 6
+      }
+    },
+    {
+      "id": "visual",
+      "label": "Visual regression",
+      "status": "passed",
+      "figures": [
+        {
+          "label": "Screenshots",
+          "value": "44"
+        },
+        {
+          "label": "Different",
+          "value": "0"
+        }
+      ],
+      "detail": {
+        "screenshots": 44,
+        "different": 0
+      }
+    },
+    {
+      "id": "a11y",
+      "label": "Accessibility",
+      "status": "passed",
+      "figures": [
+        {
+          "label": "Pages",
+          "value": "15"
+        },
+        {
+          "label": "Violations",
+          "value": "0"
+        }
+      ],
+      "detail": {
+        "pages": 15,
+        "violations": 0
+      }
+    },
+    {
+      "id": "smoke",
+      "label": "Smoke test",
+      "status": "passed",
+      "figures": [
+        {
+          "label": "Pages",
+          "value": "15"
+        },
+        {
+          "label": "Errors",
+          "value": "0"
+        }
+      ],
+      "detail": {
+        "pages": 15,
+        "errors": 0
+      }
+    },
+    {
+      "id": "links",
+      "label": "Links",
+      "status": "passed",
+      "figures": [
+        {
+          "label": "Links checked",
+          "value": "132"
+        },
+        {
+          "label": "Broken",
+          "value": "0"
+        }
+      ],
+      "detail": {
+        "linksChecked": 132,
+        "broken": 0
+      }
+    },
+    {
+      "id": "privacy",
+      "label": "Photo privacy",
+      "status": "passed",
+      "figures": [
+        {
+          "label": "Files scanned",
+          "value": "212"
+        },
+        {
+          "label": "With metadata",
+          "value": "0"
+        }
+      ],
+      "detail": {
+        "filesScanned": 212,
+        "withMetadata": 0
+      }
+    },
+    {
+      "id": "lighthouse",
+      "label": "Lighthouse",
+      "status": "passed",
+      "figures": [
+        {
+          "label": "Pages",
+          "value": "6"
+        },
+        {
+          "label": "Lowest performance",
+          "value": "97"
+        },
+        {
+          "label": "Largest layout shift",
+          "value": "0.01"
+        }
+      ],
+      "detail": {
+        "pages": 6,
+        "lowestPerformance": 97,
+        "largestLayoutShift": 0.01
+      }
+    },
+    {
+      "id": "container",
+      "label": "Container",
+      "status": "passed",
+      "figures": [
+        {
+          "label": "Checks",
+          "value": "21"
+        },
+        {
+          "label": "Failed",
+          "value": "0"
+        }
+      ],
+      "detail": {
+        "checks": 21,
+        "failed": 0
+      }
+    },
+    {
+      "id": "placeholders",
+      "label": "Placeholders",
+      "status": "passed",
+      "figures": [
+        {
+          "label": "Pages read",
+          "value": "15"
+        },
+        {
+          "label": "Placeholders",
+          "value": "0"
+        }
+      ],
+      "detail": {
+        "pagesRead": 15,
+        "placeholders": 0
+      }
+    }
+  ],
+  "content": {
+    "products": 2,
+    "caseStudies": 4,
+    "sideProjects": 2,
+    "albums": 2,
+    "photos": 5,
+    "photosWithAlt": 4
+  }
+}

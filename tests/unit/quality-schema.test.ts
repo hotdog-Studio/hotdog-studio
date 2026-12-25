@@ -1,0 +1,147 @@
+import { readFileSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+import { QUALITY_GATES } from '../../src/lib/quality-gates';
+import { parseQualitySummary, type Gate, type QualitySummary } from '../../src/lib/quality-schema';
+
+const gate: Gate = {
+  id: 'unit',
+  label: 'Unit and component tests',
+  status: 'passed',
+  figures: [{ label: 'Tests', value: '12' }],
+  detail: { tests: 12 },
+};
+const valid: QualitySummary = {
+  schemaVersion: 1,
+  build: {
+    number: '7',
+    commit: 'abc1234def5678',
+    commitUrl: 'https://github.com/example/site/commit/abc1234def5678',
+    builtAt: '2026-12-20T14:03:00Z',
+    ci: 'Jenkins',
+  },
+  gates: [gate],
+  content: {
+    products: 3,
+    caseStudies: 1,
+    sideProjects: 4,
+    albums: 2,
+    photos: 30,
+    photosWithAlt: 28,
+  },
+};
+const withBuild = (change: object) => ({ ...valid, build: { ...valid.build, ...change } });
+const withGate = (change: object) => ({ ...valid, gates: [{ ...gate, ...change }] });
+const withContent = (change: object) => ({ ...valid, content: { ...valid.content, ...change } });
+const without = (object: object, key: string) =>
+  Object.fromEntries(Object.entries(object).filter(([name]) => name !== key));
+
+describe('parseQualitySummary', () => {
+  it('returns a summary it accepts, key for key', () =>
+    expect(parseQualitySummary(JSON.parse(JSON.stringify(valid)))).toEqual(valid));
+
+  it('accepts a gate id it does not know, a gate with no figures and a run with no gates', () => {
+    const gates = [
+      { ...gate, id: 'a-gate-from-the-future' },
+      { ...gate, status: 'missing', figures: [], detail: {} },
+    ];
+    expect([
+      parseQualitySummary({ ...valid, gates })?.gates,
+      parseQualitySummary({ ...valid, gates: [] })?.gates,
+    ]).toEqual([gates, []]);
+  });
+
+  it('drops keys it does not know, and keeps a gate detail whole', () => {
+    const detail = { pages: [{ path: '/', performance: 0.99 }] };
+    const noisy = {
+      ...withBuild({ extra: 1 }),
+      extra: 1,
+      gates: [{ ...gate, extra: 1, detail }],
+    };
+    expect(parseQualitySummary(noisy)).toEqual({ ...valid, gates: [{ ...gate, detail }] });
+  });
+
+  it('drops keys it does not know from a figure and from the counts', () => {
+    const noisy = {
+      ...withContent({ extra: 1 }),
+      gates: [{ ...gate, figures: [{ label: 'Tests', value: '12', extra: 1 }] }],
+    };
+    expect(parseQualitySummary(noisy)).toStrictEqual(valid);
+  });
+
+  it.each([
+    '2026-12-20T14:03:00Z',
+    '2026-12-20T14:03Z',
+    '2026-12-20T14:03:00.123Z',
+    '2026-12-20T15:03:59+01:00',
+  ])('accepts the build time %s', (builtAt) => {
+    expect(parseQualitySummary(withBuild({ builtAt }))?.build.builtAt).toBe(builtAt);
+  });
+
+  it('accepts a commitUrl over plain http, and counts of zero', () => {
+    expect(parseQualitySummary(withBuild({ commitUrl: 'http://example.com/c/1' }))).toBeDefined();
+    expect(parseQualitySummary(withContent({ photos: 0 }))?.content.photos).toBe(0);
+  });
+
+  it.each([
+    ['text', JSON.stringify(valid)],
+    ['a later schema version', { ...valid, schemaVersion: 2 }],
+    ['a schema version as text', { ...valid, schemaVersion: '1' }],
+    ['an empty commit', withBuild({ commit: '' })],
+    ['a commitUrl that is a script', withBuild({ commitUrl: 'javascript:alert(1)' })],
+    ['a build time in words', withBuild({ builtAt: 'December 20, 2026 14:03 UTC' })],
+    ['a build time with no zone', withBuild({ builtAt: '2026-12-20T14:03:00' })],
+    ['a build time with no time', withBuild({ builtAt: '2026-12-20' })],
+    ['a build time in a month that does not exist', withBuild({ builtAt: '2026-13-01T00:00:00Z' })],
+    ['a status of its own', withGate({ status: 'skipped' })],
+    ['a figure whose value is a number', withGate({ figures: [{ label: 'Tests', value: 12 }] })],
+    ['a detail that is a list', withGate({ detail: [12] })],
+    ['a count below zero', withContent({ photos: -1 })],
+    ['a count that is not whole', withContent({ photos: 1.5 })],
+    ['nothing at all', undefined],
+    ['null', null],
+    ['a list', [valid]],
+    ['a build that is null', { ...valid, build: null }],
+    ['gates that are not a list', { ...valid, gates: {} }],
+    ['a gate that is not an object', { ...valid, gates: [gate, null] }],
+    ['figures that are not a list', withGate({ figures: {} })],
+    ['a figure that is not an object', withGate({ figures: ['Tests 12'] })],
+    ['a figure with an empty label', withGate({ figures: [{ label: '', value: '12' }] })],
+    ['a detail that is null', withGate({ detail: null })],
+    ['content that is a list', { ...valid, content: [] }],
+    ['a count as text', withContent({ photos: '30' })],
+    ['a build number that is a number', withBuild({ number: 7 })],
+    ['a commitUrl that is not an address', withBuild({ commitUrl: '/commit/abc' })],
+    ['a commitUrl of another protocol', withBuild({ commitUrl: 'ftp://example.com/abc' })],
+  ])('refuses %s', (_label, value) => expect(parseQualitySummary(value)).toBeUndefined());
+
+  it.each(Object.keys(valid))('refuses a summary with no %s', (key) =>
+    expect(parseQualitySummary(without(valid, key))).toBeUndefined(),
+  );
+
+  it.each(Object.keys(valid.build))('refuses a build with no %s, or an empty one', (key) => {
+    expect(parseQualitySummary({ ...valid, build: without(valid.build, key) })).toBeUndefined();
+    expect(parseQualitySummary(withBuild({ [key]: '' }))).toBeUndefined();
+  });
+
+  it.each(Object.keys(gate))('refuses a gate with no %s', (key) =>
+    expect(parseQualitySummary({ ...valid, gates: [without(gate, key)] })).toBeUndefined(),
+  );
+
+  it.each(['id', 'label'])('refuses a gate with an empty %s', (key) =>
+    expect(parseQualitySummary(withGate({ [key]: '' }))).toBeUndefined(),
+  );
+
+  it.each(Object.keys(valid.content))('refuses counts with no %s', (key) =>
+    expect(parseQualitySummary({ ...valid, content: without(valid.content, key) })).toBeUndefined(),
+  );
+
+  it('accepts the fixture summary with nothing dropped: a passing run of all ten gates in order, each with a figure', () => {
+    const fixture: unknown = JSON.parse(readFileSync('fixtures/quality/summary.json', 'utf8'));
+    const summary = parseQualitySummary(fixture);
+    expect(summary).toEqual(fixture);
+    expect(summary?.gates.map(({ id, label, status }) => [id, label, status])).toEqual(
+      QUALITY_GATES.map(({ id, label }) => [id, label, 'passed']),
+    );
+    expect(summary?.gates.filter(({ figures }) => figures.length === 0)).toEqual([]);
+  });
+});

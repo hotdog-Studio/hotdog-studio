@@ -1,0 +1,131 @@
+---
+import { QUALITY_GATES } from '../lib/quality-gates';
+import type { QualitySummary } from '../lib/quality-schema';
+import { SUMMARY_PATH } from '../lib/quality-state';
+
+interface Props {
+  repository: string;
+}
+
+const { repository } = Astro.props;
+const counts: [keyof QualitySummary['content'], string][] = [
+  ['products', 'Products'],
+  ['caseStudies', 'Case studies'],
+  ['sideProjects', 'Side projects'],
+  ['albums', 'Albums'],
+  ['photos', 'Photos'],
+  ['photosWithAlt', 'Photos with alt text'],
+];
+
+// The empty places are filled in by drawQuality (src/lib/quality-draw.ts), and each keeps its room
+// below, so that a result moves nothing. role="list" keeps the list a list in Safari, which drops
+// the role from a list with no bullets.
+---
+
+<div data-quality data-repository={repository}>
+  <p role="status" data-quality-status></p>
+  <noscript>
+    <p>
+      The results are filled in by a script. <a href={SUMMARY_PATH}>Read the raw results</a>.
+    </p>
+  </noscript>
+  <ul class="bare-list" role="list" aria-label="Gates">
+    {QUALITY_GATES.map(({ id, label, description }) => (
+      <li data-gate={id}>
+        <h2>{label}</h2>
+        <p data-gate-description>{description}</p>
+        <p data-gate-status></p>
+        <p data-gate-figures></p>
+      </li>
+    ))}
+  </ul>
+  <section aria-labelledby="quality-content-heading" data-quality-content hidden>
+    <h2 id="quality-content-heading">In this build</h2>
+    <dl>
+      {counts.map(([key, label]) => (
+        <div>
+          <dt>{label}</dt>
+          <dd data-count={key}></dd>
+        </div>
+      ))}
+    </dl>
+  </section>
+</div>
+
+<style>
+  [data-quality] {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-stack);
+    max-inline-size: var(--measure);
+  }
+
+  p,
+  h2,
+  ul,
+  dl,
+  dd {
+    margin: 0;
+  }
+
+  /* Its longest sentence takes three lines on a 320px screen. */
+  [data-quality-status] {
+    min-block-size: 3lh;
+  }
+
+  /* The script makes these links, so they carry no scope. An inline block is a whole line tall. */
+  [data-quality] :global(a) {
+    display: inline-block;
+  }
+
+  ul {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-stack);
+  }
+
+  h2 {
+    margin-block-end: 0.25rem;
+    font-size: var(--step-1);
+  }
+
+  [data-gate-description] {
+    color: var(--color-text-muted);
+  }
+
+  [data-gate-status] {
+    min-block-size: 1lh;
+    font-weight: 600;
+  }
+
+  /* Three figures wrap once on a phone. */
+  [data-gate-figures] {
+    min-block-size: 2lh;
+  }
+
+  /* A figure is never split from its name. */
+  [data-gate-figures] :global(span) {
+    white-space: nowrap;
+  }
+
+  /* Out of sight but still taking its room, so that showing it does not push the footer down. */
+  section[hidden] {
+    display: block;
+    visibility: hidden;
+  }
+
+  dl {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+  }
+
+  dt {
+    font-weight: 600;
+  }
+
+  dd {
+    min-block-size: 1lh;
+    color: var(--color-text-muted);
+  }
+</style>
