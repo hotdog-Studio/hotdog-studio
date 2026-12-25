@@ -1,6 +1,6 @@
 # hotdog.studio
 
-The source of [hotdog.studio](https://hotdog.studio), Thomas Southcott's portfolio. It is a static [Astro](https://astro.build) site of product pages, side projects, an About page, photography albums and a public quality report, built to be evidence for its own message: the repository carries a real test suite and quality gates. The design is in the [design spec](docs/superpowers/specs/2026-10-14-hotdog-studio-portfolio-design.md), as changed since by the designs for the [Cypress tests](docs/superpowers/specs/2026-12-24-cypress-e2e-design.md), the [product pages](docs/superpowers/specs/2026-12-24-product-pages-design.md) and the [About page and side projects](docs/superpowers/specs/2026-12-25-about-and-side-projects-design.md).
+The source of [hotdog.studio](https://hotdog.studio), Thomas Southcott's portfolio. It is a static [Astro](https://astro.build) site of product pages, side projects, an About page, photography albums and a public quality report, built to be evidence for its own message: the repository carries a real test suite and quality gates. The design is in the [design spec](docs/superpowers/specs/2026-10-14-hotdog-studio-portfolio-design.md), as changed since by the designs for the [Cypress tests](docs/superpowers/specs/2026-12-24-cypress-e2e-design.md), the [product pages](docs/superpowers/specs/2026-12-24-product-pages-design.md), the [About page and side projects](docs/superpowers/specs/2026-12-25-about-and-side-projects-design.md) and the [remaining pages, the container and the gates](docs/superpowers/specs/2026-12-25-finishing-design.md).
 
 ## Prerequisites
 
@@ -60,7 +60,7 @@ Astro keeps what it has parsed from the content files between runs. It parses a 
 The site's words live in two places:
 
 - `src/content/` holds the product pages (`src/content/products/`, one Markdown file each, named by its address under `/products`, with the product's screenshots in a folder of the same name beside it), the side projects (`src/content/side-projects.yaml`, a list of names, descriptions and repositories, and `src/content/case-studies/`, one Markdown file for each side project that has a write-up, named by its address under `/side-projects`) and the About page (`src/content/about.md`: the work history and the skills in its front matter, the bio in its body).
-- `src/site.config.ts` holds your name, job title, tagline, pitch, email, links, CV path and the open-to-work banner.
+- `src/site.config.ts` holds your name, job title, tagline, pitch, email, links, CV path, the repository's address (`repository`, which `/quality` links to when no results were published with a build) and the open-to-work banner.
 
 When you write a case study:
 
@@ -92,8 +92,8 @@ After editing, run `npm run format`. `npm run lint` checks the formatting too, M
 
 ## Search engines and link previews
 
-- Every page gets its Open Graph tags from the layout, and every page but the 404 page gets a canonical link.
-- The picture a link preview shows is a product page's lead screenshot, a case study's `cover` when it has one, or an album's cover photo. Every other page's is `public/og-default.png`.
+- Every page gets its Open Graph tags from the layout, and a canonical link unless it asks not to be indexed.
+- The picture a link preview shows is a product page's lead screenshot, a case study's `cover` when it has one, or an album's cover photo. Every other page's is `public/og-default.png`. A case study's `cover` must be a PNG or a JPEG, because the picture for link previews is made from it and an SVG stops the build.
 - The home page carries a JSON-LD description of the person, from the site config.
 - `@astrojs/sitemap` writes the sitemap, and `public/robots.txt` names it at the site's own address, which a unit test holds.
 - The 404 page is left out of the sitemap, asks not to be indexed and has no canonical link and no `og:url`.
