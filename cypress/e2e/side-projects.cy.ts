@@ -10,8 +10,8 @@ const NAMES = [
   'Fixture sanitized study',
   'Fixture private study',
   'Fixture live study',
-  'Fixture project one',
   'Fixture project two',
+  'Fixture project one',
 ];
 
 describe('Side projects', () => {
@@ -29,8 +29,8 @@ describe('Side projects', () => {
         'A fixture study that links a repository and carries a note about what was changed.',
         'A private fixture study whose source stays closed, so it carries no code links.',
         'A private fixture study of a product with a live site and no repository.',
-        'First fixture project.',
         'Second fixture project.',
+        'First fixture project.',
       ]);
   });
 

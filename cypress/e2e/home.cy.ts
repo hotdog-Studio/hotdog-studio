@@ -39,8 +39,8 @@ describe('Home', () => {
         'Fixture sanitized study',
         'Fixture private study',
         'Fixture live study',
-        'Fixture project one',
         'Fixture project two',
+        'Fixture project one',
       ]);
   });
 
