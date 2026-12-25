@@ -90,13 +90,13 @@ What differs from the spec's shape:
 - `figures` is new: a gate's key numbers, already worded for a person ("Passed 707", "Files scanned 212"). The page draws them as they come, so it needs no code of its own for each gate and does not break when a gate is added. `detail` stays as the spec has it, the raw numbers for a machine, and the page does not draw it.
 - `content` counts products and side projects as well as case studies, because that is what the site now holds.
 - The gates are the spec's eight and two more: `visual` (the spec ran the screenshots inside `test:e2e`; a row of its own says more) and `placeholders` (§6.6). In order: `unit`, `e2e`, `visual`, `a11y`, `smoke`, `links`, `privacy`, `lighthouse`, `container`, `placeholders`. Their ids, labels and one-sentence descriptions live in one list, `src/lib/quality-gates.ts`, which the page and the summary script both read.
-- The parser refuses a `commitUrl` that is not an `http` or `https` address, because the page makes a link of it. It accepts a gate id it does not know, so an older page can still draw a newer summary.
+- The parser refuses a `commitUrl` that is not an `http` or `https` address, because the page makes a link of it. It accepts a gate id it does not know, so an older page can still draw a newer summary. It keeps only the keys it knows, refuses an empty string, and takes a build time only as a date and time with a zone, which is what `new Date().toISOString()` writes: browsers do not agree about the other forms.
 
 **The page.** A static page that explains each gate, with one script that fills in the results.
 
 - Served as HTML: the heading, a paragraph saying that these are the results of the run that shipped this exact version, and the list of gates from `quality-gates.ts`, each with its sentence and an empty place for its result. So the explanation is there without the script, and filling in a result moves almost nothing (the layout-shift budget is 0.05).
-- The script fetches `/quality/summary.json` from the same origin and fills in: the build (number, commit as a link, time in UTC, CI name), each gate's status and figures, and the content counts. A status is a word ("Passed", "Failed", "Not run"), never a colour alone. Text goes in as text nodes, never as HTML.
-- Three states. **Results**: a 200 with a summary the parser accepts. **None**: a 404, a 204 or a failed request shows "No pipeline results were published with this build." and a link to the repository. **Unreadable**: a 200 the parser refuses shows "The pipeline results published with this build could not be read." and a link to the raw file. The spec has the first two.
+- The script fetches `/quality/summary.json` from the same origin and fills in: the build (number, commit as a link, time in UTC, CI name), each gate's status and figures, and the content counts. A status is a word ("Passed", "Failed", "Not run"), never a colour alone. A gate's figures are one line of text, not a list, because an empty list would be a finding for the accessibility gate. Text goes in as text nodes, never as HTML.
+- Three states. **Results**: a 200 with a summary the parser accepts. **None**: any answer but a 200 (the 404 of `astro preview`, the container's 204) or a failed request shows "No pipeline results were published with this build." and a link to the repository. **Unreadable**: a 200 the parser refuses shows "The pipeline results published with this build could not be read." and a link to the raw file. The spec has the first two.
 - A `<noscript>` line links to the raw JSON.
 - The logic is two pure modules, unit-tested with the document the tests already use: one turns a fetch result into a state, one draws a state into a document. The page's own script only joins them.
 
@@ -108,9 +108,9 @@ What differs from the spec's shape:
 
 ### 4.3 SEO and metadata (spec §4.10)
 
-- **Canonical link** on every page, from the site address and the page's path, with no trailing slash except on the home page.
-- **Open Graph and Twitter card tags** on every page: title, description, address, site name, locale `en_GB`, type (`article` for a case study, `website` for the rest), image with its alt text, and `summary_large_image` for the card.
-- **Images.** The default is `public/og-default.png`, 1200 by 630: the studio's icon and the name, made by the script that makes the icons and committed. A product page uses its lead screenshot as a PNG no wider than 1200 pixels. A case study uses its cover when it has one. An album uses its cover's largest WebP, as the follow-ups note already ruled. Image addresses are absolute.
+- **Canonical link** on every page but one marked `noindex`, from the site address and the page's path, with no trailing slash except on the home page. The 404 page is served for any wrong address and has none of its own, so it carries neither a canonical link nor an `og:url`.
+- **Open Graph and Twitter card tags** on every page: title, description, address, site name, locale `en_GB`, type (`article` for a case study, `website` for the rest), image with its alt text, and `summary_large_image` for the card. The title is the document's title. `twitter:card` is the only Twitter tag, because X reads the rest from the Open Graph tags.
+- **Images.** The default is `public/og-default.png`, 1200 by 630: the studio's icon and the name, made by the script that makes the icons and committed. A product page uses its lead screenshot as a PNG no wider than 1200 pixels. A case study uses its cover when it has one, described by the study's title, because the schema gives a cover no alt text. An album uses its cover's largest WebP, as the follow-ups note already ruled. Image addresses are absolute.
 - **The home page's title** becomes the name and the job title ("Thomas Southcott · QA Automation Engineer"). The config's own comment says the job title is for the page metadata, and nothing used it. Every other page keeps "Page · Thomas Southcott".
 - **Sitemap and robots.** `@astrojs/sitemap` (3.7.8, pinned) and a static `public/robots.txt` that allows everything and names the sitemap. Drafts and the 404 page are not in it.
 - **JSON-LD `Person`** on the home page only: name, address, job title, and `sameAs` for GitHub, LinkedIn and Reel Raffle. It is an inline `<script type="application/ld+json">`. A browser never runs such a block and the content policy does not apply to it, so the rule "no inline script" becomes "no inline script that runs", and the tests that count inline scripts leave this type out and count it separately: one on the home page, none anywhere else.
@@ -123,7 +123,7 @@ One plugin in the Markdown pipeline, beside the one that makes code blocks focus
 - it wraps each table in a `div` that scrolls sideways and can take focus, as a code block does, so a wide table no longer scrolls the page at 320 pixels;
 - it turns the inline `style="text-align: …"` that an aligned column gets into a class, because the content policy (`style-src 'self'`) blocks a `style` attribute.
 
-A fixture case study gains an aligned table wider than a phone and a small diagram, so the existing checks for `style` attributes and sideways scroll cover both.
+A fixture case study gains an aligned table wider than a phone and a small diagram, so the existing checks for `style` attributes and sideways scroll cover both. The fixture bio gains a table too, and `/about` a check of sideways scroll, because a table can be written there as well and that page loads no code-block styles.
 
 ### 4.5 The tests' guard learns to expect a failure
 
@@ -131,7 +131,7 @@ Every browser test fails if its page gets a response of 400 or more from the sit
 
 ### 4.6 Small things from the follow-ups note
 
-- The message for a bad web address and the "must not be empty" helper get one home, shared by the two schema files.
+- The message for a bad web address and the "must not be empty" helper get one home, shared by the four files that each had a copy.
 - The roadmap, the follow-ups note and the README are brought up to date.
 
 Not in this part, and why: the checks for `TODO(thomas)` in `about.md` and `side-projects.yaml` (§6.6: they are a release gate, not a build failure); the headshot (there is no picture); a rule against listing a project twice (nothing lists one twice).
@@ -203,7 +203,7 @@ It fails today, and that is the point: no release image can be built while a pla
 |---|---|
 | §4.7 | Three states, not two; the results fill a list that is already on the page (§4.2). |
 | §4.9 | The links are Home, Products, Side projects and Photos (§4.1). |
-| §4.10 | The home page's title carries the job title; the album's social image is a WebP (§4.3). |
+| §4.10 | The home page's title carries the job title; the album's social image is a WebP; a `noindex` page has no canonical link (§4.3). |
 | §5.1 | The site config gains `repository` (§4.2). |
 | §8.3 | "No inline script" becomes "no inline script that runs" (§4.3). A test may expect one failed response (§4.5). |
 | §8.4 | The page list (§6.2). |
@@ -242,6 +242,10 @@ Each with what it costs if it is wrong.
 18. **The runner refuses three more settings** in place of pinning test counts. Cost: a setting not on the list can still change a run.
 19. **A Jenkinsfile is drafted,** though the spec leaves it to him. Cost: he deletes it or rewrites it. It deploys nothing by default.
 20. **The photo pipeline's two "before M6" items are done in Part B.** Cost: a change to code that is otherwise finished; both have tests.
+21. **The 404 page has no canonical link and no `og:url`.** Cost: a checker that wants a canonical link on every page complains about that one.
+22. **Any answer but a 200 reads as "no results".** Cost: a server error on the summary reads as "nothing was published", not as an error. The page still explains the gates.
+23. **The parser takes a build time only with a zone, and drops keys it does not know.** Cost: a summary written by hand in another date form is called unreadable.
+24. **A case study's cover is described by the study's title, and `twitter:card` is the only Twitter tag.** Cost: a preview's alt text names the study, not the picture. A key for the cover's own alt text is a small change later.
 
 ## 10. Left to the builder
 
