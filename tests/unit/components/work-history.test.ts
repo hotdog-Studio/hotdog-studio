@@ -34,11 +34,23 @@ describe('WorkHistory', () => {
     ]);
   });
 
-  it('puts the job title and the period on one line under the employer', async () => {
+  it('puts the job title and the period on one line', async () => {
     const doc = await renderHtml(WorkHistory, { roles: [full, bare] });
     expect(
       [...doc.querySelectorAll('ol > li')].map((role) => text(role.querySelector('p'))),
     ).toEqual(['Principal tester, May 2021 to now', 'Tester, 2015 to 2021']);
+  });
+
+  it('orders a role: the employer, the line, the summary, then the points', async () => {
+    const doc = await renderHtml(WorkHistory, { roles: [full, bare] });
+    expect(
+      [...doc.querySelectorAll('ol > li')].map((role) =>
+        [...role.children].map((child) => child.localName),
+      ),
+    ).toEqual([
+      ['h3', 'p', 'p', 'ul'],
+      ['h3', 'p'],
+    ]);
   });
 
   it('shows the summary and the points of interest of a role that has them', async () => {

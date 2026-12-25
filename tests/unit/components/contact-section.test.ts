@@ -40,7 +40,12 @@ describe('ContactSection', () => {
       ['GitHub', 'https://github.com/alex-example'],
       ['LinkedIn', 'https://www.linkedin.com/in/alex-example'],
     ]);
-    expect(doc.querySelectorAll('a')).toHaveLength(4);
+    expect([...doc.querySelectorAll('a')].map((link) => link.textContent?.trim())).toEqual([
+      'Download CV',
+      'Email',
+      'GitHub',
+      'LinkedIn',
+    ]);
   });
 
   // Safari drops the list role from a list with no bullets.

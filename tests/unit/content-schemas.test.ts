@@ -147,6 +147,14 @@ describe('caseStudySchema: unknown keys', () => {
     expect(result.success).toBe(false);
     expect(result.error?.issues).toEqual([unknownKeyIssue(key)]);
   });
+  it.each([
+    ['featured', true],
+    ['featuredOrder', 1],
+  ])('rejects %s in a draft too, and names the key', (key, value) => {
+    const result = schema.safeParse({ ...base, source: 'private', draft: true, [key]: value });
+    expect(result.success).toBe(false);
+    expect(result.error?.issues).toEqual([unknownKeyIssue(key)]);
+  });
 });
 
 describe('caseStudySchema: badges', () => {
