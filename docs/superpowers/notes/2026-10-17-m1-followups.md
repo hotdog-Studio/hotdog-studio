@@ -57,7 +57,7 @@ Thomas reviewed the fixture build (`/`, `/work` and the three case-study source 
 - **Accessibility (M5).** The axe gate's lightbox-open state (§8.5) should open the first photo of the newest album, by clicking it or with its `#id`.
 - **Privacy gate (M4).** `scripts/privacy-scan.ts` can reuse the metadata assertion from `photo-derive.test.ts`.
 - **Visual baselines (M4)** should include the lightbox open on `album-newer`.
-- **SEO (M3).** An album's `og:image` is its cover's largest WebP.
+- **SEO (M3).** An album's `og:image` is its cover's largest WebP. **Closed 2026-12-25.**
 - **Quality summary (M4).** `photosWithAlt` comes from the count of photos where `altIsFallback` is false.
 - **iOS Safari (Thomas, before M6):** check the full-height lightbox on a real iPhone with Safari's dynamic toolbar. It passes in the iPhone 14 emulation only.
   - **Restated 2026-12-24** ([Cypress design](../specs/2026-12-24-cypress-e2e-design.md)). The iPhone 14 emulation went with Playwright. No machine now tests Safari's own focus behaviour or the phone emulations, so this check matters more (design §7 and §8).
@@ -66,16 +66,16 @@ Thomas reviewed the fixture build (`/`, `/work` and the three case-study source 
 
 ## M3 (about, 404, quality, SEO)
 
-- **BaseLayout tests:** title composition, the meta description (case studies use `summary`, §4.10), `lang`, and `main#main`. Fold these into the SEO work.
-- **Wide Markdown tables** (GFM is on) scroll the page sideways at 320px. Add a `.prose` table wrapper or overflow rule before real studies are published.
-- Give the web-URL error message and the non-empty-string helper one shared home. Today they are duplicated across content-schemas.ts and site-config-schema.ts.
-- **Console-guard opt-out** (an option fixture), needed for the §8.3 `/quality` test that intercepts a 404.
-  - **Restated 2026-12-24** ([Cypress design](../specs/2026-12-24-cypress-e2e-design.md)). The `/quality` test will need a way to expect one failed request; `cypress/support/guards.ts` has none yet.
+- **BaseLayout tests:** title composition, the meta description (case studies use `summary`, §4.10), `lang`, and `main#main`. Fold these into the SEO work. **Closed 2026-12-25** in `tests/unit/layout.test.ts`.
+- **Wide Markdown tables** (GFM is on) scroll the page sideways at 320px. Add a `.prose` table wrapper or overflow rule before real studies are published. **Closed 2026-12-25** in `src/lib/scrollable-tables.ts`.
+- Give the web-URL error message and the non-empty-string helper one shared home. Today they are duplicated across content-schemas.ts and site-config-schema.ts. **Closed 2026-12-25** in `src/lib/schema-helpers.ts`, which four files now import.
+- **Console-guard opt-out** (an option fixture), needed for the §8.3 `/quality` test that intercepts a 404. **Closed 2026-12-25** with `siteActions.expectFailedResponse`.
+  - **Restated 2026-12-24** ([Cypress design](../specs/2026-12-24-cypress-e2e-design.md)). The `/quality` test will need a way to expect one failed request; `cypress/support/guards.ts` has none yet. **Closed 2026-12-25** with `siteActions.expectFailedResponse`.
 - Extend the scaffold checks to `src/content/about.md` and `src/content/side-projects.yaml`. The About page shows a `TODO(thomas)` from its front matter, and nothing fails the build on one (the About design, §5.4).
-- Copying `fixtures/quality/summary.json` only in fixtures mode needs a build hook or a per-mode `publicDir`.
-- `Astro.site` inside `getStaticPaths` is deprecated; use `import.meta.env.SITE`.
-- Add a fixture diagram, and assert that Markdown images carry no `style` attribute.
-- **Aligned GFM tables carry an inline style (M3, final review).** Sätteri renders `|:--|--:|` as `<th style="text-align: left">`, and `style-src 'self'` blocks it. Right-aligned number columns are likely in the "Results" sections. Fix it with a hast plugin, like `src/lib/focusable-pre.ts`, that turns the style into an `align-left`, `align-center` or `align-right` class. Add an aligned table to a fixture study so the existing `[style]` e2e check covers it.
+- Copying `fixtures/quality/summary.json` only in fixtures mode needs a build hook or a per-mode `publicDir`. **Closed 2026-12-25** in `scripts/quality/fixture-summary.ts`.
+- `Astro.site` inside `getStaticPaths` is deprecated; use `import.meta.env.SITE`. **Closed 2026-12-25**: the layout reads `import.meta.env.SITE`.
+- Add a fixture diagram, and assert that Markdown images carry no `style` attribute. **Closed 2026-12-25**: `fixtures/content/case-studies/fixture-public/diagram.svg`, tested in `cypress/e2e/case-study.cy.ts`.
+- **Aligned GFM tables carry an inline style (M3, final review).** Sätteri renders `|:--|--:|` as `<th style="text-align: left">`, and `style-src 'self'` blocks it. Right-aligned number columns are likely in the "Results" sections. Fix it with a hast plugin, like `src/lib/focusable-pre.ts`, that turns the style into an `align-left`, `align-center` or `align-right` class. Add an aligned table to a fixture study so the existing `[style]` e2e check covers it. **Closed 2026-12-25** in `src/lib/scrollable-tables.ts`.
 
 ## M4 / M5 (gates, container)
 
@@ -156,7 +156,7 @@ From the [design](../specs/2026-12-24-product-pages-design.md), §11 and §14, a
 ## About page and side projects (2026-12-25)
 
 - The headshot is in the schema and is not drawn yet (the About design, §12).
-- The 404 page, `/quality`, SEO and metadata are the rest of roadmap step 3.
+- The 404 page, `/quality`, SEO and metadata are the rest of roadmap step 3. **Closed 2026-12-25.**
 - The browser tests never see real content, so a `style` attribute or a script in the real About page or a real case study, such as one from a Markdown table with aligned columns in the bio, is caught only by the hand check Task 4 of the plan made, until the built-site gates of roadmap step 6.
 - The CV button on `/about` and in the hero points at `public/cv/thomas-southcott-cv.pdf`, which is not in the repository yet.
 - **A schema change can leave Astro's content store stale.** Task 3 of the plan changed the About schema in `src/lib/content-schemas.ts` and touched neither `src/content.config.ts` nor `src/content/about.md`, and the real build then failed on `/about` with `reading 'length'`: the store still held the entry as it was parsed before the schema gained `history` and `skills`. A fresh checkout is unaffected. After changing a schema, build once with `npm run build -- --force`, or delete `.astro/` and the two `node_modules/.astro-*` folders.
@@ -164,5 +164,16 @@ From the [design](../specs/2026-12-24-product-pages-design.md), §11 and §14, a
 - **Three sections of the original spec still name `/work`** and are to be read with `/side-projects` in its place when they are built: §4.9 (the 404 page links to Home, Work and Photos, and the header now has Products, Side projects, Photos and About), §8.7 (Lighthouse takes "the first case-study page found under `dist/work/`", and the real build may have no case-study page at all, so that rule needs another page to fall back on) and §8.8 (the container's routing checks use `/work/<slug>`).
 - **Nothing checks that the CV file exists.** `site.cv` is a required path, and `/about` shows its button whatever `openToWork` says. Add "the file `site.cv` points at is in `public/`" to the placeholder gate (M4 / M5 above).
 - **Nothing stops a project being listed twice,** once from `side-projects.yaml` and once as a case study. The About design (§3.2) treats the two as exclusive. A content-check rule could compare the names.
-- **A cheaper guard for aligned tables.** A content-check rule that fails on a table delimiter row with `:--` or `--:`, in a published Markdown file and in `about.md`, would catch the inline style without a browser. The plugin under M3 above is the fuller fix.
+- **A cheaper guard for aligned tables.** A content-check rule that fails on a table delimiter row with `:--` or `--:`, in a published Markdown file and in `about.md`, would catch the inline style without a browser. The plugin under M3 above is the fuller fix. **Closed 2026-12-25.**
 - **The Jenkinsfile should build with `--force` or on a clean workspace,** because of the stale content store described above: every schema lives in an imported module, so any schema change can leave a kept workspace's store stale.
+
+## Remaining pages (2026-12-25)
+
+- The 404 page has no canonical link and no `og:url`, so the link gate must not expect either there. The container has to answer an unknown address with `404.html` and status 404, as `astro preview` does.
+- The browser tests stub the 204 that the container will give for a missing summary. Nothing gives a real one until the container exists.
+- The summary's `builtAt` must be a date and time with a zone, which is what `new Date().toISOString()` writes. The parser refuses any other form, because browsers disagree about them. It also checks the fields itself and refuses a date or a time that does not exist, such as 30 February or 24:00, because one engine rolls 30 February over into March and another refuses it.
+- `/quality`'s script is about 1.7 KB compressed, against a budget of 15 KB. A unit test stops it importing anything but the three quality modules.
+- `public/og-default.png` is drawn in the machine's own sans-serif, so it is drawn by hand with `npm run icons` and committed, and no test compares its letters.
+- A table written as HTML inside Markdown is not wrapped and keeps its `style` attribute. A table's box and a code block take focus with no name (the [finishing design](../specs/2026-12-25-finishing-design.md), §9, call 13).
+- The JSON-LD on the home page repeats the site config's LinkedIn link, which is still a placeholder.
+- `npm install` reports audit findings in the dependency tree as it stands (21 when the sitemap integration was added on 2026-12-25), none of them in a package this work added, and nobody has read them yet.
