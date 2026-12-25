@@ -9,6 +9,7 @@ The source of [hotdog.studio](https://hotdog.studio), Thomas Southcott's portfol
 - `npm ci` also downloads Cypress and Playwright's WebKit build. If npm has not run the install scripts of `cypress` and `playwright-webkit` (npm 11 warns that they are "not yet covered by allowScripts"), `npx cypress install` and `npx playwright install webkit` fetch the same downloads.
 - `npm run test:e2e` also needs Chrome, and Firefox 140 or newer, installed on the machine.
 - On Linux, Cypress needs the system packages that its documentation lists (the `cypress/included` Docker image has them), and the `webkit` pass also needs those that `npx playwright install-deps webkit` installs. The suite has only been run on Windows so far.
+- `npm run image:candidate` and `npm run test:prod` need Docker with BuildKit: Docker Desktop on Windows, or Docker Engine 25 or newer on Linux, because the image's health check uses an option that came with it. They have only been run on Windows so far.
 
 ## Build modes
 
@@ -31,11 +32,13 @@ The source of [hotdog.studio](https://hotdog.studio), Thomas Southcott's portfol
 | `npm run test:unit`         | Runs the Vitest unit and component tests and writes a JUnit report to `reports/junit/unit.xml`.                                                                                                                                                                  |
 | `npm run test:e2e`          | Runs the Cypress suite against the fixture build in four passes and writes `reports/junit/e2e-<pass>.<hash>.xml`.                                                                                                                                                |
 | `npm run e2e:open`          | Serves the fixture build and opens Cypress's interactive runner.                                                                                                                                                                                                 |
+| `npm run image:candidate`   | Builds the candidate image from `dist/` and `docker/nginx/`, as `hotdog-studio:<BUILD_NUMBER>-candidate`, or `hotdog-studio:local-candidate` without a build number. Run `npm run build` first. It needs Docker.                                                 |
+| `npm run test:prod`         | Starts the candidate as `deploy/docker-compose.yml` confines the site, on `127.0.0.1:8088`, runs the container checks against it and removes it. It writes `reports/junit/container.xml`. See [The container](#the-container).                                   |
 | `npm run check:content`     | Checks the current mode's case studies and products against the content rules and fails on any error.                                                                                                                                                            |
 
 ## CI order
 
-CI runs these steps in order, and each exits non-zero on failure. They are steps 1 to 6 of the CI contract in section 9 of the design spec. The contract's later steps (container images, tests against the running site and the quality report) are not built yet.
+CI runs these steps in order, and each exits non-zero on failure. These are steps 1 to 8 of the CI contract in section 9 of the design spec. Of step 8 only the container checks are built. The accessibility, smoke, links, privacy and Lighthouse gates join it with the contract's later steps (the quality summary, the release image and its test), which are not built yet.
 
 1. `npm ci` installs the locked dependencies.
 2. `npm run lint` runs the static checks.
@@ -43,8 +46,10 @@ CI runs these steps in order, and each exits non-zero on failure. They are steps
 4. `npm run build:fixtures` builds the fixture site.
 5. `npm run test:e2e` tests that fixture build in the browser.
 6. `npm run build` builds the real site. It needs `PHOTOS_DIR` set (see [Photos](#photos)) and fails before building without it.
+7. `npm run image:candidate` builds the candidate image from `dist/`.
+8. `npm run test:prod` starts that image and checks it.
 
-Step 5 serves what step 4 built, so keep that order.
+Step 5 serves what step 4 built, so keep that order. Step 8 tests the image that step 7 made from step 6's `dist/`, so keep those three in order too, with one `BUILD_NUMBER` and `GIT_COMMIT` for all of them.
 
 ## Viewing the site
 
@@ -93,7 +98,7 @@ After editing, run `npm run format`. `npm run lint` checks the formatting too, M
 ## Search engines and link previews
 
 - Every page gets its Open Graph tags from the layout, and a canonical link unless it asks not to be indexed.
-- The picture a link preview shows is a product page's lead screenshot, a case study's `cover` when it has one, or an album's cover photo. Every other page's is `public/og-default.png`. A case study's `cover` must be a PNG or a JPEG, because the picture for link previews is made from it and an SVG stops the build.
+- The picture a link preview shows is a product page's lead screenshot, a case study's `cover` when it has one, or an album's cover photo. Every other page's is `public/og-default.png`. A case study's `cover` must not be an SVG: the picture for link previews is made from it, and an SVG stops the build.
 - The home page carries a JSON-LD description of the person, from the site config.
 - `@astrojs/sitemap` writes the sitemap, and `public/robots.txt` names it at the site's own address, which a unit test holds.
 - The 404 page is left out of the sitemap, asks not to be indexed and has no canonical link and no `og:url`.
@@ -126,11 +131,12 @@ photos: # optional per-photo metadata, keyed by filename
 ```
 
 - **Formats.** `.jpg`, `.jpeg`, `.png`, `.tif`, `.tiff` and `.webp`, in any letter case. Anything else, RAW and HEIC included, fails the build with a list of the files, so export those as JPEG from your editor first.
+- **Names.** A `cover` and a key of `photos` match a file whatever the letter case and however an accented letter is stored (a Mac may store `é` as two characters). Two files that differ only in those ways are reported as a problem.
 - **Alt text.** A photo without `alt` gets `<Album title>, photo <n> of <m>` and the build prints a warning naming the album and the files. Write real alt text for every photo before publishing.
-- **Drafts.** An album with `draft: true` shows under `npm run dev` and nowhere else. A build never publishes it, but its folder and `album.yaml` must still be valid, so a HEIC file or a bad `album.yaml` inside a draft album still fails the build.
+- **Drafts.** An album with `draft: true` shows under `npm run dev` and nowhere else. A build never publishes it, but its folder and `album.yaml` must still be valid, so a HEIC file or a bad `album.yaml` inside a draft album still fails the build. A run that includes drafts, as `npm run dev` does, leaves `src/generated/photos.json.dev` beside the manifest, and a build refuses a manifest that has it. So `astro build` on its own after `npm run dev` stops, and says to run `npm run build`.
 - **Privacy.** The derivatives carry no EXIF, location or camera serial number. Only the camera, lens, focal length, aperture, shutter speed, ISO and date go into the manifest, and the lightbox shows the camera, focal length, aperture, shutter speed and ISO (not the lens or the date) unless `showExif: false`.
 - **Problems.** The pipeline reports every problem it finds in a pass, and writes nothing until they are fixed. Folder and `album.yaml` problems come first; unreadable and duplicate photos (two identical files in one album) come in the next pass.
-- **Cache.** Encoding AVIF is slow, so finished derivatives are cached in `.cache/photos/`, keyed by the photo's content. Set `PHOTOS_CACHE_DIR` to keep the cache somewhere else, such as a folder that survives CI workspace clean-ups. Delete the folder to force a full re-encode.
+- **Cache.** Encoding AVIF is slow, so finished derivatives are cached in `.cache/photos/`, keyed by the photo's content. Set `PHOTOS_CACHE_DIR` to keep the cache somewhere else, such as a folder that survives CI workspace clean-ups. Delete the folder to force a full re-encode. With every derivative cached, a build still opens each original once, to recognise it.
 - **Fixtures.** `npm run build:fixtures` always uses the made-up photos in `fixtures/photos/`, whatever `PHOTOS_DIR` says. `npm run dev` falls back to them when `PHOTOS_DIR` is unset, but `npm run build` never does, because it would publish them as yours. `npm run fixtures:photos` regenerates them.
 
 In PowerShell, set the variables for the current window, then run the commands:
@@ -224,3 +230,47 @@ JUnit goes to `reports/junit/`, one file for each spec in each pass, and each cl
 - In the `webkit` pass, the tests of one spec share WebKit's allowance of 100 history updates in 10 seconds: WebKit counts them on the top frame, and Cypress keeps that frame for the whole spec. The lightbox spec stays well under it. A spec that used it up would fail in WebKit alone, on updates the browser refused.
 - The runner guards three of Cypress's settings against the environment, and no others. It refuses to start while the base URL or the retries are set there, and `npm run test:e2e` fails a pass that Cypress reports as run at another viewport, against another address or with retries on. An interactive run has no result to read back, so only the refusal covers `npm run e2e:open`. Both commands follow every other `CYPRESS_*` variable. When the suite had seven specs and 66 tests, a full run with `CYPRESS_SPEC_PATTERN` set to two of them passed on 22 tests, and only the counts in its summary showed it. Closing that is in the [follow-ups note](docs/superpowers/notes/2026-10-17-m1-followups.md).
 - Nothing committed proves that the guards and the strict queries still refuse. They were proved by hand in each engine, and a self-check is listed as still to do in the [follow-ups note](docs/superpowers/notes/2026-10-17-m1-followups.md).
+
+## The container
+
+The site is served by nginx from a container. The image is the pinned unprivileged nginx image with `dist/` and `docker/nginx/` copied into it, and nothing else from this repository: `.dockerignore` lets only those two folders into a build.
+
+To check it, build the site with `PHOTOS_DIR` set (see [Photos](#photos)), make the image and test it:
+
+```
+npm run build
+npm run image:candidate
+npm run test:prod
+```
+
+Run all three with one `BUILD_NUMBER` and `GIT_COMMIT`, or with neither. After any change to `dist/` or `docker/`, run them again from `npm run image:candidate`. The checks compare the files in the container with those in `dist/` and `docker/nginx/`, so an image of another build fails them.
+
+The checks are Vitest files in `tests/container/`, with a config of their own, `vitest.container.config.ts`. They are not part of `npm run test:unit`. They check:
+
+- **The container:** not root, no capability, healthy, a read-only root, and the files of this build and no others.
+- **Routing:** a page with and without a slash on the end, the 404 page, the 204 for the missing quality summary, and addresses that would lead off the site.
+- **Headers:** each of the four security headers, once, on a 200, 204, 206, 301, 304, 400, 404 and 405, HEAD requests among them.
+- **Caching:** a year for files with a hash in their name and for photo files, `no-cache` for every other file of the build, and no year for a 404 or a 405.
+- **Compression:** gzip for text, and never for a photo.
+
+Two environment variables change what is tested, or where. They cannot be set together.
+
+- `TARGET_URL=<address>` tests a site that somebody else runs, and starts nothing. Give the address with no path. The site must be serving the build in `dist/`. Some checks are then reported as skipped: those that look inside the container, the addresses that climb out of the site, gzip over HTTP/1.0, the 400 and the 204 for the summary.
+- `CANDIDATE_NETWORK=<network>` is for a CI agent that is itself a container. The candidate joins that Docker network, publishes no port, and is asked for by its name on port 8080. The network must be one made with `docker network create`, and the container that runs the checks must be on it too.
+
+The candidate's name begins `hotdog-studio-candidate-`, and the harness removes it by id whatever happens to the checks. A run that is killed outright can leave it behind. To find it and remove it:
+
+```
+docker ps -a --filter name=hotdog-studio-candidate-
+docker rm --force <id>
+```
+
+A new gate is a stage added to `scripts/prod/stages.ts`. It is handed the site's address and the container's id, and runs against the same candidate.
+
+Known limits:
+
+- All of this has run on Windows with Docker Desktop only.
+- `CANDIDATE_NETWORK` has never been run from inside a container.
+- A real Ctrl-C has not been tried.
+
+Deploying is described in the [deploy notes](deploy/README.md).
