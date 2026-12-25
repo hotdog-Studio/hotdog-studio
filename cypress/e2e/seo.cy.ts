@@ -1,3 +1,4 @@
+import * as albumPage from '../pages/album';
 import * as servedPage from '../pages/served';
 
 const SITE = 'https://hotdog.studio';
@@ -54,8 +55,8 @@ describe('Search engines and link previews', () => {
   });
 
   // A page with a picture of its own: its alt text, the picture's path on the site, what the server
-  // calls it, and a PNG's width. The wide lead is 1600 pixels across as it was taken and the tall
-  // one 780. The older album's cover is its second photo.
+  // calls it, and its width. The wide lead is 1600 pixels across as it was taken and the tall one
+  // 780.
   for (const [path, alt, address, type, width] of [
     [
       '/products/fixture-app',
@@ -78,15 +79,8 @@ describe('Search engines and link previews', () => {
       'image/png',
       1200,
     ],
-    [
-      '/photos/album-older',
-      'Fixture: older photo two',
-      /^\/photos\/album-older\/[0-9a-f]{10}-\d+\.webp$/,
-      'image/webp',
-      undefined,
-    ],
   ] as const) {
-    it(`${path} previews with a picture of its own: a PNG no wider than 1200 pixels and never enlarged, or an album cover's largest WebP`, () => {
+    it(`${path} previews with a picture of its own: a PNG no wider than 1200 pixels and never enlarged`, () => {
       servedPage.metas(path, 'og:image:alt').should('deep.equal', [alt]);
       servedPage.metas(path, 'og:image').then(([image = '', ...more]) => {
         expect([
@@ -95,10 +89,32 @@ describe('Search engines and link previews', () => {
           address.test(pathOf(image)),
         ]).to.deep.equal([0, true, true]);
         servedPage.contentType(pathOf(image)).should('eq', type);
-        if (width !== undefined) servedPage.pngWidth(pathOf(image)).should('eq', width);
+        servedPage.pngWidth(pathOf(image)).should('eq', width);
       });
     });
   }
+
+  // The older album's cover is its second photo, and a thumbnail links to its photo's largest WebP.
+  it("/photos/album-older previews with its cover's largest WebP", () => {
+    servedPage
+      .metas('/photos/album-older', 'og:image:alt')
+      .should('deep.equal', ['Fixture: older photo two']);
+    servedPage.metas('/photos/album-older', 'og:image').then(([image = '', ...more]) => {
+      expect([more.length, image.startsWith(`${SITE}/`)]).to.deep.equal([0, true]);
+      albumPage.servedThumbnailTargets('album-older').should((hrefs) => {
+        expect(pathOf(image)).to.equal(hrefs[1]);
+      });
+      servedPage.contentType(pathOf(image)).should('eq', 'image/webp');
+    });
+  });
+
+  it("/side-projects/fixture-public is described by its study's summary", () => {
+    const summary =
+      'A public fixture study with a repository link, status badges and a highlighted code sample.';
+    const path = '/side-projects/fixture-public';
+    servedPage.metas(path, 'description').should('deep.equal', [summary]);
+    servedPage.metas(path, 'og:description').should('deep.equal', [summary]);
+  });
 
   for (const path of [...PAGES, '/404.html']) {
     it(`${path} ends at </html> as the server sends it`, () => {
