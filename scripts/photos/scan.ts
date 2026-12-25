@@ -2,6 +2,7 @@ import { readdir, readFile, stat } from 'node:fs/promises';
 import { extname, join, resolve } from 'node:path';
 import { z } from 'astro/zod';
 import { parse } from 'yaml';
+import { nonEmpty } from '../../src/lib/schema-helpers';
 
 /** The image types the pipeline accepts, compared in lower case. */
 export const SUPPORTED_EXTENSIONS: ReadonlySet<string> = new Set([
@@ -28,9 +29,6 @@ export function isIgnoredEntry(name: string): boolean {
   const lower = name.toLowerCase();
   return /^[.@#]/.test(name) || lower === 'thumbs.db' || lower === 'desktop.ini';
 }
-
-/** Text a person has to write. An empty string satisfies `z.string()` but says nothing. */
-const nonEmpty = () => z.string().min(1, { error: 'Must not be empty' });
 
 export const albumConfigSchema = z.strictObject({
   title: nonEmpty(),

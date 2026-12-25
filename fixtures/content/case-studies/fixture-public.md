@@ -40,6 +40,13 @@ The fixture lists Playwright and TypeScript.
 
 The fixture renders all six sections in order.
 
+| Fixture suite | What the fixture suite is called                       | Result | Tests |
+| ------------- | :----------------------------------------------------- | :----: | ----: |
+| Unit          | `fixture_unit_suite_with_a_name_wider_than_any_phone`  | Passed |   707 |
+| Browser       | `fixture_browser_suite_with_a_name_wider_than_a_phone` | Passed |   448 |
+
+![Fixture: a diagram of three boxes joined by two lines](./fixture-public/diagram.svg)
+
 ### A sub-heading
 
 A sub-heading must not count as a section.

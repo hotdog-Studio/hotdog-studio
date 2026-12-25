@@ -116,4 +116,13 @@ describe('About', () => {
     servedPage.styleAttributes('/about').should('have.length', 0);
     servedPage.styleElements('/about').should('have.length', 0);
   });
+
+  it('a table in the bio that is wider than a phone scrolls inside its own box, and the page does not scroll sideways', () => {
+    siteActions.resizeTo(320, 640);
+    aboutActions.visit();
+    sitePage.layoutWidth().should('eq', 320);
+    sitePage.scrollWidth().should('be.at.most', 320);
+    // And that means something only because the table is wider than its box.
+    aboutPage.bioTableBoxOverflows().should('eq', true);
+  });
 });

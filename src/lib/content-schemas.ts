@@ -1,17 +1,9 @@
 import { z } from 'astro/zod';
+import { nonEmpty, WEB_URL_ERROR } from './schema-helpers';
 
 /** How a case study relates to its source code. It decides which other fields apply. */
 export const SOURCES = ['public', 'sanitized', 'private'] as const;
 export type Source = (typeof SOURCES)[number];
-
-/**
- * The message for a link that is not http or https. The link fields use `z.httpUrl()` because
- * `z.url()` also accepts `javascript:` and `mailto:`.
- */
-const WEB_URL_ERROR = 'Must be a web link starting with http:// or https://';
-
-/** Text a person has to write. An empty string satisfies `z.string()` but says nothing. */
-const nonEmpty = () => z.string().min(1, { error: 'Must not be empty' });
 
 /** The hosts a badge image may come from. */
 const BADGE_HOSTS: ReadonlySet<string> = new Set(['img.shields.io', 'github.com']);

@@ -1,18 +1,16 @@
 import { z } from 'astro/zod';
-
-/** Text a person has to write. An empty string satisfies `z.string()` but says nothing. */
-const text = () => z.string().min(1, { error: 'Must not be empty' });
+import { nonEmpty } from './schema-helpers';
 
 /**
  * The EXIF fields the site may publish (spec §6.5). Strict, so a field the allowlist should have
  * stopped, such as `gps`, fails here too. This schema is the second guard behind it.
  */
 export const photoExifSchema = z.strictObject({
-  camera: text().optional(),
-  lens: text().optional(),
-  focalLength: text().optional(),
-  aperture: text().optional(),
-  shutter: text().optional(),
+  camera: nonEmpty().optional(),
+  lens: nonEmpty().optional(),
+  focalLength: nonEmpty().optional(),
+  aperture: nonEmpty().optional(),
+  shutter: nonEmpty().optional(),
   iso: z.int().positive().optional(),
   takenOn: z.iso.date().optional(),
 });
@@ -31,9 +29,9 @@ const sourceList = () => z.array(photoSourceSchema).min(1);
 
 export const photoSchema = z.strictObject({
   id: z.string().regex(/^[0-9a-f]{10}$/, { error: 'Must be 10 lower-case hex digits' }),
-  alt: text(),
+  alt: nonEmpty(),
   altIsFallback: z.boolean(),
-  caption: text().optional(),
+  caption: nonEmpty().optional(),
   width: z.int().positive(),
   height: z.int().positive(),
   dominantColor: z.string().regex(/^#[0-9a-f]{6}$/, { error: 'Must be a #rrggbb colour' }),
@@ -47,9 +45,9 @@ export const albumSchema = z
     slug: z
       .string()
       .regex(/^[a-z0-9-]+$/, { error: 'Must be lower-case letters, digits and hyphens' }),
-    title: text(),
+    title: nonEmpty(),
     date: z.iso.date(),
-    description: text().optional(),
+    description: nonEmpty().optional(),
     showExif: z.boolean(),
     coverId: z.string(),
     photos: z.array(photoSchema).min(1),

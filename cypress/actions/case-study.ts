@@ -9,3 +9,7 @@ export function visit(slug: string): void {
 export function focusFirstCodeBlock(): void {
   caseStudyPage.firstCodeBlock().focus();
 }
+
+export function focusFirstTableBox(): void {
+  caseStudyPage.firstTableBox().focus();
+}

@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="480" height="120" viewBox="0 0 480 120">
+  <!-- A mid grey, which shows on the light and the dark background. -->
+  <g fill="none" stroke="#808080" stroke-width="2">
+    <rect x="1" y="30" width="118" height="60" />
+    <rect x="181" y="30" width="118" height="60" />
+    <rect x="361" y="30" width="118" height="60" />
+    <line x1="119" y1="60" x2="181" y2="60" />
+    <line x1="299" y1="60" x2="361" y2="60" />
+  </g>
+</svg>

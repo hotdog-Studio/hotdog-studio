@@ -22,3 +22,7 @@ skills:
 A fixture bio for the tests.
 
 It has a second paragraph, so the page shows more than one.
+
+| Fixture year | What the fixture bio calls that year                   | Fixture count |
+| :----------- | :----------------------------------------------------- | ------------: |
+| 2024         | `fixture_year_with_a_name_wider_than_any_phone_screen` |            12 |

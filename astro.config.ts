@@ -4,6 +4,7 @@ import sitemap from '@astrojs/sitemap';
 import { defineConfig } from 'astro/config';
 import { fixtureSummary } from './scripts/quality/fixture-summary';
 import { focusablePre } from './src/lib/focusable-pre';
+import { scrollableTables } from './src/lib/scrollable-tables';
 import { modePaths, resolveSiteMode } from './src/lib/site-mode';
 
 const mode = resolveSiteMode(process.env.SITE_MODE);
@@ -16,7 +17,10 @@ export default defineConfig({
   // A real build's summary is the pipeline's to write, so only the fixture build is given one.
   integrations: [sitemap(), ...(mode === 'fixtures' ? [fixtureSummary()] : [])],
   build: { format: 'directory', inlineStylesheets: 'never' },
-  markdown: { syntaxHighlight: 'prism', processor: satteri({ hastPlugins: [focusablePre] }) },
+  markdown: {
+    syntaxHighlight: 'prism',
+    processor: satteri({ hastPlugins: [focusablePre, scrollableTables] }),
+  },
   outDir: `./${paths.outDir}`,
   // Astro keeps the content store in cacheDir for `astro build` and `astro check`, so one directory
   // per mode avoids duplicate-slug warnings and stale entries. `astro dev` uses `.astro/`.

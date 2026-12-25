@@ -1,17 +1,12 @@
 import { z } from 'astro/zod';
-
-/**
- * The message for a link that is not http or https. The link fields use `z.httpUrl()` because
- * `z.url()` also accepts `javascript:` and `mailto:`.
- */
-const WEB_URL_ERROR = 'Must be a web link starting with http:// or https://';
+import { nonEmpty, WEB_URL_ERROR } from './schema-helpers';
 
 /** The site config (spec §5.1). */
 export const siteConfigSchema = z.object({
-  name: z.string().min(1),
-  jobTitle: z.string().min(1),
-  tagline: z.string().min(1),
-  pitch: z.string().min(1),
+  name: nonEmpty(),
+  jobTitle: nonEmpty(),
+  tagline: nonEmpty(),
+  pitch: nonEmpty(),
   email: z.email(),
   links: z.object({
     github: z.httpUrl({ error: WEB_URL_ERROR }),

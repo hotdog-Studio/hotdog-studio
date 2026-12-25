@@ -141,4 +141,47 @@ describe('Case study', () => {
     caseStudyActions.focusFirstCodeBlock();
     caseStudyPage.firstCodeBlock().should('have.focus');
   });
+
+  it('a wide table scrolls inside its own box, which keyboard users can focus', () => {
+    siteActions.resizeTo(320, 640);
+    caseStudyActions.visit('fixture-public');
+    caseStudyPage.firstTableBox().should('have.attr', 'tabindex', '0');
+    caseStudyPage.firstTableBoxOverflows().should('eq', true);
+    // The next line only means something if the layout is 320px wide.
+    sitePage.layoutWidth().should('eq', 320);
+    sitePage.scrollWidth().should('be.at.most', 320);
+    caseStudyActions.focusFirstTableBox();
+    caseStudyPage.firstTableBox().should('have.focus');
+  });
+
+  it("a table's columns keep the alignment the Markdown gave them, with no style attribute", () => {
+    caseStudyActions.visit('fixture-public');
+    // The heading row, then the first row: a plain column, then left, centre and right.
+    caseStudyPage
+      .firstTableAlignments()
+      .should('deep.equal', [
+        'start',
+        'left',
+        'center',
+        'right',
+        'start',
+        'left',
+        'center',
+        'right',
+      ]);
+    sitePage.styledInline().should('have.length', 0);
+  });
+
+  it('a diagram in the Markdown is served as a file of its own, with no style attribute', () => {
+    caseStudyActions.visit('fixture-public');
+    caseStudyPage
+      .bodyImages()
+      .should('have.length', 1)
+      .and('have.attr', 'alt', 'Fixture: a diagram of three boxes joined by two lines')
+      .and('not.have.attr', 'style');
+    caseStudyPage.bodyImageAddresses().then(([address = '']) => {
+      expect(address).to.match(/^\/_astro\/diagram\.[\w-]+\.svg$/);
+      servedPage.contentType(address).should('eq', 'image/svg+xml');
+    });
+  });
 });

@@ -176,6 +176,38 @@
     max-inline-size: var(--measure);
   }
 
+  /*
+   * The box the build puts round each Markdown table (scrollable-tables.ts): a wide table scrolls
+   * in it, not the page. The margin is a paragraph's.
+   */
+  .table-scroll {
+    margin-block: 0 1em;
+    overflow-x: auto;
+  }
+
+  .table-scroll table {
+    border-collapse: collapse;
+  }
+
+  .table-scroll :is(th, td) {
+    padding: 0.375rem 0.75rem;
+    border-block-end: 1px solid var(--color-border);
+    text-align: start;
+  }
+
+  /* A column's alignment. Two classes each, to beat the cells' own rule above. */
+  .table-scroll .align-left {
+    text-align: left;
+  }
+
+  .table-scroll .align-center {
+    text-align: center;
+  }
+
+  .table-scroll .align-right {
+    text-align: right;
+  }
+
   /* Room above a heading that follows text, but not above one that follows another heading. */
   .prose :not(h2, h3) + :is(h2, h3) {
     margin-block-start: 1.5em;

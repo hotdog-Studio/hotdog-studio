@@ -73,3 +73,31 @@ export function firstCodeBlockOverflows(): Cypress.Chainable<boolean> {
     .its(0)
     .then((block: HTMLElement) => block.scrollWidth > block.clientWidth);
 }
+
+// The box the build puts round a table. A selector, because it has no role or name.
+export function firstTableBox(): Cypress.Chainable<JQuery<HTMLElement>> {
+  return body().find<HTMLElement>('.table-scroll').first();
+}
+
+// Whether the table is wider than its box, so that the box has something to scroll.
+export function firstTableBoxOverflows(): Cypress.Chainable<boolean> {
+  return firstTableBox()
+    .its(0)
+    .then((box: HTMLElement) => box.scrollWidth > box.clientWidth);
+}
+
+// The computed alignment of each heading cell of the first table, then of each cell of its first row.
+export function firstTableAlignments(): Cypress.Chainable<string[]> {
+  return firstTableBox()
+    .find<HTMLElement>('thead th, tbody tr:first-child td')
+    .invoke('map', (_index: number, cell: HTMLElement) => Cypress.$(cell).css('text-align'))
+    .invoke('toArray') as Cypress.Chainable<string[]>;
+}
+
+export function bodyImages(): Cypress.Chainable<JQuery<HTMLElement>> {
+  return body().find<HTMLElement>('img');
+}
+
+export function bodyImageAddresses(): Cypress.Chainable<string[]> {
+  return read.attributes(bodyImages(), 'src');
+}
