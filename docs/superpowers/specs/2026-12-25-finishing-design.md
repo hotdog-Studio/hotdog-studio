@@ -90,7 +90,7 @@ What differs from the spec's shape:
 - `figures` is new: a gate's key numbers, already worded for a person ("Passed 707", "Files scanned 212"). The page draws them as they come, so it needs no code of its own for each gate and does not break when a gate is added. `detail` stays as the spec has it, the raw numbers for a machine, and the page does not draw it.
 - `content` counts products and side projects as well as case studies, because that is what the site now holds.
 - The gates are the spec's eight and two more: `visual` (the spec ran the screenshots inside `test:e2e`; a row of its own says more) and `placeholders` (§6.6). In order: `unit`, `e2e`, `visual`, `a11y`, `smoke`, `links`, `privacy`, `lighthouse`, `container`, `placeholders`. Their ids, labels and one-sentence descriptions live in one list, `src/lib/quality-gates.ts`, which the page and the summary script both read.
-- The parser refuses a `commitUrl` that is not an `http` or `https` address, because the page makes a link of it. It accepts a gate id it does not know, so an older page can still draw a newer summary. It keeps only the keys it knows, refuses an empty string, and takes a build time only as a date and time with a zone, which is what `new Date().toISOString()` writes: browsers do not agree about the other forms.
+- The parser refuses a `commitUrl` that is not an `http` or `https` address, because the page makes a link of it. It accepts a gate id it does not know, so an older page can still draw a newer summary. It keeps only the keys it knows, refuses an empty string, and takes a build time only as a date and time with a zone, which is what `new Date().toISOString()` writes: browsers do not agree about the other forms. It checks the fields of that time itself and refuses a date or a time that does not exist, because one engine rolls 30 February over into March and another refuses it.
 
 **The page.** A static page that explains each gate, with one script that fills in the results.
 
@@ -146,7 +146,10 @@ The spec's §10 stands. What is decided here:
 - **Everything that has no hash in its name is `no-cache`:** HTML, the icons, the social image, the CV, `robots.txt`, the sitemap and the summary. The spec names only HTML and the summary.
 - **A re-encoded photo keeps its address** and no version goes in the path. A visitor who has the old file sees an older encoding of the same photograph for up to a year, which is not wrong.
 - **Redirects are relative** (`absolute_redirect off`), because the container sits behind two proxies and does not know its public address.
-- **`/quality/summary.json` answers 204 when the file is not there** (§4.2).
+- **`/quality/summary.json` answers 204 when the file is not there** (§4.2), with the security headers and `no-cache`, like every other answer.
+- **An unknown address answers with the 404 page and status 404** (spec §10.2), which is what Part A's browser tests see under `astro preview`.
+- **One harness, `npm run test:prod`, with a list of stages.** It starts the candidate once, as the compose file runs it, runs each stage against it and always removes it. This part gives it the container checks; Part C adds its gates to the same list (spec §9, step 8).
+- **The checks do not assume that they run on the Docker host.** By default the candidate is published on `127.0.0.1:8088` (spec §9). A CI agent that is itself a container driving the host's Docker cannot reach that address, so with `CANDIDATE_NETWORK` set the candidate joins that Docker network instead and is addressed by its container name on port 8080. The runtime checks use the container's id either way. `TARGET_URL` keeps the spec's meaning, a site that somebody else runs.
 - **Scripts that need the environment are TypeScript run by `tsx`,** as the browser-test runner is, because an npm script cannot read `BUILD_NUMBER` the same way on Windows and Linux. Without `BUILD_NUMBER` the tag is `local`.
 - **A dev run can no longer leak drafts into a build:** `--dev` leaves a marker beside the photo manifest, and a production build refuses a manifest that has one (the follow-ups note, M5).
 - **Two things before his own photos arrive** (the follow-ups note, "before M6"): file names are normalised to NFC before they are matched, and a warm build does not read every original a second time.
@@ -174,13 +177,13 @@ Both are Cypress specs against the candidate container, over every route found b
 
 ### 6.4 Links, privacy and Lighthouse (spec §8.6 and §8.7)
 
-- **Links:** the site's own absolute addresses (the canonical link, the social tags, the sitemap) are rewritten to the candidate's address before they are checked. The live site answers 503 until the first deploy, and a gate must check the build in front of it, not the one before.
+- **Links:** the site's own absolute addresses (the canonical link, the social tags, the sitemap) are rewritten to the candidate's address before they are checked. The live site answers 503 until the first deploy, and a gate must check the build in front of it, not the one before. The 404 page has no canonical link and no `og:url` (§4.3), so nothing is expected of it there.
 - **Privacy:** as the spec has it.
 - **Lighthouse pages:** home, the first product page, the first case study if the build has one, the newest album, About and `/quality`. The spec's "first case-study page under `dist/work/`" may not exist in the real build, so a missing case study is not a failure; a missing product page is.
 
 ### 6.5 The quality summary and the release image (spec §8.9, §8.10 and §10.1)
 
-As the spec has them, with the schema of §4.2.
+As the spec has them, with the schema of §4.2. The summary script writes the build time with `new Date().toISOString()`, the one form the parser takes, never writes two gates with the same id, and words its figures as the fixture summary does. The sentences that describe the gates on `/quality` (`src/lib/quality-gates.ts`) were written before the gates were: where a gate is built differently from its sentence, the sentence changes in the same task.
 
 ### 6.6 The placeholder gate
 
@@ -191,7 +194,7 @@ It fails today, and that is the point: no release image can be built while a pla
 ### 6.7 Two things the Cypress design left open
 
 - **The runner refuses more of Cypress's environment settings** (`CYPRESS_SPEC_PATTERN`, `CYPRESS_EXCLUDE_SPEC_PATTERN` and `CYPRESS_TEST_ISOLATION` join the base address and retries), so the environment cannot narrow a run and leave it green. The other way, pinning the number of tests in a run, costs an edit whenever a test is added.
-- **A self-check spec** proves that the strict queries and both guards still refuse what they should, as the review of the Cypress branch tried by hand.
+- **A self-check spec** proves that the strict queries and both guards still refuse what they should, as the review of the Cypress branch tried by hand. It also holds what Part A added and no committed test covers: an expected failure that never comes fails the test, an expectation does not leak into the next test, and the reading of a served page finds an inline script when there is one.
 
 ### 6.8 `verify` and the Jenkinsfile
 
@@ -246,6 +249,7 @@ Each with what it costs if it is wrong.
 22. **Any answer but a 200 reads as "no results".** Cost: a server error on the summary reads as "nothing was published", not as an error. The page still explains the gates.
 23. **The parser takes a build time only with a zone, and drops keys it does not know.** Cost: a summary written by hand in another date form is called unreadable.
 24. **A case study's cover is described by the study's title, and `twitter:card` is the only Twitter tag.** Cost: a preview's alt text names the study, not the picture. A key for the cover's own alt text is a small change later.
+25. **The container checks can be run from inside a container** (`CANDIDATE_NETWORK`). Cost: one more setting to know about; without it the harness does what the spec says.
 
 ## 10. Left to the builder
 
