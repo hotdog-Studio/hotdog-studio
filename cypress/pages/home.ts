@@ -1,4 +1,5 @@
-// The home page: the open-to-work banner, the hero, the product cards and the latest photos.
+// The home page: the open-to-work banner, the hero, the product cards, the side projects and the
+// latest photos.
 import * as read from './read';
 
 function region(name: string): Cypress.Chainable<JQuery<HTMLElement>> {
@@ -33,6 +34,39 @@ export function shippedProductNames(): Cypress.Chainable<string[]> {
 
 export function shippedProductLink(name: string): Cypress.Chainable<JQuery<HTMLElement>> {
   return shipped().oneByRole('link', { name });
+}
+
+function sideProjects(): Cypress.Chainable<JQuery<HTMLElement>> {
+  return region('Side projects');
+}
+
+export function sideProjectNames(): Cypress.Chainable<string[]> {
+  return read.texts(sideProjects().getByRole('link'));
+}
+
+export function sideProjectLink(name: string): Cypress.Chainable<JQuery<HTMLElement>> {
+  return sideProjects().oneByRole('link', { name });
+}
+
+type Columns = { x: number; width: number };
+
+function columns(element: JQuery<HTMLElement>): Columns {
+  const { x, width } = read.box(element);
+  return { x, width };
+}
+
+// Where the first product card and the first side project sit, taken together so that a spec can
+// compare them.
+export function firstColumns(): Cypress.Chainable<{ product: Columns; sideProject: Columns }> {
+  return shipped()
+    .getByRole('article')
+    .first()
+    .then((product) =>
+      sideProjects()
+        .getByRole('listitem')
+        .first()
+        .then((sideProject) => ({ product: columns(product), sideProject: columns(sideProject) })),
+    );
 }
 
 export function latestPhotosLink(name: string): Cypress.Chainable<JQuery<HTMLElement>> {

@@ -77,6 +77,21 @@ describe('Layout', () => {
     });
   });
 
+  it('the header reads Products, Side projects, Photos, About', () => {
+    homeActions.visit();
+    sitePage.navLabels().should('deep.equal', ['Products', 'Side projects', 'Photos', 'About']);
+  });
+
+  it('every header item stays on one line at 320px', () => {
+    siteActions.resizeTo(320, 800);
+    homeActions.visit();
+    // "Photos" cannot wrap, so four equal heights mean the two-word item did not either.
+    sitePage.navLinkHeights().should((heights) => {
+      expect(heights).to.have.length(4);
+      expect(Math.max(...heights) - Math.min(...heights)).to.be.at.most(0.5);
+    });
+  });
+
   it('the header and its icon fit a 320px window', () => {
     siteActions.resizeTo(320, 800);
     homeActions.visit();

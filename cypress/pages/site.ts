@@ -58,9 +58,27 @@ export function navLinks(): Cypress.Chainable<JQuery<HTMLElement>> {
 }
 
 export function navLink(
-  label: 'Work' | 'Products' | 'Photos' | 'About',
+  label: 'Products' | 'Side projects' | 'Photos' | 'About',
 ): Cypress.Chainable<JQuery<HTMLElement>> {
   return nav().oneByRole('link', { name: label });
+}
+
+// The header's link texts, in order.
+export function navLabels(): Cypress.Chainable<string[]> {
+  return read.texts(navLinks());
+}
+
+// Each header link's drawn height: more for one whose label has wrapped.
+export function navLinkHeights(): Cypress.Chainable<number[]> {
+  return navLinks().then(($links) =>
+    $links.toArray().map((link) => read.box(Cypress.$(link)).height),
+  );
+}
+
+// Every h2 that sits straight inside a section, in page order. A selector, because a card's heading
+// is an h2 too on some pages, and only a section's own sits there.
+export function sectionHeadings(): Cypress.Chainable<string[]> {
+  return read.texts(main().find<HTMLElement>('section > h2'));
 }
 
 // The site name in the header, which leads home.

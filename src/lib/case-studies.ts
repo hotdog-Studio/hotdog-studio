@@ -48,5 +48,5 @@ export function sourceLabel(source: Source): 'Public' | 'Public edition' | 'Priv
 
 /** The path of a case study's page. */
 export function caseStudyHref(id: string): string {
-  return `/work/${id}`;
+  return `/side-projects/${id}`;
 }

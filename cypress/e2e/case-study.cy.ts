@@ -30,7 +30,7 @@ describe('Case study', () => {
     caseStudyPage.repositoryLinks().should('have.length', 0);
   });
 
-  it('renders the six sections in order', () => {
+  it('renders the sections of the body in order', () => {
     caseStudyActions.visit('fixture-public');
     // Smart punctuation renders the source's straight apostrophe as U+2019.
     caseStudyPage
@@ -48,16 +48,16 @@ describe('Case study', () => {
   it('highlights code at build time, declares en-GB and ships no client-side JavaScript or inline styles', () => {
     caseStudyActions.visit('fixture-public');
     caseStudyPage.firstHighlightedToken().should('be.visible');
-    servedPage.lang('/work/fixture-public').should('eq', 'en-GB');
-    servedPage.scripts('/work/fixture-public').should('have.length', 0);
+    servedPage.lang('/side-projects/fixture-public').should('eq', 'en-GB');
+    servedPage.scripts('/side-projects/fixture-public').should('have.length', 0);
     // Prism, unlike Shiki, writes classes only, so the token colours need no inline styles.
-    servedPage.styleAttributes('/work/fixture-public').should('have.length', 0);
-    servedPage.styleElements('/work/fixture-public').should('have.length', 0);
+    servedPage.styleAttributes('/side-projects/fixture-public').should('have.length', 0);
+    servedPage.styleElements('/side-projects/fixture-public').should('have.length', 0);
   });
 
-  it('Work stays the current page in the header on a case study', () => {
+  it('Side projects stays the current page in the header on a case study', () => {
     caseStudyActions.visit('fixture-public');
-    sitePage.navLink('Work').should('have.attr', 'aria-current', 'page');
+    sitePage.navLink('Side projects').should('have.attr', 'aria-current', 'page');
     sitePage.currentNavItems().should('have.length', 1);
   });
 
@@ -77,16 +77,16 @@ describe('Case study', () => {
 
   it('does not build draft case studies', () => {
     // A published study is served, so the draft's 404 means it was left out, not that none was built.
-    servedPage.status('/work/fixture-public').should('eq', 200);
-    servedPage.status('/work/fixture-draft').should('eq', 404);
+    servedPage.status('/side-projects/fixture-public').should('eq', 200);
+    servedPage.status('/side-projects/fixture-draft').should('eq', 404);
   });
 
   it('no page scrolls sideways at 320px', () => {
     siteActions.resizeTo(320, 640);
     for (const path of [
       '/',
-      '/work',
-      '/work/fixture-public',
+      '/side-projects',
+      '/side-projects/fixture-public',
       '/products',
       '/products/fixture-app',
       '/products/fixture-private',

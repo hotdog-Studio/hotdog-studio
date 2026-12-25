@@ -215,6 +215,12 @@
     color: var(--color-text-muted);
   }
 
+  /* The sentence under a page's heading: on the reading column, and quieter than what it introduces. Scoped to p: the home page's first block also uses the class name. */
+  p.intro {
+    max-inline-size: var(--measure);
+    color: var(--color-text-muted);
+  }
+
   /* One column at 320px. With auto-fill, one or two cards keep the card width rather than stretching. */
   .card-grid {
     display: grid;

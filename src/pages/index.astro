@@ -2,15 +2,18 @@
 import site from '@site-config';
 import Hero from '../components/Hero.astro';
 import LatestPhotos from '../components/LatestPhotos.astro';
+import LinkStrip from '../components/LinkStrip.astro';
 import OpenToWorkBanner from '../components/OpenToWorkBanner.astro';
 import ProductCard from '../components/ProductCard.astro';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import { loadPhotoManifest } from '../lib/photo-manifest';
 import { getVisibleProducts } from '../lib/product-entries';
 import { leadScreenshot, productHref, productSourceLabel } from '../lib/products';
+import { getSideProjectItems } from '../lib/side-project-entries';
 import '../generated/photo-placeholders.css';
 
 const products = await getVisibleProducts();
+const sideProjects = await getSideProjectItems();
 const newest = (await loadPhotoManifest()).albums[0];
 ---
 
@@ -38,6 +41,7 @@ const newest = (await loadPhotoManifest()).albums[0];
         </div>
       </section>
     )}
+    <LinkStrip id="side-projects" heading="Side projects" items={sideProjects} />
     {newest && <LatestPhotos album={newest} />}
   </div>
 </BaseLayout>

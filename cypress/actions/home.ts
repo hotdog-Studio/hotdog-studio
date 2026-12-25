@@ -9,3 +9,7 @@ export function visit(): void {
 export function openShippedProduct(name: string): void {
   homePage.shippedProductLink(name).click();
 }
+
+export function openSideProject(name: string): void {
+  homePage.sideProjectLink(name).click();
+}

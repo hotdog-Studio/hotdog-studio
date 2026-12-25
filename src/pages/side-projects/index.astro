@@ -1,0 +1,18 @@
+---
+import LinkList from '../../components/LinkList.astro';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { getSideProjectItems } from '../../lib/side-project-entries';
+---
+
+<BaseLayout
+  title="Side projects"
+  description="Smaller things I have built for myself, each with its code or a write-up."
+>
+  <div class="stack">
+    <h1>Side projects</h1>
+    <p class="intro">
+      Smaller things I have built for myself. Each links to its code, or to a write-up on this site.
+    </p>
+    <LinkList items={await getSideProjectItems()} />
+  </div>
+</BaseLayout>

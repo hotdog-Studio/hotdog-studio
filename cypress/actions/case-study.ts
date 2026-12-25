@@ -3,7 +3,7 @@ import * as caseStudyPage from '../pages/case-study';
 import * as siteActions from './site';
 
 export function visit(slug: string): void {
-  siteActions.visit(`/work/${slug}`);
+  siteActions.visit(`/side-projects/${slug}`);
 }
 
 export function focusFirstCodeBlock(): void {

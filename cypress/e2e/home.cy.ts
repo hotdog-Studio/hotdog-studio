@@ -1,4 +1,5 @@
 import * as homeActions from '../actions/home';
+import * as siteActions from '../actions/site';
 import * as homePage from '../pages/home';
 import * as servedPage from '../pages/served';
 import * as sitePage from '../pages/site';
@@ -9,9 +10,9 @@ describe('Home', () => {
     homePage.bannerText().should('eq', 'Fixture: open to QA automation roles.');
   });
 
-  it('the hero links to the work index, the CV and email', () => {
+  it('the hero links to the products, the CV and email', () => {
     homeActions.visit();
-    homePage.heroLink('See my work').should('have.attr', 'href', '/work');
+    homePage.heroLink("See what I've built").should('have.attr', 'href', '/products');
     homePage.heroLink('Download CV').should('have.attr', 'href', '/cv/thomas-southcott-cv.pdf');
     homePage.heroLink('Email me').should('have.attr', 'href', 'mailto:hello@example.com');
   });
@@ -27,6 +28,43 @@ describe('Home', () => {
     homeActions.openShippedProduct('Fixture private product');
     sitePage.address().should('eq', '/products/fixture-private');
     sitePage.h1Texts().should('deep.equal', ['Fixture private product']);
+  });
+
+  it('lists the side projects under their heading: the case studies in order, then the projects', () => {
+    homeActions.visit();
+    homePage
+      .sideProjectNames()
+      .should('deep.equal', [
+        'Fixture public study',
+        'Fixture sanitized study',
+        'Fixture private study',
+        'Fixture live study',
+        'Fixture project one',
+        'Fixture project two',
+      ]);
+  });
+
+  it('shows Built and shipped, then Side projects, then Latest photos, and no Featured work', () => {
+    homeActions.visit();
+    sitePage
+      .sectionHeadings()
+      .should('deep.equal', ['Built and shipped', 'Side projects', 'Latest photos']);
+  });
+
+  it('a side project with a write-up opens it', () => {
+    homeActions.visit();
+    homeActions.openSideProject('Fixture public study');
+    sitePage.address().should('eq', '/side-projects/fixture-public');
+    sitePage.h1Texts().should('deep.equal', ['Fixture public study']);
+  });
+
+  it('the first side project lines up with the first product card', () => {
+    siteActions.resizeTo(1280, 800);
+    homeActions.visit();
+    homePage.firstColumns().should(({ product, sideProject }) => {
+      expect(sideProject.x).to.be.closeTo(product.x, 0.5);
+      expect(sideProject.width).to.be.closeTo(product.width, 0.5);
+    });
   });
 
   it('shows the latest photos from the newest published album', () => {
@@ -53,7 +91,7 @@ describe('Home', () => {
   it('the primary hero action is filled in the text colour, leaving mustard to links', () => {
     homeActions.visit();
     sitePage.bodyColour().then((text) => {
-      homePage.heroLink('See my work').should('have.css', 'background-color', text);
+      homePage.heroLink("See what I've built").should('have.css', 'background-color', text);
     });
   });
 });

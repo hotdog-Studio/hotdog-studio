@@ -5,7 +5,7 @@ export function visit(path: string): void {
   cy.visit(path);
 }
 
-export function followNavLink(label: 'Work' | 'Products' | 'Photos' | 'About'): void {
+export function followNavLink(label: 'Products' | 'Side projects' | 'Photos' | 'About'): void {
   sitePage.navLink(label).click();
 }
 

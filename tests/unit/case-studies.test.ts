@@ -53,7 +53,7 @@ describe('sourceLabel', () => {
 });
 
 describe('caseStudyHref', () => {
-  it('links to the study under /work', () => {
-    expect(caseStudyHref('fixture-public')).toBe('/work/fixture-public');
+  it('links to the study under /side-projects', () => {
+    expect(caseStudyHref('fixture-public')).toBe('/side-projects/fixture-public');
   });
 });

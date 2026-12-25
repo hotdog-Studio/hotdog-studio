@@ -6,11 +6,11 @@ const renderHeader = (pathname: string) =>
   renderHtml(SiteHeader, { name: 'Thomas Southcott', pathname });
 
 describe('SiteHeader', () => {
-  it('marks only the Work link as the current page inside a case study', async () => {
-    const doc = await renderHeader('/work/fixture-public');
+  it('marks only the Side projects link as the current page inside a case study', async () => {
+    const doc = await renderHeader('/side-projects/fixture-public');
     const current = [...doc.querySelectorAll('[aria-current="page"]')];
     expect(current.map((element) => [element.localName, element.textContent])).toEqual([
-      ['a', 'Work'],
+      ['a', 'Side projects'],
     ]);
   });
 
@@ -26,12 +26,12 @@ describe('SiteHeader', () => {
     expect(firstLink?.getAttribute('href')).toBe('#main');
   });
 
-  it('lists Work, Products, Photos and About in the Main navigation', async () => {
+  it('lists Products, Side projects, Photos and About in the Main navigation', async () => {
     const doc = await renderHeader('/');
     const links = [...doc.querySelectorAll('nav[aria-label="Main"] a')];
     expect(links.map((link) => [link.textContent, link.getAttribute('href')])).toEqual([
-      ['Work', '/work'],
       ['Products', '/products'],
+      ['Side projects', '/side-projects'],
       ['Photos', '/photos'],
       ['About', '/about'],
     ]);
@@ -43,6 +43,12 @@ describe('SiteHeader', () => {
       const current = [...doc.querySelectorAll('[aria-current="page"]')];
       expect(current.map((element) => element.textContent)).toEqual(['Products']);
     }
+  });
+
+  it('marks only About as current on the About page', async () => {
+    const doc = await renderHeader('/about');
+    const current = [...doc.querySelectorAll('[aria-current="page"]')];
+    expect(current.map((element) => element.textContent)).toEqual(['About']);
   });
 
   it('links home with the icon and the name it was given, and the icon adds no words', async () => {
