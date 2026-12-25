@@ -149,7 +149,7 @@ describe('checkDirectories', () => {
   };
 
   it('counts scanned and published files', async () => {
-    const dir = await makeDir('work', {
+    const dir = await makeDir('case-studies', {
       'published.md': md('title: P'),
       'draft.md': md('title: D\ndraft: true', PROMPT),
     });
@@ -187,7 +187,10 @@ describe('checkDirectories', () => {
     expect(await checkDirectories([a, b])).toEqual({ scanned: 4, published: 2, errors: [] });
   });
   it('turns a file it cannot parse into an error and still counts it as scanned', async () => {
-    const dir = await makeDir('work', { 'broken.md': '## Context\n', 'ok.md': md('title: OK') });
+    const dir = await makeDir('case-studies', {
+      'broken.md': '## Context\n',
+      'ok.md': md('title: OK'),
+    });
     expect(await checkDirectories([dir])).toEqual({
       scanned: 2,
       published: 1,
@@ -195,7 +198,7 @@ describe('checkDirectories', () => {
     });
   });
   it('reports a file it cannot parse before the rule messages', async () => {
-    const dir = await makeDir('work', {
+    const dir = await makeDir('case-studies', {
       'a.md': md('title: A', PROMPT),
       'b.md': '## Context\n',
     });
@@ -207,8 +210,12 @@ describe('checkDirectories', () => {
   });
   it('reads only the .md files directly inside a directory, sorted by name', async () => {
     const unfinished = md('title: X', PROMPT);
-    const dir = await makeDir('work', { 'a.md': unfinished, 'B.md': unfinished, 'notes.txt': 'x' });
-    await makeDir(path.join('work', 'nested'), { 'c.md': unfinished });
+    const dir = await makeDir('case-studies', {
+      'a.md': unfinished,
+      'B.md': unfinished,
+      'notes.txt': 'x',
+    });
+    await makeDir(path.join('case-studies', 'nested'), { 'c.md': unfinished });
     const { scanned, errors } = await checkDirectories([dir]);
     expect(scanned).toBe(2);
     expect(errors.map((error) => error.split(': ')[0])).toEqual([

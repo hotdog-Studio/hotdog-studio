@@ -1,4 +1,4 @@
-/** The main navigation (spec §4.1), in display order. */
+/** The main navigation (the About design, §4.1), in display order. */
 export const NAV_ITEMS = [
   { label: 'Products', href: '/products' },
   { label: 'Side projects', href: '/side-projects' },

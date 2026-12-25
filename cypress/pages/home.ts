@@ -1,22 +1,19 @@
 // The home page: the open-to-work banner, the hero, the product cards, the side projects and the
 // latest photos.
 import * as read from './read';
-
-function region(name: string): Cypress.Chainable<JQuery<HTMLElement>> {
-  return cy.oneByRole('region', { name });
-}
+import * as sitePage from './site';
 
 // The hero is the region its own heading names: the fixture site's name.
 function hero(): Cypress.Chainable<JQuery<HTMLElement>> {
-  return region('Thomas Southcott');
+  return sitePage.region('Thomas Southcott');
 }
 
 function latestPhotos(): Cypress.Chainable<JQuery<HTMLElement>> {
-  return region('Latest photos');
+  return sitePage.region('Latest photos');
 }
 
 export function bannerText(): Cypress.Chainable<string> {
-  return read.text(region('Open to work'));
+  return read.text(sitePage.region('Open to work'));
 }
 
 /** A link in the hero, by its exact name. */
@@ -25,7 +22,7 @@ export function heroLink(name: string): Cypress.Chainable<JQuery<HTMLElement>> {
 }
 
 function shipped(): Cypress.Chainable<JQuery<HTMLElement>> {
-  return region('Built and shipped');
+  return sitePage.region('Built and shipped');
 }
 
 export function shippedProductNames(): Cypress.Chainable<string[]> {
@@ -37,7 +34,7 @@ export function shippedProductLink(name: string): Cypress.Chainable<JQuery<HTMLE
 }
 
 function sideProjects(): Cypress.Chainable<JQuery<HTMLElement>> {
-  return region('Side projects');
+  return sitePage.region('Side projects');
 }
 
 export function sideProjectNames(): Cypress.Chainable<string[]> {

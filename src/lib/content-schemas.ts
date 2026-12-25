@@ -41,8 +41,8 @@ export const badgeSchema = z.object({
 export type Badge = z.output<typeof badgeSchema>;
 
 /**
- * Frontmatter of a case study (spec §5.2). `cover` is the schema for the optional cover image:
- * Astro's `image()` in the content collection, a plain string in tests.
+ * Frontmatter of a case study (the About design, §5.1). `cover` is the schema for the optional
+ * cover image: Astro's `image()` in the content collection, a plain string in tests.
  *
  * Strict, so a misspelt key fails the build and names the key. Zod would otherwise drop it:
  * `Draft: true` would publish the study, and `liveURL` would lose the link without a word.
@@ -97,8 +97,8 @@ export const linkSchema = z.strictObject({
 export type ProductLink = z.output<typeof linkSchema>;
 
 /**
- * Frontmatter of a product (design §5). `image` is the schema of one screenshot's `src`: Astro's
- * `image()` in the content collection, a plain string in tests.
+ * Frontmatter of a product (the product-pages design, §5). `image` is the schema of one
+ * screenshot's `src`: Astro's `image()` in the content collection, a plain string in tests.
  *
  * Strict, so a misspelt key fails the build and names the key. Zod would otherwise drop it:
  * `Draft: true` would publish the product, and `license` would lose the licence without a word.
@@ -149,7 +149,6 @@ export const sideProjectSchema = z.object({
   description: nonEmpty(),
   repo: z.httpUrl({ error: WEB_URL_ERROR }),
 });
-export type SideProject = z.output<typeof sideProjectSchema>;
 
 /** One job in the work history. Strict, so that `Title` fails instead of being dropped. */
 const roleSchema = z.strictObject({
@@ -169,8 +168,8 @@ const skillGroupSchema = z.strictObject({
 export type SkillGroup = z.output<typeof skillGroupSchema>;
 
 /**
- * Frontmatter of the about page (design §5.3). `headshot` is the schema for the optional image.
- * Strict, like the case studies, so a misspelt `headShot` fails instead of being dropped.
+ * Frontmatter of the about page (the About design, §5.3). `headshot` is the schema for the optional
+ * image. Strict, like the case studies, so a misspelt `headShot` fails instead of being dropped.
  */
 export function aboutSchema<C extends z.ZodType>(headshot: C) {
   return z.strictObject({

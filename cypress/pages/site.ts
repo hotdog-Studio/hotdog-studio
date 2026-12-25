@@ -22,6 +22,11 @@ export function main(): Cypress.Chainable<JQuery<HTMLElement>> {
   return cy.oneByRole('main');
 }
 
+// A landmark region, by its accessible name.
+export function region(name: string): Cypress.Chainable<JQuery<HTMLElement>> {
+  return cy.oneByRole('region', { name });
+}
+
 // Whether the page's text contains `text`, in any case. The whole page's and not one element's,
 // because a check that something is nowhere has to find it however the markup splits it, as in
 // `Fixture <em>draft</em> study`, and even where it is hidden.

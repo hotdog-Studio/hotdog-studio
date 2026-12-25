@@ -9,7 +9,7 @@ const { items } = Astro.props;
 ---
 
 {items.length > 0 && (
-  <ul class="strip card-grid bare-list" role="list">
+  <ul class="link-list card-grid bare-list" role="list">
     {items.map(({ name, description, href }) => (
       <li>
         <a href={href}>{name}</a>
@@ -21,15 +21,15 @@ const { items } = Astro.props;
 
 <style>
   /*
-   * Columns as wide as the site's cards, so that a strip under a card grid lines up with it. The
-   * .card-grid tracks are auto-fill, so a short strip keeps that width instead of stretching across
-   * the frame.
+   * Columns as wide as the site's cards, so that the list lines up with a card grid above it, as on
+   * the home page. The .card-grid tracks are auto-fill, so a short list keeps that width instead of
+   * stretching across the frame.
    */
-  .strip {
+  .link-list {
     row-gap: 1.5rem;
   }
 
-  /* A hairline rather than a box, so the strip stays quieter than a grid of cards. */
+  /* A hairline rather than a box, so the list stays quieter than a grid of cards. */
   li {
     padding-block-start: 1rem;
     border-block-start: 1px solid var(--color-border);

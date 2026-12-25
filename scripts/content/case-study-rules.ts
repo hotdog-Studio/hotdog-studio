@@ -22,9 +22,9 @@ export function parseStudy(file: string, source: string): ParsedStudy {
 }
 
 /**
- * The rules that span one collection of case studies (spec §5.2). Drafts are ignored. Each file's
- * messages come in the order the files are given: its prompt-marker one, then its `TODO(thomas)`
- * one.
+ * The rules for the case studies of one folder (the About design, §5.1 and §5.4): each published
+ * file is checked on its own, and drafts are ignored. Each file's messages come in the order the
+ * files are given: its prompt-marker one, then its `TODO(thomas)` one.
  */
 export function checkStudies(studies: readonly ParsedStudy[]): string[] {
   return studies.filter((study) => !study.draft).flatMap((study) => placeholderErrors(study));

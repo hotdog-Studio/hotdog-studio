@@ -2,20 +2,16 @@
 import * as read from './read';
 import * as sitePage from './site';
 
-function region(name: string): Cypress.Chainable<JQuery<HTMLElement>> {
-  return cy.oneByRole('region', { name });
-}
-
 function workHistory(): Cypress.Chainable<JQuery<HTMLElement>> {
-  return region('Work history');
+  return sitePage.region('Work history');
 }
 
 function skills(): Cypress.Chainable<JQuery<HTMLElement>> {
-  return region('Skills');
+  return sitePage.region('Skills');
 }
 
 function contact(): Cypress.Chainable<JQuery<HTMLElement>> {
-  return region('CV and contact');
+  return sitePage.region('CV and contact');
 }
 
 // The list item round the heading whose whole name is the employer's. The strict query is on the
