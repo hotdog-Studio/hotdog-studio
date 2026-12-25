@@ -289,6 +289,29 @@ describe('photo pipeline', { timeout: 60_000 }, () => {
       await expect(runPhotoPipeline(options)).rejects.toThrow(options.cacheDir);
       expect(existsSync(devMarkerFor(options.manifestPath))).toBe(true);
     });
+
+    it('a run that dies after clearing the output leaves the marker of the dev run before it, beside its manifest', async () => {
+      const root = await temp();
+      await buildSource(join(root, 'src'));
+      const options = { sourceDir: join(root, 'src'), ...outputPaths(root) };
+      await runPhotoPipeline({ ...options, includeDrafts: true });
+      // A file where the cache folder belongs, so the next run fails at its first derivative.
+      await rm(options.cacheDir, { recursive: true });
+      await writeFile(options.cacheDir, '');
+      await expect(runPhotoPipeline({ ...options, includeDrafts: false })).rejects.toThrow(
+        options.cacheDir,
+      );
+      // The output is gone, so the run got further than the checks, but the manifest is still the
+      // dev run's, drafts and all: the marker has to stay with it.
+      expect(existsSync(options.outputDir)).toBe(false);
+      const left = photoManifestSchema.parse(
+        JSON.parse(await readFile(options.manifestPath, 'utf8')),
+      );
+      expect([
+        existsSync(devMarkerFor(options.manifestPath)),
+        left.albums.map((album) => album.slug),
+      ]).toEqual([true, ['trip-draft', 'trip-b', 'trip-a']]);
+    });
   });
 
   describe('unreadable images', () => {
