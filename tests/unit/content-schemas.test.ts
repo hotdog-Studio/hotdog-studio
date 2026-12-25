@@ -264,20 +264,78 @@ describe('sideProjectSchema', () => {
 
 describe('aboutSchema', () => {
   const about = aboutSchema(z.string());
-  it('accepts empty frontmatter', () => {
-    expect(about.safeParse({}).success).toBe(true);
+  // Not the fixtures' values, so a schema that hard-codes them can't pass.
+  const role = { employer: 'Harbour Authority', title: 'Tester', period: '2019 to 2021' };
+  const group = { group: 'Tools', items: ['Hammer'] };
+  const aboutPaths = (input: object) =>
+    about.safeParse(input).error?.issues.map((i) => i.path.join('.')) ?? [];
+  const without = (record: object, key: string) =>
+    Object.fromEntries(Object.entries(record).filter(([name]) => name !== key));
+
+  it('accepts empty frontmatter, as an empty history and no skills', () => {
+    expect(about.parse({})).toEqual({ history: [], skills: [] });
   });
   it('accepts a headshot that satisfies the schema it is given', () => {
-    expect(about.parse({ headshot: 'me.jpg' })).toEqual({ headshot: 'me.jpg' });
+    expect(about.parse({ headshot: 'me.jpg' })).toEqual({
+      headshot: 'me.jpg',
+      history: [],
+      skills: [],
+    });
   });
   it('rejects a headshot that does not', () => {
-    const result = about.safeParse({ headshot: 42 });
-    expect(result.error?.issues.map((i) => i.path.join('.'))).toEqual(['headshot']);
+    expect(aboutPaths({ headshot: 42 })).toEqual(['headshot']);
   });
   it('rejects a misspelt headShot key instead of dropping it, and names the key', () => {
     const result = about.safeParse({ headShot: 'me.jpg' });
     expect(result.success).toBe(false);
     expect(result.error?.issues).toEqual([unknownKeyIssue('headShot')]);
+  });
+
+  it('keeps the roles in order: one with every key, one with only the required three', () => {
+    const full = { ...role, summary: 'Testing the tide tables.', points: ['One.', 'Two.'] };
+    expect(about.parse({ history: [full, role] }).history).toEqual([full, role]);
+  });
+  it.each(['employer', 'title', 'period'])('requires a role to have its %s', (key) => {
+    expect(aboutPaths({ history: [role, without(role, key)] })).toEqual([`history.1.${key}`]);
+  });
+  it.each(['employer', 'title', 'period', 'summary'])('rejects an empty %s in a role', (key) => {
+    expect(aboutPaths({ history: [{ ...role, [key]: '' }] })).toEqual([`history.0.${key}`]);
+  });
+  it('accepts an empty list of points, and rejects an empty point by its place', () => {
+    expect(aboutPaths({ history: [{ ...role, points: [] }] })).toEqual([]);
+    expect(aboutPaths({ history: [{ ...role, points: ['Fine.', ''] }] })).toEqual([
+      'history.0.points.1',
+    ]);
+  });
+  it('rejects a misspelt key in a role, such as Title, and names it', () => {
+    const result = about.safeParse({ history: [{ ...role, Title: 'Tester' }] });
+    expect(result.success).toBe(false);
+    expect(result.error?.issues).toEqual([unknownKeyIssue('Title')]);
+  });
+
+  it('keeps the skill groups and their items in order', () => {
+    const groups = [{ group: 'Woods', items: ['Oak', 'Ash'] }, group];
+    expect(about.parse({ skills: groups }).skills).toEqual(groups);
+  });
+  it('requires a group to have a name and at least one item', () => {
+    expect(aboutPaths({ skills: [without(group, 'group')] })).toEqual(['skills.0.group']);
+    expect(aboutPaths({ skills: [without(group, 'items')] })).toEqual(['skills.0.items']);
+    expect(aboutPaths({ skills: [{ ...group, items: [] }] })).toEqual(['skills.0.items']);
+  });
+  it('rejects an empty group name and an empty item', () => {
+    expect(aboutPaths({ skills: [{ ...group, group: '' }] })).toEqual(['skills.0.group']);
+    expect(aboutPaths({ skills: [{ ...group, items: ['Hammer', ''] }] })).toEqual([
+      'skills.0.items.1',
+    ]);
+  });
+  it('rejects a key it does not know in a group, and names it', () => {
+    const result = about.safeParse({ skills: [{ ...group, level: 'expert' }] });
+    expect(result.success).toBe(false);
+    expect(result.error?.issues).toEqual([unknownKeyIssue('level')]);
+  });
+  it('rejects a history or skills that is not a list', () => {
+    expect(aboutPaths({ history: 'Harbour Authority' })).toEqual(['history']);
+    expect(aboutPaths({ skills: { group: 'Tools' } })).toEqual(['skills']);
   });
 });
 

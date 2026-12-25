@@ -151,10 +151,31 @@ export const sideProjectSchema = z.object({
 });
 export type SideProject = z.output<typeof sideProjectSchema>;
 
+/** One job in the work history. Strict, so that `Title` fails instead of being dropped. */
+const roleSchema = z.strictObject({
+  employer: nonEmpty(),
+  title: nonEmpty(),
+  period: nonEmpty(),
+  summary: nonEmpty().optional(),
+  points: z.array(nonEmpty()).optional(),
+});
+export type Role = z.output<typeof roleSchema>;
+
+/** A named group of skills, such as the languages. */
+const skillGroupSchema = z.strictObject({
+  group: nonEmpty(),
+  items: z.array(nonEmpty()).min(1),
+});
+export type SkillGroup = z.output<typeof skillGroupSchema>;
+
 /**
- * Frontmatter of the about page (spec §5.4). `headshot` is the schema for the optional image.
+ * Frontmatter of the about page (design §5.3). `headshot` is the schema for the optional image.
  * Strict, like the case studies, so a misspelt `headShot` fails instead of being dropped.
  */
 export function aboutSchema<C extends z.ZodType>(headshot: C) {
-  return z.strictObject({ headshot: headshot.optional() });
+  return z.strictObject({
+    headshot: headshot.optional(),
+    history: z.array(roleSchema).default([]),
+    skills: z.array(skillGroupSchema).default([]),
+  });
 }
