@@ -56,7 +56,7 @@ These bind every task. A section sign (§) refers to the design.
 - Install nothing. If `node_modules` is missing something, stop and report it.
 - Do not edit anything under `docs/superpowers/specs/`.
 - Never leave a server running. `npm run test:e2e` starts and stops its own preview server on port 4321 and refuses to start if anything answers there.
-- `.astro/` is generated and ignored by git. If a build complains about a collection that no longer exists, delete that folder and run the build again.
+- `.astro/` is generated and ignored by git, and `astro build` and `astro check` keep their content store in `node_modules/.astro-real/` and `node_modules/.astro-fixtures/`. If a build or a check complains about a collection that no longer exists, delete those three folders and run it again. They are caches, and nothing else under `node_modules` may be touched.
 - The Cypress suite keeps three layers, and lint enforces them: pages (`cypress/pages/`) only query and read, actions (`cypress/actions/`) only act, specs (`cypress/e2e/`) only assert. A spec never uses `cy` or `Cypress`, never calls `.invoke()` and never picks by position. Import each module as a namespace whose name ends in `Page` or `Actions`. A page function that names one thing ends in a strict query (`oneByRole`, `oneByText`, `getOne`, `findOne`); one that yields many has a plural name. Do not name a page function after a Cypress command that acts, or an action after one that queries.
 
 **What passing looks like**
@@ -585,6 +585,7 @@ interface Props { items: readonly { name: string; description: string; href: str
 export function navLink(label: 'Products' | 'Side projects' | 'Photos' | 'About'): Cypress.Chainable<JQuery<HTMLElement>>;
 export function navLabels(): Cypress.Chainable<string[]>; // the header's link texts, in order
 export function navLinkHeights(): Cypress.Chainable<number[]>; // each header link's drawn height
+export function sectionHeadings(): Cypress.Chainable<string[]>; // every `section > h2` in main, in page order; Task 3 asks it of /about
 // cypress/actions/site.ts
 export function followNavLink(label: 'Products' | 'Side projects' | 'Photos' | 'About'): void;
 
@@ -600,7 +601,6 @@ export function openItem(name: string): void;
 // cypress/pages/home.ts
 export function sideProjectNames(): Cypress.Chainable<string[]>;
 export function sideProjectLink(name: string): Cypress.Chainable<JQuery<HTMLElement>>;
-export function sectionHeadings(): Cypress.Chainable<string[]>; // every `section > h2` in main, in page order
 export function firstColumns(): Cypress.Chainable<{
   product: { x: number; width: number };
   sideProject: { x: number; width: number };
@@ -938,7 +938,7 @@ it('lists the side projects under their heading: the case studies in order, then
 
 it('shows Built and shipped, then Side projects, then Latest photos, and no Featured work', () => {
   homeActions.visit();
-  homePage
+  sitePage
     .sectionHeadings()
     .should('deep.equal', ['Built and shipped', 'Side projects', 'Latest photos']);
 });
@@ -1030,7 +1030,7 @@ git commit -m "feat: replace /work with a side-projects section after Products"
 
 **Interfaces:**
 
-- Consumes: the header of Task 2, whose `About` item already leads to `/about`; `sitePage.navLink('About')` and `siteActions.followNavLink('About')`.
+- Consumes: the header of Task 2, whose `About` item already leads to `/about`; `sitePage.navLink('About')`, `siteActions.followNavLink('About')` and `sitePage.sectionHeadings()` (every `section > h2` in main, in page order).
 - Produces:
 
 ```ts
@@ -1065,7 +1065,6 @@ The markup the tests below pin:
 ```ts
 // cypress/pages/about.ts
 export function bioParagraphs(): Cypress.Chainable<string[]>;
-export function sectionHeadings(): Cypress.Chainable<string[]>; // every `section > h2` in main, in page order
 export function employers(): Cypress.Chainable<string[]>;
 export function roleLines(): Cypress.Chainable<string[]>; // each role's "title, period" line
 export function roleParagraphs(employer: string): Cypress.Chainable<string[]>; // the role's own paragraphs
@@ -1444,7 +1443,7 @@ describe('About', () => {
 
   it('shows its sections in order: work history, skills, CV and contact', () => {
     aboutActions.visit();
-    aboutPage.sectionHeadings().should('deep.equal', ['Work history', 'Skills', 'CV and contact']);
+    sitePage.sectionHeadings().should('deep.equal', ['Work history', 'Skills', 'CV and contact']);
   });
 
   it('lists the roles in file order, each with its job title and period on one line', () => {
@@ -1557,8 +1556,8 @@ Expected: FAIL, every test: `/about` answers 404.
 
 The real `src/content/about.md` has no front matter until Task 4, which makes it the empty case of Review Focus 1.
 
-Run: `PHOTOS_DIR=fixtures/photos npm run build`, then `grep -c -e "Work history" -e ">Skills<" dist/about/index.html` and `grep -c "CV and contact" dist/about/index.html`
-Expected: the build exits 0. The first count is 0 and the second is 1.
+Run: `PHOTOS_DIR=fixtures/photos npm run build`, then `grep -o -e ">Work history<" -e ">Skills<" dist/about/index.html | wc -l` and `grep -o ">CV and contact<" dist/about/index.html | wc -l`
+Expected: the build exits 0. The first count is 0 and the second is 1. Each asks for a heading's own text, between its tags, because the page's description says "CV and contact" as well.
 
 - [ ] **Step 13: Run every gate**
 
