@@ -216,6 +216,18 @@ It fails today, and that is the point: no release image can be built while a pla
 
 `npm run verify` runs the spec's steps 2 to 11 in order, falls back to the fixture photos with a loud notice when `PHOTOS_DIR` is not set, and stops at the first failure. The spec leaves the Jenkinsfile to Thomas; the last task of this part drafts one against the spec's §9 for him to read, and it deploys nothing unless a build parameter says so.
 
+### 6.9 What Part B left for this part
+
+The reviews of the container work left these to the gates. The follow-ups note lists them one by one at the end of its section "The container (2026-12-25)". What is decided here:
+
+- **The harness is made fit for a browser before one joins it.** `runNode` waits for the program it started to go, and ends everything that program started, before the candidate is removed. A program ended by a signal is reported by the signal's name, the summary lines are printed even when removing the candidate fails, and a stage cut short says that it was. `SIGHUP` is listened for as `SIGINT` and `SIGTERM` are, and an interruption that comes while the candidate is being created still removes it, by the name the harness gave it.
+- **The harness's first Linux runs are this part's.** Part B ran on Windows with Docker Desktop only. In the image of §6.1 the harness is run with `CANDIDATE_NETWORK` from inside a container, and a real `SIGINT` and a real `SIGTERM` are sent to a run, once while it waits for the candidate and once during a stage. No candidate may be left after either.
+- **The summary reads a report that is not there as a failed gate.** A run that stops before its stages (no image, the port taken, a candidate that never becomes healthy) prints no summary line and leaves no report.
+- **A stage names only reports of its own,** because a run removes what the stages name before it starts, folders included. A unit test over the list of stages holds that.
+- **CI cleans up after a run that was killed.** With `CANDIDATE_NETWORK` a leftover candidate clashes with nothing, so the Jenkinsfile removes, after every build, the containers whose names begin `hotdog-studio-candidate-`, and never by `hotdog-studio` alone, which is the deployed container's name. CI builds through `npm run build` and leaves `NODE_ENV` alone: a shell that sets it to `development` switches off the refusal of a dev run's manifest for `astro build` run on its own.
+- **The release image** pins its base by digest (the candidate's Dockerfile has the digest that was tested in a comment), carries a `created` label of its own, and its test asks `/quality/summary.json` for a 200, gzip, `no-cache` and the four security headers: it is the first JSON the container serves. The base image's `maintainer` and `licenses` labels are Thomas's to settle before an image leaves the machine.
+- **The compose file stays the spec's §10.3.** The review suggested a project name, a limit on the log and a pull policy for it. Each is a change of the spec for Thomas to make, and the deploy notes say what each hazard is.
+
 ## 7. What this changes in the original spec
 
 | Spec section | Change |
@@ -233,6 +245,7 @@ It fails today, and that is the point: no release image can be built while a pla
 | §9 | `verify` takes `--allow-placeholders`; the placeholder gate runs before the summary (§6.6). The Node stages run in the image of §6.1. `test:prod` takes `CANDIDATE_NETWORK` as well as `TARGET_URL` (§5). |
 | §10.1 | The health check's first try comes after a second, which needs Docker Engine 25; a build number must fit an image tag (§5). |
 | §10.2 | Relative redirects; the 204; only a page's slashed address is redirected; the security headers in the server too; gzip for the way a proxy may ask (§5). |
+| §10.4 | The deploy notes add Always Use HTTPS and a short first max age for HSTS, a build number of its own for every deployed image, and what the container's log holds (§9, calls 32 to 34). |
 
 ## 8. What stays as it is
 
@@ -273,6 +286,10 @@ Each with what it costs if it is wrong.
 29. **`TARGET_URL` checks a deployed site only from a checkout of the very build it serves,** and skips what a proxy answers by itself. Cost: the live site cannot be checked from any other checkout.
 30. **The deploy notes carry three settings read in documentation and not tried:** two of Cloudflare's (Email Address Obfuscation off, Browser Cache TTL set to respect the origin) and one of Nginx Proxy Manager's (its asset cache left off). Cost: he checks them when he deploys.
 31. **All of the container work was run on Windows with Docker Desktop only.** Cost: its first run on Linux, and the first run of `CANDIDATE_NETWORK` from inside a container, come with the CI image of §6.1, and may find something.
+32. **The compose file is left as the spec's §10.3,** though the review of the container work suggested three keys for it: a project name, a limit on the log, and a pull policy. Cost: until he adds them, a clash of project names needs `-p` on every Compose command, the log is kept as the engine's driver decides (every line of it holds a visitor's forwarded address and the name of their browser), and a tag that is not on the machine is asked of a registry and refused.
+33. **The deploy notes name two Cloudflare settings that the spec does not:** Always Use HTTPS, and a first max age for HSTS that is short. Both were read in Cloudflare's documentation on 2026-12-25 and not tried, as were the two of call 30, which were read again that day. Cost: he checks them when he deploys.
+34. **Every image that is deployed is to have a build number of its own,** because rolling back needs the earlier tag to be there still. Cost: a number to think of by hand, such as the date, until the Jenkinsfile gives one.
+35. **What the review of the container found and did not fix is Part C's** (§6.9): what the harness does when a run is interrupted, CI's clean-up, the release image's labels and its base's digest. Cost: Part C is larger. None of it matters before a second stage, a release image or a CI run exists.
 
 ## 10. Left to the builder
 
