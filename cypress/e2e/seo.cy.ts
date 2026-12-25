@@ -100,6 +100,12 @@ describe('Search engines and link previews', () => {
     });
   }
 
+  for (const path of [...PAGES, '/404.html']) {
+    it(`${path} ends at </html> as the server sends it`, () => {
+      servedPage.ending(path).should('match', /<\/html>$/);
+    });
+  }
+
   it('the sitemap lists every page once, and neither the 404 page nor a draft, and robots.txt is served as text', () => {
     servedPage
       .sitemapAddresses('/sitemap-index.xml')

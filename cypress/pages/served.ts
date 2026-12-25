@@ -12,6 +12,15 @@ export function html(path: string): Cypress.Chainable<Document> {
     .then((body) => new DOMParser().parseFromString(body, 'text/html'));
 }
 
+// The end of the text as sent: a parser moves what comes after </html> back inside, so only the text
+// shows it.
+export function ending(path: string): Cypress.Chainable<string> {
+  return cy
+    .request<string>(path)
+    .its('body')
+    .then((body) => body.trimEnd().slice(-60));
+}
+
 export function lang(path: string): Cypress.Chainable<string | null> {
   // The cast, because the types of then() take a null for "keep the subject", which Cypress does
   // only for undefined.
