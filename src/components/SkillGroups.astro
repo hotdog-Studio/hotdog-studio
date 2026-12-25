@@ -1,0 +1,46 @@
+---
+import type { SkillGroup } from '../lib/content-schemas';
+
+interface Props {
+  groups: readonly SkillGroup[];
+}
+
+const { groups } = Astro.props;
+---
+
+{groups.length > 0 && (
+  <section aria-labelledby="skills-heading">
+    <h2 id="skills-heading">Skills</h2>
+    <dl>
+      {groups.map(({ group, items }) => (
+        <div>
+          <dt>{group}</dt>
+          <dd>{items.join(', ')}</dd>
+        </div>
+      ))}
+    </dl>
+  </section>
+)}
+
+<style>
+  section {
+    max-inline-size: var(--measure);
+  }
+
+  /* Blocks, not grid columns, so that a long unbroken skill wraps instead of widening the page. */
+  dl {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    margin: 0;
+  }
+
+  dt {
+    font-weight: 600;
+  }
+
+  dd {
+    margin: 0;
+    color: var(--color-text-muted);
+  }
+</style>

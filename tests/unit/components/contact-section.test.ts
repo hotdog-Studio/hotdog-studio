@@ -1,0 +1,51 @@
+import { describe, expect, it } from 'vitest';
+import ContactSection from '../../../src/components/ContactSection.astro';
+import { renderHtml } from '../../support/render';
+
+// Not the fixtures' values, so a component that hard-codes them can't pass.
+const contact = {
+  cv: '/cv/alex-example.pdf',
+  email: 'alex@example.com',
+  links: {
+    github: 'https://github.com/alex-example',
+    linkedin: 'https://www.linkedin.com/in/alex-example',
+    reelRaffle: 'https://example.com/raffle',
+  },
+};
+
+describe('ContactSection', () => {
+  it('is a section labelled by its heading, "CV and contact"', async () => {
+    const doc = await renderHtml(ContactSection, contact);
+    const section = doc.querySelector('section');
+    expect(section?.querySelector('h2')?.textContent).toBe('CV and contact');
+    expect(section?.querySelector('h2')?.id).toBe('cv-and-contact-heading');
+    expect(section?.getAttribute('aria-labelledby')).toBe('cv-and-contact-heading');
+  });
+
+  it('offers the CV as a download, in the one filled button', async () => {
+    const doc = await renderHtml(ContactSection, contact);
+    const buttons = [...doc.querySelectorAll('a.button')];
+    expect(buttons.map((button) => button.textContent?.trim())).toEqual(['Download CV']);
+    const [cv] = buttons;
+    expect(cv?.getAttribute('href')).toBe('/cv/alex-example.pdf');
+    expect(cv?.hasAttribute('download')).toBe(true);
+    expect(cv?.classList.contains('primary')).toBe(true);
+  });
+
+  it('links Email, GitHub and LinkedIn after it, in that order, and nothing else', async () => {
+    const doc = await renderHtml(ContactSection, contact);
+    const links = [...doc.querySelectorAll('ul a')];
+    expect(links.map((link) => [link.textContent?.trim(), link.getAttribute('href')])).toEqual([
+      ['Email', 'mailto:alex@example.com'],
+      ['GitHub', 'https://github.com/alex-example'],
+      ['LinkedIn', 'https://www.linkedin.com/in/alex-example'],
+    ]);
+    expect(doc.querySelectorAll('a')).toHaveLength(4);
+  });
+
+  // Safari drops the list role from a list with no bullets.
+  it('keeps the list of links a list', async () => {
+    const doc = await renderHtml(ContactSection, contact);
+    expect(doc.querySelector('ul')?.getAttribute('role')).toBe('list');
+  });
+});

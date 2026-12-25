@@ -1,0 +1,50 @@
+---
+import type { SiteConfig } from '../lib/site-config-schema';
+
+interface Props {
+  cv: string;
+  email: string;
+  links: SiteConfig['links'];
+}
+
+const { cv, email, links } = Astro.props;
+
+// role="list" keeps the list a list in Safari, which drops the role from a list with no bullets.
+---
+
+<section aria-labelledby="cv-and-contact-heading">
+  <h2 id="cv-and-contact-heading">CV and contact</h2>
+  <a class="button primary" href={cv} download>
+    Download CV
+  </a>
+  <ul class="bare-list" role="list">
+    <li>
+      <a href={`mailto:${email}`}>Email</a>
+    </li>
+    <li>
+      <a href={links.github}>GitHub</a>
+    </li>
+    <li>
+      <a href={links.linkedin}>LinkedIn</a>
+    </li>
+  </ul>
+</section>
+
+<style>
+  section {
+    max-inline-size: var(--measure);
+  }
+
+  ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 1.5rem;
+    margin-block-start: 1rem;
+  }
+
+  /* An inline block with room above and below, so each link is at least 24px tall (WCAG 2.5.8). */
+  li a {
+    display: inline-block;
+    padding-block: 0.25rem;
+  }
+</style>
