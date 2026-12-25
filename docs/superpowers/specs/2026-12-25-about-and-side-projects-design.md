@@ -150,7 +150,7 @@ Nothing checks `about.md` or `side-projects.yaml` for placeholders. That was car
 ### 5.5 Fixtures
 
 - `fixtures/content/case-studies/`: the five fixture studies, less their `featured` keys. The three that were featured take `order` 1, 2 and 3, so the order tests read is unchanged. `reel-raffle.md` becomes `fixture-live.md`, "Fixture live study", with `order` 4: there is no Reel Raffle case study any more for it to stand in for.
-- `fixtures/content/side-projects.yaml`: the two fixture projects, unchanged.
+- `fixtures/content/side-projects.yaml`: the two fixture projects, with "two" listed before "one", so that the list's order is not its names' order (§13).
 - `fixtures/content/about.md`: a bio, two roles (one with a summary and two points, one with neither) and two skill groups.
 
 ## 6. The words
@@ -227,6 +227,7 @@ Browser (Cypress, fixture build):
 ## 9. What this changes in earlier documents
 
 - Original spec §4 (the page table and the header), §4.2 (featured work and the hero's button), §4.3 and §4.4 (`/work`), §5.2 (the `featured` keys, the six sections, the seven scaffolds), §5.3 and §14.13 (the featured trio) are replaced by this document. §4.8 is built, less the headshot.
+- Original spec §1 (the success criterion's "three featured case studies"), §8.2 (the case-study checker's rules on featured studies and on the sections) and §11 (the same rules in the error table) state rules that went with `featured` and the fixed sections (§5.1 and §5.4 here).
 - Original spec §4.9 (the 404 page's links), §8.7 (the pages Lighthouse reads) and §8.8 (the container's routing checks) still name `/work`. They are not rewritten here: each is to be read with `/side-projects` in its place when it is built, and the follow-ups note says what else each needs.
 - Product-pages design §4.1 (the header), §4.5 and §12.6 (the Products strip on `/work`) and §12.11 (the two unwritten case studies stay) are replaced.
 - The roadmap's steps 3 and 7 change: the About page is built here, and "the remaining case studies" becomes the one write-up.
@@ -273,5 +274,6 @@ Each says what it costs if it is wrong.
 
 - §6.1: the TTD-JUnit line says the repository "got me" the badge, where it said "earned me".
 - §6.5 and §10.15: the write-up is kept outside git and is not laid over the committed file. As first written, it was to be laid over as an uncommitted change.
-- §9: three more sections of the original spec are named.
+- §5.5: the two fixture projects are listed out of name order, so that a sort by name would fail the browser tests.
+- §9: six more places in the original spec are named: three that state the rules that went with `featured`, and three that still name `/work`.
 - §10.14: the second look is due before the push, not the deploy.

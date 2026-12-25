@@ -53,7 +53,7 @@ Step 5 serves what step 4 built, so keep that order.
 
 `astro dev` keeps its content store in `.astro/`, which every mode shares, so switching `SITE_MODE` between dev sessions can print a harmless duplicate-slug warning.
 
-Astro keeps what it has parsed from the content files between runs, and parses a file again only when that file or `src/content.config.ts` changes. The schemas are in `src/lib/content-schemas.ts`, so after changing one, build once with `npm run build -- --force`, or delete `.astro/` and the two `node_modules/.astro-*` folders, which also covers the fixture build. Without that, a build can fail on an entry still held as the old schema parsed it.
+Astro keeps what it has parsed from the content files between runs. It parses a file again when that file changes, and starts again from nothing when `src/content.config.ts`, the Astro config or the Astro version changes. A change to a schema in `src/lib/content-schemas.ts` is none of those, so after one, build once with `npm run build -- --force`, or delete `.astro/` and the two `node_modules/.astro-*` folders, which also covers the fixture build. Without that, a build can fail on an entry still held as the old schema parsed it.
 
 ## Writing content
 
