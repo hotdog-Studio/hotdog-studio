@@ -27,12 +27,12 @@ Thomas reviewed the fixture build (`/`, `/work` and the three case-study source 
 
 ### Not raised at the check-in; the built behaviour stands
 
-- **Duplicate `featuredOrder`** is checked among featured studies only, though §5.2 says "featuredOrder values are unique". This is a deliberate narrowing: the order only matters while a study is featured.
+- **Duplicate `featuredOrder`** is checked among featured studies only, though §5.2 says "featuredOrder values are unique". This is a deliberate narrowing: the order only matters while a study is featured. **Closed 2026-12-25:** `featured` and `featuredOrder` went with the Work section (the About design, §5.1).
 - **Real-mode `/work`** shows no empty-state copy while every study is a draft. The first deploy is in M6, after studies are published. **Closed 2026-12-25:** `/work` is gone, and `/side-projects` always lists the projects of `side-projects.yaml`.
 
 ### Noticed while preparing the check-in
 
-- `astro preview` returns 404 for slashed URLs such as `/work/`, because of `trailingSlash: 'never'` (§4.10). The M5 nginx config must 301 them to the slashless form (§10.2), and a container test should cover it.
+- `astro preview` returns 404 for slashed URLs such as `/products/`, because of `trailingSlash: 'never'` (§4.10). The M5 nginx config must 301 them to the slashless form (§10.2), and a container test should cover it.
 
 ## M2 (photos)
 
@@ -116,7 +116,7 @@ Thomas reviewed the fixture build (`/`, `/work` and the three case-study source 
 
 ## M6 (content), for Thomas
 
-- Supply the inputs in §15, including `public/cv/thomas-southcott-cv.pdf` (the "Download CV" link points there), the real LinkedIn URL, and the Elden-Ring-Fullscreen-Map one-liner.
+- Supply the inputs in §15, including `public/cv/thomas-southcott-cv.pdf` (the "Download CV" link points there) and the real LinkedIn URL. **2026-12-25:** the Elden-Ring-Fullscreen-Map line is written, from the repository's README, and is his to read.
 - When a study leaves draft, the checker and build fail on leftover `<!-- prompt: … -->` markers, `TODO(thomas)` placeholders and misspelt frontmatter keys.
 - If a study uses `h4` headings, add `.prose` spacing for them.
 
@@ -146,7 +146,7 @@ From the [design](../specs/2026-12-24-product-pages-design.md), §11 and §14, a
 - **The side-project list repeats a product under its old name.** `src/content/other-projects.yaml` still lists AutoStreamDeck, which is Open Macro Builder under its earlier name, so the real `/work` page names that product twice: in the Products strip and under "Other things I build". import-photos, which has an unwritten case study in `src/content/work/`, is the earlier Python version of AIM, and Thomas is happy to list it as a side project. Both facts are from him (2026-12-24). He asked to settle which side projects the site shows once the product pages were built, so nothing here changes the list or that case study. **Closed 2026-12-25:** AutoStreamDeck was removed from the list.
 - **Which icon file a browser asks for was checked by hand (2026-12-24),** in fresh profiles: Chrome 159 asked for `/favicon.svg` and never for `/favicon.ico`; Firefox 159 asked for `/favicon.svg` and `/apple-touch-icon.png` and never for `/favicon.ico`. Safari was not checked, and is reported to take the `.ico` whatever else is declared. `favicon.ico` is the studio's own file, copied byte for byte from the Open Macro Builder repository: nine sizes and 165 KB. If Safari does fetch it, a cut of 16, 32 and 48 pixels would be far smaller.
 - **The unit suite has run on Linux once (2026-12-24).** In a `node:24-bookworm-slim` container, on the committed files at `570d9df` after `npm ci`: 688 passed of 688. That is the working tree's 691 less the three checks of the untracked Reel Raffle screenshots. Two tests could have differed there, and did not: the touch icon's pixel comparison and the `en-GB` sort. The browser suite has still only run on Windows.
-- **Left by the reviews, none known to hide a failure.** The duplicate-`order` loop in `scripts/content/product-rules.ts` parallels the `featuredOrder` one in `case-study-rules.ts`, and `ProductHeader.astro`'s column and facts row parallel `CaseStudyHeader.astro`'s: share each when a third user appears. Only the filled button's background has a browser test; the outline buttons' border, text colour, missing underline and 44px height have none, and wait for the visual-regression gate. No test renders the home page with no products, so removing the guard in `src/pages/index.astro` would leave every suite green. The full-size PNG a screenshot links to is re-encoded by `getImage` and can be larger than its source (`aim/job.png`: 2.0 MB against 1.37 MB); it is fetched only when a visitor opens it, and linking the original needs a check that the build keeps that file. A screenshot named with an upper-case `.PNG` fails the "holds only Markdown and PNG files" test, whose message then calls a PNG neither. The 320px sideways-scroll test of the product pages sits with the other pages' in `cypress/e2e/case-study.cy.ts`, so a product page that scrolls sideways fails under "Case study", naming its path.
+- **Left by the reviews, none known to hide a failure.** The duplicate-`order` loop in `scripts/content/product-rules.ts` paralleled the `featuredOrder` one in `case-study-rules.ts`, which went on 2026-12-25, so that loop now stands alone. `ProductHeader.astro`'s column and facts row parallel `CaseStudyHeader.astro`'s: share them when a third user appears. Only the filled button's background has a browser test; the outline buttons' border, text colour, missing underline and 44px height have none, and wait for the visual-regression gate. No test renders the home page with no products, so removing the guard in `src/pages/index.astro` would leave every suite green. The full-size PNG a screenshot links to is re-encoded by `getImage` and can be larger than its source (`aim/job.png`: 2.0 MB against 1.37 MB); it is fetched only when a visitor opens it, and linking the original needs a check that the build keeps that file. A screenshot named with an upper-case `.PNG` fails the "holds only Markdown and PNG files" test, whose message then calls a PNG neither. The 320px sideways-scroll test of the product pages sits with the other pages' in `cypress/e2e/case-study.cy.ts`, so a product page that scrolls sideways fails under "Case study", naming its path.
 
 ## Tooling on Thomas's machine
 
@@ -155,8 +155,14 @@ From the [design](../specs/2026-12-24-product-pages-design.md), §11 and §14, a
 
 ## About page and side projects (2026-12-25)
 
-- The headshot is in the schema and is not drawn yet (design §12).
+- The headshot is in the schema and is not drawn yet (the About design, §12).
 - The 404 page, `/quality`, SEO and metadata are the rest of roadmap step 3.
 - The browser tests never see real content, so a `style` attribute or a script in the real About page or a real case study, such as one from a Markdown table with aligned columns in the bio, is caught only by the hand check Task 4 of the plan made, until the built-site gates of roadmap step 6.
 - The CV button on `/about` and in the hero points at `public/cv/thomas-southcott-cv.pdf`, which is not in the repository yet.
 - **A schema change can leave Astro's content store stale.** Task 3 of the plan changed the About schema in `src/lib/content-schemas.ts` and touched neither `src/content.config.ts` nor `src/content/about.md`, and the real build then failed on `/about` with `reading 'length'`: the store still held the entry as it was parsed before the schema gained `history` and `skills`. A fresh checkout is unaffected. After changing a schema, build once with `npm run build -- --force`, or delete `.astro/` and the two `node_modules/.astro-*` folders.
+- **The Cypress write-up is written and kept out of git,** in `.superpowers/research/side-projects/cypress-framework/page.md`, a folder git ignores. It is not laid over the committed stub: a changed tracked file is picked up by `git commit -a`, and git will not switch branches over it. To read it as a page, copy it over `src/content/case-studies/cypress-framework.md` and run `npm run dev`. From then on it is a change to commit, or to drop with `git restore`.
+- **Three sections of the original spec still name `/work`** and are to be read with `/side-projects` in its place when they are built: §4.9 (the 404 page links to Home, Work and Photos, and the header now has Products, Side projects, Photos and About), §8.7 (Lighthouse takes "the first case-study page found under `dist/work/`", and the real build may have no case-study page at all, so that rule needs another page to fall back on) and §8.8 (the container's routing checks use `/work/<slug>`).
+- **Nothing checks that the CV file exists.** `site.cv` is a required path, and `/about` shows its button whatever `openToWork` says. Add "the file `site.cv` points at is in `public/`" to the placeholder gate (M4 / M5 above).
+- **Nothing stops a project being listed twice,** once from `side-projects.yaml` and once as a case study. The About design (§3.2) treats the two as exclusive. A content-check rule could compare the names.
+- **A cheaper guard for aligned tables.** A content-check rule that fails on a table delimiter row with `:--` or `--:`, in a published Markdown file and in `about.md`, would catch the inline style without a browser. The plugin under M3 above is the fuller fix.
+- **The Jenkinsfile should build with `--force` or on a clean workspace,** because of the stale content store described above: every schema lives in an imported module, so any schema change can leave a kept workspace's store stale.

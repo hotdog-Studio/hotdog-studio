@@ -1,6 +1,6 @@
 # hotdog.studio
 
-The source of [hotdog.studio](https://hotdog.studio), Thomas Southcott's portfolio. It is a static [Astro](https://astro.build) site of product pages, side projects, an About page, photography albums and a public quality report, built to be evidence for its own message: the repository carries a real test suite and quality gates. The design is in the [design spec](docs/superpowers/specs/2026-10-14-hotdog-studio-portfolio-design.md).
+The source of [hotdog.studio](https://hotdog.studio), Thomas Southcott's portfolio. It is a static [Astro](https://astro.build) site of product pages, side projects, an About page, photography albums and a public quality report, built to be evidence for its own message: the repository carries a real test suite and quality gates. The design is in the [design spec](docs/superpowers/specs/2026-10-14-hotdog-studio-portfolio-design.md), as changed since by the designs for the [Cypress tests](docs/superpowers/specs/2026-12-24-cypress-e2e-design.md), the [product pages](docs/superpowers/specs/2026-12-24-product-pages-design.md) and the [About page and side projects](docs/superpowers/specs/2026-12-25-about-and-side-projects-design.md).
 
 ## Prerequisites
 
@@ -53,6 +53,8 @@ Step 5 serves what step 4 built, so keep that order.
 
 `astro dev` keeps its content store in `.astro/`, which every mode shares, so switching `SITE_MODE` between dev sessions can print a harmless duplicate-slug warning.
 
+Astro keeps what it has parsed from the content files between runs, and parses a file again only when that file or `src/content.config.ts` changes. The schemas are in `src/lib/content-schemas.ts`, so after changing one, build once with `npm run build -- --force`, or delete `.astro/` and the two `node_modules/.astro-*` folders, which also covers the fixture build. Without that, a build can fail on an entry still held as the old schema parsed it.
+
 ## Writing content
 
 The site's words live in two places:
@@ -76,7 +78,6 @@ When you write a product page:
 - Give every product its own `order`. The content check fails when two published products share one.
 - `draft: true`, the prompt comments and the `TODO(thomas)` placeholders work as they do for a case study.
 - Screenshots are PNG files in the product's folder, listed under `screenshots` with their alt text. The first is the lead. The build turns them into AVIF and WebP, and the PNG is the full-size picture a visitor can open. A unit test fails on a screenshot that carries anything but the picture (a text chunk, EXIF, a timestamp, a colour profile), so save them without. Each folder's `README.md` says how its pictures were taken.
-- Do not use a Markdown table with aligned columns (`:---` or `---:`). The alignment becomes a `style` attribute, which the site's Content Security Policy forbids, and no test looks for it in real content.
 
 When you edit the About page:
 
@@ -84,6 +85,8 @@ When you edit the About page:
 - `skills` is a list of groups. A group needs a `group` name and at least one of `items`.
 - The keys are strict, as a case study's are.
 - Nothing checks `about.md` or `side-projects.yaml` for `TODO(thomas)`, and the pages show one where they find it. Read both pages before a deploy.
+
+In any of these Markdown files, do not use a table with aligned columns (`:---` or `---:`). The alignment becomes a `style` attribute, which the site's Content Security Policy forbids, and no test looks for it in real content.
 
 After editing, run `npm run format`. `npm run lint` checks the formatting too, Markdown included, and fails on any file that Prettier would change.
 
