@@ -90,6 +90,7 @@ describe('Case study', () => {
       '/products',
       '/products/fixture-app',
       '/products/fixture-private',
+      '/about',
     ]) {
       siteActions.visit(path);
       // A scrollbar that takes room would make the check after this one pass on up to its own width
