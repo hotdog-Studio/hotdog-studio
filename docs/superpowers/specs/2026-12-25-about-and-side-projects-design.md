@@ -175,7 +175,7 @@ AutoStreamDeck is removed: it is Open Macro Builder under its old name.
 What is known, and from where:
 
 - **Volue, January 2025 to now**, in the UK energy market, mainly on "the bm", which is read here as the Balancing Mechanism. His job title there and any points of interest are not known.
-- **Cubic Transportation**, as his TTD-JUnit README names it. The dates and his job title are not known. The points of interest come from what he told the original spec (§1 there) and from that README: a custom BDD tool in C#, run from the command line; C++ tested with GoogleTest, with protobuf and memory manipulation; BDD in Java across several Spring frameworks; Selenium in Java; and teaching developers test-driven development with his university coursework as the examples.
+- **Cubic Transportation**, as his TTD-JUnit README names it. The dates and his job title are not known. The points of interest are the four pieces of work whose case-study scaffolds he asked to have removed (§1, point 5), worded from what he told the original spec (§1 there) and from that README: a custom BDD framework in C#, run from the command line; C++ tested with GoogleTest, with protobuf and memory manipulation; BDD across several Spring frameworks; and coaching developers in test-driven development with his university coursework as the examples. Selenium in Java, which the original spec also lists, goes in the skills and not here: nothing he has said ties it to an employer.
 
 A required value that is not known is written as `TODO(thomas): …`, as `src/site.config.ts` does, so the page shows where it is missing. An optional one is left out.
 
@@ -246,7 +246,7 @@ Each says what it costs if it is wrong.
 10. **The hero's main button now reads "See what I've built" and leads to `/products`.** Cost: one line.
 11. **The About page's parts and their order** (§4.5), and the shape of its front matter (§5.3). Cost: this is his CV on the web, so it is the layout most worth his eye.
 12. **The words of §6**: the four descriptions, the work history's points, the skills and the bio are Claude's drafts. Cost: each is a line or two to change. The work history says only what he has said or written himself.
-13. **"the bm" was read as the Balancing Mechanism, and the employer is named "Cubic Transportation"** as his README has it. Cost: a word each.
+13. **"the bm" was read as the Balancing Mechanism, the employer is named "Cubic Transportation"** as his README has it, **and all four employer scaffolds he had removed were read as Cubic's.** Cost: a word each, or a point moved to another employer.
 14. **Naming his current employer beside an open-to-work banner** is what he asked for when he gave the dates. It is worth a second look before the first deploy.
 15. **The Cypress write-up is not committed by Claude** (§6.5). Cost: until he commits it, the real site lists four side projects and has no write-up.
 16. **What the write-up says about AI assistance** (§6.5). Cost: as with the product pages, it is the wording most worth his attention.
