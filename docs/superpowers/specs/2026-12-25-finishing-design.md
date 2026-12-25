@@ -87,7 +87,7 @@ interface Gate {
 
 What differs from the spec's shape:
 
-- `figures` is new: a gate's key numbers, already worded for a person ("Passed 707", "Files scanned 212"). The page draws them as they come, so it needs no code of its own for each gate and does not break when a gate is added. `detail` stays as the spec has it, the raw numbers for a machine, and the page does not draw it.
+- `figures` is new: a gate's key numbers, already worded for a person ("Tests 707", "Files scanned 212"). The page draws them as they come, so it needs no code of its own for each gate and does not break when a gate is added. `detail` stays as the spec has it, the raw numbers for a machine, and the page does not draw it.
 - `content` counts products and side projects as well as case studies, because that is what the site now holds.
 - The gates are the spec's eight and two more: `visual` (the spec ran the screenshots inside `test:e2e`; a row of its own says more) and `placeholders` (§6.6). In order: `unit`, `e2e`, `visual`, `a11y`, `smoke`, `links`, `privacy`, `lighthouse`, `container`, `placeholders`. Their ids, labels and one-sentence descriptions live in one list, `src/lib/quality-gates.ts`, which the page and the summary script both read.
 - The parser refuses a `commitUrl` that is not an `http` or `https` address, because the page makes a link of it. It accepts a gate id it does not know, so an older page can still draw a newer summary. It keeps only the keys it knows, refuses an empty string, and takes a build time only as a date and time with a zone, which is what `new Date().toISOString()` writes: browsers do not agree about the other forms. It checks the fields of that time itself and refuses a date or a time that does not exist, because one engine rolls 30 February over into March and another refuses it.
@@ -183,7 +183,9 @@ Both are Cypress specs against the candidate container, over every route found b
 
 ### 6.5 The quality summary and the release image (spec §8.9, §8.10 and §10.1)
 
-As the spec has them, with the schema of §4.2. The summary script writes the build time with `new Date().toISOString()`, the one form the parser takes, never writes two gates with the same id, and words its figures as the fixture summary does. The sentences that describe the gates on `/quality` (`src/lib/quality-gates.ts`) were written before the gates were: where a gate is built differently from its sentence, the sentence changes in the same task.
+As the spec has them, with the schema of §4.2. The summary script writes the build time with `new Date().toISOString()`, a form the parser takes, never writes two gates with the same id, and words its figures as the fixture summary does. The parser learns to refuse a summary that names a gate twice, so that rule is checked on the page as well as in the script. The sentences that describe the gates on `/quality` (`src/lib/quality-gates.ts`) were written before the gates were: where a gate is built differently from its sentence, the sentence changes in the same task.
+
+The page must not go quiet on a summary it cannot handle, and that matters from the first build that ships one. The parser stops using `URL.canParse`, which browsers from before 2023 do not have, and anything thrown while a summary is read or drawn shows the "unreadable" state of §4.2.
 
 ### 6.6 The placeholder gate
 
@@ -194,7 +196,10 @@ It fails today, and that is the point: no release image can be built while a pla
 ### 6.7 Two things the Cypress design left open
 
 - **The runner refuses more of Cypress's environment settings** (`CYPRESS_SPEC_PATTERN`, `CYPRESS_EXCLUDE_SPEC_PATTERN` and `CYPRESS_TEST_ISOLATION` join the base address and retries), so the environment cannot narrow a run and leave it green. The other way, pinning the number of tests in a run, costs an edit whenever a test is added.
-- **A self-check spec** proves that the strict queries and both guards still refuse what they should, as the review of the Cypress branch tried by hand. It also holds what Part A added and no committed test covers: an expected failure that never comes fails the test, an expectation does not leak into the next test, and the reading of a served page finds an inline script when there is one.
+- **A self-check spec** proves that the strict queries and both guards still refuse what they should, as the review of the Cypress branch tried by hand: a test expects its own failure with `cy.on('fail', …)`, in a folder and a lint block of its own. Part A added three things that no committed test covers, and the way the guard and the served-page reader are built decides how each can be proved:
+  - **An expectation does not leak into the next test.** The guard empties its list after every test, so what its `beforeEach` drops can only have been made outside a test. The spec makes the expectation in a `before` hook, and its first test expects the guard to refuse the 404.
+  - **The reading of a served page finds what it looks for.** The reader fetches with `cy.request`, which a test cannot stub, and the fixture build must not serve a page with an inline script. So the readers in `cypress/pages/served.ts` are split into fetching a document and reading one, and the spec hands the reading half a document parsed in the browser from a literal string that holds an inline script, a JSON-LD block, a script with a `src`, a `style` attribute and a `style` element. That is also the control the follow-ups note asks for under "Served-page checks".
+  - **An expected failure that never comes fails the test.** The guard reports it from its `afterEach`, and the technique above cannot expect a failure in a hook (the follow-ups note). The plan finds by trial how to prove it: a listener that outlives the test, if one can expect a hook's failure in every browser; otherwise a run that is meant to fail, which the runner starts on its own outside the ordinary pattern and counts as passed only if it failed with "the 404 expected from … never came", its failed result kept out of the JUnit files that CI publishes. If neither holds up, the plan says so, and this one stays with the unit tests of the list and a proof by hand. The guards' own last check, for a console error or a failed response after a test's last command, has the same limit and may be proved the same way, but only if that can be done without a race.
 
 ### 6.8 `verify` and the Jenkinsfile
 
@@ -214,7 +219,7 @@ It fails today, and that is the point: no release image can be built while a pla
 | §8.7 | The page list and what may be missing (§6.4). |
 | §8.8 | Vitest with `fetch`; the routing pages; photo files by extension; `no-cache` for everything unhashed; the 204 (§5). |
 | §8.10 | `figures`, the `content` counts, the gates `visual` and `placeholders`, a validator without a library (§4.2). |
-| §9 | `verify` takes `--allow-placeholders`; the placeholder gate runs before the summary (§6.6). The Node stages run in the image of §6.1. |
+| §9 | `verify` takes `--allow-placeholders`; the placeholder gate runs before the summary (§6.6). The Node stages run in the image of §6.1. `test:prod` takes `CANDIDATE_NETWORK` as well as `TARGET_URL` (§5). |
 | §10.2 | Relative redirects; the 204 (§5). |
 
 ## 8. What stays as it is
