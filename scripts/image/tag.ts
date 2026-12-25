@@ -5,7 +5,10 @@ export const IMAGE_NAME = 'hotdog-studio';
 
 type BuildEnv = { BUILD_NUMBER?: string | undefined; GIT_COMMIT?: string | undefined };
 
-/** What Docker allows in a tag, less the room that `-candidate` takes. */
+/**
+ * The characters Docker allows in a tag, and at most 101 of them, which with `-candidate` stays
+ * inside Docker's 128.
+ */
 const VERSION_IN_A_TAG = /^[A-Za-z0-9_][A-Za-z0-9_.-]{0,100}$/;
 
 /** The build's number and commit, or `local` and `unknown`. */

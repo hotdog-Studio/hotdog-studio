@@ -19,6 +19,9 @@ const outside = [...locations.values()].reduce((rest, body) => rest.replace(body
 // location that left the snippet out would send its Cache-Control and no security header at all.
 it('every location includes the security headers once, and says once how long its answers are kept', () => {
   expect(locations.size).toBeGreaterThan(0);
+  // Only a `location` indented as this file indents one is read. One written otherwise would go
+  // unchecked here, so every line that begins one must be among those read.
+  expect(config.match(/^\s*location\s/gm)).toHaveLength(locations.size);
   for (const [match, body] of locations) {
     expect([
       match,

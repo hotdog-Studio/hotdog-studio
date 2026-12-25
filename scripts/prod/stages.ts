@@ -11,7 +11,11 @@ export function candidateEnv(candidate: Candidate): {
   return { CANDIDATE_URL: candidate.url, CANDIDATE_CONTAINER: candidate.containerId ?? '' };
 }
 
-/** Runs one of the repository's own Node programs against the candidate. */
+/**
+ * Runs one of the repository's own Node programs against the candidate. When `interrupted` aborts,
+ * the program is ended and the promise rejects at once, before the program has gone. Only the
+ * program itself is ended, not anything it started.
+ */
 export function runNode(
   script: string,
   args: readonly string[],

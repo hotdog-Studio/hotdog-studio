@@ -30,8 +30,9 @@ describe("the candidate image's name", () => {
     },
   );
 
-  // Docker allows 128 characters in a tag, and `-candidate` takes ten of them.
-  it('takes a build number as long as leaves room for -candidate, and no longer', () => {
+  // The rule allows the characters Docker allows and stops at 101 characters, which with
+  // `-candidate` stays inside Docker's 128.
+  it('takes a build number of 101 characters, and none longer', () => {
     expect(candidateImage({ BUILD_NUMBER: '1'.repeat(101) })).toBe(
       `hotdog-studio:${'1'.repeat(101)}-candidate`,
     );

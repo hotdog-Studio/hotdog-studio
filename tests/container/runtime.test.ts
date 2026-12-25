@@ -28,6 +28,13 @@ const heldIn = (folder: string): Record<string, string> =>
       .map((line) => [line.slice(68), line.slice(0, 64)]),
   );
 
+// The checks below are skipped without a container id, and only a site that somebody else runs may
+// go without them: were the id lost on its way here, what was built would go unproved and the stage
+// would pass as if it had been asked to skip them. A blank TARGET_URL counts as not set.
+it('has a container to look inside, unless TARGET_URL names the site', () => {
+  expect(CONTAINER === undefined).toBe(Boolean(process.env.TARGET_URL?.trim()));
+});
+
 // With TARGET_URL there is no container to look inside, and these are reported as skipped.
 // The timeout is for a site with thousands of photos, each of which is hashed on both sides.
 describe.skipIf(CONTAINER === undefined)('the running container', { timeout: 60_000 }, () => {

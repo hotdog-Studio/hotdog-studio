@@ -16,21 +16,22 @@ const encoding = async (
 
 describe('compression', () => {
   it.each([
-    ['a page', '/about'],
-    ['a stylesheet', hashed('.css')],
-    ['a script', hashed('.js')],
-    ['the icon, an SVG', '/favicon.svg'],
-    ['the sitemap', '/sitemap-0.xml'],
-    ['robots.txt', '/robots.txt'],
-    ['the page for an unknown address', '/no-such-page'],
+    ['a page', 200, '/about'],
+    ['a stylesheet', 200, hashed('.css')],
+    ['a script', 200, hashed('.js')],
+    ['the icon, an SVG', 200, '/favicon.svg'],
+    ['the sitemap', 200, '/sitemap-0.xml'],
+    ['robots.txt', 200, '/robots.txt'],
+    ['the page for an unknown address', 404, '/no-such-page'],
   ])(
     '%s is gzipped for a client that takes gzip, and says that the answer depends on it',
-    async (_kind, path) => {
+    async (_kind, status, path) => {
       const response = await get(path, { headers: { 'Accept-Encoding': 'gzip' } });
-      expect([response.headers.get('content-encoding'), response.headers.get('vary')]).toEqual([
-        'gzip',
-        'Accept-Encoding',
-      ]);
+      expect([
+        response.status,
+        response.headers.get('content-encoding'),
+        response.headers.get('vary'),
+      ]).toEqual([status, 'gzip', 'Accept-Encoding']);
     },
   );
   it('nothing is compressed for a client that does not ask', async () => {

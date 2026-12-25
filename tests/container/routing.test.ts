@@ -34,6 +34,7 @@ describe('routing', () => {
     [`${album}/`, album],
     ['/about/?from=a%20link&x=1', '/about?from=a%20link&x=1'],
     ['/about//', '/about'],
+    ['//about/', '/about'],
   ])('%s moves for good to %s, which names no host', async (path, location) => {
     expect(await answer(path)).toEqual([301, location]);
     expect(await answer(path, { method: 'HEAD' })).toEqual([301, location]);

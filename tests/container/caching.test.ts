@@ -13,6 +13,8 @@ import {
 
 const caching = async (path: string, init = {}): Promise<[number, string | null]> => {
   const response = await get(path, init);
+  // Only the headers are read, and a body left unread holds its connection until it is collected.
+  await response.body?.cancel();
   return [response.status, response.headers.get('cache-control')];
 };
 const photo = firstAddress('photo', isPhoto);
@@ -63,8 +65,13 @@ describe('caching', () => {
     expect(await caching(photo, { headers: { 'If-None-Match': etag } })).toEqual([304, YEAR]);
     expect(await caching(asset, { method: 'HEAD' })).toEqual([200, YEAR]);
   });
-  it('an error about a hashed file is never kept for a year', async () => {
-    const [status, cacheControl] = await caching(asset, { method: 'POST' });
-    expect([status, cacheControl === YEAR]).toEqual([405, false]);
-  });
+  it.each([
+    ['a hashed file', asset],
+    ['a photo', photo],
+  ])(
+    '%s asked with POST is refused, and the refusal says nothing about how long to keep it',
+    async (_kind, path) => {
+      expect(await caching(path, { method: 'POST' })).toEqual([405, null]);
+    },
+  );
 });
