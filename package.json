@@ -20,7 +20,8 @@
     "test:unit": "vitest run",
     "test:e2e": "tsx scripts/e2e/run.ts",
     "e2e:open": "tsx scripts/e2e/run.ts --open",
-    "image:candidate": "tsx scripts/image/candidate.ts"
+    "image:candidate": "tsx scripts/image/candidate.ts",
+    "test:prod": "tsx scripts/prod/run.ts"
   },
   "dependencies": {
     "@astrojs/sitemap": "3.7.8",
