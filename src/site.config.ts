@@ -15,6 +15,7 @@ export default defineSiteConfig({
     linkedin: 'https://www.linkedin.com/in/TODO',
     reelRaffle: 'https://reelraffle.org',
   },
+  repository: 'https://github.com/hotdog-Studio/hotdog-studio',
   cv: '/cv/thomas-southcott-cv.pdf',
   // TODO(thomas): say which roles you want and where, or whether remote is fine.
   openToWork: { enabled: true, message: 'TODO(thomas): role types and location' },

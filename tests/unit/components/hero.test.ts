@@ -15,6 +15,7 @@ const openToWork: SiteConfig = {
     linkedin: 'https://www.linkedin.com/in/fixture',
     reelRaffle: 'https://reelraffle.org',
   },
+  repository: 'https://github.com/example/site',
   cv: '/cv/thomas-southcott-cv.pdf',
   openToWork: { enabled: true, message: 'Fixture: open to QA automation roles.' },
 };

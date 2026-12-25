@@ -18,6 +18,8 @@ export const siteConfigSchema = z.object({
     linkedin: z.httpUrl({ error: WEB_URL_ERROR }),
     reelRaffle: z.httpUrl({ error: WEB_URL_ERROR }),
   }),
+  // This site's own source, which /quality links to when it has no results to show.
+  repository: z.httpUrl({ error: WEB_URL_ERROR }),
   // A second "/" or a backslash after the first makes a browser read the value as another host
   // ("//host", "/\host"), so a path on this site starts with a single "/".
   cv: z.string().regex(/^\/(?![/\\])/, {

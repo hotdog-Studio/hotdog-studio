@@ -16,6 +16,7 @@ const valid: SiteConfig = {
     linkedin: 'https://www.linkedin.com/in/example',
     reelRaffle: 'https://reelraffle.org',
   },
+  repository: 'https://github.com/example/site',
   cv: '/cv/thomas-southcott-cv.pdf',
   openToWork: { enabled: true, message: 'Open to QA automation roles.' },
 };
@@ -31,6 +32,14 @@ describe('defineSiteConfig', () => {
     expect(() =>
       defineSiteConfig({ ...valid, links: { ...valid.links, linkedin: 'javascript:alert(1)' } }),
     ).toThrow(/linkedin/);
+  });
+  it('requires the repository, as a web link', () => {
+    const without: Partial<SiteConfig> = { ...valid };
+    delete without.repository;
+    expect(() => defineSiteConfig(without as SiteConfig)).toThrow(/repository/);
+    expect(() =>
+      defineSiteConfig({ ...valid, repository: 'git@github.com:example/site.git' }),
+    ).toThrow(/repository/);
   });
   it('requires an open-to-work message while it is enabled', () => {
     expect(() =>

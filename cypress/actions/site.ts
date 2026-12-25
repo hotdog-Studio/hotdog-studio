@@ -15,6 +15,10 @@ export function followNavLink(label: 'Products' | 'Side projects' | 'Photos' | '
   sitePage.navLink(label).click();
 }
 
+export function followFooterLink(name: string): void {
+  sitePage.footerLink(name).click();
+}
+
 export function followHomeLink(): void {
   sitePage.homeLink().click();
 }

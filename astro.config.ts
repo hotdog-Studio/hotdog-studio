@@ -1,6 +1,7 @@
 import { fileURLToPath } from 'node:url';
 import { satteri } from '@astrojs/markdown-satteri';
 import { defineConfig } from 'astro/config';
+import { fixtureSummary } from './scripts/quality/fixture-summary';
 import { focusablePre } from './src/lib/focusable-pre';
 import { modePaths, resolveSiteMode } from './src/lib/site-mode';
 
@@ -11,6 +12,8 @@ export default defineConfig({
   site: 'https://hotdog.studio',
   output: 'static',
   trailingSlash: 'never',
+  // A real build's summary is the pipeline's to write, so only the fixture build is given one.
+  integrations: mode === 'fixtures' ? [fixtureSummary()] : [],
   build: { format: 'directory', inlineStylesheets: 'never' },
   markdown: { syntaxHighlight: 'prism', processor: satteri({ hastPlugins: [focusablePre] }) },
   outDir: `./${paths.outDir}`,

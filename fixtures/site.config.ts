@@ -12,6 +12,7 @@ export default defineSiteConfig({
     linkedin: 'https://www.linkedin.com/in/fixture',
     reelRaffle: 'https://reelraffle.org',
   },
+  repository: 'https://github.com/hotdog-Studio/hotdog-studio',
   cv: '/cv/thomas-southcott-cv.pdf',
   openToWork: { enabled: true, message: 'Fixture: open to QA automation roles.' },
 });

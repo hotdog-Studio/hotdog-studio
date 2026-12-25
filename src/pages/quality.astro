@@ -1,0 +1,23 @@
+---
+import site from '@site-config';
+import QualityReport from '../components/QualityReport.astro';
+import BaseLayout from '../layouts/BaseLayout.astro';
+---
+
+<BaseLayout
+  title="Quality"
+  description="The results of the pipeline run that shipped this version of the site, gate by gate."
+>
+  <div class="stack">
+    <h1>Quality</h1>
+    <p class="intro">
+      Every version of this site goes through the same pipeline before it ships. These are the
+      results of the run that shipped this exact version, with what each gate checks.
+    </p>
+    <QualityReport repository={site.repository} />
+  </div>
+</BaseLayout>
+
+<script>
+  import '../scripts/quality';
+</script>
