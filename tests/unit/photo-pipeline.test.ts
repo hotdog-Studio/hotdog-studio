@@ -1,4 +1,5 @@
 import { spawnSync } from 'node:child_process';
+import { existsSync } from 'node:fs';
 import { mkdir, readdir, readFile, rm, stat, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -7,6 +8,7 @@ import { photoId } from '../../scripts/photos/derive';
 import { fallbackAlt, orderPhotos, runPhotoPipeline } from '../../scripts/photos/pipeline';
 import { PhotoPipelineError } from '../../scripts/photos/scan';
 import { FIXTURE_PHOTOS_DIR, resolvePhotoSource } from '../../scripts/photos/source';
+import { devMarkerFor } from '../../src/lib/photo-manifest';
 import { photoManifestSchema } from '../../src/lib/photos-schema';
 import { makeTempDir, writeAlbum } from '../support/photo-albums';
 
@@ -238,6 +240,54 @@ describe('photo pipeline', { timeout: 60_000 }, () => {
       expect(message).toContain('are the same photo');
       expect(await listAll(options.outputDir)).toEqual(['stale.txt']);
       await expect(stat(options.manifestPath)).rejects.toThrow();
+    });
+
+    it('a run that includes drafts leaves a marker beside the manifest, and the next run without them takes it away', async () => {
+      const root = await temp();
+      await buildSource(join(root, 'src'));
+      const options = { sourceDir: join(root, 'src'), ...outputPaths(root) };
+      const marked = async (includeDrafts: boolean): Promise<boolean> => {
+        await runPhotoPipeline({ ...options, includeDrafts });
+        return existsSync(devMarkerFor(options.manifestPath));
+      };
+      expect([await marked(false), await marked(true), await marked(false)]).toEqual([
+        false,
+        true,
+        false,
+      ]);
+    });
+
+    it('a run that fails leaves the marker of the dev run before it, beside the manifest it describes', async () => {
+      const root = await temp();
+      await buildSource(join(root, 'src'));
+      const options = { sourceDir: join(root, 'src'), ...outputPaths(root) };
+      await runPhotoPipeline({ ...options, includeDrafts: true });
+      await writeFile(join(root, 'src', 'trip-a', 'bad.jpg'), 'not an image');
+      await expect(runPhotoPipeline({ ...options, includeDrafts: false })).rejects.toThrow(
+        PhotoPipelineError,
+      );
+      const left = photoManifestSchema.parse(
+        JSON.parse(await readFile(options.manifestPath, 'utf8')),
+      );
+      expect([
+        existsSync(devMarkerFor(options.manifestPath)),
+        left.albums.map((album) => album.slug),
+      ]).toEqual([true, ['trip-draft', 'trip-b', 'trip-a']]);
+    });
+
+    it('a dev run that stops on a problem leaves no marker, and one that stops while writing leaves it', async () => {
+      const root = await temp();
+      await buildSource(join(root, 'src'));
+      const options = { sourceDir: join(root, 'src'), includeDrafts: true, ...outputPaths(root) };
+      const bad = join(root, 'src', 'trip-a', 'bad.jpg');
+      await writeFile(bad, 'not an image');
+      await expect(runPhotoPipeline(options)).rejects.toThrow(PhotoPipelineError);
+      expect(existsSync(devMarkerFor(options.manifestPath))).toBe(false);
+      await rm(bad);
+      // A file where the cache folder belongs, so the first derivative cannot be written.
+      await writeFile(options.cacheDir, '');
+      await expect(runPhotoPipeline(options)).rejects.toThrow(options.cacheDir);
+      expect(existsSync(devMarkerFor(options.manifestPath))).toBe(true);
     });
   });
 

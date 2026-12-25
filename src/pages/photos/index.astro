@@ -5,7 +5,7 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
 import { loadPhotoManifest } from '../../lib/photo-manifest';
 import '../../generated/photo-placeholders.css';
 
-const { albums } = await loadPhotoManifest();
+const { albums } = await loadPhotoManifest({ dev: import.meta.env.DEV });
 ---
 
 <BaseLayout title="Photos" description={`Photo albums by ${site.name}.`}>

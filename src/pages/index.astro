@@ -15,7 +15,7 @@ import '../generated/photo-placeholders.css';
 
 const products = await getVisibleProducts();
 const sideProjects = await getSideProjectItems();
-const newest = (await loadPhotoManifest()).albums[0];
+const newest = (await loadPhotoManifest({ dev: import.meta.env.DEV })).albums[0];
 ---
 
 <BaseLayout

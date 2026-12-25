@@ -30,6 +30,14 @@ export function isIgnoredEntry(name: string): boolean {
   return /^[.@#]/.test(name) || lower === 'thumbs.db' || lower === 'desktop.ini';
 }
 
+/**
+ * What a file name is matched by: one Unicode form (NFC), then lower case.
+ *
+ * Cameras write `DSC01234.JPG` and people write `dsc01234.jpg`, so names match in lower case.
+ * A Mac may store `é` as an `e` and a combining accent where a person types the single letter.
+ */
+export const nameKey = (name: string): string => name.normalize('NFC').toLowerCase();
+
 export const albumConfigSchema = z.strictObject({
   title: nonEmpty(),
   date: z.iso.date({ error: 'Must be a date written YYYY-MM-DD' }),
@@ -156,20 +164,21 @@ async function scanAlbum(
     problems.push(`${slug}: no photos (supported: ${SUPPORTED_LIST})`);
   }
 
-  // Cameras write `DSC01234.JPG` and people write `dsc01234.jpg`, so names match in lower case.
-  const byLower = new Map<string, string>();
+  const byKey = new Map<string, string>();
   const clashes = new Set<string>();
   for (const name of photoNames) {
-    const lower = name.toLowerCase();
-    const first = byLower.get(lower);
-    if (first === undefined) byLower.set(lower, name);
+    const key = nameKey(name);
+    const first = byKey.get(key);
+    if (first === undefined) byKey.set(key, name);
     else {
       clashes.add(first);
       clashes.add(name);
     }
   }
   if (clashes.size > 0) {
-    problems.push(`${slug}: these files differ only in letter case: ${[...clashes].join(', ')}`);
+    problems.push(
+      `${slug}: these files differ only in letter case, or in how an accented letter is stored: ${[...clashes].join(', ')}`,
+    );
   }
 
   if (config === undefined) return { problems };
@@ -177,7 +186,7 @@ async function scanAlbum(
   const label = `${slug}/${ALBUM_FILE}`;
   let coverName: string | undefined;
   if (config.cover !== undefined) {
-    coverName = byLower.get(config.cover.toLowerCase());
+    coverName = byKey.get(nameKey(config.cover));
     if (coverName === undefined) {
       problems.push(`${label}: cover "${config.cover}" is not a photo in this album`);
     }
@@ -185,7 +194,7 @@ async function scanAlbum(
   const extras = new Map<string, { alt?: string | undefined; caption?: string | undefined }>();
   const keyFor = new Map<string, string>();
   for (const [key, extra] of Object.entries(config.photos)) {
-    const name = byLower.get(key.toLowerCase());
+    const name = byKey.get(nameKey(key));
     if (name === undefined) {
       problems.push(`${label}: photos."${key}" is not a photo in this album`);
       continue;

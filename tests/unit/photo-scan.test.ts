@@ -259,3 +259,35 @@ describe('problems', () => {
     expect(await problemsOf()).toEqual([`${root} contains no album folders`]);
   });
 });
+
+describe('a name with an accent', () => {
+  // `é` as one letter (NFC), and as an `e` with a combining accent (NFD), as a Mac may store it.
+  const NFC = 'caf\u00e9.jpg';
+  const NFD = 'cafe\u0301.jpg';
+  it.each([
+    ['stored with a combining accent and typed as one letter', NFD, NFC],
+    ['stored as one letter and typed with a combining accent', NFC, NFD],
+  ])('matches cover and photos keys to a filename %s', async (_what, stored, typed) => {
+    await writeAlbum(root, 'paris', {
+      'album.yaml': `${YAML}cover: ${typed}\nphotos:\n  ${typed}:\n    alt: A table outside\n`,
+      [stored]: '',
+    });
+    const [album] = await scanPhotosDir(root);
+    // The name as it is stored: the pipeline opens the file by it.
+    expect([album?.coverName, album?.photos[0]?.name, album?.photos[0]?.alt]).toEqual([
+      stored,
+      stored,
+      'A table outside',
+    ]);
+  });
+  // A Mac's file system takes the two names for one file, and so has nothing to report.
+  it.skipIf(process.platform === 'darwin')(
+    'reports two files whose names differ only in how the accent is stored',
+    async () => {
+      await writeAlbum(root, 'paris', { 'album.yaml': YAML, [NFC]: '', [NFD]: '' });
+      expect(await problemsOf()).toEqual([
+        `paris: these files differ only in letter case, or in how an accented letter is stored: ${NFD}, ${NFC}`,
+      ]);
+    },
+  );
+});

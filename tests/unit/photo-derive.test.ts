@@ -1,7 +1,7 @@
 import { mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import sharp from 'sharp';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { makeFixtureImage } from '../../scripts/fixtures/fixture-image';
 import {
   describeImage,
@@ -72,7 +72,7 @@ describe('writeDerivatives', { timeout: 60_000 }, () => {
     const out = dirs?.out ?? (await temp());
     const cache = dirs?.cache ?? (await temp());
     const result = await writeDerivatives({
-      bytes,
+      read: async () => bytes,
       id: photoId(bytes),
       album: 'demo',
       width,
@@ -163,6 +163,31 @@ describe('writeDerivatives', { timeout: 60_000 }, () => {
     const { out } = await run(bytes, 400, { out: await temp(), cache });
     const meta = await metaOf(join(out, 'demo', `${id}-400.webp`));
     expect(meta.format).toBe('webp');
+  });
+
+  it('reads the original once for a photo with nothing cached, and not at all once everything is', async () => {
+    const bytes = await makeFixtureImage({ width: 1000, height: 600, label: 'warm' });
+    const read = vi.fn(async () => bytes);
+    const input = {
+      read,
+      id: photoId(bytes),
+      album: 'demo',
+      width: 1000,
+      outputDir: await temp(),
+      cacheDir: await temp(),
+    };
+    const cold = await writeDerivatives(input);
+    // Three widths in two formats, from one read.
+    expect([read.mock.calls.length, cold.avif.length + cold.webp.length]).toEqual([1, 6]);
+    await rm(input.outputDir, { recursive: true });
+    expect(await writeDerivatives(input)).toEqual(cold);
+    expect([read.mock.calls.length, (await readdir(join(input.outputDir, 'demo'))).length]).toEqual(
+      [1, 6],
+    );
+    // One derivative gone from the cache: one more read, for that one.
+    await rm(join(input.cacheDir, `v${PIPELINE_VERSION}`, `${input.id}-480.webp`));
+    await writeDerivatives(input);
+    expect(read.mock.calls.length).toBe(2);
   });
 });
 

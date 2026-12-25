@@ -14,7 +14,7 @@ import type { Album } from '../../lib/photos-schema';
 import '../../generated/photo-placeholders.css';
 
 export async function getStaticPaths() {
-  const { albums } = await loadPhotoManifest();
+  const { albums } = await loadPhotoManifest({ dev: import.meta.env.DEV });
   return albums.map((album) => ({ params: { album: album.slug }, props: { album } }));
 }
 

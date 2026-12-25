@@ -60,15 +60,20 @@ function encode(bytes: Buffer, width: number, format: Format): Promise<Buffer> {
     : resized.webp({ quality: 80 }).toBuffer();
 }
 
+/**
+ * Puts every derivative of one photo in `outputDir`, from the cache where it can. `read` gives the
+ * original's bytes: it is called once at most, and not at all when every derivative is cached.
+ */
 export async function writeDerivatives(input: {
-  bytes: Buffer;
+  read: () => Promise<Buffer>;
   id: string;
   album: string;
   width: number;
   outputDir: string;
   cacheDir: string;
 }): Promise<{ avif: PhotoSource[]; webp: PhotoSource[] }> {
-  const { bytes, id, album, width, outputDir, cacheDir } = input;
+  const { read, id, album, width, outputDir, cacheDir } = input;
+  let bytes: Buffer | undefined;
   const cache = join(cacheDir, `v${PIPELINE_VERSION}`);
   const albumDir = join(outputDir, album);
   await mkdir(cache, { recursive: true });
@@ -81,6 +86,7 @@ export async function writeDerivatives(input: {
       const cached = join(cache, name);
       // AVIF encoding is slow, so an unchanged photo is only ever copied from the cache.
       if (!(await exists(cached))) {
+        bytes ??= await read();
         // Write then rename, so an interrupted build never leaves a truncated file that
         // would count as a cache hit for ever.
         const temporary = `${cached}.${process.pid}.tmp`;

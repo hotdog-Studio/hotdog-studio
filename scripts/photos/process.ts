@@ -1,4 +1,5 @@
 /** The command-line entry point: `npm run photos`, and the first half of `dev` and `build`. */
+import { PHOTO_MANIFEST } from '../../src/lib/photo-manifest';
 import { resolveSiteMode } from '../../src/lib/site-mode';
 import { runPhotoPipeline } from './pipeline';
 import { resolvePhotoSource } from './source';
@@ -17,7 +18,7 @@ async function main(): Promise<void> {
     // Only the dev server shows drafts; a build never reads, encodes or publishes them.
     includeDrafts: dev,
     outputDir: 'public/photos',
-    manifestPath: 'src/generated/photos.json',
+    manifestPath: PHOTO_MANIFEST,
     placeholderCssPath: 'src/generated/photo-placeholders.css',
     cacheDir: process.env.PHOTOS_CACHE_DIR?.trim() || '.cache/photos',
   });

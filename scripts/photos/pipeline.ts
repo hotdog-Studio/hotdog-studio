@@ -1,5 +1,6 @@
 import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { dirname } from 'node:path';
+import { devMarkerFor } from '../../src/lib/photo-manifest';
 import { placeholderClass } from '../../src/lib/photos';
 import { photoManifestSchema } from '../../src/lib/photos-schema';
 import type { Album, Photo, PhotoManifest } from '../../src/lib/photos-schema';
@@ -24,6 +25,10 @@ export type PipelineResult = {
 };
 
 const compare = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
+
+const DEV_MARKER_TEXT =
+  'The photo pipeline last ran with draft albums included, so a build will not publish what it left.\n' +
+  'npm run build processes the photos again without them and removes this file.\n';
 
 /**
  * Dated photos first, oldest to newest, then the undated ones. Ties, and photos with no date at
@@ -169,22 +174,31 @@ export async function runPhotoPipeline(options: PipelineOptions): Promise<Pipeli
     });
   }
 
-  // From here on the output changes.
+  // From here on the output changes. A run with drafts says so first, so that one which stops
+  // half-way has still said what it left behind.
+  const devMarker = devMarkerFor(options.manifestPath);
+  if (options.includeDrafts) {
+    await mkdir(dirname(devMarker), { recursive: true });
+    await writeFile(devMarker, DEV_MARKER_TEXT);
+  }
   await rm(options.outputDir, { recursive: true, force: true });
   for (const album of albums) {
     const ordered = orderedByAlbum.get(album.slug) ?? [];
     for (const [index, photo] of ordered.entries()) {
       const target = album.photos[index];
       if (target === undefined) continue;
-      // Read again rather than keeping every original in memory since the scan.
-      const bytes = await readFile(photo.path);
-      if (photoId(bytes) !== photo.id) {
-        throw new Error(
-          `${album.slug}/${photo.name} changed while the pipeline was running; run it again`,
-        );
-      }
       target.sources = await writeDerivatives({
-        bytes,
+        // Read again rather than keeping every original in memory since the scan, and only when a
+        // derivative is missing from the cache.
+        read: async () => {
+          const bytes = await readFile(photo.path);
+          if (photoId(bytes) !== photo.id) {
+            throw new Error(
+              `${album.slug}/${photo.name} changed while the pipeline was running; run it again`,
+            );
+          }
+          return bytes;
+        },
         id: photo.id,
         album: album.slug,
         width: photo.width,
@@ -200,6 +214,8 @@ export async function runPhotoPipeline(options: PipelineOptions): Promise<Pipeli
   await writeFile(options.manifestPath, JSON.stringify(manifest, null, 2) + '\n');
   await mkdir(dirname(options.placeholderCssPath), { recursive: true });
   await writeFile(options.placeholderCssPath, placeholderCss(manifest.albums));
+  // The very last step, so that a run which fails leaves the marker of the dev run before it.
+  if (!options.includeDrafts) await rm(devMarker, { force: true });
 
   return { manifest, warnings, photos: photoCount, photosWithAlt };
 }
