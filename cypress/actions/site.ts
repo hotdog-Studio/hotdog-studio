@@ -5,6 +5,12 @@ export function visit(path: string): void {
   cy.visit(path);
 }
 
+// Tells the guard that one response with this status is coming from this path. The test fails if it
+// never comes.
+export function expectFailedResponse(status: number, path: string): void {
+  cy.expectFailedResponse(status, path);
+}
+
 export function followNavLink(label: 'Products' | 'Side projects' | 'Photos' | 'About'): void {
   sitePage.navLink(label).click();
 }

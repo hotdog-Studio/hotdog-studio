@@ -18,6 +18,16 @@ export function h1Texts(): Cypress.Chainable<string[]> {
   return read.texts(cy.getByRole('heading').filter<HTMLElement>('h1'));
 }
 
+// The content of each robots tag, and [] for a page with none. Read from the document, because a
+// query that finds nothing fails.
+export function robots(): Cypress.Chainable<string[]> {
+  return cy.document().then((page) =>
+    Array.from(page.querySelectorAll('meta[name="robots"]'), (tag) => {
+      return tag.getAttribute('content') ?? '';
+    }),
+  );
+}
+
 export function main(): Cypress.Chainable<JQuery<HTMLElement>> {
   return cy.oneByRole('main');
 }

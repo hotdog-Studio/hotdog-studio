@@ -10,9 +10,11 @@ import { resolveSiteMode } from '../lib/site-mode';
 interface Props {
   title?: string;
   description: string;
+  /** Asks search engines to leave the page out of their results. */
+  noindex?: boolean;
 }
 
-const { title, description } = Astro.props;
+const { title, description, noindex = false } = Astro.props;
 const pageTitle = title ? `${title} · ${site.name}` : site.name;
 const buildStamp = formatBuildStamp(process.env, resolveSiteMode(process.env.SITE_MODE));
 ---
@@ -23,6 +25,7 @@ const buildStamp = formatBuildStamp(process.env, resolveSiteMode(process.env.SIT
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{pageTitle}</title>
     <meta name="description" content={description} />
+    {noindex && <meta name="robots" content="noindex" />}
     {/*
       Chrome and Firefox take the SVG and never ask for the .ico (checked by hand in version 159 of
       each). `sizes` on the .ico is there for Chrome, which is reported to prefer an .ico without

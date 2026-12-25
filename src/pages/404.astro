@@ -1,0 +1,37 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+
+// What the server gives, with a 404, for an address the site has nothing at.
+const links = [
+  { label: 'Home', href: '/' },
+  { label: 'Products', href: '/products' },
+  { label: 'Side projects', href: '/side-projects' },
+  { label: 'Photos', href: '/photos' },
+];
+
+// role="list" keeps the list a list in Safari, which drops the role from a list with no bullets.
+---
+
+<BaseLayout title="Page not found" description="There is no page at this address." noindex>
+  <div class="stack">
+    <h1>Page not found</h1>
+    <p>
+      There is no page at this address: it may have moved, or the link that led here may be wrong.
+    </p>
+    <ul class="bare-list" role="list">
+      {links.map(({ label, href }) => (
+        <li>
+          <a href={href}>{label}</a>
+        </li>
+      ))}
+    </ul>
+  </div>
+</BaseLayout>
+
+<style>
+  /* The padding makes each link a 24px target (WCAG 2.5.8), as the footer's links are. */
+  a {
+    display: inline-block;
+    padding-block: 0.25rem;
+  }
+</style>

@@ -1,9 +1,10 @@
 // The two guards every test gets: it fails if its page calls `console.error`, or asks for something
-// it should not.
+// it should not. A test can say that one response will fail, and then it fails if that never comes.
 //
 // Known limits (design §6): an error or a request that fires after a test's last command can be
 // missed. A request made in a spec's `before` hook is not guarded, because the guard starts watching
 // requests in `beforeEach`.
+import { createExpectedFailures } from './expected-failures';
 import { requestKind } from './request-kind';
 
 // Stands in for a badge, so no test depends on a third-party host and the page still lays out.
@@ -11,6 +12,9 @@ const PLACEHOLDER_IMAGE = '<svg xmlns="http://www.w3.org/2000/svg" width="1" hei
 
 // What the page has done wrong and no test has yet been failed for.
 let problems: string[] = [];
+
+// The failed responses the running test has said it expects.
+const expected = createExpectedFailures();
 
 function failIfAny(): void {
   if (problems.length === 0) return;
@@ -34,6 +38,12 @@ function asText(value: unknown): string {
 }
 
 export function installGuards(): void {
+  // A command and not an export: Cypress bundles the support file and each spec apart, so a function
+  // that a spec imported would write to another copy of the list.
+  Cypress.Commands.add('expectFailedResponse', (status: number, path: string) => {
+    expected.expect(status, path);
+  });
+
   // Every page load gets a wrapped console.error. It still prints. Nothing here may throw: the page
   // made the call, so it would be the page that broke.
   Cypress.on('window:before:load', (win) => {
@@ -48,8 +58,10 @@ export function installGuards(): void {
   Cypress.on('command:end', failIfAny);
 
   beforeEach(() => {
-    // A problem logged after the last test's final check must not fail this one.
+    // A problem logged after the last test's final check must not fail this one, and nor must what
+    // that test still expected.
     problems = [];
+    expected.unmet();
     // Middleware, so that no intercept a test adds can answer a request before the guard sees it.
     // A regular expression, not the glob '**': the glob skips a URL whose last segment starts with
     // a dot, so such a request would go unseen, and one to another origin would leave the machine.
@@ -58,8 +70,11 @@ export function installGuards(): void {
       const request = `${req.method} ${req.url}`;
       switch (requestKind(req.url, siteOrigin)) {
         case 'local':
+          // A response that cy.intercept stubbed is heard here too. One to cy.request is not.
           req.on('response', (res) => {
-            if (res.statusCode >= 400) problems.push(`${res.statusCode} from ${request}`);
+            if (res.statusCode >= 400 && !expected.take(res.statusCode, req.url)) {
+              problems.push(`${res.statusCode} from ${request}`);
+            }
           });
           break;
         case 'badge':
@@ -78,6 +93,9 @@ export function installGuards(): void {
     });
   });
 
-  // Once more, for whatever happened after the test's last command.
-  afterEach(failIfAny);
+  // Once more, for whatever happened after the test's last command, and for what never happened.
+  afterEach(() => {
+    problems.push(...expected.unmet());
+    failIfAny();
+  });
 }
