@@ -183,7 +183,7 @@ A Cypress query yields every element that matches, so an assertion meant for one
 - Real keys come from `cy.press()`, which WebKit does not support, so the four tests that need a real key are pending there. In Chrome, Esc goes through the DevTools protocol instead, because Chrome does not close a dialog on the Esc that `cy.press()` sends.
 - The test of a held arrow key sends synthetic `keydown` events.
 - One test needs a real click, which only Chromium browsers can be given, so it is pending in Firefox and WebKit.
-- That makes 1 test pending in `firefox` and 5 in `webkit`, of 98. So nothing here tests Safari's keyboard behaviour, or what it does with focus on a real click. The runner holds those two numbers (`scripts/e2e/passes.ts`), so a test that dropped out of a browser would fail the run.
+- That makes 1 test pending in `firefox` and 5 in `webkit`, out of more than a hundred in each pass. So nothing here tests Safari's keyboard behaviour, or what it does with focus on a real click. The runner holds those two numbers (`scripts/e2e/passes.ts`), so a test that dropped out of a browser would fail the run.
 - The checks that pages ship no JavaScript or inline styles read the HTML as served, because Cypress adds a script of its own to every page it loads.
 - Chrome runs with its scrollbars hidden (`--hide-scrollbars`), and Firefox is told to draw overlay scrollbars (`ui.useOverlayScrollbars`), both in `cypress.config.ts`, so a page is as wide as its viewport, as it was in Playwright's Chromium. Every sideways-scroll test asserts that first.
 
