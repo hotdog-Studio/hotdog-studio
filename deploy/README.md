@@ -13,6 +13,12 @@ $env:TARGET_URL = 'https://hotdog.studio'
 npm run test:prod
 ```
 
+A variable set that way stays set for that window: a later `npm run test:prod` there would test the live site again, and an `IMAGE_TAG` set that way would go on overriding `deploy/.env`. This clears one, here `TARGET_URL`:
+
+```powershell
+Remove-Item Env:TARGET_URL
+```
+
 ## Before the first deploy
 
 The real build must not ship placeholders. The roadmap lists what it needs under [Step 4: what the first deploy needs from Thomas](../docs/superpowers/notes/2026-12-24-roadmap.md#step-4-what-the-first-deploy-needs-from-thomas):
