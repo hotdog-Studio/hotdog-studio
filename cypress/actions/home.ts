@@ -6,10 +6,6 @@ export function visit(): void {
   siteActions.visit('/');
 }
 
-export function openFeaturedStudy(title: string): void {
-  homePage.featuredLink(title).click();
-}
-
 export function openShippedProduct(name: string): void {
   homePage.shippedProductLink(name).click();
 }

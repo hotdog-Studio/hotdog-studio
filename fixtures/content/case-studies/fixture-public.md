@@ -6,8 +6,7 @@ repo: https://github.com/example/fixture-public
 stack: [Playwright, TypeScript]
 role: QA engineer
 period: 2024–2025
-featured: true
-featuredOrder: 1
+order: 1
 badges:
   - label: tests
     src: https://img.shields.io/badge/tests-passing-brightgreen

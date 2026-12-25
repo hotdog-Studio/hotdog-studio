@@ -3,15 +3,15 @@ import { getCollection } from 'astro:content';
 import CaseStudyCard from '../../components/CaseStudyCard.astro';
 import LinkStrip from '../../components/LinkStrip.astro';
 import BaseLayout from '../../layouts/BaseLayout.astro';
-import { getVisibleCaseStudies } from '../../lib/case-studies';
+import { caseStudyHref, sortCaseStudies } from '../../lib/case-studies';
+import { getVisibleCaseStudies } from '../../lib/case-study-entries';
 import { getVisibleProducts } from '../../lib/product-entries';
 import { productHref } from '../../lib/products';
-import { caseStudyHref, sortForIndex } from '../../lib/work';
 
-const studies = sortForIndex(await getVisibleCaseStudies());
+const studies = sortCaseStudies(await getVisibleCaseStudies());
 const products = await getVisibleProducts();
 // getCollection promises no order. The loader's positional ids ('000', '001', ...) follow the file.
-const projects = (await getCollection('otherProjects'))
+const projects = (await getCollection('sideProjects'))
   .toSorted((a, b) => a.id.localeCompare(b.id))
   .map(({ data }) => data);
 ---

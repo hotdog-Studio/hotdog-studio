@@ -1,20 +1,15 @@
 ---
 import site from '@site-config';
-import CaseStudyCard from '../components/CaseStudyCard.astro';
 import Hero from '../components/Hero.astro';
 import LatestPhotos from '../components/LatestPhotos.astro';
 import OpenToWorkBanner from '../components/OpenToWorkBanner.astro';
 import ProductCard from '../components/ProductCard.astro';
 import BaseLayout from '../layouts/BaseLayout.astro';
-import { getVisibleCaseStudies } from '../lib/case-studies';
 import { loadPhotoManifest } from '../lib/photo-manifest';
 import { getVisibleProducts } from '../lib/product-entries';
 import { leadScreenshot, productHref, productSourceLabel } from '../lib/products';
-import { caseStudyHref, selectFeatured } from '../lib/work';
 import '../generated/photo-placeholders.css';
 
-const studies = await getVisibleCaseStudies();
-const featured = selectFeatured(studies);
 const products = await getVisibleProducts();
 const newest = (await loadPhotoManifest()).albums[0];
 ---
@@ -25,22 +20,6 @@ const newest = (await loadPhotoManifest()).albums[0];
       <OpenToWorkBanner openToWork={site.openToWork} />
       <Hero site={site} />
     </div>
-    {featured.length > 0 && (
-      <section aria-labelledby="featured-heading">
-        <h2 id="featured-heading">Featured work</h2>
-        <div class="card-grid">
-          {featured.map(({ id, data }) => (
-            <CaseStudyCard
-              href={caseStudyHref(id)}
-              title={data.title}
-              summary={data.summary}
-              stack={data.stack}
-              source={data.source}
-            />
-          ))}
-        </div>
-      </section>
-    )}
     {products.length > 0 && (
       <section aria-labelledby="built-and-shipped-heading">
         <h2 id="built-and-shipped-heading">Built and shipped</h2>

@@ -6,7 +6,7 @@ import * as sitePage from '../pages/site';
 import * as workPage from '../pages/work';
 
 describe('Work', () => {
-  it('lists every published case study, featured first', () => {
+  it('lists every published case study, in order', () => {
     workActions.visit();
     workPage
       .studyTitles()
@@ -14,7 +14,7 @@ describe('Work', () => {
         'Fixture public study',
         'Fixture sanitized study',
         'Fixture private study',
-        'Reel Raffle (fixture)',
+        'Fixture live study',
       ]);
   });
 
@@ -27,7 +27,7 @@ describe('Work', () => {
         'Fixture public study',
         'Fixture sanitized study',
         'Fixture private study',
-        'Reel Raffle (fixture)',
+        'Fixture live study',
       ]);
     // The same question finds a study that is listed, so "no" for the draft is an answer.
     sitePage.mentions('Fixture public study').should('eq', true);

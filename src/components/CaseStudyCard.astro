@@ -1,6 +1,6 @@
 ---
 import type { Source } from '../lib/content-schemas';
-import { sourceLabel } from '../lib/work';
+import { sourceLabel } from '../lib/case-studies';
 import SourceBadge from './SourceBadge.astro';
 import StackTags from './StackTags.astro';
 
@@ -10,7 +10,7 @@ interface Props {
   summary: string;
   stack: readonly string[];
   source: Source;
-  /** 3 under a section heading, as on the home page; 2 where the cards are the page's sections. */
+  /** 3 under a section heading; 2 where the cards are the page's sections. */
   headingLevel?: 2 | 3;
 }
 

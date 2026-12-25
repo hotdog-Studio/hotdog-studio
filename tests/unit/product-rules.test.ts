@@ -67,6 +67,12 @@ describe('parseProduct', () => {
       parseProduct('a.md', plain),
     );
   });
+  it('does not take the front matter, or an H1 title, for a section', () => {
+    expect(parsed('a.md', 'name: A\norder: 1', 'Just text.\n').h2s).toEqual([]);
+    expect(parsed('a.md', 'name: A\norder: 1', `# Title\n\n${SECTIONS}`).h2s).toEqual([
+      ...PRODUCT_H2S,
+    ]);
+  });
   it('names the file when the front matter is missing', () => {
     expect(() => parseProduct('a.md', SECTIONS)).toThrow(
       'a.md: frontmatter is missing or not valid YAML',

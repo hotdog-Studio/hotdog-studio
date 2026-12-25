@@ -60,8 +60,6 @@ export function caseStudySchema<C extends z.ZodType>(cover: C) {
       stack: z.array(nonEmpty()).min(1),
       role: nonEmpty().optional(),
       period: nonEmpty().optional(),
-      featured: z.boolean().default(false),
-      featuredOrder: z.int().optional(),
       order: z.int().optional(),
       badges: z.array(badgeSchema).optional(),
       cover: cover.optional(),
@@ -84,9 +82,6 @@ export function caseStudySchema<C extends z.ZodType>(cover: C) {
       }
       if (!isSanitized && study.privateNote !== undefined) {
         report('privateNote', 'privateNote is only allowed when source is "sanitized"');
-      }
-      if (study.featured && study.featuredOrder === undefined) {
-        report('featuredOrder', 'featuredOrder is required when featured is true');
       }
       if (isPrivate && study.badges !== undefined) {
         report('badges', 'badges are only allowed when source is "public" or "sanitized"');
@@ -149,12 +144,12 @@ export function productSchema<I extends z.ZodType>(image: I) {
  * Not strict: each entry arrives with the positional `id` that `withPositionalIds` adds for the
  * `file()` loader, and this schema drops it.
  */
-export const otherProjectSchema = z.object({
+export const sideProjectSchema = z.object({
   name: nonEmpty(),
   description: nonEmpty(),
   repo: z.httpUrl({ error: WEB_URL_ERROR }),
 });
-export type OtherProject = z.output<typeof otherProjectSchema>;
+export type SideProject = z.output<typeof sideProjectSchema>;
 
 /**
  * Frontmatter of the about page (spec §5.4). `headshot` is the schema for the optional image.

@@ -3,7 +3,7 @@ import { render, type CollectionEntry } from 'astro:content';
 import CaseStudyHeader from '../../components/CaseStudyHeader.astro';
 import SourceBlock from '../../components/SourceBlock.astro';
 import BaseLayout from '../../layouts/BaseLayout.astro';
-import { getVisibleCaseStudies } from '../../lib/case-studies';
+import { getVisibleCaseStudies } from '../../lib/case-study-entries';
 import '../../styles/prism.css';
 
 /** One page per study this build shows, so a draft gets no page outside `astro dev`. */
@@ -13,7 +13,7 @@ export async function getStaticPaths() {
 }
 
 interface Props {
-  entry: CollectionEntry<'work'>;
+  entry: CollectionEntry<'caseStudies'>;
 }
 
 const { entry } = Astro.props;

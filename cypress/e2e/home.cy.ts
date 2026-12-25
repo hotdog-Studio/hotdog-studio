@@ -9,22 +9,6 @@ describe('Home', () => {
     homePage.bannerText().should('eq', 'Fixture: open to QA automation roles.');
   });
 
-  it('features exactly the three featured case studies, in featuredOrder', () => {
-    homeActions.visit();
-    homePage
-      .featuredTitles()
-      .should('deep.equal', [
-        'Fixture public study',
-        'Fixture sanitized study',
-        'Fixture private study',
-      ]);
-  });
-
-  it('each featured card shows its source badge', () => {
-    homeActions.visit();
-    homePage.featuredBadges().should('deep.equal', ['Public', 'Public edition', 'Private']);
-  });
-
   it('the hero links to the work index, the CV and email', () => {
     homeActions.visit();
     homePage.heroLink('See my work').should('have.attr', 'href', '/work');
@@ -57,13 +41,6 @@ describe('Home', () => {
         expect(href).to.match(/^\/photos\/album-newer#[0-9a-f]{10}$/);
       }
     });
-  });
-
-  it('a featured card opens its case study', () => {
-    homeActions.visit();
-    homeActions.openFeaturedStudy('Fixture public study');
-    sitePage.address().should('eq', '/work/fixture-public');
-    sitePage.h1Texts().should('deep.equal', ['Fixture public study']);
   });
 
   it('declares en-GB and ships no client-side JavaScript or inline styles', () => {

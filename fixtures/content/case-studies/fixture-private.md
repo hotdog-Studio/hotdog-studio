@@ -3,8 +3,7 @@ title: Fixture private study
 summary: A private fixture study whose source stays closed, so it carries no code links.
 source: private
 stack: [C++, GoogleTest]
-featured: true
-featuredOrder: 3
+order: 3
 ---
 
 ## Context

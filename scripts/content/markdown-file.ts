@@ -71,21 +71,16 @@ export function readMarkdownFile(file: string, source: string): MarkdownFile {
 }
 
 /**
- * The messages one published file can earn on its own: its H2 message, then its prompt-marker
- * one, then its `TODO(thomas)` one.
+ * The messages a published file earns for scaffolding it still holds: prompt markers, then
+ * TODO(thomas).
  */
-export function scaffoldErrors(
-  entry: { file: string; h2s: readonly string[]; hasPromptMarker: boolean; hasTodoMarker: boolean },
-  requiredH2s: readonly string[],
-): string[] {
-  const { file, h2s, hasPromptMarker, hasTodoMarker } = entry;
+export function placeholderErrors(entry: {
+  file: string;
+  hasPromptMarker: boolean;
+  hasTodoMarker: boolean;
+}): string[] {
+  const { file, hasPromptMarker, hasTodoMarker } = entry;
   const errors: string[] = [];
-  if (h2s.length !== requiredH2s.length || h2s.some((h2, i) => h2 !== requiredH2s[i])) {
-    const found = h2s.length > 0 ? h2s.join(', ') : 'none';
-    errors.push(
-      `${file}: H2 sections must be exactly ${requiredH2s.join(', ')} (in that order); found: ${found}`,
-    );
-  }
   if (hasPromptMarker) {
     errors.push(
       `${file}: remove the scaffold prompt markers (<!-- prompt: … -->) before publishing`,
@@ -94,6 +89,26 @@ export function scaffoldErrors(
   if (hasTodoMarker) {
     errors.push(`${file}: replace the ${TODO_MARKER} placeholders before publishing`);
   }
+  return errors;
+}
+
+/**
+ * The messages one published file with required sections can earn on its own: its H2 message, then
+ * those of `placeholderErrors`.
+ */
+export function scaffoldErrors(
+  entry: { file: string; h2s: readonly string[]; hasPromptMarker: boolean; hasTodoMarker: boolean },
+  requiredH2s: readonly string[],
+): string[] {
+  const { file, h2s } = entry;
+  const errors: string[] = [];
+  if (h2s.length !== requiredH2s.length || h2s.some((h2, i) => h2 !== requiredH2s[i])) {
+    const found = h2s.length > 0 ? h2s.join(', ') : 'none';
+    errors.push(
+      `${file}: H2 sections must be exactly ${requiredH2s.join(', ')} (in that order); found: ${found}`,
+    );
+  }
+  errors.push(...placeholderErrors(entry));
   return errors;
 }
 

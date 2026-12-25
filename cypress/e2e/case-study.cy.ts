@@ -61,13 +61,15 @@ describe('Case study', () => {
     sitePage.currentNavItems().should('have.length', 1);
   });
 
-  it('shows the live site link for Reel Raffle', () => {
-    caseStudyActions.visit('reel-raffle');
-    caseStudyPage.pageLink('Live site').should('have.attr', 'href', 'https://reelraffle.org');
+  it('shows the live site link', () => {
+    caseStudyActions.visit('fixture-live');
+    caseStudyPage
+      .pageLink('Live site')
+      .should('have.attr', 'href', 'https://example.com/fixture-live');
   });
 
   it('private with a live site: links the site and no repository', () => {
-    caseStudyActions.visit('reel-raffle');
+    caseStudyActions.visit('fixture-live');
     // The header's link row is there, so finding no repository link in it means something.
     caseStudyPage.mainLink('Live site').should('be.visible');
     caseStudyPage.repositoryLinks().should('have.length', 0);

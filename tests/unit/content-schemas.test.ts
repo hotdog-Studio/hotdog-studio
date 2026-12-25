@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
   aboutSchema,
   caseStudySchema,
-  otherProjectSchema,
+  sideProjectSchema,
   productSchema,
   SOURCES,
 } from '../../src/lib/content-schemas';
@@ -85,24 +85,18 @@ describe('caseStudySchema: other fields', () => {
     expect(issuePaths({ source: 'private', summary: 'x'.repeat(160) })).toEqual([]);
     expect(issuePaths({ source: 'private', summary: 'x'.repeat(161) })).toEqual(['summary']);
   });
-  it('requires featuredOrder when featured', () => {
-    expect(issuePaths({ source: 'private', featured: true })).toEqual(['featuredOrder']);
-  });
   it('requires at least one stack entry', () => {
     expect(issuePaths({ source: 'private', stack: [] })).toEqual(['stack']);
   });
-  it('defaults featured and draft to false', () => {
-    expect(schema.parse({ ...base, source: 'private' })).toMatchObject({
-      featured: false,
-      draft: false,
-    });
+  it('defaults draft to false', () => {
+    expect(schema.parse({ ...base, source: 'private' })).toMatchObject({ draft: false });
   });
   it('requires a title and a summary', () => {
     const result = schema.safeParse({ source: 'private', stack: ['Playwright'] });
     expect(result.error?.issues.map((i) => i.path.join('.')).sort()).toEqual(['summary', 'title']);
   });
-  it.each(['featuredOrder', 'order'])('rejects a non-integer %s', (field) => {
-    expect(issuePaths({ source: 'private', [field]: 1.5 })).toEqual([field]);
+  it('rejects a non-integer order', () => {
+    expect(issuePaths({ source: 'private', order: 1.5 })).toEqual(['order']);
   });
   it.each(['title', 'summary', 'role', 'period'])('rejects an empty %s', (field) => {
     expect(issuePaths({ source: 'private', [field]: '' })).toEqual([field]);
@@ -123,8 +117,6 @@ describe('caseStudySchema: other fields', () => {
       liveUrl: 'https://example.com',
       role: 'QA engineer',
       period: '2021–2023',
-      featured: true,
-      featuredOrder: 1,
       order: 4,
       badges: [
         { label: 'tests', src: 'https://img.shields.io/badge/tests-passing-green', href: REPO },
@@ -146,6 +138,14 @@ describe('caseStudySchema: unknown keys', () => {
     const result = schema.safeParse({ ...base, source: 'private', Draft: true });
     expect(result.success).toBe(false);
     expect(result.error?.issues).toEqual([unknownKeyIssue('Draft')]);
+  });
+  it.each([
+    ['featured', true],
+    ['featuredOrder', 1],
+  ])('rejects %s, which a case study no longer has, and names the key', (key, value) => {
+    const result = schema.safeParse({ ...base, source: 'private', [key]: value });
+    expect(result.success).toBe(false);
+    expect(result.error?.issues).toEqual([unknownKeyIssue(key)]);
   });
 });
 
@@ -233,14 +233,14 @@ describe('caseStudySchema: badges', () => {
   });
 });
 
-describe('otherProjectSchema', () => {
+describe('sideProjectSchema', () => {
   it('requires a URL repo', () => {
-    expect(
-      otherProjectSchema.safeParse({ name: 'N', description: 'D', repo: 'nope' }).success,
-    ).toBe(false);
+    expect(sideProjectSchema.safeParse({ name: 'N', description: 'D', repo: 'nope' }).success).toBe(
+      false,
+    );
   });
   it('rejects a non-web repo', () => {
-    const result = otherProjectSchema.safeParse({
+    const result = sideProjectSchema.safeParse({
       name: 'N',
       description: 'D',
       repo: 'javascript:alert(1)',
@@ -248,7 +248,7 @@ describe('otherProjectSchema', () => {
     expect(result.error?.issues.map((i) => i.path.join('.'))).toEqual(['repo']);
   });
   it.each(['name', 'description'])('rejects an empty %s', (field) => {
-    const result = otherProjectSchema.safeParse({
+    const result = sideProjectSchema.safeParse({
       name: 'N',
       description: 'D',
       repo: REPO,
@@ -258,7 +258,7 @@ describe('otherProjectSchema', () => {
   });
   it('drops the positional id that the file() loader adds', () => {
     const project = { name: 'N', description: 'D', repo: REPO };
-    expect(otherProjectSchema.parse({ id: '000', ...project })).toEqual(project);
+    expect(sideProjectSchema.parse({ id: '000', ...project })).toEqual(project);
   });
 });
 

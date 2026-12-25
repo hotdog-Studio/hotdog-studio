@@ -5,8 +5,7 @@ source: sanitized
 repo: https://github.com/example/fixture-sanitized
 privateNote: 'Fixture note: names and endpoints were replaced before publishing.'
 stack: [Cypress]
-featured: true
-featuredOrder: 2
+order: 2
 ---
 
 ## Context

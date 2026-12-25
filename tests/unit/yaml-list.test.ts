@@ -16,7 +16,7 @@ describe('withPositionalIds', () => {
   });
   it.each(['name: A\n', '', 'just text\n'])('rejects %j because it is not a list', (text) => {
     expect(() => withPositionalIds(text)).toThrow(
-      new Error('other-projects.yaml must be a YAML list'),
+      new Error('side-projects.yaml must be a YAML list'),
     );
   });
 });
