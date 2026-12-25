@@ -1,6 +1,6 @@
 # hotdog.studio
 
-The source of [hotdog.studio](https://hotdog.studio), Thomas Southcott's portfolio. It is a static [Astro](https://astro.build) site of case studies, product pages, photography albums and a public quality report, built to be evidence for its own message: the repository carries a real test suite and quality gates. The design is in the [design spec](docs/superpowers/specs/2026-10-14-hotdog-studio-portfolio-design.md).
+The source of [hotdog.studio](https://hotdog.studio), Thomas Southcott's portfolio. It is a static [Astro](https://astro.build) site of product pages, side projects, an About page, photography albums and a public quality report, built to be evidence for its own message: the repository carries a real test suite and quality gates. The design is in the [design spec](docs/superpowers/specs/2026-10-14-hotdog-studio-portfolio-design.md).
 
 ## Prerequisites
 
@@ -48,7 +48,7 @@ Step 5 serves what step 4 built, so keep that order.
 
 ## Viewing the site
 
-- **Fixture build.** Run `npm run build:fixtures`, then `npm run preview:fixtures`, and open <http://localhost:4321>. It uses made-up case studies that cover every source label, and made-up products, so the site looks complete without any real content.
+- **Fixture build.** Run `npm run build:fixtures`, then `npm run preview:fixtures`, and open <http://localhost:4321>. It uses made-up products, side projects, case studies that cover every source label and a made-up work history, so the site looks complete without any real content.
 - **Real content, drafts included.** Run `npm run dev`, which uses real mode. A case study marked `draft: true` in its front matter shows under `npm run dev` and nowhere else, because `npm run build` and `npm run build:fixtures` both leave drafts out.
 
 `astro dev` keeps its content store in `.astro/`, which every mode shares, so switching `SITE_MODE` between dev sessions can print a harmless duplicate-slug warning.
@@ -57,7 +57,7 @@ Step 5 serves what step 4 built, so keep that order.
 
 The site's words live in two places:
 
-- `src/content/` holds the case studies (`src/content/work/`, one Markdown file each, named by its URL slug), the product pages (`src/content/products/`, one Markdown file each, named by its address under `/products`, with the product's screenshots in a folder of the same name beside it), the bio (`src/content/about.md`) and the "Other things I build" list (`src/content/other-projects.yaml`).
+- `src/content/` holds the product pages (`src/content/products/`, one Markdown file each, named by its address under `/products`, with the product's screenshots in a folder of the same name beside it), the side projects (`src/content/side-projects.yaml`, a list of names, descriptions and repositories, and `src/content/case-studies/`, one Markdown file for each side project that has a write-up, named by its address under `/side-projects`) and the About page (`src/content/about.md`: the work history and the skills in its front matter, the bio in its body).
 - `src/site.config.ts` holds your name, job title, tagline, pitch, email, links, CV path and the open-to-work banner.
 
 When you write a case study:
@@ -66,6 +66,8 @@ When you write a case study:
 - Before a study leaves draft, remove every `<!-- prompt: … -->` comment and every `TODO(thomas)` placeholder. The content check fails the build while a published study still has either.
 - Front matter keys are strict. A misspelt key, such as `liveURL` for `liveUrl` or `Draft` for `draft`, fails the build instead of being ignored.
 - Quote any YAML value that contains `: `, as the scaffolded summaries are, for example `summary: 'Flaky tests: how I fixed them'`. Inside single quotes, write an apostrophe as `''`. An unquoted `: ` fails the build, which names the line and column.
+- The body has no required sections. `order` places the study in the side-project list, lowest first, ahead of the projects from `side-projects.yaml`.
+- Keep at least one file in `src/content/case-studies/`, even a draft. The content check fails on a folder with none.
 
 When you write a product page:
 
@@ -75,6 +77,13 @@ When you write a product page:
 - `draft: true`, the prompt comments and the `TODO(thomas)` placeholders work as they do for a case study.
 - Screenshots are PNG files in the product's folder, listed under `screenshots` with their alt text. The first is the lead. The build turns them into AVIF and WebP, and the PNG is the full-size picture a visitor can open. A unit test fails on a screenshot that carries anything but the picture (a text chunk, EXIF, a timestamp, a colour profile), so save them without. Each folder's `README.md` says how its pictures were taken.
 - Do not use a Markdown table with aligned columns (`:---` or `---:`). The alignment becomes a `style` attribute, which the site's Content Security Policy forbids, and no test looks for it in real content.
+
+When you edit the About page:
+
+- `history` is a list of roles, shown in file order, so put the newest first. A role needs `employer`, `title` and `period`. `summary` and `points`, a list, are optional.
+- `skills` is a list of groups. A group needs a `group` name and at least one of `items`.
+- The keys are strict, as a case study's are.
+- Nothing checks `about.md` or `side-projects.yaml` for `TODO(thomas)`, and the pages show one where they find it. Read both pages before a deploy.
 
 After editing, run `npm run format`. `npm run lint` checks the formatting too, Markdown included, and fails on any file that Prettier would change.
 
