@@ -33,10 +33,12 @@ export interface QualitySummary {
 }
 
 /**
- * A date and a time with a zone. `Date.parse` alone takes forms in one browser that another
- * refuses, and reads a time with no zone as the visitor's own.
+ * A date and a time with a zone, its fields captured. `Date.parse` alone takes forms in one browser
+ * that another refuses, and reads a time with no zone as the visitor's own. The fields are checked
+ * too, because one engine rolls 30 February over into March and another refuses it.
  */
-const BUILT_AT = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d{1,3})?)?(Z|[+-]\d{2}:\d{2})$/;
+const BUILT_AT =
+  /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::(\d{2})(?:\.\d{1,3})?)?(?:Z|[+-](\d{2}):(\d{2}))$/;
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -52,7 +54,26 @@ const isStatus = (value: unknown): value is GateStatus =>
 const isWebAddress = (value: string): boolean =>
   URL.canParse(value) && ['http:', 'https:'].includes(new URL(value).protocol);
 
-const isTime = (value: string): boolean => BUILT_AT.test(value) && !Number.isNaN(Date.parse(value));
+function lastDayOf(year: number, month: number): number {
+  if (month === 2) return year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0) ? 29 : 28;
+  return [4, 6, 9, 11].includes(month) ? 30 : 31;
+}
+
+/** A date and a time that a calendar has, written so that every browser reads it. */
+function isTime(value: string): boolean {
+  const fields = BUILT_AT.exec(value);
+  if (!fields) return false;
+  // Seconds or an offset that are left out read as zero.
+  const field = (group: number) => Number(fields[group] ?? 0);
+  const month = field(2);
+  const day = field(3);
+  if (month < 1 || month > 12 || day < 1 || day > lastDayOf(field(1), month)) return false;
+  const [hour, minute, second] = [field(4), field(5), field(6)];
+  if (hour > 23 || minute > 59 || second > 59) return false;
+  const [offsetHours, offsetMinutes] = [field(7), field(8)];
+  if (offsetHours > 23 || offsetMinutes > 59) return false;
+  return !Number.isNaN(Date.parse(value));
+}
 
 /** Every item parsed, or `undefined` if this is not a list or any item is refused. */
 function parseList<T>(value: unknown, parse: (item: unknown) => T | undefined): T[] | undefined {

@@ -73,6 +73,8 @@ describe('parseQualitySummary', () => {
     '2026-12-20T14:03Z',
     '2026-12-20T14:03:00.123Z',
     '2026-12-20T15:03:59+01:00',
+    '2028-02-29T12:00:00Z',
+    '2026-12-31T23:59:59.999-12:00',
   ])('accepts the build time %s', (builtAt) => {
     expect(parseQualitySummary(withBuild({ builtAt }))?.build.builtAt).toBe(builtAt);
   });
@@ -92,6 +94,31 @@ describe('parseQualitySummary', () => {
     ['a build time with no zone', withBuild({ builtAt: '2026-12-20T14:03:00' })],
     ['a build time with no time', withBuild({ builtAt: '2026-12-20' })],
     ['a build time in a month that does not exist', withBuild({ builtAt: '2026-13-01T00:00:00Z' })],
+    [
+      'a build time on a day its month does not have',
+      withBuild({ builtAt: '2026-02-30T00:00:00Z' }),
+    ],
+    [
+      'a build time on the 31st of a month with 30 days',
+      withBuild({ builtAt: '2026-06-31T00:00Z' }),
+    ],
+    [
+      'a build time on 29 February of a year that is not a leap year',
+      withBuild({ builtAt: '2026-02-29T12:00:00Z' }),
+    ],
+    ['a build time at an hour that does not exist', withBuild({ builtAt: '2026-12-20T24:00:00Z' })],
+    [
+      'a build time at a minute that does not exist',
+      withBuild({ builtAt: '2026-12-20T14:60:00Z' }),
+    ],
+    [
+      'a build time at a second that does not exist',
+      withBuild({ builtAt: '2026-12-20T14:03:60Z' }),
+    ],
+    [
+      'a build time with an offset that does not exist',
+      withBuild({ builtAt: '2026-12-20T14:03:00+24:00' }),
+    ],
     ['a status of its own', withGate({ status: 'skipped' })],
     ['a figure whose value is a number', withGate({ figures: [{ label: 'Tests', value: 12 }] })],
     ['a detail that is a list', withGate({ detail: [12] })],
