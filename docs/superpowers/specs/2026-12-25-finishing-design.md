@@ -154,6 +154,17 @@ The spec's §10 stands. What is decided here:
 - **A dev run can no longer leak drafts into a build:** `--dev` leaves a marker beside the photo manifest, and a production build refuses a manifest that has one (the follow-ups note, M5).
 - **Two things before his own photos arrive** (the follow-ups note, "before M6"): file names are normalised to NFC before they are matched, and a warm build does not read every original a second time.
 
+What [the plan for this part](../plans/2026-12-25-container.md) settled by trial, where it goes beyond the lines above or departs from the spec:
+
+- **Only a page's slashed address moves to the slashless one.** The spec's §10.2 says every address but `/`. A rule that moved anything ending in a slash sent `/%5Cexample.com/` to another site and let a carriage return into the `Location` header, so a slash is a 301 only where a page lives, and anything else is the 404 page.
+- **The security headers are set in the server as well as in every `location`,** because nginx answers an address it cannot read with a 400 before it has chosen a location.
+- **gzip is also given to a request in HTTP/1.0 and to one that carries `Via`,** which is how a proxy may ask, and which nginx's defaults leave uncompressed. How the owner's proxy asks was not looked at.
+- **The first health check comes a second after the start** (`--start-interval`), so a test run does not wait half a minute. That option needs Docker Engine 25 or newer.
+- **The harness reads the candidate's confinement from the compose file,** and refuses a key it cannot turn into a flag, so the file and the checks cannot drift apart. It never pulls an image, and it compares the home page it is served with the one in `dist/` before any stage runs.
+- **With `TARGET_URL`, more than the runtime checks is skipped:** the requests written out by hand, the 400 and the checks of the summary's 204, because a proxy answers the first two itself and a release has the summary. A site whose home page is not the one in `dist/` is refused, since every check compares with that build. `TARGET_URL` and `CANDIDATE_NETWORK` cannot be set together.
+- **A build number that no image tag can hold is refused,** and the image built without one is `hotdog-studio:local-candidate`.
+- **The marker is `src/generated/photos.json.dev`,** written by any run that includes drafts and removed by the next run without them.
+
 ## 6. Part C: the remaining gates
 
 The spec's §8.4 to §8.10 and §9 stand, with the Cypress design's §10 for the tooling. What is decided here:
@@ -217,10 +228,11 @@ It fails today, and that is the point: no release image can be built while a pla
 | §8.4 | The page list (§6.2). |
 | §8.6 | The site's own absolute addresses are checked on the candidate (§6.4). |
 | §8.7 | The page list and what may be missing (§6.4). |
-| §8.8 | Vitest with `fetch`; the routing pages; photo files by extension; `no-cache` for everything unhashed; the 204 (§5). |
+| §8.8 | Vitest with `fetch`; the routing pages; photo files by extension; `no-cache` for everything unhashed; the 204; what `TARGET_URL` skips (§5). |
 | §8.10 | `figures`, the `content` counts, the gates `visual` and `placeholders`, a validator without a library (§4.2). |
 | §9 | `verify` takes `--allow-placeholders`; the placeholder gate runs before the summary (§6.6). The Node stages run in the image of §6.1. `test:prod` takes `CANDIDATE_NETWORK` as well as `TARGET_URL` (§5). |
-| §10.2 | Relative redirects; the 204 (§5). |
+| §10.1 | The health check's first try comes after a second, which needs Docker Engine 25; a build number must fit an image tag (§5). |
+| §10.2 | Relative redirects; the 204; only a page's slashed address is redirected; the security headers in the server too; gzip for the way a proxy may ask (§5). |
 
 ## 8. What stays as it is
 
@@ -255,6 +267,12 @@ Each with what it costs if it is wrong.
 23. **The parser takes a build time only with a zone, and drops keys it does not know.** Cost: a summary written by hand in another date form is called unreadable.
 24. **A case study's cover is described by the study's title, and `twitter:card` is the only Twitter tag.** Cost: a preview's alt text names the study, not the picture. A key for the cover's own alt text is a small change later.
 25. **The container checks can be run from inside a container** (`CANDIDATE_NETWORK`). Cost: one more setting to know about; without it the harness does what the spec says.
+26. **Only a page's slashed address is redirected,** where the spec says every address. Cost: none that a visitor meets, since an address that is not a page ends at the 404 page either way; the spec's sentence is no longer true to the letter.
+27. **The image needs Docker Engine 25 or newer,** for a health check that does not keep each test run waiting half a minute. Cost: an older engine on the machine that builds or runs the image is brought up to date, or that one option is taken out and a run waits.
+28. **gzip for a request in HTTP/1.0 or with `Via`.** Cost: it is a guess about how his proxy asks; if the proxy asks otherwise, nothing is lost.
+29. **`TARGET_URL` checks a deployed site only from a checkout of the very build it serves,** and skips what a proxy answers by itself. Cost: the live site cannot be checked from any other checkout.
+30. **The deploy notes carry three settings read in documentation and not tried:** two of Cloudflare's (Email Address Obfuscation off, Browser Cache TTL set to respect the origin) and one of Nginx Proxy Manager's (its asset cache left off). Cost: he checks them when he deploys.
+31. **All of the container work was run on Windows with Docker Desktop only.** Cost: its first run on Linux, and the first run of `CANDIDATE_NETWORK` from inside a container, come with the CI image of §6.1, and may find something.
 
 ## 10. Left to the builder
 
