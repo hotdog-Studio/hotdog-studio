@@ -9,6 +9,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 import { loadPhotoManifest } from '../lib/photo-manifest';
 import { getVisibleProducts } from '../lib/product-entries';
 import { leadScreenshot, productHref, productSourceLabel } from '../lib/products';
+import { canonicalUrl, personJsonLd } from '../lib/seo';
 import { getSideProjectItems } from '../lib/side-project-entries';
 import '../generated/photo-placeholders.css';
 
@@ -17,7 +18,10 @@ const sideProjects = await getSideProjectItems();
 const newest = (await loadPhotoManifest()).albums[0];
 ---
 
-<BaseLayout description={site.pitch}>
+<BaseLayout
+  description={site.pitch}
+  jsonLd={personJsonLd(site, canonicalUrl(import.meta.env.SITE, '/'))}
+>
   <div class="sections">
     <div class="intro stack">
       <OpenToWorkBanner openToWork={site.openToWork} />

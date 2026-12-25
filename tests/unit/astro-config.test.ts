@@ -19,4 +19,12 @@ describe('astro.config', () => {
     expect(await integrations('fixtures')).toContain('fixture-quality-summary');
     expect(await integrations('')).not.toContain('fixture-quality-summary');
   });
+
+  it('both builds write a sitemap', async () => {
+    expect(
+      [await integrations(''), await integrations('fixtures')].map((names) =>
+        names.includes('@astrojs/sitemap'),
+      ),
+    ).toEqual([true, true]);
+  });
 });

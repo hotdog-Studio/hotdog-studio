@@ -29,12 +29,35 @@ function startTags(path: string, selector: string): Cypress.Chainable<string[]> 
   );
 }
 
+// A script of JSON-LD is data, which no browser runs, so neither function below counts it.
+const JSON_LD = '[type="application/ld+json"]';
+
 export function scripts(path: string): Cypress.Chainable<string[]> {
-  return startTags(path, 'script');
+  return startTags(path, `script:not(${JSON_LD})`);
 }
 
 export function inlineScripts(path: string): Cypress.Chainable<string[]> {
-  return startTags(path, 'script:not([src])');
+  return startTags(path, `script:not([src]):not(${JSON_LD})`);
+}
+
+// The text of each JSON-LD block.
+export function dataBlocks(path: string): Cypress.Chainable<string[]> {
+  return html(path).then((document) =>
+    Array.from(document.querySelectorAll(`script${JSON_LD}`), (block) => block.textContent ?? ''),
+  );
+}
+
+// The address in each <loc> of a sitemap, or of a sitemap index.
+export function sitemapAddresses(path: string): Cypress.Chainable<string[]> {
+  return cy
+    .request<string>(path)
+    .its('body')
+    .then((body) =>
+      Array.from(
+        new DOMParser().parseFromString(body, 'application/xml').querySelectorAll('loc'),
+        (loc) => loc.textContent ?? '',
+      ),
+    );
 }
 
 // The site's own module scripts, as Astro writes them.

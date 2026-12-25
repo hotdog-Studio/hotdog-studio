@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { absoluteUrl, canonicalUrl, defaultSocialImage, pageTitle } from '../../src/lib/seo';
+import {
+  absoluteUrl,
+  canonicalUrl,
+  defaultSocialImage,
+  jsonLdText,
+  pageTitle,
+  personJsonLd,
+} from '../../src/lib/seo';
 import { socialImage } from '../../src/lib/social-image';
 import { fakeShot, queryOf } from '../support/product-shots';
 
@@ -52,6 +59,39 @@ describe('defaultSocialImage', () => {
       src: '/og-default.png',
       alt: 'The hotdog.studio icon above the name Ada Lovelace',
     });
+  });
+});
+
+describe('personJsonLd', () => {
+  const links = {
+    github: 'https://github.com/example',
+    linkedin: 'https://www.linkedin.com/in/example',
+    reelRaffle: 'https://raffle.example',
+  };
+
+  it("is schema.org's Person, with the address given and the three links in order", () => {
+    expect(personJsonLd({ ...owner, links }, 'https://hotdog.studio/')).toStrictEqual({
+      '@context': 'https://schema.org',
+      '@type': 'Person',
+      name: 'Ada Lovelace',
+      url: 'https://hotdog.studio/',
+      jobTitle: 'Analyst',
+      sameAs: [links.github, links.linkedin, links.reelRaffle],
+    });
+  });
+});
+
+describe('jsonLdText', () => {
+  it('jsonLdText writes no "<", and still reads back as the value', () => {
+    const value = {
+      name: '</script><script>alert(1)</script>',
+      note: '<!-- a comment',
+      sameAs: ['https://github.com/example'],
+    };
+    expect([jsonLdText(value).includes('<'), JSON.parse(jsonLdText(value))]).toEqual([
+      false,
+      value,
+    ]);
   });
 });
 

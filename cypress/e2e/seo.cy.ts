@@ -99,4 +99,39 @@ describe('Search engines and link previews', () => {
       });
     });
   }
+
+  it('the sitemap lists every page once, and neither the 404 page nor a draft, and robots.txt is served as text', () => {
+    servedPage
+      .sitemapAddresses('/sitemap-index.xml')
+      .should('deep.equal', [`${SITE}/sitemap-0.xml`]);
+    servedPage.sitemapAddresses('/sitemap-0.xml').should((addresses) => {
+      expect([...addresses].sort()).to.deep.equal(PAGES.map((path) => `${SITE}${path}`).sort());
+    });
+    servedPage.contentType('/robots.txt').should('include', 'text/plain');
+  });
+
+  it('only the home page describes the person, in one block of JSON-LD, and no page carries an inline script that runs', () => {
+    servedPage.dataBlocks('/').should((blocks) => {
+      expect(blocks.map((block) => JSON.parse(block) as unknown)).to.deep.equal([
+        {
+          '@context': 'https://schema.org',
+          '@type': 'Person',
+          name: 'Thomas Southcott',
+          url: 'https://hotdog.studio/',
+          jobTitle: 'Fixture QA Engineer',
+          sameAs: [
+            'https://github.com/thomassouthcott',
+            'https://www.linkedin.com/in/fixture',
+            'https://reelraffle.org',
+          ],
+        },
+      ]);
+    });
+    for (const path of [...PAGES.slice(1), '/404.html']) {
+      servedPage.dataBlocks(path).should('have.length', 0);
+    }
+    for (const path of [...PAGES, '/404.html']) {
+      servedPage.inlineScripts(path).should('have.length', 0);
+    }
+  });
 });

@@ -22,6 +22,7 @@
     "e2e:open": "tsx scripts/e2e/run.ts --open"
   },
   "dependencies": {
+    "@astrojs/sitemap": "3.7.8",
     "astro": "7.4.0"
   },
   "devDependencies": {

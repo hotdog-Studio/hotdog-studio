@@ -9,6 +9,7 @@ import {
   absoluteUrl,
   canonicalUrl,
   defaultSocialImage,
+  jsonLdText,
   pageTitle,
   type SocialImage,
 } from '../lib/seo';
@@ -23,6 +24,8 @@ interface Props {
   image?: SocialImage | undefined;
   /** What a link preview is told the page is. */
   type?: 'website' | 'article';
+  /** What the page tells search engines about its subject, as a JSON-LD block. */
+  jsonLd?: Record<string, unknown> | undefined;
 }
 
 const {
@@ -31,6 +34,7 @@ const {
   noindex = false,
   image = defaultSocialImage(site.name),
   type = 'website',
+  jsonLd,
 } = Astro.props;
 const documentTitle = pageTitle(site, title);
 // A page that search engines leave out has no address to offer them.
@@ -55,6 +59,8 @@ const buildStamp = formatBuildStamp(process.env, resolveSiteMode(process.env.SIT
     <meta property="og:image" content={absoluteUrl(import.meta.env.SITE, image.src)} />
     <meta property="og:image:alt" content={image.alt} />
     <meta name="twitter:card" content="summary_large_image" />
+    {/* Data, which no browser runs, so the content policy (spec §10.2) has nothing to block. */}
+    {jsonLd && <script type="application/ld+json" set:html={jsonLdText(jsonLd)} />}
     {/*
       Chrome and Firefox take the SVG and never ask for the .ico (checked by hand in version 159 of
       each). `sizes` on the .ico is there for Chrome, which is reported to prefer an .ico without

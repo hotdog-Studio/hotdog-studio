@@ -88,6 +88,18 @@ describe('BaseLayout', () => {
     ]);
   });
 
+  it('carries no script unless it is given structured data, and then one block of JSON-LD in the head, which a value cannot close', async () => {
+    const data = { '@type': 'Person', name: '</script><script>alert(1)</script>' };
+    const [plain, doc] = [await page(), await page({ jsonLd: data })];
+    expect([
+      plain.querySelectorAll('script').length,
+      doc.querySelectorAll('script').length,
+    ]).toEqual([0, 1]);
+    expect(
+      JSON.parse(doc.querySelector('head script[type="application/ld+json"]')?.textContent ?? ''),
+    ).toEqual(data);
+  });
+
   it('asks search engines to leave a page out only when told to, and gives such a page no address of its own', async () => {
     const [kept, left] = [await page(), await page({ noindex: true }, '/404')];
     expect([
