@@ -1,4 +1,4 @@
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import sharp from 'sharp';
@@ -16,6 +16,32 @@ describe('the privacy scan', () => {
       Array.from({ length: report.filesScanned }, () => ['exif']),
     );
     expect(privacyProblems(report)[0]).toMatch(/^fixtures\/photos\/.+ carries exif$/);
+  });
+
+  // The photos ship in AVIF and WebP, so a scan that could not see a block in those would see none.
+  it('control: finds EXIF in the two formats that the photos ship in, and XMP', async () => {
+    const carrying = join(folder, 'carrying');
+    mkdirSync(carrying);
+    const picture = sharp({ create: { width: 8, height: 8, channels: 3, background: '#fff' } });
+    const exif = picture.clone().withExif({ IFD0: { Copyright: 'Somebody' } });
+    const xmp = picture
+      .clone()
+      .withXmp(
+        '<x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"/></x:xmpmeta>',
+      );
+    writeFileSync(join(carrying, 'exif.avif'), await exif.clone().avif().toBuffer());
+    writeFileSync(join(carrying, 'exif.webp'), await exif.clone().webp().toBuffer());
+    writeFileSync(join(carrying, 'xmp.webp'), await xmp.webp().toBuffer());
+    const report = await scanFolder(carrying);
+    rmSync(carrying, { recursive: true });
+    expect(report.withMetadata.map(({ file, blocks }) => [file.split('/').at(-1), blocks])).toEqual(
+      [
+        ['exif.avif', ['exif']],
+        ['exif.webp', ['exif']],
+        ['xmp.webp', ['xmp']],
+      ],
+    );
+    expect(privacyProblems(report)).toHaveLength(3);
   });
 
   it('passes a picture with nothing in it, and counts it', async () => {

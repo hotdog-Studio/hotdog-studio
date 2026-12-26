@@ -112,6 +112,14 @@ describe('each gate, read from its report', () => {
       'a picture that differs',
       visualGate(counts(44, 1), [{}, { problem: 'differs from its baseline' }]),
     ],
+    // The JUnit report and the pictures' own are two files, and either can say that a picture differs.
+    [
+      'a picture that differs where no test failed',
+      visualGate(counts(44), [{ problem: 'differs' }]),
+    ],
+    ['a visual test that was left out', visualGate(counts(44, 0, 1), [{}])],
+    ['an accessibility test that was left out', a11yGate(counts(34, 0, 1), pages(15))],
+    ['a smoke test that was left out', smokeGate(counts(17, 0, 1), pages(15))],
     ['a run that compared no picture', visualGate(counts(1), [])],
     ['a violation', a11yGate(counts(34, 1), [{ ...clean, violations: [{}] }])],
     ['a check that axe could not decide', a11yGate(counts(34), [{ ...clean, undecided: [{}] }])],
