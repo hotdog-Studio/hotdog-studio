@@ -26,7 +26,7 @@ describe('deploy/docker-compose.yml', () => {
   });
 
   it('the checks start the candidate as that file confines the site (spec §8.8)', () => {
-    expect(confinement(compose)).toEqual([
+    expect(confinement(compose, 'npm run test:prod')).toEqual([
       '--read-only',
       '--tmpfs',
       '/tmp',
@@ -39,11 +39,14 @@ describe('deploy/docker-compose.yml', () => {
 
   it('a key that cannot be turned into a flag is refused, so the file cannot gain one that the checks run without', () => {
     expect(() =>
-      confinement({
-        services: { 'hotdog-studio': { image: 'x', read_only: true, privileged: true } },
-      }),
-    ).toThrow('The compose file gives the service "privileged"');
-    expect(() => confinement({ services: {} })).toThrow(
+      confinement(
+        { services: { 'hotdog-studio': { image: 'x', read_only: true, privileged: true } } },
+        'npm run test:release',
+      ),
+    ).toThrow(
+      'The compose file gives the service "privileged", and `npm run test:release` does not know how to start',
+    );
+    expect(() => confinement({ services: {} }, 'npm run test:prod')).toThrow(
       'The compose file has no service "hotdog-studio"',
     );
   });

@@ -12,7 +12,16 @@ const USAGE =
 try {
   const allowPlaceholders = allowsPlaceholders(process.argv.slice(2), USAGE);
   const untested = untestedImage(process.env, allowPlaceholders);
-  const { code, interrupted } = await runHarness({ image: untested, stages: releaseStages() });
+  const { code, interrupted } = await runHarness({
+    running: 'npm run test:release',
+    image: untested,
+    // The release image is built on the candidate, and `dist/` is in the candidate.
+    commands: {
+      build: 'npm run image:release',
+      rebuild: '`npm run image:candidate`, the gates and `npm run image:release`',
+    },
+    stages: releaseStages(),
+  });
   const named = await giveReleaseNames(
     {
       untested,

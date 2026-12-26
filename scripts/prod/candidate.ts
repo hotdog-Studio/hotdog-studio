@@ -29,6 +29,12 @@ export interface CandidateDeps {
   readonly pollMs: number;
 }
 
+/** What a message tells a person to run, which depends on the image that is started. */
+export interface ImageCommands {
+  readonly build: string; // the command that builds the image
+  readonly rebuild: string; // what brings the image up to a newer dist/, as a message words it
+}
+
 type Started = Exclude<Target, { kind: 'url' }>;
 
 const SERVICE = 'hotdog-studio';
@@ -41,8 +47,11 @@ const LIST_FLAGS = new Map([
   ['security_opt', '--security-opt'],
 ]);
 
-/** The `docker create` flags that confine a container as the compose file's service does. */
-export function confinement(compose: unknown): string[] {
+/**
+ * The `docker create` flags that confine a container as the compose file's service does. `running` is
+ * the command that asks, for the message about a key that it cannot turn into a flag.
+ */
+export function confinement(compose: unknown, running: string): string[] {
   const file = compose as { services?: Record<string, Record<string, unknown> | undefined> } | null;
   const service = file?.services?.[SERVICE];
   if (!service) throw new Error(`The compose file has no service "${SERVICE}"`);
@@ -53,7 +62,7 @@ export function confinement(compose: unknown): string[] {
     // A key passed over in silence would be a confinement that the checks run without.
     if (flag === undefined) {
       throw new Error(
-        `The compose file gives the service "${key}", and \`npm run test:prod\` does not know how to start the candidate with it`,
+        `The compose file gives the service "${key}", and \`${running}\` does not know how to start a container with it`,
       );
     }
     // Compose also takes one value where it takes a list.
@@ -111,9 +120,9 @@ async function remove(container: string, deps: CandidateDeps): Promise<void> {
 }
 
 /** Why `docker create` made no container, in this harness's words. */
-function creationProblem(result: DockerResult, image: string): string {
+function creationProblem(result: DockerResult, image: string, build: string): string {
   return /no such image/i.test(said(result))
-    ? `There is no image ${image}. Run \`npm run image:candidate\` first`
+    ? `There is no image ${image}. Run \`${build}\` first`
     : `Could not create the candidate: ${said(result)}`;
 }
 
@@ -181,12 +190,13 @@ export async function startCandidate(
   input: {
     target: Target;
     image: string;
+    commands: ImageCommands;
     confinement: readonly string[];
     interrupted: AbortSignal;
   },
   deps: CandidateDeps,
 ): Promise<{ candidate: Candidate; stop(): Promise<void> }> {
-  const { target, image, interrupted } = input;
+  const { target, image, commands, interrupted } = input;
   if (target.kind === 'url') {
     return { candidate: await runningSite(target.url, deps), stop: async () => {} };
   }
@@ -215,7 +225,7 @@ export async function startCandidate(
     if (made.code !== 0) {
       // An engine that answers no has made nothing, so there is nothing to remove.
       removed = engineRefused(made);
-      throw new Error(creationProblem(made, image));
+      throw new Error(creationProblem(made, image, commands.build));
     }
     id = made.stdout.trim();
     await startContainer(id, deps);
@@ -231,7 +241,7 @@ export async function startCandidate(
     }
     if (!(await deps.serves(`${url}/`, BUILT_HOME_PAGE))) {
       throw new Error(
-        `What answers on ${url} is not the site in dist/. Build the image again with \`npm run image:candidate\`: it was made from another build`,
+        `What answers on ${url} is not the site in dist/. Build the image again with ${commands.rebuild}: it was made from another build`,
       );
     }
   } catch (error) {

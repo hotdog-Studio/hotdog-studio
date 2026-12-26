@@ -11,6 +11,7 @@ import {
   startCandidate,
   type CandidateDeps,
   type DockerResult,
+  type ImageCommands,
 } from './candidate';
 import { exitCode, runStages, summaryLine, type Stage } from './suite';
 import { readTarget } from './target';
@@ -56,21 +57,26 @@ export function allowsPlaceholders(options: readonly string[], usage: string): b
  * interruption can come after the last stage has passed, so `interrupted` is handed back as well.
  */
 export async function runHarness({
+  running,
   image,
+  commands,
   stages,
 }: {
+  running: string; // the command that was typed
   image: string;
+  commands: ImageCommands;
   stages: readonly Stage[];
 }): Promise<{ code: 0 | 1; interrupted: AbortSignal }> {
   if (!existsSync(BUILT_HOME_PAGE)) {
     throw new Error(
-      'dist/ has no site in it. Run `npm run build` first, then `npm run image:candidate`',
+      `dist/ has no site in it. Run \`npm run build\` first, then ${commands.rebuild}`,
     );
   }
   const input = {
     target: readTarget(process.env),
     image,
-    confinement: confinement(parse(readFileSync(COMPOSE_FILE, 'utf8'))),
+    commands,
+    confinement: confinement(parse(readFileSync(COMPOSE_FILE, 'utf8')), running),
   };
 
   // The first interrupt lets the run remove its candidate. A second one ends the process. SIGHUP is

@@ -10,7 +10,9 @@ const USAGE =
 try {
   const allowPlaceholders = allowsPlaceholders(process.argv.slice(2), USAGE);
   const { code } = await runHarness({
+    running: 'npm run test:prod',
     image: candidateImage(process.env),
+    commands: { build: 'npm run image:candidate', rebuild: '`npm run image:candidate`' },
     stages: stagesFor({ allowPlaceholders }),
   });
   process.exitCode = code;

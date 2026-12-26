@@ -13,6 +13,7 @@ const ID = 'c0ffee';
 const NAME = 'hotdog-studio-candidate-ab12cd34';
 const IMAGE = 'hotdog-studio:local-candidate';
 const FLAGS = ['--read-only', '--tmpfs', '/tmp'];
+const COMMANDS = { build: 'npm run image:this', rebuild: '`npm run image:that`' };
 const REMOVED = ['rm', '--force', '--volumes', ID];
 
 /**
@@ -48,7 +49,13 @@ function fake(
 
 const start = (deps: CandidateDeps, interrupted = new AbortController().signal) =>
   startCandidate(
-    { target: { kind: 'local' }, image: IMAGE, confinement: FLAGS, interrupted },
+    {
+      target: { kind: 'local' },
+      image: IMAGE,
+      commands: COMMANDS,
+      confinement: FLAGS,
+      interrupted,
+    },
     deps,
   );
 
@@ -57,6 +64,7 @@ const startOnNetwork = (deps: CandidateDeps) =>
     {
       target: { kind: 'network', network: 'ci' },
       image: IMAGE,
+      commands: COMMANDS,
       confinement: FLAGS,
       interrupted: new AbortController().signal,
     },
@@ -133,12 +141,12 @@ describe('startCandidate', () => {
     );
   });
 
-  it('says how to make the image when there is none, and has nothing to remove', async () => {
+  it('says how to make the image that it starts when there is none, and has nothing to remove', async () => {
     const docker = fake({
       create: [failed(`Error response from daemon: No such image: ${IMAGE}`)],
     });
     await expect(start(docker.deps)).rejects.toThrow(
-      `There is no image ${IMAGE}. Run \`npm run image:candidate\` first`,
+      `There is no image ${IMAGE}. Run \`npm run image:this\` first`,
     );
     expect(docker.verbs()).toEqual(['create']);
   });
@@ -228,7 +236,7 @@ describe('startCandidate', () => {
       'what answers is not the build in dist/',
       {},
       { serves: false },
-      'What answers on http://127.0.0.1:8088 is not the site in dist/',
+      'What answers on http://127.0.0.1:8088 is not the site in dist/. Build the image again with `npm run image:that`: it was made from another build',
     ],
   ])('removes the candidate and says why when %s', async (_why, answers, site, message) => {
     const docker = fake(answers, site);
@@ -272,6 +280,7 @@ describe('startCandidate', () => {
     const input = {
       target: { kind: 'url', url: 'https://hotdog.studio' } as const,
       image: IMAGE,
+      commands: COMMANDS,
       confinement: FLAGS,
       interrupted: new AbortController().signal,
     };
