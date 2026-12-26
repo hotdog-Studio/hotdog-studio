@@ -7,8 +7,8 @@ export const BASELINES = 'cypress/visual/baselines';
 export const DIFFS = 'reports/visual/diff';
 /** A channel may differ by this much, of 255, and its pixel still counts as the same. */
 export const CHANNEL_TOLERANCE = 2;
-/** The share of a picture's pixels that may differ past the tolerance: one in ten thousand. */
-export const MAX_DIFFERENT_RATIO = 0.0001;
+/** The share of a picture's pixels that may differ past the tolerance: one in a hundred thousand. */
+export const MAX_DIFFERENT_RATIO = 0.00001;
 
 export interface Comparison {
   readonly name: string;

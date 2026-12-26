@@ -39,19 +39,19 @@ describe('difference', () => {
 });
 
 describe('allowance', () => {
-  it('is one pixel in ten thousand: 102 of a picture 1280 by 800, 32 of one 390 by 844, none of a small one', () => {
-    expect([allowance(1280 * 800), allowance(390 * 844), allowance(9999)]).toEqual([102, 32, 0]);
+  it('is one pixel in a hundred thousand: 10 of a picture 1280 by 800, 3 of one 390 by 844, none of a small one', () => {
+    expect([allowance(1280 * 800), allowance(390 * 844), allowance(9999)]).toEqual([10, 3, 0]);
   });
 });
 
 describe('compare', () => {
   let folder = '';
-  // A grey picture, 200 by 100, with a block of `changed` pixels that are `by` levels lighter.
+  // A grey picture, 500 by 500, with a block of `changed` pixels that are `by` levels lighter.
   const picture = async (
     name: string,
     changed = 0,
     by = 0,
-    size = { width: 200, height: 100 },
+    size = { width: 500, height: 500 },
   ): Promise<string> => {
     const data = Buffer.alloc(size.width * size.height * 4, 128);
     for (let pixel = 0; pixel < changed; pixel += 1) data.fill(128 + by, pixel * 4, pixel * 4 + 3);
@@ -76,10 +76,10 @@ describe('compare', () => {
 
   it('passes a picture that is its baseline, and one that differs from it by no more than noise', async () => {
     const same = await compare({ name: 'page', actual: await picture('same'), ...kept() });
-    // Every pixel 2 levels off, which is inside the tolerance, and 2 of 20,000 far off, which the allowance takes.
+    // Every pixel 2 levels off, which is inside the tolerance, and 2 of 250,000 far off, which the allowance takes.
     const noisy = await compare({
       name: 'page',
-      actual: await picture('noisy', 20_000, 2),
+      actual: await picture('noisy', 250_000, 2),
       ...kept(),
     });
     const speck = await compare({ name: 'page', actual: await picture('speck', 2, 90), ...kept() });
@@ -96,15 +96,15 @@ describe('compare', () => {
     });
     const diff = join(folder, 'diffs', 'page.png');
     expect(found.problem).toBe(
-      `differs from its baseline in 40 of 20000 pixels, by up to 90 of 255: see ${diff}`,
+      `differs from its baseline in 40 of 250000 pixels, by up to 90 of 255: see ${diff}`,
     );
     expect(existsSync(diff)).toBe(true);
   });
 
   it('fails a picture of another size, and says both sizes', async () => {
-    const taller = await picture('taller', 0, 0, { width: 200, height: 120 });
+    const taller = await picture('taller', 0, 0, { width: 500, height: 600 });
     expect((await compare({ name: 'page', actual: taller, ...kept() })).problem).toBe(
-      'is 200 by 120, and its baseline is 200 by 100',
+      'is 500 by 600, and its baseline is 500 by 500',
     );
   });
 
