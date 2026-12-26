@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { verifyEnv, verifySteps } from '../../scripts/verify/steps';
 
@@ -76,6 +77,73 @@ describe('the environment of verify', () => {
     expect(verifyEnv({ BUILD_NUMBER: '42' }, { allowPlaceholders: true }).env['PHOTOS_DIR']).toBe(
       'fixtures/photos',
     );
+  });
+
+  it.each([
+    'fixtures/photos',
+    './fixtures/photos',
+    'fixtures/photos/',
+    ' fixtures/photos ',
+    'fixtures\\photos',
+    'fixtures\\photos\\',
+    resolve('fixtures/photos'),
+    `${resolve('fixtures/photos')}/`,
+    // One folder on Windows, and two on Linux.
+    ...(process.platform === 'win32'
+      ? ['Fixtures/PHOTOS', resolve('fixtures/photos').toUpperCase()]
+      : []),
+  ])('refuses that build a PHOTOS_DIR that names the fixture photos, as "%s" does', (photos) => {
+    const env = { BUILD_NUMBER: '42', PHOTOS_DIR: photos };
+    expect(() => verifyEnv(env, { allowPlaceholders: false })).toThrow(
+      `BUILD_NUMBER is "42" and PHOTOS_DIR is "${photos.trim()}". A build with a number is tagged latest, and latest never holds the fixture photos`,
+    );
+    // Neither of these would be tagged latest.
+    expect(verifyEnv(env, { allowPlaceholders: true }).env['PHOTOS_DIR']).toBe(photos);
+    expect(verifyEnv({ PHOTOS_DIR: photos }, { allowPlaceholders: false }).notice).toEqual([]);
+  });
+
+  it('takes a copy of the fixture photos that is somewhere else, which it cannot tell from any other folder', () => {
+    for (const photos of ['../fixtures/photos', 'fixtures/photos-copy', 'fixtures/photos/album']) {
+      expect(
+        verifyEnv({ BUILD_NUMBER: '42', PHOTOS_DIR: photos }, { allowPlaceholders: false }).env[
+          'PHOTOS_DIR'
+        ],
+      ).toBe(photos);
+    }
+  });
+
+  it.each([{}, { PHOTOS_DIR: 'D:/photos' }])(
+    'refuses, before any step, a BUILD_NUMBER that the image scripts would refuse, given %o',
+    (photos) => {
+      for (const [number, why] of [
+        ['latest', 'would give one kind of image the tag of another'],
+        ['2026/12/26', 'cannot be part of an image tag'],
+      ]) {
+        for (const allowPlaceholders of [false, true]) {
+          expect(() =>
+            verifyEnv({ ...photos, BUILD_NUMBER: number }, { allowPlaceholders }),
+          ).toThrow(why);
+        }
+      }
+    },
+  );
+
+  // With one, the gates would test that site, and the images would be built and tested by nothing.
+  it('refuses a TARGET_URL, names it, and says how to clear it', () => {
+    for (const allowPlaceholders of [false, true]) {
+      const refused = () =>
+        verifyEnv({ TARGET_URL: ' https://hotdog.studio ' }, { allowPlaceholders });
+      expect(refused).toThrow('TARGET_URL is "https://hotdog.studio"');
+      expect(refused).toThrow('not the images that this run builds');
+      expect(refused).toThrow('`Remove-Item Env:TARGET_URL` in PowerShell');
+      expect(refused).toThrow('`unset TARGET_URL` in a POSIX shell');
+    }
+  });
+
+  it('takes a blank TARGET_URL for none, and a CANDIDATE_NETWORK as it is, which the CI image sets', () => {
+    for (const env of [{ TARGET_URL: '' }, { TARGET_URL: '  ' }, { CANDIDATE_NETWORK: 'ci' }]) {
+      expect(verifyEnv(env, { allowPlaceholders: false }).env).toMatchObject(env);
+    }
   });
 
   it('turns off what would report to anybody, and keeps the rest of the environment', () => {
