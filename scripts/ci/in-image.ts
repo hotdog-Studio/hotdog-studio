@@ -127,6 +127,8 @@ async function run(args: InImageArgs): Promise<number> {
     const code = Number(docker('wait', container));
     const brought = await bringBack(args.outs, {
       interrupted: () => interrupted,
+      // True of a code that is not a number as well.
+      failed: code !== 0,
       copy: (out, into) => copyFrom(container, out, into),
       say: (line) => console.error(line),
     });

@@ -177,8 +177,9 @@ function notPutInPlace(out: string, error: unknown): string {
  * Each arrives in a folder of its own, and only then takes the place of the checkout's, which is
  * left as it was if that cannot be done. A path that the container has not got is removed here too,
  * and said: a report of an earlier run must not
- * stand in for this one's. After an interruption only what is under reports/ is brought back: a
- * command cut off half way may have left any other path half written.
+ * stand in for this one's. After an interruption, and after a command that failed, only what is
+ * under reports/ is brought back: a command cut off half way, or one that failed, may have left any
+ * other path half written, or emptied.
  */
 export async function bringBack(
   outs: readonly string[],
@@ -186,16 +187,20 @@ export async function bringBack(
     root?: string; // the checkout; the current folder if left out
     temporary?: string; // where arrivals wait; the system's temporary folder if left out
     interrupted: () => boolean;
+    failed: boolean; // the command's exit code was not 0, or was not a number
     copy: (out: string, into: string) => Promise<Copied>; // `docker cp <id>:/work/<out> <into>`
     say: (line: string) => void;
   },
 ): Promise<boolean> {
-  const { root = process.cwd(), temporary = tmpdir(), interrupted, copy, say } = options;
+  const { root = process.cwd(), temporary = tmpdir(), interrupted, failed, copy, say } = options;
   let all = true;
   for (const out of outs) {
     const leftAlone = (): boolean => {
-      if (!interrupted() || underReports(out)) return false;
-      say(`[in-image] interrupted: ${out} is left as it was`);
+      if (underReports(out)) return false;
+      // The interruption is asked about first: a command that was cut off has failed as well.
+      const why = interrupted() ? 'interrupted' : failed ? 'the command failed' : undefined;
+      if (why === undefined) return false;
+      say(`[in-image] ${why}: ${out} is left as it was`);
       return true;
     };
     if (leftAlone()) continue;

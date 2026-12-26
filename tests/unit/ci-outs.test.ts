@@ -130,8 +130,20 @@ describe('bringBack', () => {
     const root = folder();
     const temporary = folder();
     const said: string[] = [];
-    const bring = (outs: string[], copy: Copy, interrupted: () => boolean = () => false) =>
-      bringBack(outs, { root, temporary, interrupted, copy, say: (line) => said.push(line) });
+    const bring = (
+      outs: string[],
+      copy: Copy,
+      interrupted: () => boolean = () => false,
+      failed = false,
+    ) =>
+      bringBack(outs, {
+        root,
+        temporary,
+        interrupted,
+        failed,
+        copy,
+        say: (line) => said.push(line),
+      });
     return { root, temporary, said, bring };
   }
 
@@ -233,6 +245,30 @@ describe('bringBack', () => {
     expect(readdirSync(join(root, 'docs/y'))).toEqual(['old.txt']);
     expect(said).toEqual(['[in-image] interrupted: docs/y is left as it was']);
     expect(readdirSync(temporary)).toEqual([]);
+  });
+
+  it('after a command that failed brings back what is under reports/ and nothing else', async () => {
+    const { root, temporary, said, bring } = run();
+    write(root, 'reports/x/old.txt');
+    write(root, 'docs/y/old.txt');
+    const asked: string[] = [];
+    const copy: Copy = (out, into) => {
+      asked.push(out);
+      return arrives({ 'new.txt': 'new\n' })(out, into);
+    };
+    expect(await bring(['reports/x', 'docs/y'], copy, () => false, true)).toBe(true);
+    expect(asked).toEqual(['reports/x']);
+    expect(readdirSync(join(root, 'reports/x'))).toEqual(['new.txt']);
+    expect(readdirSync(join(root, 'docs/y'))).toEqual(['old.txt']);
+    expect(said).toEqual(['[in-image] the command failed: docs/y is left as it was']);
+    expect(readdirSync(temporary)).toEqual([]);
+  });
+
+  it('says that it was interrupted, when the command that was cut off has also failed', async () => {
+    const { root, said, bring } = run();
+    write(root, 'docs/y/old.txt');
+    expect(await bring(['docs/y'], arrives({ 'new.txt': 'new\n' }), () => true, true)).toBe(true);
+    expect(said).toEqual(['[in-image] interrupted: docs/y is left as it was']);
   });
 
   it.each([
