@@ -317,3 +317,11 @@ Each task of the gates had a review, and the whole branch had one more. What the
 - The image the baselines belong to (above) is one Dockerfile built on each machine, not one image. The remedy: build it once and name it by digest from the registry, in `npm run in-image` and in the Jenkinsfile, or at least name its base by digest as the candidate's is; and have a comparison run say when its Chrome is not the one in `made-in.json`, which is written and never compared.
 - Every npm stage of the draft, `npm ci` among them, runs in a container that is given the engine's socket and the photo originals. Builds of two branches can run at once and then share the volume for the processed photos and the machine that Lighthouse measures on. A stage that times out leaves its process running until the clean-up, so reports may be copied half written.
 - Later hardening: record the id of the candidate that `npm run test:prod` tested, and have `npm run image:release` refuse another.
+
+**What the review of the fixes left**
+
+- The link gate's bounds on tries and on one wait hold for the first check of an address only. linkinator can check one of the site's own addresses twice (above), and once the first check has a result, a 429 to the second is waited for as linkinator itself decides, within the stage's five minutes. Left: only the site's own addresses are checked twice, and the candidate's server never answers 429.
+- When the five minutes are up, the links that were still to be checked are recorded as broken and are counted among the links checked. Left: the gate fails on such a run, so no pass rests on that figure.
+- An address that was asked and that redirects to LinkedIn is recorded as skipped, where the report and the README call what is skipped "never asked". Left: it is in no count, and nothing is skipped that should be checked.
+- When the sitemap itself cannot be loaded, the link gate fails with linkinator's message and writes no `reports/links.json`, so the summary reads the gate as missing. Left: it was so before the fixes, and the run fails either way.
+- That no release name is given after an interruption which comes once the release stage has passed is held by a unit test and by reading. No run has shown it.

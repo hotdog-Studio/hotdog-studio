@@ -513,7 +513,7 @@ With no `PHOTOS_DIR`, or a blank one, it builds the real site with the fixture p
 
 It also stops before any step, and before it removes `reports/`, when `TARGET_URL` is set, because the gates would then test that site and not the images it builds, and for a `BUILD_NUMBER` that [the image scripts refuse](#the-release-image).
 
-**An interruption.** On Linux, Ctrl-C, `SIGTERM` or `SIGHUP` asks the step that is running to stop, once, gives it half a minute to remove what it made, ends whatever is left of it, and says which step it was. On Windows a Ctrl-C in the console reaches every program in it, and npm lets go of its script at once: `verify` returns straight away, and the step it was in removes what it made in the seconds that follow. The question `Terminate batch job (Y/N)?` that the console then asks is npm's own.
+**An interruption.** On Linux, Ctrl-C, `SIGTERM` or `SIGHUP` asks the step that is running to stop, once, gives it half a minute to remove what it made, ends whatever is left of it, and says which step it was. On Windows a Ctrl-C in the console reaches every program in it, and npm lets go of its script at once: npm returns straight away, and the step it was in removes what it made in the seconds that follow. Where `npm` is a batch file, as it is in `cmd.exe`, the console then asks `Terminate batch job (Y/N)?`. The question is `cmd.exe`'s own, and what the step removes does not wait for the answer.
 
 It also runs in [the CI image](#the-ci-image):
 
