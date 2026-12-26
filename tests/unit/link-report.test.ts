@@ -3,6 +3,7 @@ import {
   linkLine,
   linkProblems,
   linkReport,
+  turnedAwayLines,
   type CheckedLink,
 } from '../../scripts/prod/link-report';
 
@@ -43,7 +44,7 @@ describe('the link gate', () => {
     expect(linkProblems(report(false))).toEqual([
       `${CV} answered 404 (linked from ${CANDIDATE}/, ${CANDIDATE}/about)`,
     ]);
-    expect(linkLine(report(false))).toBe('links         4 links checked, 1 broken');
+    expect(linkLine(report(false))).toBe('links         4 links checked, 1 broken, 0 turned away');
   });
 
   it('with the flag, names a link to a file the placeholder gate reports missing as a placeholder, counts it, and passes', () => {
@@ -54,7 +55,7 @@ describe('the link gate', () => {
     ]);
     expect([linkProblems(allowed), linkLine(allowed)]).toEqual([
       [],
-      'links         4 links checked, 0 broken, 1 let through as a placeholder',
+      'links         4 links checked, 0 broken, 0 turned away, 1 let through as a placeholder',
     ]);
   });
 
@@ -70,6 +71,59 @@ describe('the link gate', () => {
     ]);
     // Once the file is in the build, the placeholder gate reports nothing, and a link to it that breaks is broken.
     expect(report(true, []).broken.map(({ url }) => url)).toEqual([CV]);
+  });
+
+  // linkinator marks both as skipped: it cannot tell a good address from a bad one behind either.
+  it('counts an address that was asked and turned the gate away apart from the links checked, and says what it answered', () => {
+    const turned = report(
+      true,
+      ['/cv/a-cv.pdf'],
+      [
+        ...FOUND,
+        link('https://walled.example/', 'SKIPPED', 403, `${CANDIDATE}/about`),
+        link('https://shy.example/', 'SKIPPED', 999, `${CANDIDATE}/`),
+        // Not asked for at all: an address that no program can ask, and one on the skip list.
+        link('mailto:someone@hotdog.studio', 'SKIPPED', 0, `${CANDIDATE}/`),
+        { ...link('https://www.linkedin.com/company/x', 'SKIPPED', 0), status: undefined },
+      ],
+    );
+    expect([turned.linksChecked, turned.turnedAway, turned.broken]).toEqual([
+      4,
+      [
+        { url: 'https://shy.example/', status: 999, from: [`${CANDIDATE}/`] },
+        { url: 'https://walled.example/', status: 403, from: [`${CANDIDATE}/about`] },
+      ],
+      [],
+    ]);
+    expect(turned.skipped).toEqual([
+      'https://www.linkedin.com/company/x',
+      'https://www.linkedin.com/in/someone',
+      'mailto:someone@hotdog.studio',
+    ]);
+    expect(linkLine(turned)).toContain('4 links checked, 0 broken, 2 turned away');
+    expect(turnedAwayLines(turned)).toEqual([
+      `TURNED AWAY, not counted as checked: https://shy.example/ answered 999 (linked from ${CANDIDATE}/)`,
+      `TURNED AWAY, not counted as checked: https://walled.example/ answered 403 (linked from ${CANDIDATE}/about)`,
+    ]);
+  });
+
+  it('says why it gave up on an address, in place of its answer alone, and keeps that in the report', () => {
+    const slow = 'https://slow.example/';
+    const gaveUp = report(
+      false,
+      [],
+      [
+        { ...link(slow, 'BROKEN', 429, `${CANDIDATE}/`), why: 'still answered 429 at try 3 of 3' },
+        link(slow, 'BROKEN', 429, `${CANDIDATE}/about`),
+      ],
+    );
+    const from = [`${CANDIDATE}/`, `${CANDIDATE}/about`];
+    expect(gaveUp.broken).toEqual([
+      { url: slow, status: 429, why: 'still answered 429 at try 3 of 3', from },
+    ]);
+    expect(linkProblems(gaveUp)).toEqual([
+      `${slow} still answered 429 at try 3 of 3 (linked from ${from.join(', ')})`,
+    ]);
   });
 
   it('fails when it checked no link, and says of a link that never answered that it did not', () => {
