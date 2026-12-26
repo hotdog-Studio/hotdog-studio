@@ -1,4 +1,5 @@
 // The stages of `npm run test:prod`, and how one runs a program against the candidate.
+import { inCheckout } from '../checkout';
 import type { Candidate } from './candidate';
 import { problemOf, runProgram } from './program';
 import type { Stage } from './suite';
@@ -14,7 +15,9 @@ export function candidateEnv(candidate: Candidate): {
 /**
  * Runs one of the repository's own Node programs against the candidate, and says what went wrong.
  * When `interrupted` aborts, the program and everything it started are ended, and the promise
- * resolves only once they have gone.
+ * resolves only once they have gone. The script is named as the disk spells it, because Node on
+ * Windows loads Vitest twice when it is handed the script under another spelling of the drive
+ * letter.
  */
 export async function runNode(
   script: string,
@@ -23,7 +26,7 @@ export async function runNode(
   interrupted: AbortSignal,
 ): Promise<string | undefined> {
   // Node itself, with no shell or npm in between.
-  const ending = await runProgram(process.execPath, [script, ...args], {
+  const ending = await runProgram(process.execPath, [inCheckout(script), ...args], {
     env: { ...process.env, ...candidateEnv(candidate) },
     interrupted,
   });
