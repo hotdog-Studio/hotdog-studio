@@ -281,4 +281,25 @@ describe('the summary', () => {
     // The flag changes nothing in a run that passed.
     expect(verdict(passed, true)).toEqual({ code: 0, placeholdersAllowed: false, lines: [] });
   });
+
+  it('passes no list that leaves a gate of the page out, with the flag or without it', () => {
+    const none = verdict([], false);
+    expect([none.code, none.lines]).toEqual([
+      1,
+      QUALITY_GATES.map(({ id }) => `${id}: no report, so the gate did not run`),
+    ]);
+    const short = passed.filter((gate) => gate.id !== 'lighthouse');
+    expect(verdict(short, true)).toEqual({
+      code: 1,
+      placeholdersAllowed: false,
+      lines: ['lighthouse: no report, so the gate did not run'],
+    });
+    // The placeholder gate left out is not the placeholder gate failed.
+    expect(
+      verdict(
+        passed.filter((gate) => gate.id !== 'placeholders'),
+        true,
+      ).code,
+    ).toBe(1);
+  });
 });

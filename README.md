@@ -401,11 +401,11 @@ The link to the missing CV is also a broken link, so `npm run test:prod` fails i
 
 For the accessibility gate, a check that axe could not decide counts as a violation. What a control finds does not count, because a control is there to be refused.
 
-A gate whose report is not there did not run. It is `missing` in the summary, never passed and never left out, and the command fails, as it does for a gate that failed. It writes the file all the same, and says that it is of a run that did not pass.
+A gate whose report is not there did not run. It is `missing` in the summary, never passed and never left out, and the command fails, as it does for a gate that failed. It writes the file all the same, and says that it is of a run that did not pass. A Lighthouse run whose own report is not there, or holds no layout shift, makes the `lighthouse` gate `missing`, so no shift is published that nobody measured.
 
 `npm run quality:summary -- --allow-placeholders` lets one thing through: a `placeholders` gate that ran and failed, when every other gate passed. It says loudly that it did, and the summary still marks that gate as failed, and so does `/quality` in an image built from it. Such an image is for looking at, never for deploying. The flag never lets through a gate that is missing, the placeholder gate among them, or any other gate that failed, and CI never passes it.
 
-The file goes to `reports/quality/summary.json`. The command removes that folder and makes it again, so that it holds the summary and nothing else.
+The file goes to `reports/quality/summary.json`, in a folder that holds nothing else. The command empties `reports/quality/` before it reads a report, so a summary that is there is the last run's.
 
 The summary reads what is in `reports/`. It cannot tell the report that an earlier run left, or that a run which was cut short left (or a run of one file or one spec), from the report of a whole run that has just ended. So the reports must be those of one run, with each command gone to its end, in this order:
 

@@ -29,14 +29,24 @@ import { buildOf, contentOf, gatesOf, verdict } from './summarise';
 
 const JUNIT = 'reports/junit';
 const LIGHTHOUSE = 'reports/lighthouse';
-/** Holds the summary and nothing else: the release image is built from this folder alone. */
+/**
+ * Holds the summary and nothing else: the release image is built from this folder alone. It is
+ * removed before a report is read, so that a run which stops on the way leaves no earlier summary.
+ */
 const OUT = 'reports/quality';
 const SUMMARY = `${OUT}/summary.json`;
 const SIDE_PROJECTS = 'src/content/side-projects.yaml';
 
-/** A JSON file parsed, or `undefined` when it is not there. */
+/** A JSON file parsed, or `undefined` when it is not there. One that does not parse is named. */
 function json<T>(file: string): T | undefined {
-  return existsSync(file) ? (JSON.parse(readFileSync(file, 'utf8')) as T) : undefined;
+  if (!existsSync(file)) return undefined;
+  const text = readFileSync(file, 'utf8');
+  try {
+    return JSON.parse(text) as T;
+  } catch (error) {
+    const why = error instanceof Error ? error.message : String(error);
+    throw new Error(`${file} could not be read as JSON: ${why}`, { cause: error });
+  }
 }
 
 /** The test cases of a JUnit file, or `undefined` when it is not there. */
@@ -60,22 +70,29 @@ interface ManifestEntry {
   summary: { performance: number };
 }
 
-/** The median run of each page. The manifest names its files as the machine that wrote them did. */
+/**
+ * The median run of each page. The manifest names its files as the machine that wrote them did.
+ * `undefined` where the manifest or the report of one of those runs is not there, or that report
+ * holds no layout shift: a shift that nobody measured is never published.
+ */
 function measuredPages(): MeasuredPage[] | undefined {
   const manifest = json<ManifestEntry[]>(`${LIGHTHOUSE}/manifest.json`);
-  return manifest
+  const pages = manifest
     ?.filter((entry) => entry.isRepresentativeRun)
     .map((entry) => {
       const file = entry.jsonPath.split(/[\\/]/).at(-1) ?? '';
-      const run = json<{ audits: Record<string, { numericValue?: number }> }>(
+      const run = json<{ audits?: Record<string, { numericValue?: unknown }> }>(
         `${LIGHTHOUSE}/${file}`,
       );
+      const layoutShift = run?.audits?.['cumulative-layout-shift']?.numericValue;
+      if (typeof layoutShift !== 'number') return undefined;
       return {
         path: new URL(entry.url).pathname,
         performance: entry.summary.performance,
-        layoutShift: run?.audits['cumulative-layout-shift']?.numericValue ?? 0,
+        layoutShift,
       };
     });
+  return pages?.every((page) => page !== undefined) ? pages : undefined;
 }
 
 function gateResults(): Record<string, GateResult> {
@@ -116,6 +133,7 @@ function run(): 0 | 1 {
   if (options.some((option) => option !== '--allow-placeholders')) {
     throw new Error('Usage: npm run quality:summary [-- --allow-placeholders]');
   }
+  rmSync(OUT, { recursive: true, force: true });
   const summary: QualitySummary = {
     schemaVersion: 1,
     build: buildOf(process.env, site.repository, new Date()),
@@ -126,7 +144,6 @@ function run(): 0 | 1 {
   if (!parseQualitySummary(JSON.parse(text))) {
     throw new Error('The summary does not pass its own parser, so /quality could not read it');
   }
-  rmSync(OUT, { recursive: true, force: true });
   mkdirSync(OUT, { recursive: true });
   writeFileSync(SUMMARY, text);
 

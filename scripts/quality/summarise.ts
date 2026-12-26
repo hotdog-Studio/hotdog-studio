@@ -57,13 +57,17 @@ export const PLACEHOLDERS_ALLOWED = [
 
 /**
  * Whether the run passed: every gate did, or, with the flag, every gate but the placeholder one,
- * which ran and failed.
+ * which ran and failed. A gate of the page that the list leaves out is one that did not run.
  */
 export function verdict(
   gates: readonly Gate[],
   allowPlaceholders: boolean,
 ): { code: 0 | 1; placeholdersAllowed: boolean; lines: string[] } {
-  const wrong = gates.filter((gate) => gate.status !== 'passed');
+  const leftOut = QUALITY_GATES.filter(({ id }) => !gates.some((gate) => gate.id === id));
+  const wrong = [
+    ...gates.filter((gate) => gate.status !== 'passed'),
+    ...leftOut.map(({ id }) => ({ id, status: 'missing' as const })),
+  ];
   const [first, second] = wrong;
   if (
     allowPlaceholders &&
