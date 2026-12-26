@@ -78,6 +78,12 @@ export function stagePrograms(options: { allowPlaceholders: boolean }): StagePro
       script: TSX,
       args: ['scripts/privacy-scan.ts'],
     },
+    {
+      name: 'lighthouse',
+      reports: ['reports/lighthouse'],
+      script: TSX,
+      args: ['scripts/prod/lighthouse.ts'],
+    },
   ];
 }
 

@@ -1,0 +1,116 @@
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
+import { afterAll, describe, expect, it } from 'vitest';
+import { builtPages, lighthouseConfig, measuredPages } from '../../scripts/prod/lighthouse-config';
+
+const BUILT = {
+  products: ['open-macro-builder', 'aim'],
+  caseStudies: ['zeta', 'alpha'],
+  albums: [
+    { slug: 'older', date: '2024-09-01' },
+    { slug: 'newer', date: '2025-06-14' },
+  ],
+};
+const ORIGIN = 'http://127.0.0.1:8088';
+const median = (limit: object) => ['error', { ...limit, aggregationMethod: 'median' }];
+
+describe('measuredPages', () => {
+  it('measures home, the first product page, the first case study, the newest album, About and /quality, each to the budgets of spec §8.7', () => {
+    expect(measuredPages(BUILT)).toEqual([
+      { path: '/', performance: 0.95, scriptBytes: 0 },
+      { path: '/products/aim', performance: 0.95, scriptBytes: 0 },
+      { path: '/side-projects/alpha', performance: 0.95, scriptBytes: 0 },
+      { path: '/photos/newer', performance: 0.9, scriptBytes: 15_000 },
+      { path: '/about', performance: 0.95, scriptBytes: 0 },
+      { path: '/quality', performance: 0.95, scriptBytes: 15_000 },
+    ]);
+  });
+
+  it('measures a build with no case study without one, and refuses a build with no product page or no album', () => {
+    expect(measuredPages({ ...BUILT, caseStudies: [] }).map(({ path }) => path)).toEqual([
+      '/',
+      '/products/aim',
+      '/photos/newer',
+      '/about',
+      '/quality',
+    ]);
+    expect(() => measuredPages({ ...BUILT, products: [] })).toThrow(
+      'The build has no product page for Lighthouse to measure',
+    );
+    expect(() => measuredPages({ ...BUILT, albums: [] })).toThrow(
+      'The build has no album for Lighthouse to measure',
+    );
+  });
+});
+
+describe('lighthouseConfig', () => {
+  const { collect, assert, upload } = lighthouseConfig(ORIGIN, measuredPages(BUILT)).ci;
+
+  it('runs each page three times on the candidate, reports errors to nobody, and writes its reports to a folder and nowhere else', () => {
+    expect(collect).toEqual({
+      url: [
+        '/',
+        '/products/aim',
+        '/side-projects/alpha',
+        '/photos/newer',
+        '/about',
+        '/quality',
+      ].map((path) => `${ORIGIN}${path}`),
+      numberOfRuns: 3,
+      settings: { chromeFlags: '--no-sandbox', enableErrorReporting: false },
+    });
+    expect(upload).toEqual({ target: 'filesystem', outputDir: 'reports/lighthouse' });
+  });
+
+  it('holds every page to the four budgets that all pages share, by the median of its runs', () => {
+    expect(assert.assertMatrix[0]).toEqual({
+      matchingUrlPattern: '.*',
+      assertions: {
+        'categories:accessibility': median({ minScore: 1 }),
+        'categories:best-practices': median({ minScore: 0.95 }),
+        'categories:seo': median({ minScore: 0.95 }),
+        'cumulative-layout-shift': median({ maxNumericValue: 0.05 }),
+      },
+    });
+  });
+
+  it("holds each page to its own two budgets, by a pattern that is that page's whole address", () => {
+    const own = assert.assertMatrix.slice(1);
+    const matched = (address: string) =>
+      own.filter(({ matchingUrlPattern }) => new RegExp(matchingUrlPattern).test(address));
+    // The home page's pattern must not be the start of every address.
+    expect(collect.url.map((address) => matched(address).length)).toEqual([1, 1, 1, 1, 1, 1]);
+    expect(matched(`${ORIGIN}/photos/newer`)[0]?.assertions).toEqual({
+      'categories:performance': median({ minScore: 0.9 }),
+      'resource-summary:script:size': median({ maxNumericValue: 15_000 }),
+    });
+    expect(matched(`${ORIGIN}/about`)[0]?.assertions).toEqual({
+      'categories:performance': median({ minScore: 0.95 }),
+      'resource-summary:script:size': median({ maxNumericValue: 0 }),
+    });
+  });
+});
+
+describe('builtPages', () => {
+  const root = mkdtempSync(join(tmpdir(), 'lighthouse-pages-'));
+  afterAll(() => rmSync(root, { recursive: true, force: true }));
+
+  const write = (file: string, content = '') => {
+    mkdirSync(dirname(join(root, file)), { recursive: true });
+    writeFileSync(join(root, file), content);
+  };
+  const albums = [{ slug: 'newer', date: '2025-06-14' }];
+  write('photos.json', JSON.stringify({ albums }));
+  write('dist/products/index.html');
+  write('dist/products/aim/index.html');
+  write('dist/products/pictures/shot.webp');
+
+  it('takes the product pages from the folders of the build that hold a page, the albums from the manifest, and no case study where there is no folder of them', () => {
+    expect(builtPages(join(root, 'dist'), join(root, 'photos.json'))).toEqual({
+      products: ['aim'],
+      caseStudies: [],
+      albums,
+    });
+  });
+});

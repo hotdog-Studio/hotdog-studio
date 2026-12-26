@@ -12,6 +12,7 @@ public/photos/
 # Test and quality reports
 reports/
 coverage/
+.lighthouseci/
 
 # Logs and tool caches
 *.log

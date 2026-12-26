@@ -3,6 +3,7 @@ dist
 dist-fixtures
 .astro
 reports
+.lighthouseci
 src/generated
 public/photos
 fixtures/photos
