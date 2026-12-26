@@ -8,7 +8,8 @@ describe('lighthouseEnv', () => {
     lhci_assert__preset: 'lighthouse:recommended',
     LHCI_UPLOAD__TARGET: 'temporary-public-storage',
     Lhci_Token: 'a-token',
-    // Lighthouse CI takes these too: it asks for no underscore after the four letters.
+    // Lighthouse CI asks for no underscore after the four letters. It looks for them in capitals,
+    // and every letter case is left out all the same: on Windows a name answers to any.
     lhciassert__preset: 'lighthouse:no-pwa',
     LHCIUPLOAD__TARGET: 'temporary-public-storage',
     LhciTest_Mock_Lhr: '{}',

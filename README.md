@@ -267,7 +267,7 @@ JUnit goes to `reports/junit/`, one file for each spec in each pass, and each cl
 
 ## The CI image
 
-One pinned Linux image is where CI is to run every Node stage, which is not set up yet, and where [the visual gate](#visual-regression) runs on any machine, so that its pictures do not depend on the machine (§6.1 of the [finishing design](docs/superpowers/specs/2026-12-25-finishing-design.md)). The image is `cypress/included` at the version of Cypress the repository pins, with what WebKit needs and a Docker command line added, and it is built from `docker/ci/Dockerfile`.
+One Linux image is where CI is to run every Node stage, which is not set up yet, and where [the visual gate](#visual-regression) runs on any machine, so that its pictures do not depend on the machine's own browser and fonts (§6.1 of the [finishing design](docs/superpowers/specs/2026-12-25-finishing-design.md)). They do depend on the build of the image, which each machine makes for itself: the base is named by its tag and not by its digest, and what is installed on top of it, fonts among it, is installed without versions. So two machines, or two builds on different days, can have images that differ under one name. The image is `cypress/included` at the version of Cypress the repository pins, with what WebKit needs and a Docker command line added, and it is built from `docker/ci/Dockerfile`.
 
 `npm run in-image` runs a command in it:
 
@@ -313,13 +313,22 @@ A unit test (`tests/unit/ci-image.test.ts`) holds the Dockerfile to the versions
 
 `npm run test:visual` compares 44 pictures of the fixture build with the ones that were kept. The pages are home, the products index, a product page, the side-projects index, a case study, the photos index, an album, the lightbox open, About, the 404 page and `/quality`, each at 1280 by 800 and at 390 by 844, in the light and the dark scheme, in Chrome. A picture is of the viewport: what is further down a page is not in it.
 
-It runs in [the CI image](#the-ci-image) on any machine, so that a picture does not depend on the machine. The command copies the checkout into the image, builds the fixtures there and takes the pictures there.
+It runs in [the CI image](#the-ci-image) on any machine, so that a picture does not depend on the machine's own browser and fonts. It does depend on that machine's build of the image, and the baselines belong to the build they were made in. The command copies the checkout into the image, builds the fixtures there and takes the pictures there.
 
 **Baselines.** They are in `cypress/visual/baselines/`, and they are only ever made by `npm run test:visual:update`, never by hand and never on the machine itself. The update makes all of them again; one that fails or is interrupted leaves them as they were. It records in `made-in.json` the image they were made in, the browser, and the SHA-256 of each file, and a unit test (`tests/unit/visual-baselines.test.ts`) holds the files to that record and to the list of pages.
 
 **What counts as a difference.** A pixel differs when one of its channels is more than 2 levels of 255 from the baseline's. A picture fails when more than one pixel in a hundred thousand differs: more than 10 of a picture 1280 by 800, or 3 of one 390 by 844. It also fails if it is of another size, or has no baseline, and the run fails if a baseline is looked at by no test. Two runs of one build can differ by a level in a few pixels, where the browser draws a scaled picture, which is why nothing is asked to match exactly. One changed letter in a paragraph (an `s` made a `z`) was measured at 59 pixels at the smaller size and 72 at the larger, so it fails at both.
 
 **When it fails,** `reports/visual/diff/` holds a picture of each difference, red where the two differ, and `reports/visual/actual/` the pictures that were taken. `reports/visual/results.json` has the numbers for every picture, and `reports/junit/visual.xml` the JUnit report.
+
+**When it fails on pages that nobody changed,** compare the image first, and not the allowance. The first of these gives the id and the date of this machine's build, to hold against those of the machine that made the baselines, and the second gives its Chrome, to hold against `browser` in `made-in.json`:
+
+```
+docker image inspect --format '{{.Id}} {{.Created}}' hotdog-studio-ci:16.7.0
+npm run in-image -- -- google-chrome --version
+```
+
+An id that differs says only that it is another build. `made-in.json` records the base's tag and the browser, not the build, so a font that changed between two builds shows in neither.
 
 **After a change to how a page looks,** run `npm run test:visual:update` and review the changed baselines in the diff of the commit. A picture whose look did not change can show as changed too, by that one level.
 
@@ -380,7 +389,7 @@ The `lighthouse` stage is `scripts/prod/lighthouse.ts`, which holds the candidat
 - **Chrome.** It drives the Chrome that Lighthouse's own launcher finds on the machine, which in the CI image is the image's. `CHROME_PATH` chooses another.
 - **A quiet machine.** Lighthouse measures time, so run it with no other build, browser run or container going. A score that misses its budget on a busy machine says nothing about the page.
 - **Inside a container** the candidate is reached by its name on a Docker network. Lighthouse marks a page down under best practices for plain HTTP unless the page is on the machine itself, and the candidate has no HTTPS: the proxy in front of the deployed site adds it. So there the candidate is measured through a port of the container's own loopback address.
-- **Reports.** `reports/lighthouse/` has `config.json`, the configuration the run was held to; `manifest.json`, which lists every run with its page, its scores and whether it is the page's representative run; an HTML and a JSON report for each run; and `assertions.json`, what each failed assertion found, an empty list when all passed. Nothing is uploaded anywhere: no token is set and Lighthouse's error reporting is off. Every variable in the environment whose name begins `LHCI`, whatever the case of its letters, is left out, because Lighthouse CI reads them all as settings of its own, and the stage names those it left out. Lighthouse CI also keeps its working files in `.lighthouseci/`, which git ignores.
+- **Reports.** `reports/lighthouse/` has `config.json`, the configuration the run was held to; `manifest.json`, which lists every run with its page, its scores and whether it is the page's representative run; an HTML and a JSON report for each run; and `assertions.json`, what each failed assertion found, an empty list when all passed. Nothing is uploaded anywhere: no token is set and Lighthouse's error reporting is off. Every variable in the environment whose name begins `LHCI` is left out, because Lighthouse CI reads such names as settings of its own, and the stage names those it left out. Lighthouse CI looks for the four letters in capitals. They are left out in any letter case all the same, because on Windows a variable answers to its name in any. Lighthouse CI also keeps its working files in `.lighthouseci/`, which git ignores.
 
 The link gate is the one part of a run that sends requests off the machine, to the addresses that the site's pages link to. So somebody else's outage can fail it.
 

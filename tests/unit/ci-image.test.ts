@@ -102,8 +102,9 @@ describe('the command line of in-image', () => {
     expect(() => parseInImageArgs(argv)).toThrow('Usage: npm run in-image --');
   });
 
-  // `--out` removes what it names before the container's copy arrives, so the repository itself and
-  // git's own folder are refused with what lies outside. What git ignores is refused by the entry.
+  // `--out` replaces what it names, or removes it where the command made nothing there, so the
+  // repository itself and git's own folder are refused with what lies outside. What git ignores is
+  // refused by the entry.
   it.each([
     '/etc',
     '../elsewhere',

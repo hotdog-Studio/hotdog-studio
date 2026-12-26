@@ -14,13 +14,13 @@
 // image is built while a placeholder is left on the site: until then a build stops at the gates against the
 // candidate, where the link gate fails on the CV, and with the CV in place at Placeholders.
 //
-// WHERE THE STAGES RUN: on the default node, which needs the Docker command line and nothing else: no Node and
-// no browser. Every npm stage runs inside one container of the CI image (docker/ci/Dockerfile: Cypress's own
-// image with WebKit's libraries and a Docker command line), on a copy of the checkout. No folder of the
-// workspace is mounted, because the node is itself a container and a mount's source is a path of the host. The
-// container is given the host's Docker socket, so the image scripts and the harness inside it drive the host's
-// engine, and CANDIDATE_NETWORK names a network of the build's own on which the harness starts the candidate
-// and reaches it by name.
+// WHERE THE STAGES RUN: on the default node, which needs the Docker command line, with its Compose plugin for
+// Deploy, and nothing else: no Node and no browser. Every npm stage runs inside one container of the CI image
+// (docker/ci/Dockerfile: Cypress's own image with WebKit's libraries and a Docker command line), on a copy of
+// the checkout. No folder of the workspace is mounted, because the node is itself a container and a mount's
+// source is a path of the host. The container is given the host's Docker socket, so the image scripts and the
+// harness inside it drive the host's engine, and CANDIDATE_NETWORK names a network of the build's own on which
+// the harness starts the candidate and reaches it by name.
 //
 // DOCKER ENGINE 25 OR NEWER, on the host: the candidate's health check uses --start-interval.
 //
@@ -31,9 +31,12 @@
 //
 // BUILD NUMBERS: a build of main is BUILD_NUMBER as Jenkins gives it, so its release image is
 // hotdog-studio:<n> and hotdog-studio:latest, names that it is given once the Release test has passed and not
-// before. A build of another branch is <branch>-<n>, so that two branches never make the same tag, and
-// scripts/image/tag.ts gives `latest` only to a build number that is a number. A branch's images are removed
-// when its build ends.
+// before. A build of another branch is <branch>-<n>, so it never makes a tag of main's, and
+// scripts/image/tag.ts gives `latest` only to a build number that is a number. Two branches whose names differ
+// only in a character that Docker does not take in a tag (feature/a and feature-a) can make the same one. A
+// branch's images are removed when its build ends. A build of main that passes, the nightly one too, leaves its
+// hotdog-studio:<n>, and nothing here removes that: remove the old ones by hand, as deploy/README.md says,
+// which keeps the last five.
 //
 // THE JOB: a multibranch pipeline that polls the repository (no webhook: Jenkins is not exposed for one).
 // The repository is public, so never build a pull request from a fork: in GitHub Branch Source, set the trust
