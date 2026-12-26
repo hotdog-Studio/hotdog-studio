@@ -22,11 +22,18 @@ export function statusLink(name: string): Cypress.Chainable<JQuery<HTMLElement>>
   return statusLine().oneByRole('link', { name });
 }
 
-// The drawn height of each link in the status line.
+// The drawn height of each link in the status line: the lowest of the boxes it is drawn as. Inline
+// text that wraps has a box for each line, and measured all together it would look tall enough.
 export function statusLinkHeights(): Cypress.Chainable<number[]> {
   return statusLine()
     .find<HTMLElement>('a')
-    .then(($links) => $links.toArray().map((link) => read.box(Cypress.$(link)).height));
+    .then(($links) =>
+      $links.toArray().map((link) => {
+        const heights = Array.from(link.getClientRects(), (box) => box.height);
+        // A link that is not drawn has no box, and no height.
+        return heights.length === 0 ? 0 : Math.min(...heights);
+      }),
+    );
 }
 
 export function gateNames(): Cypress.Chainable<string[]> {
