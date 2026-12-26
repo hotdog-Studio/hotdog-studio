@@ -4,8 +4,10 @@
     "./**/*.ts",
     "../cypress.config.ts",
     "../cypress.visual.config.ts",
+    "../cypress.candidate.config.ts",
     "../scripts/e2e/run.ts",
-    "../scripts/visual/run.ts"
+    "../scripts/visual/run.ts",
+    "../scripts/prod/browser.ts"
   ],
   "compilerOptions": {
     "types": ["cypress", "node"]

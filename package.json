@@ -35,6 +35,7 @@
     "@astrojs/markdown-satteri": "0.4.4",
     "@eslint/js": "10.0.1",
     "@types/node": "24.19.2",
+    "axe-core": "4.14.1",
     "cross-env": "10.1.0",
     "cypress": "16.7.0",
     "eslint": "10.13.0",

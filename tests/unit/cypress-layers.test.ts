@@ -224,6 +224,12 @@ describe('the lint rules that keep pages, actions and specs apart', { timeout: 3
       inTest("cy.screenshot('home');"),
       'A spec never uses cy or Cypress',
     ],
+    [
+      'a spec of the candidate that uses cy',
+      'cypress/candidate/example.cy.ts',
+      inTest("cy.visit('/');"),
+      'A spec never uses cy or Cypress',
+    ],
   ])('report %s', async (_label, filePath, code, fragment) => {
     expect((await lint(filePath, code)).join('\n')).toContain(fragment);
   });

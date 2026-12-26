@@ -41,6 +41,9 @@ export interface StageProgram {
   readonly args: readonly string[];
 }
 
+// Node runs tsx's own file, so that a stage in TypeScript has no shell and no npm in between.
+const TSX = 'node_modules/tsx/dist/cli.mjs';
+
 /** The stages in the order they run. The gates of roadmap step 6 are added here. */
 export function stagePrograms(options: { allowPlaceholders: boolean }): StageProgram[] {
   // No stage reads an option yet. They are taken already, so that the list has one form.
@@ -51,6 +54,18 @@ export function stagePrograms(options: { allowPlaceholders: boolean }): StagePro
       reports: ['reports/junit/container.xml'],
       script: 'node_modules/vitest/vitest.mjs',
       args: ['run', '--config', 'vitest.container.config.ts'],
+    },
+    {
+      name: 'a11y',
+      reports: ['reports/junit/a11y.xml', 'reports/a11y'],
+      script: TSX,
+      args: ['scripts/prod/browser.ts', 'a11y'],
+    },
+    {
+      name: 'smoke',
+      reports: ['reports/junit/smoke.xml', 'reports/smoke'],
+      script: TSX,
+      args: ['scripts/prod/browser.ts', 'smoke'],
     },
   ];
 }

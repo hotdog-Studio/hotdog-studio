@@ -40,7 +40,7 @@ const { count } = Astro.props;
 
 <style>
   /*
-   * The backdrop is near-black in both themes (spec §7), so every colour in here is fixed rather
+   * The dark ground is near-black in both themes (spec §7), so every colour in here is fixed rather
    * than a theme token. It is lightest over a white page, at about #191919, where #ededed text
    * reaches about 15:1, the #a8a8a8 EXIF line 7.4:1, and button text on #262626 about 12.9:1.
    * There are no transitions or animations at all (spec §4.6).
@@ -53,7 +53,9 @@ const { count } = Astro.props;
     margin: 0;
     border: 0;
     padding: var(--gutter);
-    background: transparent;
+    /* The ground is the dialog's own, which fills the window: a checker of contrast reads an
+       element's background, and a backdrop is not an element. */
+    background: rgb(10 10 10 / 0.94);
     color: #ededed;
     color-scheme: dark;
   }
@@ -70,8 +72,9 @@ const { count } = Astro.props;
     gap: 0.75rem;
   }
 
+  /* Cleared, or the browser's own tint would darken the ground a second time. */
   .lightbox::backdrop {
-    background: rgb(10 10 10 / 0.94);
+    background: transparent;
   }
 
   .bar {
@@ -146,7 +149,7 @@ const { count } = Astro.props;
     justify-self: end;
   }
 
-  /* The light theme's accent is too dark to see on the backdrop; the dark theme's isn't. */
+  /* The light theme's accent is too dark to see on this ground; the dark theme's isn't. */
   .lightbox :focus-visible {
     outline-color: #f2c230;
   }

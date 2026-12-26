@@ -7,7 +7,7 @@ The source of [hotdog.studio](https://hotdog.studio), Thomas Southcott's portfol
 - Node 24.22, the version pinned in `.node-version`. The minimum is 24.16, because `eslint-plugin-astro` and `astro-eslint-parser` need it. `.npmrc` sets `engine-strict=true`, so `npm ci` and `npm install` refuse to run on anything older, rather than installing a lint toolchain on a Node it does not support.
 - Install the dependencies with `npm ci`.
 - `npm ci` also downloads Cypress and Playwright's WebKit build. If npm has not run the install scripts of `cypress` and `playwright-webkit` (npm 11 warns that they are "not yet covered by allowScripts"), `npx cypress install` and `npx playwright install webkit` fetch the same downloads.
-- `npm run test:e2e` also needs Chrome, and Firefox 140 or newer, installed on the machine.
+- `npm run test:e2e` also needs Chrome, and Firefox 140 or newer, installed on the machine. `npm run test:prod` needs Chrome too, for its accessibility and smoke gates.
 - On Linux, Cypress needs the system packages that its documentation lists (the `cypress/included` Docker image has them), and the `webkit` pass also needs those that `npx playwright install-deps webkit` installs. The suite runs on Windows and, in [the CI image](#the-ci-image), on Linux.
 - `npm run image:candidate`, `npm run test:prod` and `npm run in-image` need Docker with BuildKit: Docker Desktop on Windows, or Docker Engine 25 or newer on Linux, because the image's health check uses an option that came with it. The harness runs on Windows and, in the CI image, on Linux.
 
@@ -35,7 +35,7 @@ The source of [hotdog.studio](https://hotdog.studio), Thomas Southcott's portfol
 | `npm run test:visual`        | Compares pictures of the fixture build with the committed baselines, in [the CI image](#the-ci-image) whatever the machine. It needs Docker. See [Visual regression](#visual-regression).                                                                        |
 | `npm run test:visual:update` | Makes every baseline again, in the CI image whatever the machine. It needs Docker.                                                                                                                                                                               |
 | `npm run image:candidate`    | Builds the candidate image from `dist/` and `docker/nginx/`, as `hotdog-studio:<BUILD_NUMBER>-candidate`, or `hotdog-studio:local-candidate` without a build number. Run `npm run build` first. It needs Docker.                                                 |
-| `npm run test:prod`          | Starts the candidate as `deploy/docker-compose.yml` confines the site, on `127.0.0.1:8088`, runs the container checks against it and removes it. It writes `reports/junit/container.xml`. See [The container](#the-container).                                   |
+| `npm run test:prod`          | Starts the candidate as `deploy/docker-compose.yml` confines the site, on `127.0.0.1:8088`, runs the container, accessibility and smoke gates against it and removes it. It needs Docker and Chrome. See [The container](#the-container).                        |
 | `npm run in-image`           | Runs a command in [the CI image](#the-ci-image), on a copy of the checkout. It needs Docker.                                                                                                                                                                     |
 | `npm run check:content`      | Checks the current mode's case studies and products against the content rules and fails on any error.                                                                                                                                                            |
 
@@ -43,7 +43,7 @@ Run one file of the unit tests through `npm run test:unit`, as above, and not wi
 
 ## CI order
 
-CI runs these steps in order, and each exits non-zero on failure. These are steps 1 to 8 of the CI contract in section 9 of the design spec. Visual regression is part of step 5, beside `npm run test:e2e`. Of step 8 only the container checks are built so far. The accessibility, smoke, links, privacy and Lighthouse gates join it with the contract's later steps (the quality summary, the release image and its test), which are not built yet.
+CI runs these steps in order, and each exits non-zero on failure. These are steps 1 to 8 of the CI contract in section 9 of the design spec. Visual regression is part of step 5, beside `npm run test:e2e`. Of step 8 the container checks and the accessibility and smoke gates are built so far. The links, privacy and Lighthouse gates join it with the contract's later steps (the quality summary, the release image and its test), which are not built yet.
 
 1. `npm ci` installs the locked dependencies.
 2. `npm run lint` runs the static checks.
@@ -311,13 +311,22 @@ npm run test:prod
 
 Run all three with one `BUILD_NUMBER` and `GIT_COMMIT`, or with neither. After any change to `dist/` or `docker/`, run them again from `npm run image:candidate`. The checks compare the files in the container with those in `dist/` and `docker/nginx/`, so an image made before a change to either fails them. A change to `docker/Dockerfile` alone is not seen, so build the image again after one.
 
-The checks are Vitest files in `tests/container/`, with a config of their own, `vitest.container.config.ts`. They are not part of `npm run test:unit`. They check:
+`npm run test:prod` runs three stages against the one candidate, in this order: `container`, `a11y` and `smoke`. A stage that fails does not stop the ones after it.
+
+The `container` stage is Vitest files in `tests/container/`, with a config of their own, `vitest.container.config.ts`, and it writes `reports/junit/container.xml`. They are not part of `npm run test:unit`. They check:
 
 - **The container:** not root, no capability, healthy, a read-only root, and the files of this build and no others.
 - **Routing:** a page with and without a slash on the end, the 404 page, the 204 for the missing quality summary, and addresses that would lead off the site.
 - **Headers:** each of the four security headers, once, on a 200, 204, 206, 301, 304, 400, 404 and 405, HEAD requests among them.
 - **Caching:** a year for files with a hash in their name and for photo files, `no-cache` for every other file of the build, and no year for a 404 or a 405.
 - **Compression:** gzip for text, and never for a photo.
+
+The `a11y` and `smoke` stages are Cypress specs in `cypress/candidate/`, in the same three layers as [the browser tests](#three-layers). Both run in Chrome against the candidate, over every page of `dist/`, which they find by walking it, and both fail if they find none.
+
+- **`a11y`** runs [axe](https://github.com/dequelabs/axe-core) on every page in the light and the dark scheme, and on the newest album with the lightbox open, for the rules of WCAG 2.2 at level AA and below. Any violation fails it. It writes `reports/junit/a11y.xml`, and `reports/a11y/results.json` has what axe found in each audit.
+- **`smoke`** checks that every page answers 200, has a title and one main heading, and breaks no rule of the content policy it is served with, and the [guards](#guards) fail it for a console error or a failed request. Cypress takes that policy off a page unless it is told otherwise, so this gate is told to leave it in place. One part it cannot keep: `frame-ancestors`, because Cypress shows the page in a frame of its own. The container checks hold that header. It writes `reports/junit/smoke.xml`, and `reports/smoke/results.json` has what each page was refused.
+
+Each of the two has a control, a test that hands the gate what it must refuse: a picture with no text for it, and a script written into a page. The screenshot of a failed test goes to `reports/a11y/screenshots/` or `reports/smoke/screenshots/`.
 
 Two environment variables change what is tested, or where. They cannot be set together.
 

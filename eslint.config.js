@@ -174,7 +174,7 @@ export default defineConfig(
     },
   },
   {
-    files: ['cypress/e2e/**', 'cypress/visual/**'],
+    files: ['cypress/e2e/**', 'cypress/visual/**', 'cypress/candidate/**'],
     rules: {
       'no-restricted-globals': banGlobals(
         ['cy', 'Cypress'],
