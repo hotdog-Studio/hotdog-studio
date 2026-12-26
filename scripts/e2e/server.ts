@@ -4,8 +4,9 @@ import { existsSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { setTimeout as sleep } from 'node:timers/promises';
 
-export const SITE_URL = 'http://localhost:4321';
+export const SITE_URL = 'http://127.0.0.1:4321';
 
+const HOST = new URL(SITE_URL).hostname;
 const PORT = new URL(SITE_URL).port;
 const BUILT_HOME_PAGE = 'dist-fixtures/index.html';
 /** How long one request may take. Windows takes about two seconds to refuse a local connection. */
@@ -61,7 +62,17 @@ export async function startPreview(): Promise<{ stop(): Promise<void> }> {
   // started, and a wrapper would leave the server holding the port.
   const server = spawn(
     process.execPath,
-    ['node_modules/astro/bin/astro.mjs', 'preview', '--port', PORT, '--ignore-lock'],
+    [
+      '--import',
+      './scripts/e2e/hold-handshakes.mjs',
+      'node_modules/astro/bin/astro.mjs',
+      'preview',
+      '--host',
+      HOST,
+      '--port',
+      PORT,
+      '--ignore-lock',
+    ],
     { env: { ...process.env, SITE_MODE: 'fixtures' }, stdio: ['ignore', 'ignore', 'inherit'] },
   );
   const exited = new Promise<number | null>((resolve) => server.once('exit', resolve));

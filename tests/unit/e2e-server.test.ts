@@ -1,11 +1,13 @@
+import { spawn } from 'node:child_process';
+import { once } from 'node:events';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { createServer, type Server } from 'node:http';
-import type { AddressInfo } from 'node:net';
+import { connect, type AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
-import { answers, serves, waitUntilAnswering } from '../../scripts/e2e/server';
+import { answers, serves, SITE_URL, waitUntilAnswering } from '../../scripts/e2e/server';
 
 const listening = new Set<Server>();
 
@@ -92,4 +94,40 @@ describe('serves', () => {
   it('serves() is false when the file cannot be read', async () => {
     expect(await serves(await listen(replying(200)), join(dir, 'missing.html'))).toBe(false);
   });
+});
+
+it('the suite asks an address and never a name, which a container resolves one way and a server listens on another', () => {
+  expect(SITE_URL).toBe('http://127.0.0.1:4321');
+});
+
+it('the preview server is loaded with what leaves a websocket handshake unanswered, and answers everything else', async () => {
+  // A server as Astro's preview is: whatever it is asked and does not have, it answers with 404.
+  const program =
+    "require('node:http').createServer((q, r) => r.writeHead(404).end())" +
+    ".listen(0, '127.0.0.1', function () { console.log(this.address().port); });";
+  const server = spawn(
+    process.execPath,
+    ['--import', './scripts/e2e/hold-handshakes.mjs', '-e', program],
+    { stdio: ['ignore', 'pipe', 'inherit'] },
+  );
+  const gone = once(server, 'exit');
+  try {
+    const port = Number(String((await once(server.stdout, 'data'))[0]));
+    const handshake = connect(port, '127.0.0.1');
+    handshake.on('error', () => {});
+    let reply = '';
+    let closed = false;
+    handshake.on('data', (data) => (reply += String(data)));
+    handshake.on('close', () => (closed = true));
+    handshake.write(
+      'GET / HTTP/1.1\r\nHost: preview\r\nConnection: Upgrade\r\nUpgrade: websocket\r\n\r\n',
+    );
+    await sleep(500);
+    expect([reply, closed]).toEqual(['', false]);
+    expect((await fetch(`http://127.0.0.1:${port}/`)).status).toBe(404);
+    handshake.destroy();
+  } finally {
+    server.kill();
+    await gone;
+  }
 });

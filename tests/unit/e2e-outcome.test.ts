@@ -15,7 +15,7 @@ const webkit = passNamed('webkit');
 
 // What Cypress reports of a pass that ran as the runner told it to.
 const config: RunResult['config'] = {
-  baseUrl: 'http://localhost:4321',
+  baseUrl: 'http://127.0.0.1:4321',
   retries: 0,
   viewportWidth: 1280,
   viewportHeight: 720,
@@ -109,7 +109,7 @@ describe('toOutcome', () => {
     ['no address', null, 'no base URL'],
   ])('a pass that ran against %s is a problem', (_label, baseUrl, printed) => {
     expect(toOutcome(desktop, result({ config: { ...config, baseUrl } })).problem).toBe(
-      `ran against ${printed}, not the fixture build at http://localhost:4321`,
+      `ran against ${printed}, not the fixture build at http://127.0.0.1:4321`,
     );
   });
 
@@ -159,7 +159,7 @@ describe('toOutcome', () => {
       totalFailed: 3,
     });
     expect(toOutcome(phone, wrongInEveryWay).problem).toBe(
-      'ran against http://localhost:4399, not the fixture build at http://localhost:4321; ran at 1280×720, not 390×844; ran with retries set to 2, not 0; 3 failed',
+      'ran against http://localhost:4399, not the fixture build at http://127.0.0.1:4321; ran at 1280×720, not 390×844; ran with retries set to 2, not 0; 3 failed',
     );
   });
 });

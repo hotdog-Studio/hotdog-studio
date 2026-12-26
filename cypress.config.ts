@@ -11,7 +11,7 @@ export default defineConfig({
   screenshotsFolder: 'reports/cypress/screenshots',
   downloadsFolder: 'reports/cypress/downloads',
   e2e: {
-    baseUrl: 'http://localhost:4321',
+    baseUrl: 'http://127.0.0.1:4321',
     specPattern: 'cypress/e2e/**/*.cy.ts',
     supportFile: 'cypress/support/e2e.ts',
     // The desktop size. A pass overrides these two, and has to do it under this `e2e` key: a

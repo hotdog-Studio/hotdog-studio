@@ -8,8 +8,8 @@ The source of [hotdog.studio](https://hotdog.studio), Thomas Southcott's portfol
 - Install the dependencies with `npm ci`.
 - `npm ci` also downloads Cypress and Playwright's WebKit build. If npm has not run the install scripts of `cypress` and `playwright-webkit` (npm 11 warns that they are "not yet covered by allowScripts"), `npx cypress install` and `npx playwright install webkit` fetch the same downloads.
 - `npm run test:e2e` also needs Chrome, and Firefox 140 or newer, installed on the machine.
-- On Linux, Cypress needs the system packages that its documentation lists (the `cypress/included` Docker image has them), and the `webkit` pass also needs those that `npx playwright install-deps webkit` installs. The suite has only been run on Windows so far.
-- `npm run image:candidate` and `npm run test:prod` need Docker with BuildKit: Docker Desktop on Windows, or Docker Engine 25 or newer on Linux, because the image's health check uses an option that came with it. They have only been run on Windows so far.
+- On Linux, Cypress needs the system packages that its documentation lists (the `cypress/included` Docker image has them), and the `webkit` pass also needs those that `npx playwright install-deps webkit` installs. The suite runs on Windows and, in [the CI image](#the-ci-image), on Linux.
+- `npm run image:candidate`, `npm run test:prod` and `npm run in-image` need Docker with BuildKit: Docker Desktop on Windows, or Docker Engine 25 or newer on Linux, because the image's health check uses an option that came with it. The harness runs on Windows and, in the CI image, on Linux.
 
 ## Build modes
 
@@ -34,6 +34,7 @@ The source of [hotdog.studio](https://hotdog.studio), Thomas Southcott's portfol
 | `npm run e2e:open`          | Serves the fixture build and opens Cypress's interactive runner.                                                                                                                                                                                                 |
 | `npm run image:candidate`   | Builds the candidate image from `dist/` and `docker/nginx/`, as `hotdog-studio:<BUILD_NUMBER>-candidate`, or `hotdog-studio:local-candidate` without a build number. Run `npm run build` first. It needs Docker.                                                 |
 | `npm run test:prod`         | Starts the candidate as `deploy/docker-compose.yml` confines the site, on `127.0.0.1:8088`, runs the container checks against it and removes it. It writes `reports/junit/container.xml`. See [The container](#the-container).                                   |
+| `npm run in-image`          | Runs a command in [the CI image](#the-ci-image), on a copy of the checkout. It needs Docker.                                                                                                                                                                     |
 | `npm run check:content`     | Checks the current mode's case studies and products against the content rules and fails on any error.                                                                                                                                                            |
 
 ## CI order
@@ -224,12 +225,56 @@ JUnit goes to `reports/junit/`, one file for each spec in each pass, and each cl
 - A guard that fires inside a hook fails the hook, and Cypress then skips the rest of that spec. The guards' own last check after each test is such a hook. The run still fails.
 - Requests made in a `before` hook are not guarded. No spec has one.
 - A role query sees native elements only. An element that has its role only from a `role` attribute is neither found nor counted as a second match.
-- On a machine where WebKit draws a scrollbar that takes room from the page, every sideways-scroll test fails on its check of the layout width until WebKit is told to hide it. Firefox's setting has only been tried on Windows.
+- On a machine where WebKit draws a scrollbar that takes room from the page, every sideways-scroll test fails on its check of the layout width until WebKit is told to hide it.
 - The scrollbar flag applies to `npm run e2e:open` too, so Chrome shows no scrollbars there.
 - Lint reports the usual ways to cross a layer, not every one. A spec can still read from the page through `.its()` or inside a `.then()`, for example.
 - In the `webkit` pass, the tests of one spec share WebKit's allowance of 100 history updates in 10 seconds: WebKit counts them on the top frame, and Cypress keeps that frame for the whole spec. The lightbox spec stays well under it. A spec that used it up would fail in WebKit alone, on updates the browser refused.
 - The runner guards three of Cypress's settings against the environment, and no others. It refuses to start while the base URL or the retries are set there, and `npm run test:e2e` fails a pass that Cypress reports as run at another viewport, against another address or with retries on. An interactive run has no result to read back, so only the refusal covers `npm run e2e:open`. Both commands follow every other `CYPRESS_*` variable. When the suite had seven specs and 66 tests, a full run with `CYPRESS_SPEC_PATTERN` set to two of them passed on 22 tests, and only the counts in its summary showed it. Closing that is in the [follow-ups note](docs/superpowers/notes/2026-10-17-m1-followups.md).
 - Nothing committed proves that the guards and the strict queries still refuse. They were proved by hand in each engine, and a self-check is listed as still to do in the [follow-ups note](docs/superpowers/notes/2026-10-17-m1-followups.md).
+
+## The CI image
+
+One pinned Linux image is where CI is to run every Node stage, and where the visual gate is to run on any machine, so that its pictures do not depend on the machine (§6.1 of the [finishing design](docs/superpowers/specs/2026-12-25-finishing-design.md)). Neither is built yet. The image is `cypress/included` at the version of Cypress the repository pins, with what WebKit needs and a Docker command line added, and it is built from `docker/ci/Dockerfile`.
+
+`npm run in-image` runs a command in it:
+
+```
+npm run in-image -- [--docker] [--env NAME=value]… [--out <path>]… -- <command> [<argument>…]
+```
+
+For example, this runs the browser suite on Linux:
+
+```
+npm run in-image -- -- bash -c "npm run build:fixtures && npm run test:e2e"
+```
+
+- **A copy, not the checkout.** The files that git tracks or would track are copied into the container, and it installs its own `node_modules`. Nothing that git ignores goes in, and nothing of the checkout is mounted.
+- **`--out <path>`** brings a path back when the command has ended. The checkout's own is removed first and the container's put in its place, so a report of an earlier run cannot stand in for this one's. For that reason it refuses the repository itself, `.git`, a path outside the repository, and a path that git ignores, unless it is under `reports/`. It looks at the path and not inside it: a folder that git tracks may hold a file that git ignores, such as a `.env`, and naming that folder removes the file. So name the narrowest path.
+- **`--docker`** is for a command that builds or tests an image. The container is given the engine's socket, so what runs in it can do whatever Docker can on this machine, and a network of its own, named in `CANDIDATE_NETWORK`, where [the harness](#the-container) starts the candidate and asks for it by name.
+
+A run that builds an image is given `--env BUILD_NUMBER=in-image`:
+
+```
+npm run in-image -- --docker --env BUILD_NUMBER=in-image -- bash -c "PHOTOS_DIR=fixtures/photos npm run build && npm run image:candidate && npm run test:prod"
+```
+
+A photo's bytes differ between a build on Windows and one on Linux, and the container checks compare every file, so a run in the image builds its own site and its own image. With that number the image is `hotdog-studio:in-image-candidate`, and the machine's own `hotdog-studio:local-candidate` stays the one made from the machine's own `dist/`.
+
+The command's containers and networks have names that begin `hotdog-studio-ci-`, and it removes by id what it started. A run that is killed outright can leave things behind. These find them, and each is then removed by its id, with `docker rm --force <id>` or `docker network rm <id>`:
+
+```
+docker ps -a --filter name=hotdog-studio-candidate-
+docker ps -a --filter name=hotdog-studio-ci-
+docker network ls --filter name=hotdog-studio-ci-
+```
+
+The image is built the first time it is wanted, which takes a few minutes, and is not built again by itself for the same version of Cypress. After a change to its Dockerfile, build it by hand:
+
+```
+docker build --tag hotdog-studio-ci:16.7.0 docker/ci
+```
+
+A unit test (`tests/unit/ci-image.test.ts`) holds the Dockerfile to the versions of `cypress` and `playwright-webkit` in `package.json`, so an upgrade of either changes it too.
 
 ## The container
 
@@ -266,11 +311,5 @@ docker rm --force <id>
 ```
 
 A new gate is a stage added to `scripts/prod/stages.ts`. It is handed the site's address and the container's id, and runs against the same candidate.
-
-Known limits:
-
-- All of this has run on Windows with Docker Desktop only.
-- `CANDIDATE_NETWORK` has never been run from inside a container.
-- A real Ctrl-C has not been tried.
 
 Deploying is described in the [deploy notes](deploy/README.md).
