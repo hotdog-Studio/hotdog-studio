@@ -34,6 +34,12 @@ function write(root: string, path: string, text = 'old\n'): void {
 
 const read = (root: string, path: string): string => readFileSync(join(root, path), 'utf8');
 
+/** The paths under `root` that were moved aside and are still there. */
+const asides = (root: string): string[] =>
+  readdirSync(root, { recursive: true, encoding: 'utf8' }).filter((name) =>
+    name.includes('.replaced-'),
+  );
+
 /** A folder that git knows as a repository, with a .gitignore of its own. */
 function repository(): string {
   const root = folder();
@@ -142,7 +148,19 @@ describe('bringBack', () => {
     expect(readdirSync(join(root, 'docs'))).toEqual(['new-é.txt']);
     expect(read(root, 'notes.txt')).toBe('new\n');
     expect(read(root, 'not/yet/new-é.txt')).toBe('new\n');
-    expect([said, readdirSync(temporary)]).toEqual([[], []]);
+    expect([said, readdirSync(temporary), asides(root)]).toEqual([[], [], []]);
+  });
+
+  it('keeps the checkout its path when the copy ends well and nothing has arrived', async () => {
+    const { root, temporary, said, bring } = run();
+    write(root, 'docs/old.txt');
+    expect(await bring(['docs'], () => Promise.resolve(done))).toBe(false);
+    expect(readdirSync(join(root, 'docs'))).toEqual(['old.txt']);
+    expect(read(root, 'docs/old.txt')).toBe('old\n');
+    expect(said).toEqual([
+      expect.stringContaining('[in-image] could not bring back docs, which is left as it was: '),
+    ]);
+    expect([readdirSync(temporary), asides(root)]).toEqual([[], []]);
   });
 
   // Windows lets only some accounts make a link to a file.
@@ -159,7 +177,7 @@ describe('bringBack', () => {
 
   it.each([
     'Error response from daemon: Could not find the file /work/docs in container 6aea64453541\n',
-    'Error response from daemon: lstat /work/docs: No Such File or Directory\n',
+    'Error response from daemon: could not find the FILE /work/docs in container 6aea64453541\n',
   ])('removes a path that the container has not got, and says so: %s', async (stderr) => {
     const { root, temporary, said, bring } = run();
     write(root, 'docs/old.txt');
@@ -184,6 +202,18 @@ describe('bringBack', () => {
     expect(readdirSync(join(root, 'src'))).toEqual(['new.txt']);
     expect(said).toEqual([
       '[in-image] could not bring back docs, which is left as it was: no space left on device',
+    ]);
+    expect(readdirSync(temporary)).toEqual([]);
+  });
+
+  it('leaves a path as it was when a file is missing on this side of the copy', async () => {
+    const { root, temporary, said, bring } = run();
+    write(root, 'docs/old.txt');
+    const failure = 'open /somewhere/arrival: no such file or directory';
+    expect(await bring(['docs'], fails(`${failure}\n`))).toBe(false);
+    expect(read(root, 'docs/old.txt')).toBe('old\n');
+    expect(said).toEqual([
+      `[in-image] could not bring back docs, which is left as it was: ${failure}`,
     ]);
     expect(readdirSync(temporary)).toEqual([]);
   });

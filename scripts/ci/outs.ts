@@ -1,9 +1,18 @@
-// What `--out` may replace, and how the container's copy takes its place. One rule: nothing in the
-// checkout is removed until what replaces it is known to have arrived, and the path that is removed
-// is the path that was asked of the container. Apart from in-image.ts, which starts Docker as soon
-// as it is loaded, so that a test can call these.
+// What `--out` may replace, and how the container's copy takes its place. The rules: nothing in the
+// checkout is removed until what replaces it is known to have arrived, a path is whole afterwards,
+// and the path that is removed is the path that was asked of the container. Apart from in-image.ts,
+// which starts Docker as soon as it is loaded, so that a test can call these.
 import { spawnSync } from 'node:child_process';
-import { cpSync, lstatSync, mkdirSync, mkdtempSync, realpathSync, rmSync } from 'node:fs';
+import { randomBytes } from 'node:crypto';
+import {
+  cpSync,
+  lstatSync,
+  mkdirSync,
+  mkdtempSync,
+  realpathSync,
+  renameSync,
+  rmSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, relative, sep } from 'node:path';
 import { partsOf, underReports } from './image';
@@ -98,17 +107,76 @@ export interface Copied {
 }
 
 /**
- * What the engine says of a path that the container has not got. Any other failure keeps the
- * checkout's path, so a wording that is not known here costs nothing.
+ * What the engine says of a path that the container has not got, and nothing else: other words for a
+ * missing file can come from a failure on this side. Any other failure keeps the checkout's path, so
+ * a wording that is not known here costs nothing.
  */
-const NOT_THERE = /could not find the file|no such file or directory/i;
+const NOT_THERE = /could not find the file/i;
+
+const messageOf = (error: unknown): string =>
+  error instanceof Error ? error.message : String(error);
+
+/** A replacement that ended with what the checkout had still moved aside. */
+class LeftAside extends Error {
+  constructor(
+    readonly aside: string,
+    /** True if the new one is in place, and only the old one is left over. */
+    readonly replaced: boolean,
+    cause: unknown,
+  ) {
+    super(messageOf(cause));
+  }
+}
+
+/**
+ * Puts what arrived where `target` is, so that `target` is whole afterwards: the new one, or the one
+ * it had. The old one is moved aside first, and removed only once the new one is in place.
+ */
+function putInPlace(arrival: string, target: string): void {
+  const aside = isThere(target)
+    ? `${target}.replaced-${randomBytes(4).toString('hex')}`
+    : undefined;
+  // If this throws, nothing has changed.
+  if (aside !== undefined) renameSync(target, aside);
+  try {
+    mkdirSync(dirname(target), { recursive: true });
+    cpSync(arrival, target, { recursive: true, verbatimSymlinks: true });
+  } catch (error) {
+    try {
+      // Whatever part of the new one came.
+      rmSync(target, { recursive: true, force: true });
+      if (aside !== undefined) renameSync(aside, target);
+    } catch {
+      if (aside !== undefined) throw new LeftAside(aside, false, error);
+    }
+    throw error;
+  }
+  if (aside === undefined) return;
+  try {
+    rmSync(aside, { recursive: true, force: true });
+  } catch (error) {
+    throw new LeftAside(aside, true, error);
+  }
+}
+
+/** What to say of a `putInPlace` of `out` that threw. */
+function notPutInPlace(out: string, error: unknown): string {
+  if (!(error instanceof LeftAside)) {
+    return `[in-image] could not bring back ${out}, which is left as it was: ${messageOf(error)}`;
+  }
+  if (error.replaced) {
+    return `[in-image] ${out} was brought back, and the copy it replaced could not be removed: it is at ${error.aside}`;
+  }
+  return `[in-image] could not bring back ${out}: ${error.message}. What was there is at ${error.aside}`;
+}
 
 /**
  * Brings each `--out` path back from the container. Resolves to false if one could not be brought
  * back, which fails the run.
  *
- * Each arrives in a folder of its own, and only then takes the place of the checkout's. A path that
- * the container has not got is removed here too, and said: a report of an earlier run must not
+ * Each arrives in a folder of its own, and only then takes the place of the checkout's, which is
+ * left as it was if that cannot be done. A path that the container has not got is removed here too,
+ * and said: a report of an earlier run must not
  * stand in for this one's. After an interruption only what is under reports/ is brought back: a
  * command cut off half way may have left any other path half written.
  */
@@ -145,12 +213,23 @@ export async function bringBack(
         // Asked again, because an interruption may have come during the copy. What follows runs
         // inside this process from start to end, so no signal can stop it half way.
         const target = join(root, out);
-        rmSync(target, { recursive: true, force: true });
         if (arrived) {
-          mkdirSync(dirname(target), { recursive: true });
-          cpSync(arrival, target, { recursive: true, verbatimSymlinks: true });
+          try {
+            putInPlace(arrival, target);
+          } catch (error) {
+            all = false;
+            say(notPutInPlace(out, error));
+          }
         } else {
-          say(`[in-image] the command left no ${out}`);
+          try {
+            rmSync(target, { recursive: true, force: true });
+            say(`[in-image] the command left no ${out}`);
+          } catch (error) {
+            all = false;
+            say(
+              `[in-image] the command left no ${out}, and the one here could not be removed: ${messageOf(error)}`,
+            );
+          }
         }
       }
     } finally {
