@@ -3,12 +3,20 @@
 
 const PREFIX = 'CYPRESS_';
 // Letters and digits only, in lower case: Cypress takes BASE_URL, base-url and baseUrl for one name.
-const REFUSED = ['baseurl', 'retries', 'specpattern', 'excludespecpattern', 'testisolation'];
+const REFUSED = [
+  'baseurl',
+  'retries',
+  'specpattern',
+  'excludespecpattern',
+  'testisolation',
+  'expose',
+];
 
 /**
  * The names of the environment variables that Cypress would read as a setting this suite decides for
  * itself: where it runs (`baseUrl`), whether it retries (`retries`), which specs it runs
- * (`specPattern`, `excludeSpecPattern`) and whether each test starts afresh (`testIsolation`).
+ * (`specPattern`, `excludeSpecPattern`), whether each test starts afresh (`testIsolation`), and what
+ * a configuration hands its specs, which for the candidate's gates is the list of pages (`expose`).
  */
 export function settingsFromEnvironment(
   env: Readonly<Record<string, string | undefined>>,

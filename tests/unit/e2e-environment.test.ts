@@ -18,6 +18,8 @@ describe('settingsFromEnvironment', () => {
     'cypress_exclude-spec-pattern',
     'CYPRESS_TEST_ISOLATION',
     'CYPRESS_testIsolation',
+    'CYPRESS_EXPOSE',
+    'cypress_expose',
   ])('reports %s under the name it was given', (name) => {
     expect(settingsFromEnvironment({ PATH: '/bin', [name]: 'x' })).toEqual([name]);
   });

@@ -263,7 +263,7 @@ JUnit goes to `reports/junit/`, one file for each spec in each pass, and each cl
 - The scrollbar flag applies to `npm run e2e:open` too, so Chrome shows no scrollbars there.
 - Lint reports the usual ways to cross a layer, not every one. A spec can still read from the page through `.its()` or inside a `.then()`, for example.
 - In the `webkit` pass, the tests of one spec share WebKit's allowance of 100 history updates in 10 seconds: WebKit counts them on the top frame, and Cypress keeps that frame for the whole spec. The lightbox spec stays well under it. A spec that used it up would fail in WebKit alone, on updates the browser refused.
-- The runner refuses five of Cypress's settings from the environment, and no others: `baseUrl`, `retries`, `specPattern`, `excludeSpecPattern` and `testIsolation`, and does not start while one of them is set there. Besides that, `npm run test:e2e` fails a pass that Cypress reports as run at another viewport, against another address or with retries on. An interactive run has no result to read back, so only the refusal covers `npm run e2e:open`.
+- The runner does not start while one of six of Cypress's settings is set in the environment: `baseUrl`, `retries`, `specPattern`, `excludeSpecPattern`, `testIsolation` or `expose`, the last of which hands the candidate's `a11y` and `smoke` gates their list of pages. It refuses no others. Those two gates and the visual gate refuse the same six. Besides that, `npm run test:e2e` fails a pass that Cypress reports as run at another viewport, against another address or with retries on. An interactive run has no result to read back, so only the refusal covers `npm run e2e:open`.
 
 ## The CI image
 
