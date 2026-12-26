@@ -36,7 +36,7 @@ The deploy can go without Reel Raffle's product page and the Cypress write-up, w
 
 `IMAGE_TAG` names a tag of `hotdog-studio` that the Docker engine which runs the compose file already has: nothing in this repository pushes or pulls one.
 
-The image to run is a release image, `IMAGE_TAG=<n>`: a candidate that passed every gate, with the results of that run. [`npm run verify`](../README.md#verify) makes one. It needs Node, the dependencies that `npm ci` installs, Docker, Chrome and Firefox (see the [prerequisites](../README.md#prerequisites)). Run it on one checkout, with `BUILD_NUMBER`, `GIT_COMMIT` and `PHOTOS_DIR` in the environment:
+The image to run is a release image, `IMAGE_TAG=<n>`: a candidate that passed every gate, with the results of that run. It is given that tag once it has passed a test of its own as well. [`npm run verify`](../README.md#verify) makes one. It needs Node, the dependencies that `npm ci` installs, Docker, Chrome and Firefox (see the [prerequisites](../README.md#prerequisites)). Run it on one checkout, with `BUILD_NUMBER`, `GIT_COMMIT` and `PHOTOS_DIR` in the environment:
 
 ```
 npm run verify
@@ -44,7 +44,7 @@ npm run verify
 
 Until the CV is in, it stops at the link gate of `npm run test:prod`, and with the CV in and a placeholder left on a page, at `npm run check:placeholders` (see [Before the first deploy](#before-the-first-deploy)).
 
-`<n>` is `BUILD_NUMBER`. `latest`, the file's default, goes with a build number that is a number, such as a date. Without a number the tag is `local`, and `latest` stays where it was. Give every image that is deployed a `BUILD_NUMBER` of its own: a date such as `20261226` will do. A second build under a number already used, or under none, takes the tag for itself and leaves the earlier image without a name, and then there is nothing to roll back to. Set `PHOTOS_DIR` to your own photos: an image built from `PHOTOS_DIR=fixtures/photos` holds made-up photos and is never one to deploy. Nor is a tag that ends `-placeholders` or `-candidate`.
+`<n>` is `BUILD_NUMBER`. `latest`, the file's default, goes with a build number that is a number, such as a date. Without a number the tag is `local`, and `latest` stays where it was. A run that stops before its last step has passed gives neither tag, so both stay where the last run that passed put them. Give every image that is deployed a `BUILD_NUMBER` of its own: a date such as `20261226` will do. A second build under a number already used, or under none, takes the tag for itself and leaves the earlier image without a name, and then there is nothing to roll back to. Set `PHOTOS_DIR` to your own photos: an image built from `PHOTOS_DIR=fixtures/photos` holds made-up photos and is never one to deploy. Nor is a tag that ends `-placeholders`, `-candidate` or `-untested`.
 
 ## Deploying
 

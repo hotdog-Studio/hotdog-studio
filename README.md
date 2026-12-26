@@ -38,8 +38,8 @@ The source of [hotdog.studio](https://hotdog.studio), Thomas Southcott's portfol
 | `npm run test:prod`          | Starts the candidate as `deploy/docker-compose.yml` confines the site, on `127.0.0.1:8088`, runs the container, accessibility, smoke, link, privacy and Lighthouse gates against it and removes it. It needs Docker and Chrome. See [The container](#the-container). |
 | `npm run check:placeholders` | Fails while a page of `dist/` holds what was left for the owner, or a file the site links to is not there. Run `npm run build` first. See [Placeholders](#placeholders).                                                                                             |
 | `npm run quality:summary`    | Writes `reports/quality/summary.json`, the file that `/quality` draws, from what the gates left under `reports/`, and fails unless every gate passed. See [The quality summary](#the-quality-summary).                                                               |
-| `npm run image:release`      | Builds the release image: the candidate of the same build, with the summary of a run that passed. It needs Docker. See [The release image](#the-release-image).                                                                                                      |
-| `npm run test:release`       | Starts the release image as `npm run test:prod` starts the candidate, checks what it has over the candidate and removes it. It needs Docker.                                                                                                                         |
+| `npm run image:release`      | Builds the release image: the candidate of the same build, with the summary of a run that passed. Its name ends `-untested` until its test has passed. It needs Docker. See [The release image](#the-release-image).                                                 |
+| `npm run test:release`       | Starts the release image as `npm run test:prod` starts the candidate, checks what it has over the candidate and removes the container. An image that passes is given its release names. It needs Docker.                                                             |
 | `npm run verify`             | Runs every step of the CI contract after the install, in order, and stops at the first that fails. It needs Docker, Chrome and Firefox. See [`verify`](#verify).                                                                                                     |
 | `npm run in-image`           | Runs a command in [the CI image](#the-ci-image), on a copy of the checkout. It needs Docker.                                                                                                                                                                         |
 | `npm run check:content`      | Checks the current mode's case studies and products against the content rules and fails on any error.                                                                                                                                                                |
@@ -59,8 +59,8 @@ These are steps 1 to 11 of the CI contract in section 9 of the design spec, in o
 7. `npm run image:candidate` builds the candidate image from `dist/`.
 8. `npm run test:prod` starts that image and checks it, then `npm run check:placeholders` reads `dist/` for what is still to come from the owner (see [Placeholders](#placeholders)).
 9. `npm run quality:summary` writes the summary of the run from the reports of the gates (see [The quality summary](#the-quality-summary)).
-10. `npm run image:release` adds that summary to the candidate, if the run passed (see [The release image](#the-release-image)).
-11. `npm run test:release` starts the release image and checks it.
+10. `npm run image:release` adds that summary to the candidate, if the run passed, under a name that ends `-untested` (see [The release image](#the-release-image)).
+11. `npm run test:release` starts the release image and checks it, and gives it its release names when it passes.
 
 Step 5 serves what step 4 built, so keep that order. Step 8 tests the image that step 7 made from step 6's `dist/`, step 10 builds on that image with the summary of step 9, and step 11 tests what step 10 built. So run steps 6 to 11 in order too, on one checkout, with one `BUILD_NUMBER` and `GIT_COMMIT` for all of them. The summary reads whatever is under `reports/` and cannot tell an earlier run's report from this run's, so only this run's may be there: `npm run verify` removes the folder before its first step.
 
@@ -446,7 +446,7 @@ npm run quality:summary
 
 ## The release image
 
-The release image is the candidate that was tested, with one file more: the summary of the run that tested it, which `/quality` draws. `npm run image:release` builds it from `docker/Dockerfile.release`, on the candidate of the same `BUILD_NUMBER`, with `reports/quality/` as the whole of the build's context, so nothing else can get in.
+The release image is the candidate that was tested, with one file more: the summary of the run that tested it, which `/quality` draws. `npm run image:release` builds it from `docker/Dockerfile.release`, on the candidate of the same `BUILD_NUMBER`, with `reports/quality/` as the whole of the build's context, so nothing else can get in. The image it builds has one name, which ends `-untested`: `npm run test:release` gives it its release names, and only when it has passed.
 
 It refuses, and builds nothing, in six cases:
 
@@ -459,11 +459,14 @@ It refuses, and builds nothing, in six cases:
 
 The tags:
 
-- A run that passed makes `hotdog-studio:<n>`, and `hotdog-studio:latest` as well when `<n>` is digits and nothing else. `latest` is what the compose file runs when no tag is set, so a run without a build number (`hotdog-studio:local`) and a build named for its branch never move it.
-- With `-- --allow-placeholders` it makes `hotdog-studio:<n>-placeholders` alone, whether or not there was a placeholder to let through. Never the plain number, and never `latest`.
-- Three kinds of `BUILD_NUMBER` are refused, by every command that names an image: `latest`, one that ends `-candidate` and one that ends `-placeholders`. Each would give one kind of image the tag of another.
+- `npm run image:release` makes `hotdog-studio:<n>-untested`, or with `-- --allow-placeholders` `hotdog-studio:<n>-placeholders-untested`, and nothing else.
+- An image that passed `npm run test:release` is `hotdog-studio:<n>`, and `hotdog-studio:latest` as well when `<n>` is digits and nothing else. `latest` is what the compose file runs when no tag is set, so a run without a build number (`hotdog-studio:local`) and a build named for its branch never move it.
+- With `-- --allow-placeholders` an image that passed is `hotdog-studio:<n>-placeholders` alone, whether or not there was a placeholder to let through. Never the plain number, and never `latest`.
+- Four kinds of `BUILD_NUMBER` are refused, by every command that names an image: `latest`, one that ends `-candidate`, one that ends `-placeholders` and one that ends `-untested`. Each would give one kind of image the tag of another.
 
 `npm run test:release` starts the image as `npm run test:prod` starts the candidate, and takes the same `TARGET_URL` and `CANDIDATE_NETWORK`. It checks that `/quality/summary.json` is served as JSON, gzipped, never cached and with each security header once; that it is the summary this run wrote, and of this build; and that the image is the candidate, layer for layer, and one layer more, holding the files of `dist/` and the summary. The last two look inside the container, so they are skipped with `TARGET_URL`. It writes `reports/junit/release.xml`, which is no gate of the summary. Give it `-- --allow-placeholders` for an image that was built with it.
+
+When the image has passed, the command gives it its release names, takes the untested one off and says which names it gave. If a name cannot be given or taken off, it fails and says which. A test that fails or is interrupted gives none, so the release names stay on the image of the last run that passed, and the new image keeps its untested name until the next `npm run image:release` moves that name, or until you remove it with `docker image rm`. With `TARGET_URL` the command gives no name either, because it tested a deployed site and no image. An image that has passed has no untested name left to be started by, so to test it again, run `npm run image:release` first.
 
 ## `verify`
 
@@ -482,7 +485,7 @@ The tags:
 11. `npm run image:release`
 12. `npm run test:release`
 
-It removes `reports/` before the first of them, so that no report of an earlier run can stand in for a gate that this one did not reach. So when it passes, the reports are those of one whole run that passed, and its last line names the release image it made. It turns off the telemetry of Astro and Cypress for every step.
+It removes `reports/` before the first of them, so that no report of an earlier run can stand in for a gate that this one did not reach. So when it passes, the reports are those of one whole run that passed, and its last line names the release image it made, which has that name only because its test passed. It turns off the telemetry of Astro and Cypress for every step.
 
 `npm run verify -- --allow-placeholders` changes two things. The flag is handed to `test:prod`, `quality:summary`, `image:release` and `test:release`, and the run carries on past a `check:placeholders` that failed. No other step may fail. It says so loudly, first and last, and the image is tagged `-placeholders`. CI never passes the flag. Until the CV is in, a run without it stops at `npm run test:prod`, and with the CV in and a placeholder left on a page, it stops at `npm run check:placeholders`.
 

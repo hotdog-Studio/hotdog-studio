@@ -9,10 +9,11 @@ const USAGE =
 
 try {
   const allowPlaceholders = allowsPlaceholders(process.argv.slice(2), USAGE);
-  process.exitCode = await runHarness({
+  const { code } = await runHarness({
     image: candidateImage(process.env),
     stages: stagesFor({ allowPlaceholders }),
   });
+  process.exitCode = code;
 } catch (error) {
   // The message says what to change. A stack would only bury it.
   console.error(error instanceof Error ? error.message : error);

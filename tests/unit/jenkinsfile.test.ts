@@ -86,4 +86,13 @@ describe('the Jenkinsfile draft', () => {
       /for pass in 1 2 3; do\s+docker ps --all --quiet --filter network="\$CI_RUN" \| xargs -r docker rm --force --volumes \|\| true\s+sleep 1\s+done/,
     );
   });
+
+  it("takes the names that only this build gives off its images: the candidate's and the untested one always, and a branch's release name", () => {
+    const removed = [...code.matchAll(/^\s*(.*docker image rm "hotdog-studio:.*)$/gm)];
+    expect(removed.map(([, line]) => line)).toEqual([
+      'docker image rm "hotdog-studio:$NUMBER-candidate" || true',
+      'docker image rm "hotdog-studio:$NUMBER-untested" || true',
+      '[ "$KEEP" = yes ] || docker image rm "hotdog-studio:$NUMBER" || true',
+    ]);
+  });
 });

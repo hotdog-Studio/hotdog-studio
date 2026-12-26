@@ -4,7 +4,7 @@ import { spawnSync, type SpawnSyncOptions } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { parseQualitySummary, type QualitySummary } from '../../src/lib/quality-schema';
 import { verdict } from '../quality/summarise';
-import { buildIdentity, candidateImage, releaseBuildArgs, releaseTags } from './tag';
+import { buildIdentity, candidateImage, releaseBuildArgs, releaseTags, untestedImage } from './tag';
 
 /** The build's whole context, and the one file that may be in it. */
 const CONTEXT = 'reports/quality';
@@ -65,7 +65,10 @@ function run(): number {
   for (const line of lines) console.log(line);
   const status = docker(releaseBuildArgs(process.env, allowPlaceholders), 'inherit');
   if (status === 0) {
-    console.log(`Built ${releaseTags(process.env, allowPlaceholders).join(' and ')}`);
+    const names = releaseTags(process.env, allowPlaceholders).join(' and ');
+    console.log(
+      `Built ${untestedImage(process.env, allowPlaceholders)}. \`npm run test:release\` names it ${names} when it passes`,
+    );
   }
   return status;
 }

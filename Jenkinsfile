@@ -29,10 +29,11 @@
 // removes, by id, the containers on the build's own network, and nothing else: never a container by a name,
 // and never `hotdog-studio`, which is the deployed one. It prunes nothing.
 //
-// BUILD NUMBERS: a build of main is BUILD_NUMBER as Jenkins gives it, so its images are hotdog-studio:<n>
-// and hotdog-studio:latest. A build of another branch is <branch>-<n>, so that two branches never make the
-// same tag, and scripts/image/tag.ts gives `latest` only to a build number that is a number. A branch's
-// images are removed when its build ends.
+// BUILD NUMBERS: a build of main is BUILD_NUMBER as Jenkins gives it, so its release image is
+// hotdog-studio:<n> and hotdog-studio:latest, names that it is given once the Release test has passed and not
+// before. A build of another branch is <branch>-<n>, so that two branches never make the same tag, and
+// scripts/image/tag.ts gives `latest` only to a build number that is a number. A branch's images are removed
+// when its build ends.
 //
 // THE JOB: a multibranch pipeline that polls the repository (no webhook: Jenkins is not exposed for one).
 // The repository is public, so never build a pull request from a fork: in GitHub Branch Source, set the trust
@@ -201,7 +202,8 @@ node {
                     }
                     // By id, what is on the build's own network: its container, and a candidate that a stage
                     // which was stopped has left. Then the network, and the images that only this build
-                    // names: the candidate always, and a branch's release image.
+                    // names: the candidate always, a release image that did not pass its test (one that
+                    // did has lost that name), and a branch's release image.
                     sh '''
                         # Three times: a stage that was stopped may have left the engine making a candidate
                         # still. A removal that fails must not end the clean-up: the next pass looks again.
@@ -211,6 +213,7 @@ node {
                         done
                         docker network rm "$CI_RUN" || true
                         docker image rm "hotdog-studio:$NUMBER-candidate" || true
+                        docker image rm "hotdog-studio:$NUMBER-untested" || true
                         [ "$KEEP" = yes ] || docker image rm "hotdog-studio:$NUMBER" || true
                     '''
                 }

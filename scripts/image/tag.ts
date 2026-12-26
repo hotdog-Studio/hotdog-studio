@@ -6,12 +6,12 @@ export const IMAGE_NAME = 'hotdog-studio';
 type BuildEnv = { BUILD_NUMBER?: string | undefined; GIT_COMMIT?: string | undefined };
 
 /**
- * The characters Docker allows in a tag, and at most 101 of them, which with `-placeholders`, the
- * longest of the endings, stays inside Docker's 128.
+ * The characters Docker allows in a tag, and at most 101 of them, which with
+ * `-placeholders-untested`, the longest of the endings, stays inside Docker's 128.
  */
 const VERSION_IN_A_TAG = /^[A-Za-z0-9_][A-Za-z0-9_.-]{0,100}$/;
 /** A version that would read as another kind of image's tag. */
-const ANOTHER_KINDS_TAG = /^latest$|-(candidate|placeholders)$/;
+const ANOTHER_KINDS_TAG = /^latest$|-(candidate|placeholders|untested)$/;
 
 /** The build's number and commit, or `local` and `unknown`. */
 export function buildIdentity(env: BuildEnv): { version: string; revision: string } {
@@ -65,9 +65,17 @@ export function releaseTags(env: BuildEnv, allowPlaceholders: boolean): [string,
   return [`${IMAGE_NAME}:${version}`, ...latest];
 }
 
-/** The first of the tags: the image that `npm run test:release` starts. */
+/** The first of the tags: the release image's own name, once it has passed its test. */
 export function releaseImage(env: BuildEnv, allowPlaceholders: boolean): string {
   return releaseTags(env, allowPlaceholders)[0];
+}
+
+/**
+ * The one name of a release image that is built and not yet tested. `npm run test:release` starts it
+ * by this name, and gives it `releaseTags` when it has passed.
+ */
+export function untestedImage(env: BuildEnv, allowPlaceholders: boolean): string {
+  return `${releaseImage(env, allowPlaceholders)}-untested`;
 }
 
 /** The arguments of the `docker` command that builds the release image, run from the root. */
@@ -76,7 +84,8 @@ export function releaseBuildArgs(env: BuildEnv, allowPlaceholders: boolean): str
     'build',
     '--file',
     'docker/Dockerfile.release',
-    ...releaseTags(env, allowPlaceholders).flatMap((tag) => ['--tag', tag]),
+    '--tag',
+    untestedImage(env, allowPlaceholders),
     '--build-arg',
     `CANDIDATE=${candidateImage(env)}`,
     // The whole context: the folder that holds the summary and nothing else.

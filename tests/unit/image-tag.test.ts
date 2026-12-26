@@ -6,6 +6,7 @@ import {
   releaseBuildArgs,
   releaseImage,
   releaseTags,
+  untestedImage,
 } from '../../scripts/image/tag';
 
 describe("the candidate image's name", () => {
@@ -98,7 +99,24 @@ describe("the release image's name", () => {
     ]).toEqual(['hotdog-studio:42-placeholders', 'hotdog-studio:42']);
   });
 
-  it.each(['latest', '7-placeholders', '7-candidate'])(
+  it('an image that is built and not yet tested has a name of its own, which no deploy would name', () => {
+    expect([
+      untestedImage({}, false),
+      untestedImage({ BUILD_NUMBER: '42' }, false),
+      untestedImage({ BUILD_NUMBER: '42' }, true),
+    ]).toEqual([
+      'hotdog-studio:local-untested',
+      'hotdog-studio:42-untested',
+      'hotdog-studio:42-placeholders-untested',
+    ]);
+  });
+
+  it('the longest build number still leaves a tag that Docker takes, with the longest ending on it', () => {
+    const [, tag = ''] = untestedImage({ BUILD_NUMBER: '1'.repeat(101) }, true).split(':');
+    expect(tag.length).toBeLessThanOrEqual(128);
+  });
+
+  it.each(['latest', '7-placeholders', '7-candidate', '7-untested'])(
     'refuses the build number "%s", which would give one kind of image the tag of another',
     (number) => {
       for (const name of [
@@ -120,15 +138,13 @@ describe("the release image's name", () => {
     );
   });
 
-  it('is built on the candidate of the same build, with the folder that holds the summary as its whole context', () => {
+  it('is built on the candidate of the same build under the untested name alone, with the folder that holds the summary as its whole context', () => {
     expect(releaseBuildArgs({ BUILD_NUMBER: '42' }, false)).toEqual([
       'build',
       '--file',
       'docker/Dockerfile.release',
       '--tag',
-      'hotdog-studio:42',
-      '--tag',
-      'hotdog-studio:latest',
+      'hotdog-studio:42-untested',
       '--build-arg',
       'CANDIDATE=hotdog-studio:42-candidate',
       'reports/quality',
@@ -138,7 +154,7 @@ describe("the release image's name", () => {
       '--file',
       'docker/Dockerfile.release',
       '--tag',
-      'hotdog-studio:local-placeholders',
+      'hotdog-studio:local-placeholders-untested',
       '--build-arg',
       'CANDIDATE=hotdog-studio:local-candidate',
       'reports/quality',

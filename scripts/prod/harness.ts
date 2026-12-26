@@ -19,7 +19,7 @@ const COMPOSE_FILE = 'deploy/docker-compose.yml';
 /** How long one Docker command is given to answer. */
 const DOCKER_TIMEOUT_MS = 120_000;
 
-function docker(args: readonly string[]): Promise<DockerResult> {
+export function docker(args: readonly string[]): Promise<DockerResult> {
   return new Promise((resolve) => {
     const options = { encoding: 'utf8', timeout: DOCKER_TIMEOUT_MS } as const;
     execFile('docker', [...args], options, (error, stdout, stderr) => {
@@ -51,14 +51,17 @@ export function allowsPlaceholders(options: readonly string[], usage: string): b
   return options.includes('--allow-placeholders');
 }
 
-/** Starts `image`, or takes the site that the environment names, and runs `stages` against it. */
+/**
+ * Starts `image`, or takes the site that the environment names, and runs `stages` against it. An
+ * interruption can come after the last stage has passed, so `interrupted` is handed back as well.
+ */
 export async function runHarness({
   image,
   stages,
 }: {
   image: string;
   stages: readonly Stage[];
-}): Promise<0 | 1> {
+}): Promise<{ code: 0 | 1; interrupted: AbortSignal }> {
   if (!existsSync(BUILT_HOME_PAGE)) {
     throw new Error(
       'dist/ has no site in it. Run `npm run build` first, then `npm run image:candidate`',
@@ -90,5 +93,5 @@ export async function runHarness({
   console.log('');
   for (const outcome of result.outcomes) console.log(summaryLine(outcome));
   if (result.leftBehind !== undefined) console.error(result.leftBehind);
-  return exitCode(result);
+  return { code: exitCode(result), interrupted: interrupted.signal };
 }
