@@ -31,14 +31,14 @@ function folderWith(files: Record<string, string>): string {
  * One run of the gate in `folder`, as one Node process with tsx loaded into it, so that the process
  * that is killed at the limit is all there is to kill.
  */
-function gateIn(folder: string) {
+function gateIn(folder: string, inherited: NodeJS.ProcessEnv = {}) {
   const loader = pathToFileURL(inCheckout('node_modules/tsx/dist/loader.mjs')).href;
   return spawnSync(
     process.execPath,
     ['--import', loader, inCheckout('scripts/prod/lighthouse.ts')],
     {
       cwd: folder,
-      env: { ...process.env, CANDIDATE_URL: CANDIDATE },
+      env: { ...process.env, ...inherited, CANDIDATE_URL: CANDIDATE },
       encoding: 'utf8',
       timeout: LIMIT_MS,
       killSignal: 'SIGKILL',
@@ -67,6 +67,23 @@ describe('the Lighthouse gate, where the candidate is reached through its forwar
       expect(run.error, `still running after ${LIMIT_MS / 1000} s`).toBeUndefined();
       expect(run.status).toBe(1);
       expect(run.stderr).toContain(why);
+    },
+    LIMIT_MS + 10_000,
+  );
+
+  it(
+    'names an LHCI_ setting that it inherited and left out, and never its value',
+    () => {
+      // A report that cannot be written, so that Lighthouse CI itself is never started.
+      const folder = folderWith({
+        'src/generated/photos.json': MANIFEST,
+        'dist/products/aim/index.html': '',
+        reports: '',
+      });
+      const run = gateIn(folder, { LHCI_UPLOAD__TOKEN: 'not-to-be-printed' });
+      expect(run.error, `still running after ${LIMIT_MS / 1000} s`).toBeUndefined();
+      expect(run.stderr).toContain('LHCI_UPLOAD__TOKEN');
+      expect(run.stderr + run.stdout).not.toContain('not-to-be-printed');
     },
     LIMIT_MS + 10_000,
   );
