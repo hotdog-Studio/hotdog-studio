@@ -5,7 +5,6 @@ import {
   CI_PREFIX,
   ciImage,
   createArgs,
-  outsToBring,
   parseInImageArgs,
   underReports,
 } from '../../scripts/ci/image';
@@ -88,6 +87,13 @@ describe('the command line of in-image', () => {
   });
 
   it.each([
+    ['.\\reports\\visual', 'reports/visual'],
+    ['./cypress/visual/baselines/', 'cypress/visual/baselines'],
+  ])('gives "%s" one spelling, "%s"', (typed, spelt) => {
+    expect(parseInImageArgs(['--out', typed, '--', 'ls']).outs).toEqual([spelt]);
+  });
+
+  it.each([
     ['no command', ['--docker']],
     ['nothing after the --', ['--out', 'reports', '--']],
     ['an option it does not know', ['--mount', '.', '--', 'ls']],
@@ -137,12 +143,6 @@ describe('what an in-image run brings back', () => {
       expect(underReports(out)).toBe(false);
     },
   );
-
-  it('is every --out path, and after an interruption only the reports', () => {
-    const outs = ['reports/visual', 'cypress/visual/baselines'];
-    expect(outsToBring(outs, false)).toEqual(['reports/visual', 'cypress/visual/baselines']);
-    expect(outsToBring(outs, true)).toEqual(['reports/visual']);
-  });
 });
 
 describe('the container of an in-image run', () => {

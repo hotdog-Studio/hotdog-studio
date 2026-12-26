@@ -31,7 +31,7 @@ export interface InImageArgs {
 }
 
 /** The names a path goes through, split at either kind of slash, without the empty ones and `.`. */
-function partsOf(path: string): string[] {
+export function partsOf(path: string): string[] {
   return path.split(/[\\/]/).filter((part) => part !== '' && part !== '.');
 }
 
@@ -40,14 +40,10 @@ export function underReports(out: string): boolean {
   return partsOf(out)[0] === 'reports';
 }
 
-/** The `--out` paths that are brought back: all of them, and after an interruption those under reports/ alone. */
-export function outsToBring(outs: readonly string[], interrupted: boolean): string[] {
-  return interrupted ? outs.filter(underReports) : [...outs];
-}
-
 /**
  * Refuses a path that the copy back must not replace: one outside the repository, the repository
- * itself, or git's own folder, whatever the letter case, which Windows does not tell apart.
+ * itself, or git's own folder, whatever the letter case, which Windows does not tell apart. Gives
+ * the path in one spelling, so that what is removed here is what is asked of the container.
  */
 function checkOut(out: string): string {
   const parts = partsOf(out);
@@ -55,7 +51,7 @@ function checkOut(out: string): string {
   if (absolute || parts.includes('..') || (parts[0]?.toLowerCase() ?? '.git') === '.git') {
     throw new Error(`--out takes a path inside the repository, not "${out}"`);
   }
-  return out;
+  return parts.join('/');
 }
 
 export function parseInImageArgs(argv: readonly string[]): InImageArgs {

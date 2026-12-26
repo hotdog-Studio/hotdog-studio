@@ -1,20 +1,13 @@
 // `npm run in-image -- [options] -- <command>`: runs a command in the CI image on a copy of this
 // checkout, with the image's own node_modules, and brings back only what `--out` names. No folder
 // of this machine is mounted: CI's own agent is a container, where a mount means the host's path.
-import { execFileSync, spawn, spawnSync } from 'node:child_process';
+import { execFileSync, spawn, spawnSync, type ChildProcess } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
-import { existsSync, mkdirSync, readFileSync, rmSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
-import {
-  CI_PREFIX,
-  ciImage,
-  createArgs,
-  outsToBring,
-  parseInImageArgs,
-  underReports,
-  type InImageArgs,
-} from './image';
+import { CI_PREFIX, ciImage, createArgs, parseInImageArgs, type InImageArgs } from './image';
+import { bringBack, refuseWhatWouldBeLost, type Copied } from './outs';
 
 const DOCKERFILE = 'docker/ci/Dockerfile';
 
@@ -33,6 +26,14 @@ function ensureImage(image: string): void {
   if (built.status !== 0) throw new Error(`Could not build ${image}`);
 }
 
+/** How a program ended: its exit code, or the name of the signal that ended it. */
+function ending(program: ChildProcess): Promise<number | string | null> {
+  return new Promise((resolve, reject) => {
+    program.once('error', reject);
+    program.once('exit', (code, signal) => resolve(code ?? signal));
+  });
+}
+
 /** The files of this checkout that git tracks or would track, sent into the container at /work. */
 async function copyIn(id: string): Promise<void> {
   const listed = execFileSync('git', ['ls-files', '-co', '--exclude-standard', '-z'], {
@@ -41,77 +42,38 @@ async function copyIn(id: string): Promise<void> {
   });
   // A file that is deleted and not yet committed is still listed.
   const files = listed.split('\0').filter((file) => file !== '' && existsSync(file));
-  await new Promise<void>((resolve, reject) => {
-    const tar = spawn('tar', ['-c', '-f', '-', '--null', '-T', '-'], {
-      stdio: ['pipe', 'pipe', 'inherit'],
-    });
-    const cp = spawn('docker', ['cp', '-', `${id}:/work`], { stdio: [tar.stdout, 2, 2] });
-    tar.once('error', reject);
-    cp.once('error', reject);
-    cp.once('exit', (code) => {
-      if (code === 0) resolve();
-      else reject(new Error(`Could not copy the checkout into the container: exit code ${code}`));
-    });
-    tar.stdin.end(files.join('\0'));
+  const tar = spawn('tar', ['-c', '-f', '-', '--null', '-T', '-'], {
+    stdio: ['pipe', 'pipe', 'inherit'],
   });
-}
-
-/**
- * `--out` removes what it names here before the container's copy arrives. What git does not ignore
- * went into the container with the copy, so the container's is this checkout's own as the command
- * left it. What git ignores never travelled, and only reports/ holds nothing but what a run wrote:
- * anywhere else it would be removed here and nothing put back. So outside reports/ a path is
- * refused if git ignores it, and if it holds anything that git ignores.
- */
-function refuseWhatWouldBeLost(outs: readonly string[]): void {
-  for (const out of outs) {
-    if (underReports(out)) continue;
-    const path = out
-      .split(/[\\/]/)
-      .filter((part) => part !== '' && part !== '.')
-      .join('/');
-    // As a file and as a folder: a pattern such as `dist/` takes a path that is not there yet only
-    // when it is asked with the slash. Anything but "not ignored" from either is a refusal.
-    const kept = [path, `${path}/`].every(
-      (asked) =>
-        spawnSync('git', ['check-ignore', '--quiet', asked], { stdio: 'ignore' }).status === 1,
+  const cp = spawn('docker', ['cp', '-', `${id}:/work`], { stdio: [tar.stdout, 2, 2] });
+  // This process holds the pipe between the two as well. Left open after `docker cp` has gone, it
+  // would keep tar waiting to write into it for ever.
+  cp.once('exit', () => tar.stdout.destroy());
+  // A tar that goes before it has read the list says why by how it ends.
+  tar.stdin.on('error', () => {});
+  const both = Promise.all([ending(tar), ending(cp)]);
+  tar.stdin.end(files.join('\0'));
+  // Both: a tar that could not read a file leaves an archive that lists cleanly, and short.
+  const [packed, sent] = await both;
+  if (packed !== 0 || sent !== 0) {
+    throw new Error(
+      `Could not copy the checkout into the container: tar ended with ${packed}, docker cp with ${sent}`,
     );
-    if (!kept) {
-      throw new Error(
-        `--out replaces what it names, and git ignores "${out}", so no copy of it went into the container: only a path under reports/ may be replaced that way`,
-      );
-    }
-    // The path itself is not ignored, and a folder of that kind may still hold what is.
-    const held = spawnSync(
-      'git',
-      ['ls-files', '--others', '--ignored', '--exclude-standard', '--directory', '--', path],
-      { encoding: 'utf8' },
-    );
-    if (held.status !== 0) {
-      throw new Error(`--out could not be checked: git did not say what it ignores under "${out}"`);
-    }
-    if (held.stdout !== '') {
-      const [first] = held.stdout.split('\n');
-      throw new Error(
-        `--out replaces what it names, and "${out}" holds ${first}, which git ignores, so no copy of that went into the container: name a narrower path`,
-      );
-    }
   }
 }
 
-/**
- * Replaces each of these `--out` paths here with the container's. One that the command did not make
- * is said, and is gone from here too: a report of an earlier run must not stand in for this one's.
- * After an interruption it is given the paths under reports/ alone: a command cut off half way may
- * have left any other half written, and that must not take the place of what the checkout holds.
- */
-function copyOut(id: string, outs: readonly string[]): void {
-  for (const out of outs) {
-    rmSync(out, { recursive: true, force: true });
-    mkdirSync(dirname(out), { recursive: true });
-    const copied = spawnSync('docker', ['cp', `${id}:/work/${out}`, out], { stdio: 'ignore' });
-    if (copied.status !== 0) console.error(`[in-image] the command left no ${out}`);
-  }
+/** `docker cp` of one path out of the container. A signal is heard while it runs. */
+function copyFrom(id: string, out: string, into: string): Promise<Copied> {
+  return new Promise((resolve, reject) => {
+    const cp = spawn('docker', ['cp', `${id}:/work/${out}`, into], {
+      stdio: ['ignore', 'ignore', 'pipe'],
+    });
+    let stderr = '';
+    cp.stderr.setEncoding('utf8').on('data', (text: string) => (stderr += text));
+    cp.once('error', reject);
+    // `close` and not `exit`: all that it had to say has been read by then.
+    cp.once('close', (code) => resolve({ code: code ?? 1, stderr }));
+  });
 }
 
 /** How often what an interrupted command may have left on its way is looked for, a quarter of a second apart. */
@@ -163,12 +125,14 @@ async function run(args: InImageArgs): Promise<number> {
     });
     // The command line that was attached can go before the container has. Its code is the command's.
     const code = Number(docker('wait', container));
-    const brought = outsToBring(args.outs, interrupted);
-    for (const out of args.outs) {
-      if (!brought.includes(out)) console.error(`[in-image] interrupted: ${out} is left as it was`);
-    }
-    copyOut(container, brought);
-    return interrupted || !Number.isInteger(code) ? 1 : code;
+    const brought = await bringBack(args.outs, {
+      interrupted: () => interrupted,
+      copy: (out, into) => copyFrom(container, out, into),
+      say: (line) => console.error(line),
+    });
+    if (interrupted || !Number.isInteger(code)) return 1;
+    // A command that passed, and whose result could not be brought back, has not passed.
+    return !brought && code === 0 ? 1 : code;
   } finally {
     if (id !== undefined) docker('rm', '--force', '--volumes', id);
     if (args.docker) await removeNetwork(name, interrupted);
