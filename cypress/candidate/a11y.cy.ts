@@ -46,4 +46,13 @@ describe('the accessibility of the real build', () => {
       .violations({ route: '/', scheme: 'light', state: 'control' })
       .should('equal', 'image-alt: body > img[src$="favicon.svg"]');
   });
+
+  it('control: a check that axe cannot decide is reported', () => {
+    chromeActions.showIn('light');
+    siteActions.visit('/');
+    a11yActions.addTextOverAPicture();
+    a11yPage
+      .violations({ route: '/', scheme: 'light', state: 'control' })
+      .should('equal', 'color-contrast, undecided: #text-over-a-picture');
+  });
 });

@@ -323,10 +323,10 @@ The `container` stage is Vitest files in `tests/container/`, with a config of th
 
 The `a11y` and `smoke` stages are Cypress specs in `cypress/candidate/`, in the same three layers as [the browser tests](#three-layers). Both run in Chrome against the candidate, over every page of `dist/`, which they find by walking it, and both fail if they find none.
 
-- **`a11y`** runs [axe](https://github.com/dequelabs/axe-core) on every page in the light and the dark scheme, and on the newest album with the lightbox open, for the rules of WCAG 2.2 at level AA and below. Any violation fails it. It writes `reports/junit/a11y.xml`, and `reports/a11y/results.json` has what axe found in each audit.
+- **`a11y`** runs [axe](https://github.com/dequelabs/axe-core) on every page in the light and the dark scheme, and on the newest album with the lightbox open, for the rules of WCAG 2.2 at level AA and below. Any violation fails it. A check that axe could not decide, such as the contrast of words over a picture, fails it too: a check that was not made is not a pass. It writes `reports/junit/a11y.xml`, and `reports/a11y/results.json` has what axe found in each audit: the violations, and under `undecided` the checks that it could not decide.
 - **`smoke`** checks that every page answers 200, has a title and one main heading, and breaks no rule of the content policy it is served with, and the [guards](#guards) fail it for a console error or a failed request. Cypress takes that policy off a page unless it is told otherwise, so this gate is told to leave it in place. One part it cannot keep: `frame-ancestors`, because Cypress shows the page in a frame of its own. The container checks hold that header. It writes `reports/junit/smoke.xml`, and `reports/smoke/results.json` has what each page was refused.
 
-Each of the two has a control, a test that hands the gate what it must refuse: a picture with no text for it, and a script written into a page. The screenshot of a failed test goes to `reports/a11y/screenshots/` or `reports/smoke/screenshots/`.
+Each of the two has its controls, tests that hand the gate what it must refuse: `a11y` a picture with no text for it and words over a picture, `smoke` a script written into a page. The screenshot of a failed test goes to `reports/a11y/screenshots/` or `reports/smoke/screenshots/`.
 
 Two environment variables change what is tested, or where. They cannot be set together.
 

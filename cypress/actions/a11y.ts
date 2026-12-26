@@ -8,3 +8,15 @@ export function addPictureWithNoText(): void {
     page.body.append(picture);
   });
 }
+
+// Words with a picture behind them. axe cannot tell what colour is behind each letter, so it can
+// neither pass nor fail their contrast.
+export function addTextOverAPicture(): void {
+  cy.document().then((page) => {
+    const words = page.createElement('p');
+    words.id = 'text-over-a-picture';
+    words.textContent = 'Words over a picture';
+    words.style.backgroundImage = 'url(/favicon.svg)';
+    page.body.append(words);
+  });
+}
