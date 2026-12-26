@@ -12,7 +12,9 @@
 # `verify` as the fourth, the run is `npm run verify -- --allow-placeholders` in place of
 # `npm run test:prod`, and the second may also be `e2e`, its browser suite. The signal goes to the
 # run's whole process group, as a terminal sends it. Prints how the run ended, and exits 1 if a
-# candidate on this run's network or a process of the run is still there.
+# candidate on this run's network or a process of the run is still there, if the run passed, or if
+# the signal came too late for what the second argument names: that was over when the signal was
+# sent, or the run's summary says that the stage passed. A shorter wait is then what is needed.
 set -u
 signal=${1:?INT, TERM or HUP}
 when=${2:?health, or the name of a stage}
@@ -59,6 +61,10 @@ until reached; do
 done
 sleep "$delay"
 browsers=$(pgrep -c -f "chrome|Xvfb")
+# A trial whose signal misses what it names proves nothing of it. The signal is sent all the same,
+# so that the run ends and removes what it made.
+late=''
+reached || late=yes
 kill -s "$signal" -- "-$run"
 wait "$run"
 code=$?
@@ -73,6 +79,8 @@ sleep 1
 
 echo "== SIG$signal, $delay s into \"$when\", with $browsers browser processes running: the run exited with code $code"
 sed 's/\x1b\[[0-9;]*m//g' "$log" | grep -E 'interrupted|cut short|did not run|(passed|FAILED) \(' | tail -n 12
+# A stage can end between the last look and the signal: the summary has the last word.
+sed 's/\x1b\[[0-9;]*m//g' "$log" | grep -qE "^$when +passed \(" && late=yes
 left=$(candidates --format '{{.Names}} ({{.Status}})')
 going=$(pgrep -a -f 'chrome|Cypress|Xvfb|vitest|astro|scripts/(prod|e2e|verify)/|privacy-scan|lhci' | grep -v interrupt-trial)
 rm -f "$log"
@@ -81,6 +89,10 @@ rm -f "$log"
 if [ -n "$left" ] || [ -n "$going" ]; then exit 1; fi
 if [ "$code" -eq 0 ]; then
   echo "The run passed: the signal came too late to interrupt anything."
+  exit 1
+fi
+if [ -n "$late" ]; then
+  echo "The signal came too late for \"$when\": make the wait, $delay s, shorter."
   exit 1
 fi
 echo "Nothing is left."
