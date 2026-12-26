@@ -55,6 +55,9 @@ async function takePictures(image: string, update: boolean): Promise<number> {
     for (const file of baselineFiles(BASELINES)) rmSync(join(BASELINES, file));
     rmSync(MADE_IN, { force: true });
     process.env['VISUAL_UPDATE'] = '1';
+  } else {
+    // Never taken from outside: with it, each picture would replace its baseline and pass.
+    delete process.env['VISUAL_UPDATE'];
   }
 
   const server = await startPreview();
