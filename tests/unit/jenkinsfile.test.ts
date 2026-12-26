@@ -83,7 +83,7 @@ describe('the Jenkinsfile draft', () => {
 
   it('looks three times for what a stopped stage left on the network of its build', () => {
     expect(code).toMatch(
-      /for pass in 1 2 3; do\s+docker ps --all --quiet --filter network="\$CI_RUN" \| xargs -r docker rm --force --volumes\s+sleep 1\s+done/,
+      /for pass in 1 2 3; do\s+docker ps --all --quiet --filter network="\$CI_RUN" \| xargs -r docker rm --force --volumes \|\| true\s+sleep 1\s+done/,
     );
   });
 });

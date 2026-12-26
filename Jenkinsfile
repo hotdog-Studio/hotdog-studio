@@ -204,9 +204,9 @@ node {
                     // names: the candidate always, and a branch's release image.
                     sh '''
                         # Three times: a stage that was stopped may have left the engine making a candidate
-                        # still.
+                        # still. A removal that fails must not end the clean-up: the next pass looks again.
                         for pass in 1 2 3; do
-                            docker ps --all --quiet --filter network="$CI_RUN" | xargs -r docker rm --force --volumes
+                            docker ps --all --quiet --filter network="$CI_RUN" | xargs -r docker rm --force --volumes || true
                             sleep 1
                         done
                         docker network rm "$CI_RUN" || true
