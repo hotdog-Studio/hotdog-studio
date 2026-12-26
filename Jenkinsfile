@@ -1,9 +1,11 @@
 // hotdog.studio: every step of the CI contract (design spec, section 9), in order, and, only when a build
 // parameter says so, a push of the release image and a deploy.
 //
-// A DRAFT, NOT YET RUN. No Jenkins job has run this file. Each docker command in it was tried by hand, in the
-// form `npm run in-image` gives it (scripts/ci/in-image.ts). The Groovy around them was not. Read it, and run
-// it first on a branch, where both parameters do nothing.
+// A DRAFT, NOT YET RUN. No Jenkins job has run this file. The docker commands that make the build's network
+// and container, copy the checkout in, run a command inside and remove them again were tried by hand, in the
+// form `npm run in-image` gives them (scripts/ci/in-image.ts) or close to it. The Groovy around them, the
+// volume for the processed photos, the push and the deploy were tried by nobody. Read it, and run it first on
+// a branch, where both parameters do nothing.
 //
 // STAGES: Checkout -> CI image -> Install -> Lint -> Unit tests -> Fixture build -> Browser tests -> Visual
 // regression -> Real build -> Candidate image -> Gates against the candidate -> Placeholders -> Quality summary
