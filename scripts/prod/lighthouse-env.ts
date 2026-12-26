@@ -1,8 +1,9 @@
 // The environment Lighthouse CI is started with. It reads an option from every variable whose name
-// begins LHCI_, and that wins over its configuration file: it can move the reports, send them away
-// or change what a page is held to. So the gate hands none on.
+// begins LHCI, with or without an underscore after it, and that wins over its configuration file: it
+// can move the reports, send them away or change what a page is held to. Its testing hooks begin
+// LHCITEST, and one of them puts a given result in the place of a run. So the gate hands none on.
 
-const isSetting = (name: string): boolean => name.toUpperCase().startsWith('LHCI_');
+const isSetting = (name: string): boolean => name.toUpperCase().startsWith('LHCI');
 
 export function lighthouseEnv(inherited: NodeJS.ProcessEnv): {
   env: NodeJS.ProcessEnv;

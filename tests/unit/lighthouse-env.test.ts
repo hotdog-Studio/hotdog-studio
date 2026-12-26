@@ -8,25 +8,30 @@ describe('lighthouseEnv', () => {
     lhci_assert__preset: 'lighthouse:recommended',
     LHCI_UPLOAD__TARGET: 'temporary-public-storage',
     Lhci_Token: 'a-token',
-    LHCITEST: 'no underscore after LHCI',
-    MY_LHCI_NOTE: 'LHCI_ is not where the name begins',
+    // Lighthouse CI takes these too: it asks for no underscore after the four letters.
+    lhciassert__preset: 'lighthouse:no-pwa',
+    LHCIUPLOAD__TARGET: 'temporary-public-storage',
+    LhciTest_Mock_Lhr: '{}',
+    MY_LHCI_NOTE: 'LHCI is not where the name begins',
   };
 
-  it('leaves out every variable whose name begins LHCI_, whatever the case of its letters, and keeps every other as it was', () => {
+  it('leaves out every variable whose name begins LHCI, with or without an underscore and whatever the case of its letters, and keeps every other as it was', () => {
     expect(lighthouseEnv(inherited).env).toEqual({
       PATH: '/usr/bin',
       CHROME_PATH: '/opt/chrome',
-      LHCITEST: 'no underscore after LHCI',
-      MY_LHCI_NOTE: 'LHCI_ is not where the name begins',
+      MY_LHCI_NOTE: 'LHCI is not where the name begins',
     });
     expect(inherited.LHCI_UPLOAD__TARGET).toBe('temporary-public-storage');
   });
 
   it('gives the names it left out, in order, and no values', () => {
     expect(lighthouseEnv(inherited).leftOut).toEqual([
+      'LHCIUPLOAD__TARGET',
       'LHCI_UPLOAD__TARGET',
+      'LhciTest_Mock_Lhr',
       'Lhci_Token',
       'lhci_assert__preset',
+      'lhciassert__preset',
     ]);
     expect(lighthouseEnv({ PATH: '/usr/bin' }).leftOut).toEqual([]);
   });
