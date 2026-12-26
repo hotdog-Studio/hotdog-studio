@@ -7,9 +7,9 @@ The source of [hotdog.studio](https://hotdog.studio), Thomas Southcott's portfol
 - Node 24.22, the version pinned in `.node-version`. The minimum is 24.16, because `eslint-plugin-astro` and `astro-eslint-parser` need it. `.npmrc` sets `engine-strict=true`, so `npm ci` and `npm install` refuse to run on anything older, rather than installing a lint toolchain on a Node it does not support.
 - Install the dependencies with `npm ci`.
 - `npm ci` also downloads Cypress and Playwright's WebKit build. If npm has not run the install scripts of `cypress` and `playwright-webkit` (npm 11 warns that they are "not yet covered by allowScripts"), `npx cypress install` and `npx playwright install webkit` fetch the same downloads.
-- `npm run test:e2e` also needs Chrome, and Firefox 140 or newer, installed on the machine. `npm run test:prod` needs Chrome too, for its accessibility, smoke and Lighthouse gates.
+- `npm run test:e2e` also needs Chrome, and Firefox 140 or newer, installed on the machine. `npm run test:prod` needs Chrome too, for its accessibility, smoke and Lighthouse gates, and [`npm run verify`](#verify) needs all that these two do.
 - On Linux, Cypress needs the system packages that its documentation lists (the `cypress/included` Docker image has them), and the `webkit` pass also needs those that `npx playwright install-deps webkit` installs. The suite runs on Windows and, in [the CI image](#the-ci-image), on Linux.
-- `npm run image:candidate`, `npm run test:prod` and `npm run in-image` need Docker with BuildKit: Docker Desktop on Windows, or Docker Engine 25 or newer on Linux, because the image's health check uses an option that came with it. The harness runs on Windows and, in the CI image, on Linux.
+- `npm run image:candidate`, `npm run test:prod`, `npm run image:release`, `npm run test:release`, `npm run verify` and `npm run in-image` need Docker with BuildKit: Docker Desktop on Windows, or Docker Engine 25 or newer on Linux, because the image's health check uses an option that came with it. The harness runs on Windows and, in the CI image, on Linux.
 
 ## Build modes
 
@@ -38,6 +38,9 @@ The source of [hotdog.studio](https://hotdog.studio), Thomas Southcott's portfol
 | `npm run test:prod`          | Starts the candidate as `deploy/docker-compose.yml` confines the site, on `127.0.0.1:8088`, runs the container, accessibility, smoke, link, privacy and Lighthouse gates against it and removes it. It needs Docker and Chrome. See [The container](#the-container). |
 | `npm run check:placeholders` | Fails while a page of `dist/` holds what was left for the owner, or a file the site links to is not there. Run `npm run build` first. See [Placeholders](#placeholders).                                                                                             |
 | `npm run quality:summary`    | Writes `reports/quality/summary.json`, the file that `/quality` draws, from what the gates left under `reports/`, and fails unless every gate passed. See [The quality summary](#the-quality-summary).                                                               |
+| `npm run image:release`      | Builds the release image: the candidate of the same build, with the summary of a run that passed. It needs Docker. See [The release image](#the-release-image).                                                                                                      |
+| `npm run test:release`       | Starts the release image as `npm run test:prod` starts the candidate, checks what it has over the candidate and removes it. It needs Docker.                                                                                                                         |
+| `npm run verify`             | Runs every step of the CI contract after the install, in order, and stops at the first that fails. It needs Docker, Chrome and Firefox. See [`verify`](#verify).                                                                                                     |
 | `npm run in-image`           | Runs a command in [the CI image](#the-ci-image), on a copy of the checkout. It needs Docker.                                                                                                                                                                         |
 | `npm run check:content`      | Checks the current mode's case studies and products against the content rules and fails on any error.                                                                                                                                                                |
 
@@ -45,7 +48,7 @@ Run one file of the unit tests through `npm run test:unit`, as above, and not wi
 
 ## CI order
 
-CI runs these steps in order, and each exits non-zero on failure. These are steps 1 to 9 of the CI contract in section 9 of the design spec. Visual regression is part of step 5, beside `npm run test:e2e`. Of step 8 the container checks and the accessibility, smoke, link, privacy and Lighthouse gates are built so far. The contract's later steps (the release image and its test) are not built yet.
+CI runs these steps in order, and each exits non-zero on failure. These are steps 1 to 11 of the CI contract in section 9 of the design spec. Visual regression is part of step 5, beside `npm run test:e2e`. [`npm run verify`](#verify) runs steps 2 to 11 on one machine.
 
 1. `npm ci` installs the locked dependencies.
 2. `npm run lint` runs the static checks.
@@ -56,10 +59,12 @@ CI runs these steps in order, and each exits non-zero on failure. These are step
 7. `npm run image:candidate` builds the candidate image from `dist/`.
 8. `npm run test:prod` starts that image and checks it.
 9. `npm run quality:summary` writes the summary of the run from the reports of the gates (see [The quality summary](#the-quality-summary)).
+10. `npm run image:release` adds that summary to the candidate, if the run passed (see [The release image](#the-release-image)).
+11. `npm run test:release` starts the release image and checks it.
 
 Between steps 8 and 9, `npm run check:placeholders` reads `dist/` for what is still to come from the owner (see [Placeholders](#placeholders)).
 
-Step 5 serves what step 4 built, so keep that order. Step 8 tests the image that step 7 made from step 6's `dist/`, so keep those three in order too, with one `BUILD_NUMBER` and `GIT_COMMIT` for all of them.
+Step 5 serves what step 4 built, so keep that order. Step 8 tests the image that step 7 made from step 6's `dist/`, step 10 builds on that image with the summary of step 9, and step 11 tests what step 10 built. So keep steps 6 to 11 in order too, with one `BUILD_NUMBER` and `GIT_COMMIT` for all of them.
 
 ## Viewing the site
 
@@ -304,7 +309,7 @@ It runs in [the CI image](#the-ci-image) on any machine, so that a picture does 
 
 ## The container
 
-The site is served by nginx from a container. The image is the pinned unprivileged nginx image with `dist/` and `docker/nginx/` copied into it, and nothing else from this repository: `.dockerignore` lets only those two folders into a build.
+The site is served by nginx from a container. The image is the pinned unprivileged nginx image with `dist/` and `docker/nginx/` copied into it, and nothing else from this repository: `.dockerignore` lets only those two folders into a build. The base is held by its digest as well as its tag. The server's configuration belongs to root, so the server cannot rewrite it, and the image's `created` label says when it was made.
 
 To check it, build the site with `PHOTOS_DIR` set (see [Photos](#photos)), make the image and test it:
 
@@ -322,7 +327,7 @@ Run all three with one `BUILD_NUMBER` and `GIT_COMMIT`, or with neither. After a
 
 The `container` stage is Vitest files in `tests/container/`, with a config of their own, `vitest.container.config.ts`, and it writes `reports/junit/container.xml`. They are not part of `npm run test:unit`. They check:
 
-- **The container:** not root, no capability, healthy, a read-only root, and the files of this build and no others.
+- **The container:** not root, no capability, healthy, a read-only root, a configuration that is not the server's own, the time it was made, and the files of this build and no others.
 - **Routing:** a page with and without a slash on the end, the 404 page, the 204 for the missing quality summary, and addresses that would lead off the site.
 - **Headers:** each of the four security headers, once, on a 200, 204, 206, 301, 304, 400, 404 and 405, HEAD requests among them.
 - **Caching:** a year for files with a hash in their name and for photo files, `no-cache` for every other file of the build, and no year for a 404 or a 405.
@@ -384,7 +389,7 @@ The link to the missing CV is also a broken link, so `npm run test:prod` fails i
 
 ## The quality summary
 
-`npm run quality:summary` writes `reports/quality/summary.json`, the file that `/quality` draws and that the release image is to ship (§8.10 of the design spec). It reads reports and runs no gate. It gives each gate a status and its key figures, and adds the build (the number and commit from `BUILD_NUMBER` and `GIT_COMMIT`, or `local` and `unknown`, the time, and the CI's name: `CI_NAME`, or `Jenkins` where `JENKINS_URL` is set, or `a local run`) and counts of what the real build holds.
+`npm run quality:summary` writes `reports/quality/summary.json`, the file that `/quality` draws and that [the release image](#the-release-image) ships (§8.10 of the design spec). It reads reports and runs no gate. It gives each gate a status and its key figures, and adds the build (the number and commit from `BUILD_NUMBER` and `GIT_COMMIT`, or `local` and `unknown`, the time, and the CI's name: `CI_NAME`, or `Jenkins` where `JENKINS_URL` is set, or `a local run`) and counts of what the real build holds.
 
 | Gate           | Reads                                                                                                                          | Passes when                                                                           |
 | -------------- | ------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------- |
@@ -407,7 +412,7 @@ A gate whose report is not there did not run. It is `missing` in the summary, ne
 
 The file goes to `reports/quality/summary.json`, in a folder that holds nothing else. The command empties `reports/quality/` before it reads a report, so a summary that is there is the last run's.
 
-The summary reads what is in `reports/`. It cannot tell the report that an earlier run left, or that a run which was cut short left (or a run of one file or one spec), from the report of a whole run that has just ended. So the reports must be those of one run, with each command gone to its end, in this order:
+The summary reads what is in `reports/`. It cannot tell the report that an earlier run left, or that a run which was cut short left (or a run of one file or one spec), from the report of a whole run that has just ended. So the reports must be those of one run, with each command gone to its end, and passed, apart from `npm run check:placeholders`. A command can fail and leave reports that read as passed: `npm run test:visual` exits 1 for a baseline that no test looks at, and its two reports stay clean. [`npm run verify`](#verify) makes the reports those of one whole run that passed. By hand, the commands run in this order:
 
 ```
 npm run test:unit
@@ -421,4 +426,56 @@ npm run check:placeholders
 npm run quality:summary
 ```
 
-`npm run build` needs `PHOTOS_DIR`, and comes after the fixture build because both write `src/generated/photos.json`, where the albums and photos are counted. Until the CV is in, `npm run test:prod` and `npm run quality:summary` need `-- --allow-placeholders`, and `npm run check:placeholders` fails (see [Placeholders](#placeholders)).
+`npm run build` needs `PHOTOS_DIR`, and comes after the fixture build because both write `src/generated/photos.json`, where the albums and photos are counted. Until the placeholder gate passes, `npm run test:prod` and `npm run quality:summary` need `-- --allow-placeholders`, and `npm run check:placeholders` fails (see [Placeholders](#placeholders)).
+
+## The release image
+
+The release image is the candidate that was tested, with one file more: the summary of the run that tested it, which `/quality` draws. `npm run image:release` builds it from `docker/Dockerfile.release`, on the candidate of the same `BUILD_NUMBER`, with `reports/quality/` as the whole of the build's context, so nothing else can get in.
+
+It refuses, and builds nothing, in six cases:
+
+1. `reports/quality/summary.json` is not there.
+2. The file is not a summary that `/quality` can read.
+3. The summary is of another build than this one.
+4. `reports/quality/` holds anything besides the summary.
+5. The run did not pass. `-- --allow-placeholders` lets through what it lets through for [the summary](#the-quality-summary), and no more.
+6. The candidate of this build is not on the machine.
+
+The tags:
+
+- A run that passed makes `hotdog-studio:<n>`, and `hotdog-studio:latest` as well when `<n>` is digits and nothing else. `latest` is what the compose file runs when no tag is set, so a run without a build number (`hotdog-studio:local`) and a build named for its branch never move it.
+- With `-- --allow-placeholders` it makes `hotdog-studio:<n>-placeholders` alone, whether or not there was a placeholder to let through. Never the plain number, and never `latest`.
+- Three kinds of `BUILD_NUMBER` are refused, by every command that names an image: `latest`, one that ends `-candidate` and one that ends `-placeholders`. Each would give one kind of image the tag of another.
+
+`npm run test:release` starts the image as `npm run test:prod` starts the candidate, and takes the same `TARGET_URL` and `CANDIDATE_NETWORK`. It checks that `/quality/summary.json` is served as JSON, gzipped, never cached and with each security header once; that it is the summary this run wrote, and of this build; and that the image is the candidate, layer for layer, and one layer more, holding the files of `dist/` and the summary. The last two look inside the container, so they are skipped with `TARGET_URL`. It writes `reports/junit/release.xml`, which is no gate of the summary. Give it `-- --allow-placeholders` for an image that was built with it.
+
+## `verify`
+
+`npm run verify` runs every step of the CI contract after the install, on this machine, and stops at the first that fails:
+
+1. `npm run lint`
+2. `npm run test:unit`
+3. `npm run build:fixtures`
+4. `npm run test:e2e`
+5. `npm run test:visual`
+6. `npm run build`
+7. `npm run image:candidate`
+8. `npm run test:prod`
+9. `npm run check:placeholders`
+10. `npm run quality:summary`
+11. `npm run image:release`
+12. `npm run test:release`
+
+It removes `reports/` before the first of them, so that no report of an earlier run can stand in for a gate that this one did not reach. So when it passes, the reports are those of one whole run that passed, and its last line names the release image it made. It turns off the telemetry of Astro and Cypress for every step.
+
+`npm run verify -- --allow-placeholders` changes two things. The flag is handed to `test:prod`, `quality:summary`, `image:release` and `test:release`, and the run carries on past a `check:placeholders` that failed. No other step may fail. It says so loudly, first and last, and the image is tagged `-placeholders`. CI never passes the flag, and until the CV is in, a run without it stops at `npm run test:prod`.
+
+With no `PHOTOS_DIR`, or a blank one, it builds the real site with the fixture photos and says so loudly, first and last: that image is not one to deploy. One build is refused instead, before any step: without the flag and with a `BUILD_NUMBER` that is a number, the image would be tagged `latest`, so set `PHOTOS_DIR` or leave `BUILD_NUMBER` unset.
+
+**An interruption.** On Linux, Ctrl-C, `SIGTERM` or `SIGHUP` asks the step that is running to stop, once, gives it half a minute to remove what it made, ends whatever is left of it, and says which step it was. On Windows a Ctrl-C in the console reaches every program in it, and npm lets go of its script at once: `verify` returns straight away, and the step it was in removes what it made in the seconds that follow. The question `Terminate batch job (Y/N)?` that the console then asks is npm's own.
+
+It also runs in [the CI image](#the-ci-image):
+
+```
+npm run in-image -- --docker --env BUILD_NUMBER=in-image --out reports -- npm run verify -- --allow-placeholders
+```

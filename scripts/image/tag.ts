@@ -1,15 +1,17 @@
-// The candidate image's name, and how it is built. `npm run image:candidate` and `npm run test:prod`
-// both read the image's name here.
+// The names of the candidate image and of the release image, and how each is built. Every command
+// that builds or starts one reads its name here.
 
 export const IMAGE_NAME = 'hotdog-studio';
 
 type BuildEnv = { BUILD_NUMBER?: string | undefined; GIT_COMMIT?: string | undefined };
 
 /**
- * The characters Docker allows in a tag, and at most 101 of them, which with `-candidate` stays
- * inside Docker's 128.
+ * The characters Docker allows in a tag, and at most 101 of them, which with `-placeholders`, the
+ * longest of the endings, stays inside Docker's 128.
  */
 const VERSION_IN_A_TAG = /^[A-Za-z0-9_][A-Za-z0-9_.-]{0,100}$/;
+/** A version that would read as another kind of image's tag. */
+const ANOTHER_KINDS_TAG = /^latest$|-(candidate|placeholders)$/;
 
 /** The build's number and commit, or `local` and `unknown`. */
 export function buildIdentity(env: BuildEnv): { version: string; revision: string } {
@@ -17,6 +19,11 @@ export function buildIdentity(env: BuildEnv): { version: string; revision: strin
   const version = env.BUILD_NUMBER?.trim() || 'local';
   if (!VERSION_IN_A_TAG.test(version)) {
     throw new Error(`BUILD_NUMBER is "${version}", which cannot be part of an image tag`);
+  }
+  if (ANOTHER_KINDS_TAG.test(version)) {
+    throw new Error(
+      `BUILD_NUMBER is "${version}", which would give one kind of image the tag of another`,
+    );
   }
   return { version, revision: env.GIT_COMMIT?.trim() || 'unknown' };
 }
@@ -27,7 +34,7 @@ export function candidateImage(env: BuildEnv): string {
 }
 
 /** The arguments of the `docker` command that builds the candidate, run from the repository root. */
-export function candidateBuildArgs(env: BuildEnv): string[] {
+export function candidateBuildArgs(env: BuildEnv, now: Date): string[] {
   const { version, revision } = buildIdentity(env);
   return [
     'build',
@@ -39,6 +46,40 @@ export function candidateBuildArgs(env: BuildEnv): string[] {
     `VERSION=${version}`,
     '--build-arg',
     `REVISION=${revision}`,
+    '--build-arg',
+    `CREATED=${now.toISOString()}`,
     '.',
+  ];
+}
+
+/**
+ * `hotdog-studio:<version>`, and `latest` when the version is a number, for a run that passed. With
+ * `--allow-placeholders`, `hotdog-studio:<version>-placeholders` alone, whether or not there was a
+ * placeholder to let through.
+ */
+export function releaseTags(env: BuildEnv, allowPlaceholders: boolean): [string, ...string[]] {
+  const { version } = buildIdentity(env);
+  if (allowPlaceholders) return [`${IMAGE_NAME}:${version}-placeholders`];
+  // `latest` is what the compose file runs when no tag is set, so only a numbered build moves it.
+  const latest = /^\d+$/.test(version) ? [`${IMAGE_NAME}:latest`] : [];
+  return [`${IMAGE_NAME}:${version}`, ...latest];
+}
+
+/** The first of the tags: the image that `npm run test:release` starts. */
+export function releaseImage(env: BuildEnv, allowPlaceholders: boolean): string {
+  return releaseTags(env, allowPlaceholders)[0];
+}
+
+/** The arguments of the `docker` command that builds the release image, run from the root. */
+export function releaseBuildArgs(env: BuildEnv, allowPlaceholders: boolean): string[] {
+  return [
+    'build',
+    '--file',
+    'docker/Dockerfile.release',
+    ...releaseTags(env, allowPlaceholders).flatMap((tag) => ['--tag', tag]),
+    '--build-arg',
+    `CANDIDATE=${candidateImage(env)}`,
+    // The whole context: the folder that holds the summary and nothing else.
+    'reports/quality',
   ];
 }

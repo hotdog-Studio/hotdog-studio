@@ -32,21 +32,19 @@ The real build must not ship placeholders. The roadmap lists what it needs under
 
 The deploy can go without Reel Raffle's product page and the Cypress write-up, which are written and left out of git until they have been read.
 
-One warning from the follow-ups note: `/quality` describes all ten gates in the present tense. Until the gates of roadmap step 6 are built, a deployed `/quality` describes checks that do not run yet. Deploy after step 6, or trim the list for that deploy.
-
 ## Which image
 
 `IMAGE_TAG` names a tag of `hotdog-studio` that the Docker engine which runs the compose file already has: nothing in this repository pushes or pulls one.
 
-The file's default, `latest`, exists only once roadmap step 6 has built the release image. Until then the image to run is a candidate, `IMAGE_TAG=<n>-candidate`. These three commands make it and test it, and need Node, the dependencies that `npm ci` installs, and Docker (see the [prerequisites](../README.md#prerequisites)). Run all three on one checkout, with one `BUILD_NUMBER` and `GIT_COMMIT` in the environment:
+The image to run is a release image, `IMAGE_TAG=<n>`: a candidate that passed every gate, with the results of that run. [`npm run verify`](../README.md#verify) makes one. It needs Node, the dependencies that `npm ci` installs, Docker, Chrome and Firefox (see the [prerequisites](../README.md#prerequisites)). Run it on one checkout, with `BUILD_NUMBER`, `GIT_COMMIT` and `PHOTOS_DIR` in the environment:
 
 ```
-npm run build
-npm run image:candidate
-npm run test:prod
+npm run verify
 ```
 
-`<n>` is `BUILD_NUMBER`. Without one, the tag is `local-candidate`. Give every image that is deployed a `BUILD_NUMBER` of its own: a date such as `20261226` will do. A second build under a number already used, or under none, takes the tag for itself and leaves the earlier image without a name, and then there is nothing to roll back to. Build with `PHOTOS_DIR` set to your own photos. An image built from `PHOTOS_DIR=fixtures/photos` holds made-up photos and is never one to deploy.
+Until the CV is in, it stops at the link gate (see [Before the first deploy](#before-the-first-deploy)).
+
+`<n>` is `BUILD_NUMBER`. `latest`, the file's default, goes with a build number that is a number, such as a date. Without a number the tag is `local`, and `latest` stays where it was. Give every image that is deployed a `BUILD_NUMBER` of its own: a date such as `20261226` will do. A second build under a number already used, or under none, takes the tag for itself and leaves the earlier image without a name, and then there is nothing to roll back to. Set `PHOTOS_DIR` to your own photos: an image built from `PHOTOS_DIR=fixtures/photos` holds made-up photos and is never one to deploy. Nor is a tag that ends `-placeholders` or `-candidate`.
 
 ## Deploying
 

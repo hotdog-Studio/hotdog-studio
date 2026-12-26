@@ -26,6 +26,9 @@
     "test:prod": "tsx scripts/prod/run.ts",
     "check:placeholders": "tsx scripts/quality/placeholders.ts",
     "quality:summary": "tsx scripts/quality/summary.ts",
+    "image:release": "tsx scripts/image/release.ts",
+    "test:release": "tsx scripts/prod/release.ts",
+    "verify": "tsx scripts/verify/run.ts",
     "in-image": "tsx scripts/ci/in-image.ts"
   },
   "dependencies": {

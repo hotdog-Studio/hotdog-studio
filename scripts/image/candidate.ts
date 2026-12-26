@@ -10,7 +10,7 @@ function fail(message: string): never {
 
 function buildArgs(): string[] {
   try {
-    return candidateBuildArgs(process.env);
+    return candidateBuildArgs(process.env, new Date());
   } catch (error) {
     // The message says what to change. A stack would only bury it.
     fail(error instanceof Error ? error.message : String(error));

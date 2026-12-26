@@ -1,17 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { CONTAINER, firstAddress, get, isHashed, isPhoto } from './site';
+import { CONTAINER, firstAddress, get, isHashed, isPhoto, SECURITY, security } from './site';
 
-// Spec §10.2, word for word.
-const SECURITY = {
-  'content-security-policy':
-    "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: https://img.shields.io https://github.com; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'; frame-ancestors 'none'",
-  'x-content-type-options': 'nosniff',
-  'referrer-policy': 'strict-origin-when-cross-origin',
-  'permissions-policy': 'camera=(), microphone=(), geolocation=()',
-};
-// A header sent twice reads as its value twice over, so equality also says "once".
-const security = (response: Response) =>
-  Object.fromEntries(Object.keys(SECURITY).map((name) => [name, response.headers.get(name)]));
 const asset = firstAddress(
   'hashed stylesheet',
   (address) => isHashed(address) && address.endsWith('.css'),

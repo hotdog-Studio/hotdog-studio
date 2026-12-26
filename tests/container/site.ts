@@ -22,6 +22,22 @@ export const CONTAINER: string | undefined = process.env.CANDIDATE_CONTAINER || 
 export const YEAR = 'public, max-age=31536000, immutable';
 export const NO_CACHE = 'no-cache';
 
+/** The four security headers of spec §10.2, by lower-case name, word for word. */
+export const SECURITY: Record<string, string> = {
+  'content-security-policy':
+    "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: https://img.shields.io https://github.com; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'; frame-ancestors 'none'",
+  'x-content-type-options': 'nosniff',
+  'referrer-policy': 'strict-origin-when-cross-origin',
+  'permissions-policy': 'camera=(), microphone=(), geolocation=()',
+};
+
+/** The four as an answer carries them. A header sent twice reads as its value twice over. */
+export function security(response: Response): Record<string, string | null> {
+  return Object.fromEntries(
+    Object.keys(SECURITY).map((name) => [name, response.headers.get(name)]),
+  );
+}
+
 /** Asks the site for `path` and follows no redirect. */
 export function get(
   path: string,

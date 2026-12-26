@@ -1,4 +1,5 @@
-// The stages of `npm run test:prod`, and how one runs a program against the candidate.
+// The stages of `npm run test:prod` and `npm run test:release`, and how one runs a program against
+// the candidate.
 import { inCheckout } from '../checkout';
 import type { Candidate } from './candidate';
 import { problemOf, runProgram } from './program';
@@ -87,10 +88,24 @@ export function stagePrograms(options: { allowPlaceholders: boolean }): StagePro
   ];
 }
 
+const stageOf = ({ name, reports, script, args }: StageProgram): Stage => ({
+  name,
+  reports,
+  run: (candidate, interrupted) => runNode(script, args, candidate, interrupted),
+});
+
 export function stagesFor(options: { allowPlaceholders: boolean }): Stage[] {
-  return stagePrograms(options).map(({ name, reports, script, args }) => ({
-    name,
-    reports,
-    run: (candidate, interrupted) => runNode(script, args, candidate, interrupted),
-  }));
+  return stagePrograms(options).map(stageOf);
+}
+
+/** The one stage of `npm run test:release`. It is no gate: the summary it asks for is written already. */
+export const RELEASE_STAGE: StageProgram = {
+  name: 'release',
+  reports: ['reports/junit/release.xml'],
+  script: 'node_modules/vitest/vitest.mjs',
+  args: ['run', '--config', 'vitest.release.config.ts'],
+};
+
+export function releaseStages(): Stage[] {
+  return [stageOf(RELEASE_STAGE)];
 }

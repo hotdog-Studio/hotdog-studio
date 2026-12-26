@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { readdirSync, readFileSync } from 'node:fs';
+import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { buildIdentity } from '../../scripts/image/tag';
 import { built, builtFiles, CONTAINER, docker } from './site';
@@ -46,6 +46,22 @@ describe.skipIf(CONTAINER === undefined)('the running container', { timeout: 60_
       ['0000000000000000'],
       ['1'],
     ]);
+  });
+
+  // The base image gives the configuration to the server's own user. Were that left, only the
+  // read-only root would keep a server that was broken into from rewriting it.
+  it('owns nothing of its own configuration', () => {
+    expect(docker('exec', id, 'find', '/etc/nginx', '-user', 'nginx')).toBe('');
+  });
+
+  // The base image has a label of that name, with the day the base image was built.
+  it('says when it was made, which is after the site it holds was built', () => {
+    const labels = inspect('.Config.Labels') as Record<string, string>;
+    const made = labels['org.opencontainers.image.created'] ?? '';
+    expect(made).toMatch(/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z$/);
+    expect(Date.parse(made)).toBeGreaterThanOrEqual(
+      Math.floor(statSync('dist/index.html').mtimeMs),
+    );
   });
 
   it('calls itself healthy', () => {

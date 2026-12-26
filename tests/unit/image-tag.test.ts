@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { buildIdentity, candidateBuildArgs, candidateImage } from '../../scripts/image/tag';
+import {
+  buildIdentity,
+  candidateBuildArgs,
+  candidateImage,
+  releaseBuildArgs,
+  releaseImage,
+  releaseTags,
+} from '../../scripts/image/tag';
 
 describe("the candidate image's name", () => {
   it('a build is named by its number and its commit, and a build with neither says so', () => {
@@ -43,7 +50,12 @@ describe("the candidate image's name", () => {
 
   it('the candidate is hotdog-studio:<n>-candidate, built from docker/Dockerfile with the repository root as its context', () => {
     expect(candidateImage({})).toBe('hotdog-studio:local-candidate');
-    expect(candidateBuildArgs({ BUILD_NUMBER: '42', GIT_COMMIT: 'abc1234' })).toEqual([
+    expect(
+      candidateBuildArgs(
+        { BUILD_NUMBER: '42', GIT_COMMIT: 'abc1234' },
+        new Date('2026-12-25T10:30:00Z'),
+      ),
+    ).toEqual([
       'build',
       '--file',
       'docker/Dockerfile',
@@ -53,7 +65,83 @@ describe("the candidate image's name", () => {
       'VERSION=42',
       '--build-arg',
       'REVISION=abc1234',
+      '--build-arg',
+      'CREATED=2026-12-25T10:30:00.000Z',
       '.',
+    ]);
+  });
+});
+
+describe("the release image's name", () => {
+  it('a run that passed makes hotdog-studio:<n>, and latest too when the build number is a number', () => {
+    expect(releaseTags({ BUILD_NUMBER: '42' }, false)).toEqual([
+      'hotdog-studio:42',
+      'hotdog-studio:latest',
+    ]);
+    expect(releaseTags({ BUILD_NUMBER: '20261226' }, false)).toEqual([
+      'hotdog-studio:20261226',
+      'hotdog-studio:latest',
+    ]);
+    // A run on somebody's own machine has no number, and a branch's build in CI is named for its
+    // branch. Neither is what a deploy would run, so neither moves latest.
+    expect(releaseTags({}, false)).toEqual(['hotdog-studio:local']);
+    expect(releaseTags({ BUILD_NUMBER: ' ' }, false)).toEqual(['hotdog-studio:local']);
+    expect(releaseTags({ BUILD_NUMBER: 'gates-42' }, false)).toEqual(['hotdog-studio:gates-42']);
+  });
+
+  it('a run that was given --allow-placeholders makes one tag of its own: never the plain number, never latest', () => {
+    expect(releaseTags({ BUILD_NUMBER: '42' }, true)).toEqual(['hotdog-studio:42-placeholders']);
+    expect(releaseTags({}, true)).toEqual(['hotdog-studio:local-placeholders']);
+    expect([
+      releaseImage({ BUILD_NUMBER: '42' }, true),
+      releaseImage({ BUILD_NUMBER: '42' }, false),
+    ]).toEqual(['hotdog-studio:42-placeholders', 'hotdog-studio:42']);
+  });
+
+  it.each(['latest', '7-placeholders', '7-candidate'])(
+    'refuses the build number "%s", which would give one kind of image the tag of another',
+    (number) => {
+      for (const name of [
+        candidateImage,
+        (env: { BUILD_NUMBER: string }) => releaseTags(env, false),
+        (env: { BUILD_NUMBER: string }) => releaseTags(env, true),
+      ]) {
+        expect(() => name({ BUILD_NUMBER: number })).toThrow(
+          `BUILD_NUMBER is "${number}", which would give one kind of image the tag of another`,
+        );
+      }
+    },
+  );
+
+  it('takes a build number that only holds one of those words', () => {
+    expect(releaseTags({ BUILD_NUMBER: 'latest-7' }, false)[0]).toBe('hotdog-studio:latest-7');
+    expect(candidateImage({ BUILD_NUMBER: 'candidate-7' })).toBe(
+      'hotdog-studio:candidate-7-candidate',
+    );
+  });
+
+  it('is built on the candidate of the same build, with the folder that holds the summary as its whole context', () => {
+    expect(releaseBuildArgs({ BUILD_NUMBER: '42' }, false)).toEqual([
+      'build',
+      '--file',
+      'docker/Dockerfile.release',
+      '--tag',
+      'hotdog-studio:42',
+      '--tag',
+      'hotdog-studio:latest',
+      '--build-arg',
+      'CANDIDATE=hotdog-studio:42-candidate',
+      'reports/quality',
+    ]);
+    expect(releaseBuildArgs({}, true)).toEqual([
+      'build',
+      '--file',
+      'docker/Dockerfile.release',
+      '--tag',
+      'hotdog-studio:local-placeholders',
+      '--build-arg',
+      'CANDIDATE=hotdog-studio:local-candidate',
+      'reports/quality',
     ]);
   });
 });

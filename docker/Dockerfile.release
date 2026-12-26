@@ -1,0 +1,8 @@
+# The release image (spec §10.1): the candidate that was tested, and the results of testing it.
+# Built with reports/quality/ as its whole context, so nothing else can enter the image.
+ARG CANDIDATE
+FROM ${CANDIDATE}
+
+# 755, as every other file of the site has: a build on Windows and one on Linux then make the same
+# image.
+COPY --chmod=755 summary.json /usr/share/nginx/html/quality/summary.json
