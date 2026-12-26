@@ -24,7 +24,7 @@ Remove-Item Env:TARGET_URL
 The real build must not ship placeholders. The roadmap lists what it needs under [Step 4: what the first deploy needs from Thomas](../docs/superpowers/notes/2026-12-24-roadmap.md#step-4-what-the-first-deploy-needs-from-thomas):
 
 - the tagline, pitch and open-to-work message in `src/site.config.ts`, and the LinkedIn URL;
-- the CV as a public-safe PDF at `public/cv/thomas-southcott-cv.pdf`. Switching `openToWork.enabled` off hides only the hero's button: the About page shows its "Download CV" button whatever that says (the [About design](../docs/superpowers/specs/2026-12-25-about-and-side-projects-design.md), §4.5), and nothing checks that the file is there;
+- the CV as a public-safe PDF at `public/cv/thomas-southcott-cv.pdf`. Switching `openToWork.enabled` off hides only the hero's button: the About page shows its "Download CV" button whatever that says (the [About design](../docs/superpowers/specs/2026-12-25-about-and-side-projects-design.md), §4.5). `npm run check:placeholders` fails while the file is missing, and the link gate of `npm run test:prod` fails on the link to it;
 - the About page in `src/content/about.md`: your job titles and Cubic's dates, which are `TODO(thomas)` values the page shows; any points of interest from Volue, which has a one-line summary and no points; whether education belongs in the history; and the bio, work history and skills that Claude drafted, read and corrected;
 - at least one photo album in `PHOTOS_DIR`, because the real build refuses to run with none;
 - the side-project list in `src/content/side-projects.yaml`, read: Claude wrote three of its four descriptions;
@@ -42,7 +42,7 @@ The image to run is a release image, `IMAGE_TAG=<n>`: a candidate that passed ev
 npm run verify
 ```
 
-Until the CV is in, it stops at the link gate (see [Before the first deploy](#before-the-first-deploy)).
+Until the CV is in, it stops at the link gate of `npm run test:prod`, and with the CV in and a placeholder left on a page, at `npm run check:placeholders` (see [Before the first deploy](#before-the-first-deploy)).
 
 `<n>` is `BUILD_NUMBER`. `latest`, the file's default, goes with a build number that is a number, such as a date. Without a number the tag is `local`, and `latest` stays where it was. Give every image that is deployed a `BUILD_NUMBER` of its own: a date such as `20261226` will do. A second build under a number already used, or under none, takes the tag for itself and leaves the earlier image without a name, and then there is nothing to roll back to. Set `PHOTOS_DIR` to your own photos: an image built from `PHOTOS_DIR=fixtures/photos` holds made-up photos and is never one to deploy. Nor is a tag that ends `-placeholders` or `-candidate`.
 

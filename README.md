@@ -48,23 +48,39 @@ Run one file of the unit tests through `npm run test:unit`, as above, and not wi
 
 ## CI order
 
-CI runs these steps in order, and each exits non-zero on failure. These are steps 1 to 11 of the CI contract in section 9 of the design spec. Visual regression is part of step 5, beside `npm run test:e2e`. [`npm run verify`](#verify) runs steps 2 to 11 on one machine.
+These are steps 1 to 11 of the CI contract in section 9 of the design spec, in order, and each exits non-zero on failure. Every step is built. [`npm run verify`](#verify) runs steps 2 to 11 on a developer's machine. CI is to run each step inside [the CI image](#the-ci-image), as the draft of [the Jenkinsfile](#the-jenkinsfile) does.
 
 1. `npm ci` installs the locked dependencies.
 2. `npm run lint` runs the static checks.
 3. `npm run test:unit` runs the unit tests.
 4. `npm run build:fixtures` builds the fixture site.
-5. `npm run test:e2e` tests that fixture build in the browser, and `npm run test:visual` compares its pictures (see [Visual regression](#visual-regression)).
+5. `npm run test:e2e` tests that fixture build in the browser, then `npm run test:visual` compares its pictures (see [Visual regression](#visual-regression)).
 6. `npm run build` builds the real site. It needs `PHOTOS_DIR` set (see [Photos](#photos)) and fails before building without it.
 7. `npm run image:candidate` builds the candidate image from `dist/`.
-8. `npm run test:prod` starts that image and checks it.
+8. `npm run test:prod` starts that image and checks it, then `npm run check:placeholders` reads `dist/` for what is still to come from the owner (see [Placeholders](#placeholders)).
 9. `npm run quality:summary` writes the summary of the run from the reports of the gates (see [The quality summary](#the-quality-summary)).
 10. `npm run image:release` adds that summary to the candidate, if the run passed (see [The release image](#the-release-image)).
 11. `npm run test:release` starts the release image and checks it.
 
-Between steps 8 and 9, `npm run check:placeholders` reads `dist/` for what is still to come from the owner (see [Placeholders](#placeholders)).
+Step 5 serves what step 4 built, so keep that order. Step 8 tests the image that step 7 made from step 6's `dist/`, step 10 builds on that image with the summary of step 9, and step 11 tests what step 10 built. So run steps 6 to 11 in order too, on one checkout, with one `BUILD_NUMBER` and `GIT_COMMIT` for all of them. The summary reads whatever is under `reports/` and cannot tell an earlier run's report from this run's, so only this run's may be there: `npm run verify` removes the folder before its first step.
 
-Step 5 serves what step 4 built, so keep that order. Step 8 tests the image that step 7 made from step 6's `dist/`, step 10 builds on that image with the summary of step 9, and step 11 tests what step 10 built. So keep steps 6 to 11 in order too, with one `BUILD_NUMBER` and `GIT_COMMIT` for all of them.
+## The Jenkinsfile
+
+The `Jenkinsfile` at the root of the repository is a draft that no Jenkins job has run. Its comment says what its stages are and where they run. It copies the checkout into its container by way of a file, so that a `tar` which fails stops the build, and it looks three times for what a stopped stage left on the build's network: the two safeguards that `npm run in-image` has in its own way.
+
+The job must be a multibranch pipeline that polls the repository, and it must never build a pull request from a fork: the repository is public, and a pull request can change the file that refuses one.
+
+It reads three Jenkins globals:
+
+- `HOTDOG_STUDIO_PHOTOS_DIR`, the folder of photo originals, as a path on the Docker host. It is required.
+- `HOTDOG_STUDIO_REGISTRY`, where a push sends the release image. It is `127.0.0.1:5000` when unset.
+- `PROXY_NETWORK`, read by `deploy/docker-compose.yml`. It is optional.
+
+It has two parameters, `PUSH` and `DEPLOY`, both off unless ticked for one build, and both for `main` alone.
+
+Lighthouse's HTML reports are in the `reports/` folder that the job archives. No plugin publishes them.
+
+`tests/unit/jenkinsfile.test.ts` holds the file's npm stages to the steps of [`verify`](#verify).
 
 ## Viewing the site
 
@@ -468,7 +484,7 @@ The tags:
 
 It removes `reports/` before the first of them, so that no report of an earlier run can stand in for a gate that this one did not reach. So when it passes, the reports are those of one whole run that passed, and its last line names the release image it made. It turns off the telemetry of Astro and Cypress for every step.
 
-`npm run verify -- --allow-placeholders` changes two things. The flag is handed to `test:prod`, `quality:summary`, `image:release` and `test:release`, and the run carries on past a `check:placeholders` that failed. No other step may fail. It says so loudly, first and last, and the image is tagged `-placeholders`. CI never passes the flag, and until the CV is in, a run without it stops at `npm run test:prod`.
+`npm run verify -- --allow-placeholders` changes two things. The flag is handed to `test:prod`, `quality:summary`, `image:release` and `test:release`, and the run carries on past a `check:placeholders` that failed. No other step may fail. It says so loudly, first and last, and the image is tagged `-placeholders`. CI never passes the flag. Until the CV is in, a run without it stops at `npm run test:prod`, and with the CV in and a placeholder left on a page, it stops at `npm run check:placeholders`.
 
 With no `PHOTOS_DIR`, or a blank one, it builds the real site with the fixture photos and says so loudly, first and last: that image is not one to deploy. One build is refused instead, before any step: without the flag and with a `BUILD_NUMBER` that is a number, the image would be tagged `latest`, so set `PHOTOS_DIR` or leave `BUILD_NUMBER` unset.
 
