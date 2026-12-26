@@ -213,10 +213,18 @@ export async function startCandidate(
     // has the name this run gave it. An interruption ends the command and not the engine's work, so
     // the name is then asked for again and again until the container would have come.
     const tries = interrupted.aborted ? LATE_TRIES : 1;
+    let failure: Error | undefined;
     for (let attempt = 1; attempt <= tries; attempt += 1) {
-      await remove(name, deps);
+      failure = undefined;
+      try {
+        await remove(name, deps);
+      } catch (error) {
+        // The next try may do what this one could not. Only the last one's failure counts.
+        failure = error instanceof Error ? error : new Error(messageOf(error));
+      }
       if (attempt < tries) await sleep(deps.pollMs);
     }
+    if (failure !== undefined) throw failure;
   };
 
   const url = candidateUrl(name, target);

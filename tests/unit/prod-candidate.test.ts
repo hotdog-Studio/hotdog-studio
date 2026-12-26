@@ -184,6 +184,21 @@ describe('startCandidate', () => {
     expect(removals(docker.calls)).toEqual(Array.from({ length: 8 }, () => BY_NAME));
   });
 
+  it('goes on with those removals when the first of them fails, and fails only if the last one does', async () => {
+    const interrupted = AbortSignal.abort();
+    const create = [failed('Command failed: docker create')];
+    const once = fake({ create, rm: [failed('the engine is busy'), ok()] });
+    await expect(start(once.deps, interrupted)).rejects.toThrow(
+      /^The run was interrupted before the candidate was healthy$/,
+    );
+    expect(removals(once.calls)).toHaveLength(8);
+    const always = fake({ create, rm: [failed('the engine is busy')] });
+    await expect(start(always.deps, interrupted)).rejects.toThrow(
+      `Could not remove the candidate ${NAME}: the engine is busy`,
+    );
+    expect(removals(always.calls)).toHaveLength(8);
+  });
+
   it('waits for a port that answers a moment after the container is healthy', async () => {
     const docker = fake({}, { answers: [false, false, true] });
     expect((await start(docker.deps)).candidate.containerId).toBe(ID);

@@ -6,6 +6,7 @@ import { randomBytes } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
+import { withCleanUp } from './clean-up';
 import { CI_PREFIX, ciImage, createArgs, parseInImageArgs, type InImageArgs } from './image';
 import { bringBack, refuseWhatWouldBeLost, type Copied } from './outs';
 
@@ -76,26 +77,6 @@ function copyFrom(id: string, out: string, into: string): Promise<Copied> {
   });
 }
 
-/** How often what an interrupted command may have left on its way is looked for, a quarter of a second apart. */
-const LATE_TRIES = 8;
-
-/**
- * Removes, by id, what the command started on the run's own network, and then the network. Nothing
- * else on the machine is on that network, so everything found there is this run's.
- */
-async function removeNetwork(name: string, interrupted: boolean): Promise<void> {
-  // A command that was cut off may have left the engine making a container still.
-  const tries = interrupted ? LATE_TRIES : 1;
-  for (let attempt = 1; attempt <= tries; attempt += 1) {
-    const left = docker('ps', '--all', '--quiet', '--no-trunc', '--filter', `network=${name}`);
-    for (const container of left.split('\n').filter(Boolean)) {
-      docker('rm', '--force', '--volumes', container);
-    }
-    if (attempt < tries) await sleep(250);
-  }
-  docker('network', 'rm', name);
-}
-
 async function run(args: InImageArgs): Promise<number> {
   refuseWhatWouldBeLost(args.outs);
   const image = ciImage(readFileSync(DOCKERFILE, 'utf8'));
@@ -105,7 +86,7 @@ async function run(args: InImageArgs): Promise<number> {
   if (args.docker) docker('network', 'create', name);
   let id: string | undefined;
   let interrupted = false;
-  try {
+  const work = async (): Promise<number> => {
     id = docker(...createArgs({ ...args, image, name, network: args.docker ? name : undefined }));
     const container = id;
     // An interruption ends the container at once, and with it everything inside: nothing in there
@@ -135,10 +116,13 @@ async function run(args: InImageArgs): Promise<number> {
     if (interrupted || !Number.isInteger(code)) return 1;
     // A command that passed, and whose result could not be brought back, has not passed.
     return !brought && code === 0 ? 1 : code;
-  } finally {
-    if (id !== undefined) docker('rm', '--force', '--volumes', id);
-    if (args.docker) await removeNetwork(name, interrupted);
-  }
+  };
+  const made = () => ({ container: id, network: args.docker ? name : undefined, interrupted });
+  return withCleanUp(work, made, {
+    docker,
+    say: (line) => console.error(line),
+    pause: () => sleep(250),
+  });
 }
 
 try {
