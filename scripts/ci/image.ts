@@ -30,12 +30,27 @@ export interface InImageArgs {
   readonly command: readonly string[];
 }
 
+/** The names a path goes through, split at either kind of slash, without the empty ones and `.`. */
+function partsOf(path: string): string[] {
+  return path.split(/[\\/]/).filter((part) => part !== '' && part !== '.');
+}
+
+/** True of an `--out` path under reports/, the one folder that holds nothing but what a run wrote. */
+export function underReports(out: string): boolean {
+  return partsOf(out)[0] === 'reports';
+}
+
+/** The `--out` paths that are brought back: all of them, and after an interruption those under reports/ alone. */
+export function outsToBring(outs: readonly string[], interrupted: boolean): string[] {
+  return interrupted ? outs.filter(underReports) : [...outs];
+}
+
 /**
  * Refuses a path that the copy back must not replace: one outside the repository, the repository
  * itself, or git's own folder, whatever the letter case, which Windows does not tell apart.
  */
 function checkOut(out: string): string {
-  const parts = out.split(/[\\/]/).filter((part) => part !== '' && part !== '.');
+  const parts = partsOf(out);
   const absolute = /^([\\/]|[A-Za-z]:)/.test(out);
   if (absolute || parts.includes('..') || (parts[0]?.toLowerCase() ?? '.git') === '.git') {
     throw new Error(`--out takes a path inside the repository, not "${out}"`);

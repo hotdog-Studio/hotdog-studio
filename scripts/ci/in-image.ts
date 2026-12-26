@@ -6,7 +6,15 @@ import { randomBytes } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, rmSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
-import { CI_PREFIX, ciImage, createArgs, parseInImageArgs, type InImageArgs } from './image';
+import {
+  CI_PREFIX,
+  ciImage,
+  createArgs,
+  outsToBring,
+  parseInImageArgs,
+  underReports,
+  type InImageArgs,
+} from './image';
 
 const DOCKERFILE = 'docker/ci/Dockerfile';
 
@@ -49,16 +57,19 @@ async function copyIn(id: string): Promise<void> {
 }
 
 /**
- * `--out` removes what it names here before the container's copy arrives. A path that git does not
- * ignore went into the container with the copy, so the container's is this checkout's own as the
- * command left it. A path that git ignores never travelled, and only reports/ holds nothing but
- * what a run wrote: any other would be removed here and nothing put back.
+ * `--out` removes what it names here before the container's copy arrives. What git does not ignore
+ * went into the container with the copy, so the container's is this checkout's own as the command
+ * left it. What git ignores never travelled, and only reports/ holds nothing but what a run wrote:
+ * anywhere else it would be removed here and nothing put back. So outside reports/ a path is
+ * refused if git ignores it, and if it holds anything that git ignores.
  */
 function refuseWhatWouldBeLost(outs: readonly string[]): void {
   for (const out of outs) {
-    const parts = out.split(/[\\/]/).filter((part) => part !== '' && part !== '.');
-    if (parts[0] === 'reports') continue;
-    const path = parts.join('/');
+    if (underReports(out)) continue;
+    const path = out
+      .split(/[\\/]/)
+      .filter((part) => part !== '' && part !== '.')
+      .join('/');
     // As a file and as a folder: a pattern such as `dist/` takes a path that is not there yet only
     // when it is asked with the slash. Anything but "not ignored" from either is a refusal.
     const kept = [path, `${path}/`].every(
@@ -70,12 +81,29 @@ function refuseWhatWouldBeLost(outs: readonly string[]): void {
         `--out replaces what it names, and git ignores "${out}", so no copy of it went into the container: only a path under reports/ may be replaced that way`,
       );
     }
+    // The path itself is not ignored, and a folder of that kind may still hold what is.
+    const held = spawnSync(
+      'git',
+      ['ls-files', '--others', '--ignored', '--exclude-standard', '--directory', '--', path],
+      { encoding: 'utf8' },
+    );
+    if (held.status !== 0) {
+      throw new Error(`--out could not be checked: git did not say what it ignores under "${out}"`);
+    }
+    if (held.stdout !== '') {
+      const [first] = held.stdout.split('\n');
+      throw new Error(
+        `--out replaces what it names, and "${out}" holds ${first}, which git ignores, so no copy of that went into the container: name a narrower path`,
+      );
+    }
   }
 }
 
 /**
- * Replaces each `--out` path here with the container's. One that the command did not make is said,
- * and is gone from here too: a report of an earlier run must not stand in for this one's.
+ * Replaces each of these `--out` paths here with the container's. One that the command did not make
+ * is said, and is gone from here too: a report of an earlier run must not stand in for this one's.
+ * After an interruption it is given the paths under reports/ alone: a command cut off half way may
+ * have left any other half written, and that must not take the place of what the checkout holds.
  */
 function copyOut(id: string, outs: readonly string[]): void {
   for (const out of outs) {
@@ -135,7 +163,11 @@ async function run(args: InImageArgs): Promise<number> {
     });
     // The command line that was attached can go before the container has. Its code is the command's.
     const code = Number(docker('wait', container));
-    copyOut(container, args.outs);
+    const brought = outsToBring(args.outs, interrupted);
+    for (const out of args.outs) {
+      if (!brought.includes(out)) console.error(`[in-image] interrupted: ${out} is left as it was`);
+    }
+    copyOut(container, brought);
     return interrupted || !Number.isInteger(code) ? 1 : code;
   } finally {
     if (id !== undefined) docker('rm', '--force', '--volumes', id);

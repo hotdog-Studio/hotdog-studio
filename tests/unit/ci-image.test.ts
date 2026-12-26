@@ -5,7 +5,9 @@ import {
   CI_PREFIX,
   ciImage,
   createArgs,
+  outsToBring,
   parseInImageArgs,
+  underReports,
 } from '../../scripts/ci/image';
 
 const dockerfile = readFileSync('docker/ci/Dockerfile', 'utf8');
@@ -119,6 +121,28 @@ describe('the command line of in-image', () => {
       );
     },
   );
+});
+
+describe('what an in-image run brings back', () => {
+  it.each(['reports', 'reports/visual', './reports/junit/visual.xml', 'reports\\visual'])(
+    'takes "%s" for a path under reports/',
+    (out) => {
+      expect(underReports(out)).toBe(true);
+    },
+  );
+
+  it.each(['reportsx', 'docs/reports', 'cypress/visual/baselines'])(
+    'takes "%s" for a path that is not under reports/',
+    (out) => {
+      expect(underReports(out)).toBe(false);
+    },
+  );
+
+  it('is every --out path, and after an interruption only the reports', () => {
+    const outs = ['reports/visual', 'cypress/visual/baselines'];
+    expect(outsToBring(outs, false)).toEqual(['reports/visual', 'cypress/visual/baselines']);
+    expect(outsToBring(outs, true)).toEqual(['reports/visual']);
+  });
 });
 
 describe('the container of an in-image run', () => {
