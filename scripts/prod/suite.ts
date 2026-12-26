@@ -20,6 +20,14 @@ export interface SuiteDeps {
   clearReports(paths: readonly string[]): void;
 }
 
+export interface SuiteResult {
+  readonly outcomes: readonly StageOutcome[];
+  /** Why the candidate is still there, when it could not be removed. */
+  readonly leftBehind: string | undefined;
+}
+
+const messageOf = (error: unknown): string => (error instanceof Error ? error.message : `${error}`);
+
 async function runStage(
   stage: Stage,
   candidate: Candidate,
@@ -33,8 +41,10 @@ async function runStage(
   try {
     problem = await stage.run(candidate, interrupted);
   } catch (error) {
-    problem = `did not run: ${error instanceof Error ? error.message : String(error)}`;
+    problem = `did not run: ${messageOf(error)}`;
   }
+  // Whatever the stage says of its own end, the interruption is why it did not pass.
+  if (interrupted.aborted && problem !== undefined) problem = 'cut short: the run was interrupted';
   return { stage: stage.name, seconds: (performance.now() - started) / 1000, problem };
 }
 
@@ -42,17 +52,21 @@ export async function runStages(
   stages: readonly Stage[],
   deps: SuiteDeps,
   interrupted: AbortSignal,
-): Promise<StageOutcome[]> {
+): Promise<SuiteResult> {
   // Before the candidate starts: a run that stops there must not leave an earlier run's reports.
   deps.clearReports(stages.flatMap((stage) => stage.reports));
   const { candidate, stop } = await deps.start();
   const outcomes: StageOutcome[] = [];
+  // runStage never throws, so the candidate is always reached for removal.
+  for (const stage of stages) outcomes.push(await runStage(stage, candidate, interrupted));
+  // A candidate that will not go must not cost the run its summary.
+  let leftBehind: string | undefined;
   try {
-    for (const stage of stages) outcomes.push(await runStage(stage, candidate, interrupted));
-  } finally {
     await stop();
+  } catch (error) {
+    leftBehind = messageOf(error);
   }
-  return outcomes;
+  return { outcomes, leftBehind };
 }
 
 export function summaryLine({ stage, seconds, problem }: StageOutcome): string {
@@ -61,7 +75,8 @@ export function summaryLine({ stage, seconds, problem }: StageOutcome): string {
   return problem === undefined ? line : `${line}: ${problem}`;
 }
 
-export function exitCode(outcomes: readonly StageOutcome[]): 0 | 1 {
+export function exitCode({ outcomes, leftBehind }: SuiteResult): 0 | 1 {
   // A run of nothing is not a pass.
-  return outcomes.length > 0 && outcomes.every(({ problem }) => problem === undefined) ? 0 : 1;
+  const passed = outcomes.length > 0 && outcomes.every(({ problem }) => problem === undefined);
+  return passed && leftBehind === undefined ? 0 : 1;
 }

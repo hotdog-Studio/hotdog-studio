@@ -96,18 +96,30 @@ async function runningSite(url: string, deps: CandidateDeps): Promise<Candidate>
   return { url, containerId: undefined };
 }
 
-async function create(
-  args: readonly string[],
-  image: string,
-  deps: CandidateDeps,
-): Promise<string> {
-  const result = await deps.docker(args);
-  if (result.code === 0) return result.stdout.trim();
-  if (/no such image/i.test(said(result))) {
-    throw new Error(`There is no image ${image}. Run \`npm run image:candidate\` first`);
+/** How often a container that may still be on its way is removed by name, `pollMs` apart. */
+const LATE_TRIES = 8;
+/** How often a healthy candidate is asked for its home page before the run gives up. */
+const ANSWER_TRIES = 5;
+const INTERRUPTED = 'The run was interrupted before the candidate was healthy';
+
+/** Removes one container, by its id or its name. Docker calls removing nothing a success. */
+async function remove(container: string, deps: CandidateDeps): Promise<void> {
+  const result = await deps.docker(['rm', '--force', '--volumes', container]);
+  if (result.code !== 0) {
+    throw new Error(`Could not remove the candidate ${container}: ${said(result)}`);
   }
-  throw new Error(`Could not create the candidate: ${said(result)}`);
 }
+
+/** Why `docker create` made no container, in this harness's words. */
+function creationProblem(result: DockerResult, image: string): string {
+  return /no such image/i.test(said(result))
+    ? `There is no image ${image}. Run \`npm run image:candidate\` first`
+    : `Could not create the candidate: ${said(result)}`;
+}
+
+/** True of an answer from the engine itself, which has then made nothing. */
+const engineRefused = (result: DockerResult): boolean =>
+  /error response from daemon|no such image/i.test(said(result));
 
 async function startContainer(id: string, deps: CandidateDeps): Promise<void> {
   const result = await deps.docker(['start', id]);
@@ -145,7 +157,7 @@ async function waitUntilHealthy(
       );
     }
     if (interrupted.aborted) {
-      throw new Error('The run was interrupted before the candidate was healthy');
+      throw new Error(INTERRUPTED);
     }
     if (Date.now() >= deadline) {
       throw new Error(
@@ -154,6 +166,15 @@ async function waitUntilHealthy(
     }
     await sleep(deps.pollMs);
   }
+}
+
+/** A container can be healthy a moment before the port that reaches it answers. */
+async function answersSoon(url: string, deps: CandidateDeps): Promise<boolean> {
+  for (let attempt = 1; attempt <= ANSWER_TRIES; attempt += 1) {
+    if (await deps.answers(url)) return true;
+    if (attempt < ANSWER_TRIES) await sleep(deps.pollMs);
+  }
+  return false;
 }
 
 export async function startCandidate(
@@ -172,28 +193,41 @@ export async function startCandidate(
 
   const name = `${CONTAINER_PREFIX}${deps.suffix()}`;
   const args = createArgs({ image, name, confinement: input.confinement, target });
-  const id = await create(args, image, deps);
-
+  let id: string | undefined;
   let removed = false;
   const stop = async () => {
     if (removed) return;
     removed = true;
-    const result = await deps.docker(['rm', '--force', '--volumes', id]);
-    if (result.code !== 0) {
-      throw new Error(`Could not remove the candidate ${id}: ${said(result)}`);
+    if (id !== undefined) return remove(id, deps);
+    // No id: `docker create` did not finish, and the engine may be making the container still. It
+    // has the name this run gave it. An interruption ends the command and not the engine's work, so
+    // the name is then asked for again and again until the container would have come.
+    const tries = interrupted.aborted ? LATE_TRIES : 1;
+    for (let attempt = 1; attempt <= tries; attempt += 1) {
+      await remove(name, deps);
+      if (attempt < tries) await sleep(deps.pollMs);
     }
   };
 
   const url = candidateUrl(name, target);
   try {
+    const made = await deps.docker(args);
+    if (made.code !== 0) {
+      // An engine that answers no has made nothing, so there is nothing to remove.
+      removed = engineRefused(made);
+      throw new Error(creationProblem(made, image));
+    }
+    id = made.stdout.trim();
     await startContainer(id, deps);
     await waitUntilHealthy(id, interrupted, deps);
-    if (!(await deps.answers(url))) {
+    if (!(await answersSoon(url, deps))) {
       const where =
         target.kind === 'network'
-          ? `. With CANDIDATE_NETWORK, the checks must run in a container that is on the network "${target.network}" too`
-          : '';
-      throw new Error(`The candidate is healthy, and nothing answers on ${url}${where}`);
+          ? `With CANDIDATE_NETWORK, the checks must run in a container that is on the network "${target.network}" too`
+          : `The port is published on this machine alone, so a run inside a container cannot reach it: set CANDIDATE_NETWORK there`;
+      throw new Error(
+        `The candidate is healthy, and nothing answered on ${url} in ${ANSWER_TRIES} tries. ${where}`,
+      );
     }
     if (!(await deps.serves(`${url}/`, BUILT_HOME_PAGE))) {
       throw new Error(
@@ -201,11 +235,13 @@ export async function startCandidate(
       );
     }
   } catch (error) {
+    // A Docker command that the interruption ended fails in its own words. The interruption is why.
+    const why = interrupted.aborted ? new Error(INTERRUPTED, { cause: error }) : error;
     // Both are wanted if the removal fails too: why the candidate failed, and that it is still there.
     await stop().catch((removal: unknown) => {
-      throw new Error(`${messageOf(error)}\n${messageOf(removal)}`, { cause: error });
+      throw new Error(`${messageOf(why)}\n${messageOf(removal)}`, { cause: error });
     });
-    throw error;
+    throw why;
   }
   return { candidate: { url, containerId: id }, stop };
 }

@@ -21,9 +21,11 @@ const REMOVED = ['rm', '--force', '--volumes', ID];
  */
 function fake(
   answers: Record<string, DockerResult[]> = {},
-  site: { answers?: boolean; serves?: boolean } = {},
+  site: { answers?: boolean | boolean[]; serves?: boolean } = {},
 ) {
   const calls: string[][] = [];
+  // One answer for each time of asking, and the last of them from then on.
+  const answering = [site.answers ?? true].flat();
   const left: Record<string, DockerResult[]> = {
     create: [ok(`${ID}\n`)],
     inspect: [ok('running healthy\n')],
@@ -35,7 +37,7 @@ function fake(
       const list = left[args[0] ?? ''] ?? [ok()];
       return (list.length > 1 ? list.shift() : list[0]) ?? ok();
     },
-    answers: async () => site.answers ?? true,
+    answers: async () => (answering.length > 1 ? answering.shift() : answering[0]) ?? true,
     serves: async () => site.serves ?? true,
     suffix: () => 'ab12cd34',
     healthTimeoutMs: 40,
@@ -141,12 +143,51 @@ describe('startCandidate', () => {
     expect(docker.verbs()).toEqual(['create']);
   });
 
-  it('passes on what Docker said when it will not create the candidate at all', async () => {
-    const docker = fake({ create: [failed('Cannot connect to the Docker daemon\n')] });
+  const BY_NAME = ['rm', '--force', '--volumes', NAME];
+  const removals = (calls: string[][]) => calls.filter(([verb]) => verb === 'rm');
+
+  it('passes on what the engine said when it refuses to create the candidate, and has nothing to remove', async () => {
+    const docker = fake({
+      create: [
+        failed('Error response from daemon: Conflict. The container name is already in use\n'),
+      ],
+    });
     await expect(start(docker.deps)).rejects.toThrow(
-      'Could not create the candidate: Cannot connect to the Docker daemon',
+      'Could not create the candidate: Error response from daemon: Conflict',
     );
     expect(docker.verbs()).toEqual(['create']);
+  });
+
+  it('removes by name, once, a candidate whose creation got no answer from the engine', async () => {
+    const docker = fake({
+      create: [failed('Docker did not answer `docker create` within 120 s')],
+    });
+    await expect(start(docker.deps)).rejects.toThrow(
+      'Could not create the candidate: Docker did not answer',
+    );
+    expect(removals(docker.calls)).toEqual([BY_NAME]);
+  });
+
+  it('keeps removing by name a candidate whose creation the interruption cut off, because the engine may be making it still', async () => {
+    const docker = fake({ create: [failed('Command failed: docker create')] });
+    await expect(start(docker.deps, AbortSignal.abort())).rejects.toThrow(
+      'The run was interrupted before the candidate was healthy',
+    );
+    expect(removals(docker.calls)).toEqual(Array.from({ length: 8 }, () => BY_NAME));
+  });
+
+  it('waits for a port that answers a moment after the container is healthy', async () => {
+    const docker = fake({}, { answers: [false, false, true] });
+    expect((await start(docker.deps)).candidate.containerId).toBe(ID);
+    expect(removals(docker.calls)).toEqual([]);
+  });
+
+  it('gives the interruption as the reason when it ended a Docker command, not what the command said', async () => {
+    const docker = fake({ start: [failed('Command failed: docker start')] });
+    await expect(start(docker.deps, AbortSignal.abort())).rejects.toThrow(
+      /^The run was interrupted before the candidate was healthy$/,
+    );
+    expect(removals(docker.calls)).toEqual([REMOVED]);
   });
 
   it.each([
@@ -181,7 +222,7 @@ describe('startCandidate', () => {
       'nothing answers at its address',
       {},
       { answers: false },
-      'The candidate is healthy, and nothing answers on http://127.0.0.1:8088',
+      'The candidate is healthy, and nothing answered on http://127.0.0.1:8088 in 5 tries. The port is published on this machine alone, so a run inside a container cannot reach it: set CANDIDATE_NETWORK there',
     ],
     [
       'what answers is not the build in dist/',
@@ -214,7 +255,7 @@ describe('startCandidate', () => {
   it('says that the checks must be on the network too, when nothing answers on it', async () => {
     const docker = fake({}, { answers: false });
     await expect(startOnNetwork(docker.deps)).rejects.toThrow(
-      `nothing answers on http://${NAME}:8080. With CANDIDATE_NETWORK, the checks must run in a container that is on the network "ci" too`,
+      `nothing answered on http://${NAME}:8080 in 5 tries. With CANDIDATE_NETWORK, the checks must run in a container that is on the network "ci" too`,
     );
     expect(docker.calls.at(-1)).toEqual(REMOVED);
   });

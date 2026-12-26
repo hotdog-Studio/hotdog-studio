@@ -13,16 +13,24 @@ import {
   type CandidateDeps,
   type DockerResult,
 } from './candidate';
-import { STAGES } from './stages';
+import { stagesFor } from './stages';
 import { exitCode, runStages, summaryLine } from './suite';
 import { readTarget } from './target';
 
 const COMPOSE_FILE = 'deploy/docker-compose.yml';
+/** How long one Docker command is given to answer. */
+const DOCKER_TIMEOUT_MS = 120_000;
 
 function docker(args: readonly string[]): Promise<DockerResult> {
   return new Promise((resolve) => {
-    execFile('docker', [...args], { encoding: 'utf8' }, (error, stdout, stderr) => {
+    const options = { encoding: 'utf8', timeout: DOCKER_TIMEOUT_MS } as const;
+    execFile('docker', [...args], options, (error, stdout, stderr) => {
       if (!error) return resolve({ code: 0, stdout, stderr });
+      // Set on a command that was ended here, for taking too long to answer.
+      if (error.killed) {
+        const late = `Docker did not answer \`docker ${args[0]}\` within ${DOCKER_TIMEOUT_MS / 1000} s`;
+        return resolve({ code: 1, stdout, stderr: late });
+      }
       // With no `docker` command there is no exit code and nothing printed, only the error.
       const code = typeof error.code === 'number' ? error.code : 1;
       resolve({ code, stdout, stderr: stderr || error.message });
@@ -56,14 +64,15 @@ async function run(): Promise<0 | 1> {
     confinement: confinement(parse(readFileSync(COMPOSE_FILE, 'utf8'))),
   };
 
-  // The first interrupt lets the run remove its candidate. A second one ends the process.
+  // The first interrupt lets the run remove its candidate. A second one ends the process. SIGHUP is
+  // what a closed terminal sends, and a CI server that drops its connection.
   const interrupted = new AbortController();
-  for (const signal of ['SIGINT', 'SIGTERM'] as const) {
+  for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP'] as const) {
     process.once(signal, () => interrupted.abort());
   }
 
-  const outcomes = await runStages(
-    STAGES,
+  const result = await runStages(
+    stagesFor({ allowPlaceholders: false }),
     {
       start: () => startCandidate({ ...input, interrupted: interrupted.signal }, deps),
       clearReports: (paths) => {
@@ -73,8 +82,9 @@ async function run(): Promise<0 | 1> {
     interrupted.signal,
   );
   console.log('');
-  for (const outcome of outcomes) console.log(summaryLine(outcome));
-  return exitCode(outcomes);
+  for (const outcome of result.outcomes) console.log(summaryLine(outcome));
+  if (result.leftBehind !== undefined) console.error(result.leftBehind);
+  return exitCode(result);
 }
 
 try {
