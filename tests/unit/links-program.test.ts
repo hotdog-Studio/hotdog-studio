@@ -19,6 +19,9 @@ afterEach(() => {
   for (const cleanUp of cleanUps.splice(0)) cleanUp();
 });
 
+/** One answer, or several: the first to the first request, and so on, and the last from then on. */
+type Answers = Answer | Answer[];
+
 interface Answer {
   status: number;
   headers?: Record<string, string>;
@@ -30,7 +33,7 @@ interface Answer {
  * to. `asked` holds every path asked for, once for each time.
  */
 async function siteWith(
-  paths: Record<string, Answer>,
+  paths: Record<string, Answers>,
 ): Promise<{ origin: string; asked: string[] }> {
   const asked: string[] = [];
   const html = (body: string): Answer => ({
@@ -43,7 +46,7 @@ async function siteWith(
     const path = request.url ?? '';
     asked.push(path);
     const origin = `http://${request.headers.host}`;
-    const answers: Record<string, Answer> = {
+    const answers: Record<string, Answers> = {
       '/': html(`<a href="/about">About</a>${links.join('')}`),
       '/about': html(links.join('')),
       '/there': { status: 200 },
@@ -54,7 +57,9 @@ async function siteWith(
       },
       ...paths,
     };
-    const { status, headers, body } = answers[path] ?? { status: 404 };
+    const list = [answers[path] ?? { status: 404 }].flat();
+    const time = asked.filter((earlier) => earlier === path).length;
+    const { status, headers, body } = list[Math.min(time, list.length) - 1] ?? { status: 404 };
     response.writeHead(status, headers).end(body);
   });
   await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
@@ -136,6 +141,40 @@ describe('the link gate, against addresses that ask it to wait', () => {
         linksChecked: 4,
         broken: [{ url: closed, status: 429, from: [`${origin}/`, `${origin}/about`] }],
       });
+    },
+    LIMIT_MS + 10_000,
+  );
+
+  // linkinator asks another site with HEAD, and follows a HEAD that failed with a GET.
+  it(
+    'does not ask another site a second time either, once it has given up on it',
+    async () => {
+      const other = await siteWith({ '/closed': tooMany('3600') });
+      const closed = `${other.origin}/closed`;
+      const { origin } = await siteWith({ [closed]: { status: 200 } });
+      const { ending, output, report } = await gateAgainst(origin);
+      expect(ending, output).toBe(1);
+      expect(other.asked).toEqual(['/closed']);
+      expect(report().broken).toMatchObject([{ url: closed, status: 429 }]);
+    },
+    LIMIT_MS + 10_000,
+  );
+
+  it(
+    'counts two 429s and an error as three tries, and waits all the same for another site that answers in time',
+    async () => {
+      const other = await siteWith({ '/patient': [tooMany('2'), { status: 200 }] });
+      const { origin, asked } = await siteWith({
+        '/unsteady': [tooMany('0'), tooMany('0'), { status: 500 }],
+        [`${other.origin}/patient`]: { status: 200 },
+      });
+      const { ending, output, report } = await gateAgainst(origin);
+      expect(ending, output).toBe(1);
+      expect(asked.filter((path) => path === '/unsteady')).toHaveLength(3);
+      expect(output).not.toContain('try 4');
+      expect(report().broken).toMatchObject([{ url: `${origin}/unsteady`, status: 500 }]);
+      expect(other.asked).toEqual(['/patient', '/patient']);
+      expect(report().linksChecked).toBe(5);
     },
     LIMIT_MS + 10_000,
   );
