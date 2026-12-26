@@ -22,6 +22,13 @@ export function statusLink(name: string): Cypress.Chainable<JQuery<HTMLElement>>
   return statusLine().oneByRole('link', { name });
 }
 
+// The drawn height of each link in the status line.
+export function statusLinkHeights(): Cypress.Chainable<number[]> {
+  return statusLine()
+    .find<HTMLElement>('a')
+    .then(($links) => $links.toArray().map((link) => read.box(Cypress.$(link)).height));
+}
+
 export function gateNames(): Cypress.Chainable<string[]> {
   return read.texts(gates().find<HTMLElement>('h2'));
 }

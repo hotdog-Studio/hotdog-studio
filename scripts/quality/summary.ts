@@ -1,0 +1,156 @@
+// `npm run quality:summary` (spec §8.10): what one run of the gates left under reports/, written as
+// the file that /quality draws and that the release image ships. It reads reports and runs no gate,
+// so a gate that did not run cannot pass here.
+import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { parse } from 'yaml';
+import { PHOTO_MANIFEST } from '../../src/lib/photo-manifest';
+import type { PhotoManifest } from '../../src/lib/photos-schema';
+import { parseQualitySummary, type QualitySummary } from '../../src/lib/quality-schema';
+import site from '../../src/site.config';
+import { reportBelongsTo } from '../e2e/junit';
+import { PASSES } from '../e2e/passes';
+import { builtPages } from '../prod/lighthouse-config';
+import {
+  a11yGate,
+  containerGate,
+  e2eGate,
+  lighthouseGate,
+  linksGate,
+  placeholdersGate,
+  privacyGate,
+  smokeGate,
+  unitGate,
+  visualGate,
+  type GateResult,
+  type MeasuredPage,
+} from './gates';
+import { countJUnit, sum, type Counts } from './junit';
+import { buildOf, contentOf, gatesOf, verdict } from './summarise';
+
+const JUNIT = 'reports/junit';
+const LIGHTHOUSE = 'reports/lighthouse';
+/** Holds the summary and nothing else: the release image is built from this folder alone. */
+const OUT = 'reports/quality';
+const SUMMARY = `${OUT}/summary.json`;
+const SIDE_PROJECTS = 'src/content/side-projects.yaml';
+
+/** A JSON file parsed, or `undefined` when it is not there. */
+function json<T>(file: string): T | undefined {
+  return existsSync(file) ? (JSON.parse(readFileSync(file, 'utf8')) as T) : undefined;
+}
+
+/** The test cases of a JUnit file, or `undefined` when it is not there. */
+function junit(file: string): Counts | undefined {
+  return existsSync(file) ? countJUnit(readFileSync(file, 'utf8')) : undefined;
+}
+
+/** The files that Cypress wrote for one pass, one for each spec, counted together. */
+function passCounts(pass: string): Counts | undefined {
+  const files = existsSync(JUNIT)
+    ? readdirSync(JUNIT).filter((file) => reportBelongsTo(file, pass))
+    : [];
+  if (files.length === 0) return undefined;
+  return sum(files.map((file) => countJUnit(readFileSync(`${JUNIT}/${file}`, 'utf8'))));
+}
+
+interface ManifestEntry {
+  url: string;
+  isRepresentativeRun: boolean;
+  jsonPath: string;
+  summary: { performance: number };
+}
+
+/** The median run of each page. The manifest names its files as the machine that wrote them did. */
+function measuredPages(): MeasuredPage[] | undefined {
+  const manifest = json<ManifestEntry[]>(`${LIGHTHOUSE}/manifest.json`);
+  return manifest
+    ?.filter((entry) => entry.isRepresentativeRun)
+    .map((entry) => {
+      const file = entry.jsonPath.split(/[\\/]/).at(-1) ?? '';
+      const run = json<{ audits: Record<string, { numericValue?: number }> }>(
+        `${LIGHTHOUSE}/${file}`,
+      );
+      return {
+        path: new URL(entry.url).pathname,
+        performance: entry.summary.performance,
+        layoutShift: run?.audits['cumulative-layout-shift']?.numericValue ?? 0,
+      };
+    });
+}
+
+function gateResults(): Record<string, GateResult> {
+  return {
+    unit: unitGate(junit(`${JUNIT}/unit.xml`)),
+    e2e: e2eGate(PASSES.map(({ name }) => passCounts(name))),
+    visual: visualGate(junit(`${JUNIT}/visual.xml`), json('reports/visual/results.json')),
+    a11y: a11yGate(junit(`${JUNIT}/a11y.xml`), json('reports/a11y/results.json')),
+    smoke: smokeGate(junit(`${JUNIT}/smoke.xml`), json('reports/smoke/results.json')),
+    links: linksGate(json('reports/links.json')),
+    privacy: privacyGate(json('reports/privacy.json')),
+    lighthouse: lighthouseGate(
+      measuredPages(),
+      json<unknown[]>(`${LIGHTHOUSE}/assertions.json`)?.length,
+    ),
+    container: containerGate(junit(`${JUNIT}/container.xml`)),
+    placeholders: placeholdersGate(json('reports/placeholders.json')),
+  };
+}
+
+/** What the real build holds. */
+function content(): QualitySummary['content'] {
+  const manifest = json<PhotoManifest>(PHOTO_MANIFEST);
+  // `builtPages` reads the manifest itself, and throws where there is none.
+  const { products, caseStudies } = manifest
+    ? builtPages('dist')
+    : { products: [], caseStudies: [] };
+  return contentOf({
+    products,
+    caseStudies,
+    sideProjects: parse(readFileSync(SIDE_PROJECTS, 'utf8')) as unknown[],
+    albums: manifest?.albums ?? [],
+  });
+}
+
+function run(): 0 | 1 {
+  const options = process.argv.slice(2);
+  if (options.some((option) => option !== '--allow-placeholders')) {
+    throw new Error('Usage: npm run quality:summary [-- --allow-placeholders]');
+  }
+  const summary: QualitySummary = {
+    schemaVersion: 1,
+    build: buildOf(process.env, site.repository, new Date()),
+    gates: gatesOf(gateResults()),
+    content: content(),
+  };
+  const text = `${JSON.stringify(summary, null, 2)}\n`;
+  if (!parseQualitySummary(JSON.parse(text))) {
+    throw new Error('The summary does not pass its own parser, so /quality could not read it');
+  }
+  rmSync(OUT, { recursive: true, force: true });
+  mkdirSync(OUT, { recursive: true });
+  writeFileSync(SUMMARY, text);
+
+  for (const { id, status, figures } of summary.gates) {
+    const figured = figures.map(({ label, value }) => `${label} ${value}`).join(', ');
+    console.log(`${id.padEnd(12)}  ${status.padEnd(7)}  ${figured}`);
+  }
+  console.log('');
+  const { code, placeholdersAllowed, lines } = verdict(
+    summary.gates,
+    options.includes('--allow-placeholders'),
+  );
+  for (const line of lines) {
+    if (placeholdersAllowed) console.log(line);
+    else console.error(line);
+  }
+  console.log(`Wrote ${SUMMARY}${code === 0 ? '' : ', of a run that did not pass'}`);
+  return code;
+}
+
+try {
+  process.exitCode = run();
+} catch (error) {
+  // The message says what to change. A stack would only bury it.
+  console.error(error instanceof Error ? error.message : error);
+  process.exitCode = 1;
+}

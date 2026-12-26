@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { QUALITY_GATES } from '../../src/lib/quality-gates';
 import { parseQualitySummary, type Gate, type QualitySummary } from '../../src/lib/quality-schema';
 
@@ -182,4 +182,41 @@ describe('parseQualitySummary', () => {
     );
     expect(summary?.gates.filter(({ figures }) => figures.length === 0)).toEqual([]);
   });
+});
+
+describe('what the gates part asked of the parser', () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  it('refuses a summary that names a gate twice', () => {
+    expect(
+      parseQualitySummary({ ...valid, gates: [gate, { ...gate, status: 'failed' }] }),
+    ).toBeUndefined();
+    expect(
+      parseQualitySummary({ ...valid, gates: [gate, { ...gate, id: 'another' }] }),
+    ).toBeDefined();
+  });
+
+  it('reads a summary in a browser that has no URL.canParse, and still refuses an address that is not one', () => {
+    vi.spyOn(URL, 'canParse').mockImplementation(() => {
+      throw new TypeError('URL.canParse is not a function');
+    });
+    expect(parseQualitySummary(valid)).toEqual(valid);
+    expect(parseQualitySummary(withBuild({ commitUrl: 'not an address' }))).toBeUndefined();
+    expect(parseQualitySummary(withBuild({ commitUrl: 'javascript:alert(1)' }))).toBeUndefined();
+  });
+
+  // Node's own Date.parse refuses these three as well, so the rows above would pass with the
+  // parser's comparisons taken out. With an engine that takes anything, only the comparisons refuse.
+  it.each([
+    ['in month zero', '2026-00-10T00:00:00Z'],
+    ['on day zero', '2026-01-00T00:00:00Z'],
+    ['with an offset of sixty minutes', '2026-01-10T00:00:00+01:60'],
+  ])(
+    'refuses a build time %s by its own check of the fields, whatever the engine makes of it',
+    (_what, builtAt) => {
+      vi.spyOn(Date, 'parse').mockReturnValue(0);
+      expect(parseQualitySummary(withBuild({ builtAt }))).toBeUndefined();
+      expect(parseQualitySummary(valid)).toEqual(valid);
+    },
+  );
 });

@@ -29,7 +29,7 @@ export const QUALITY_GATES: readonly QualityGate[] = [
     id: 'a11y',
     label: 'Accessibility',
     description:
-      'Every page of the real build is checked by axe against WCAG 2.2 AA, and none may fail.',
+      'Every page of the real build is checked by axe against WCAG 2.2 AA, in light and in dark, and so is an album with a photo opened, and none may fail.',
   },
   {
     id: 'smoke',
@@ -40,7 +40,8 @@ export const QUALITY_GATES: readonly QualityGate[] = [
   {
     id: 'links',
     label: 'Links',
-    description: 'Every link on the site is followed, and a broken one fails the run.',
+    description:
+      'Every link on the site is followed, apart from the one to LinkedIn, which turns every program away, and a broken one fails the run.',
   },
   {
     id: 'privacy',
@@ -52,7 +53,7 @@ export const QUALITY_GATES: readonly QualityGate[] = [
     id: 'lighthouse',
     label: 'Lighthouse',
     description:
-      'Lighthouse measures performance, accessibility, best practices and SEO against fixed budgets.',
+      'Lighthouse measures the home page, a product page, an album, the About page and this one for performance, accessibility, best practices and SEO, against fixed budgets.',
   },
   {
     id: 'container',
@@ -63,6 +64,7 @@ export const QUALITY_GATES: readonly QualityGate[] = [
   {
     id: 'placeholders',
     label: 'Placeholders',
-    description: 'The built pages are searched for text that was left for the owner to fill in.',
+    description:
+      'The built pages are searched for text that was left for the owner to fill in, and for a file they link to that is not there yet.',
   },
 ];

@@ -51,8 +51,14 @@ const isCount = (value: unknown): value is number =>
 const isStatus = (value: unknown): value is GateStatus =>
   value === 'passed' || value === 'failed' || value === 'missing';
 
-const isWebAddress = (value: string): boolean =>
-  URL.canParse(value) && ['http:', 'https:'].includes(new URL(value).protocol);
+// Not `URL.canParse`, which browsers from before 2023 do not have.
+function isWebAddress(value: string): boolean {
+  try {
+    return ['http:', 'https:'].includes(new URL(value).protocol);
+  } catch {
+    return false;
+  }
+}
 
 function lastDayOf(year: number, month: number): number {
   if (month === 2) return year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0) ? 29 : 28;
@@ -122,5 +128,7 @@ export function parseQualitySummary(value: unknown): QualitySummary | undefined 
   const gates = parseList(value['gates'], parseGate);
   const content = parseContent(value['content']);
   if (schemaVersion !== 1 || !build || !gates || !content) return undefined;
+  // A gate named twice would be drawn from one row while the other was never read.
+  if (new Set(gates.map((gate) => gate.id)).size !== gates.length) return undefined;
   return { schemaVersion, build, gates, content };
 }

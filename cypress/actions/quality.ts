@@ -24,14 +24,16 @@ export function visitWithSummaryUnreachable(): void {
 }
 
 // The request waits for letSummaryThrough(). It is then answered with the 204 of a build with no
-// summary, or goes on to the server, which has the fixture's.
-export function visitWithSummaryHeld(answer: 'fixture' | 'nothing'): void {
+// summary, or with a 200 that holds nothing to read, or goes on to the server, which has the
+// fixture's.
+export function visitWithSummaryHeld(answer: 'fixture' | 'nothing' | 'unreadable'): void {
   release = undefined;
   cy.intercept(SUMMARY, (request) => {
     return new Promise<void>((resolve) => {
       release = resolve;
     }).then(() => {
       if (answer === 'nothing') request.reply({ statusCode: 204 });
+      if (answer === 'unreadable') request.reply({ statusCode: 200, body: '' });
     });
   }).as('summary');
   visit();

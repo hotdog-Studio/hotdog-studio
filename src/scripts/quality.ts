@@ -3,8 +3,8 @@
  * build, and draws what comes back. It ships to the browser, so it imports only the quality
  * modules.
  */
-import { drawQuality } from '../lib/quality-draw';
-import { SUMMARY_PATH, toQualityState, type SummaryAnswer } from '../lib/quality-state';
+import { drawAnswer } from '../lib/quality-draw';
+import { SUMMARY_PATH, type SummaryAnswer } from '../lib/quality-state';
 
 async function askForSummary(): Promise<SummaryAnswer> {
   try {
@@ -17,5 +17,5 @@ async function askForSummary(): Promise<SummaryAnswer> {
 
 const root = document.querySelector<HTMLElement>('[data-quality]');
 if (root) {
-  void askForSummary().then((answer) => drawQuality(root, toQualityState(answer)));
+  void askForSummary().then((answer) => drawAnswer(root, answer));
 }

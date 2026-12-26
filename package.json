@@ -25,6 +25,7 @@
     "image:candidate": "tsx scripts/image/candidate.ts",
     "test:prod": "tsx scripts/prod/run.ts",
     "check:placeholders": "tsx scripts/quality/placeholders.ts",
+    "quality:summary": "tsx scripts/quality/summary.ts",
     "in-image": "tsx scripts/ci/in-image.ts"
   },
   "dependencies": {

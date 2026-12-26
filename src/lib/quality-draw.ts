@@ -4,7 +4,12 @@
  * allows neither markup from data nor style attributes.
  */
 import type { Gate, GateStatus, QualitySummary } from './quality-schema';
-import { SUMMARY_PATH, type QualityState } from './quality-state';
+import {
+  SUMMARY_PATH,
+  toQualityState,
+  type QualityState,
+  type SummaryAnswer,
+} from './quality-state';
 
 const STATUS_WORDS: Record<GateStatus, string> = {
   passed: 'Passed',
@@ -109,4 +114,16 @@ export function drawQuality(root: HTMLElement, state: QualityState): void {
   if (state.kind !== 'results') return;
   drawGates(root, state.summary.gates);
   drawContent(root, state.summary.content);
+}
+
+/**
+ * Draws what asking for the summary came to. The page never goes quiet: whatever is thrown while
+ * the answer is read or drawn, the results are shown as ones that could not be read.
+ */
+export function drawAnswer(root: HTMLElement, answer: SummaryAnswer): void {
+  try {
+    drawQuality(root, toQualityState(answer));
+  } catch {
+    drawQuality(root, { kind: 'unreadable' });
+  }
 }

@@ -1,6 +1,6 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import QualityReport from '../../../src/components/QualityReport.astro';
-import { drawQuality, formatBuiltAt } from '../../../src/lib/quality-draw';
+import { drawAnswer, drawQuality, formatBuiltAt } from '../../../src/lib/quality-draw';
 import { QUALITY_GATES } from '../../../src/lib/quality-gates';
 import type { Gate, QualitySummary } from '../../../src/lib/quality-schema';
 import type { QualityState } from '../../../src/lib/quality-state';
@@ -233,4 +233,41 @@ describe('formatBuiltAt', () => {
     ['2026-12-31T23:30:00-02:00', '2027-01-01 01:30 UTC'],
     ['2026-12-20T14:03Z', '2026-12-20 14:03 UTC'],
   ])('writes %s as %s', (builtAt, text) => expect(formatBuiltAt(builtAt)).toBe(text));
+});
+
+describe('drawAnswer', () => {
+  afterEach(() => vi.restoreAllMocks());
+  const UNREADABLE = [
+    'The pipeline results published with this build could not be read. Open the raw file',
+  ];
+  const answer = { status: 200, text: JSON.stringify(summary([gate('unit')])) };
+
+  it('draws the results of a summary that the parser takes', async () => {
+    const root = await report();
+    drawAnswer(root, answer);
+    expect(texts(root, LINE)).toEqual([
+      'Build 42, commit abc1234, built 2026-12-20 14:03 UTC by Jenkins.',
+    ]);
+  });
+
+  it('says that the results could not be read when something is thrown while they are drawn, and does not go quiet', async () => {
+    const root = await report();
+    // An engine that the parser's date satisfies and that cannot write the date out.
+    vi.spyOn(Date.prototype, 'toISOString').mockImplementation(() => {
+      throw new RangeError('Invalid time value');
+    });
+    drawAnswer(root, answer);
+    expect(texts(root, LINE)).toEqual(UNREADABLE);
+  });
+
+  it('says the same when something is thrown while they are read', async () => {
+    const root = await report();
+    // The parser asks the engine whether the build time is one. An engine that throws there is not
+    // caught by the parser.
+    vi.spyOn(Date, 'parse').mockImplementation(() => {
+      throw new RangeError('Invalid time value');
+    });
+    drawAnswer(root, answer);
+    expect(texts(root, LINE)).toEqual(UNREADABLE);
+  });
 });

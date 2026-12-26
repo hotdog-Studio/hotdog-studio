@@ -37,6 +37,7 @@ The source of [hotdog.studio](https://hotdog.studio), Thomas Southcott's portfol
 | `npm run image:candidate`    | Builds the candidate image from `dist/` and `docker/nginx/`, as `hotdog-studio:<BUILD_NUMBER>-candidate`, or `hotdog-studio:local-candidate` without a build number. Run `npm run build` first. It needs Docker.                                                     |
 | `npm run test:prod`          | Starts the candidate as `deploy/docker-compose.yml` confines the site, on `127.0.0.1:8088`, runs the container, accessibility, smoke, link, privacy and Lighthouse gates against it and removes it. It needs Docker and Chrome. See [The container](#the-container). |
 | `npm run check:placeholders` | Fails while a page of `dist/` holds what was left for the owner, or a file the site links to is not there. Run `npm run build` first. See [Placeholders](#placeholders).                                                                                             |
+| `npm run quality:summary`    | Writes `reports/quality/summary.json`, the file that `/quality` draws, from what the gates left under `reports/`, and fails unless every gate passed. See [The quality summary](#the-quality-summary).                                                               |
 | `npm run in-image`           | Runs a command in [the CI image](#the-ci-image), on a copy of the checkout. It needs Docker.                                                                                                                                                                         |
 | `npm run check:content`      | Checks the current mode's case studies and products against the content rules and fails on any error.                                                                                                                                                                |
 
@@ -44,7 +45,7 @@ Run one file of the unit tests through `npm run test:unit`, as above, and not wi
 
 ## CI order
 
-CI runs these steps in order, and each exits non-zero on failure. These are steps 1 to 8 of the CI contract in section 9 of the design spec. Visual regression is part of step 5, beside `npm run test:e2e`. Of step 8 the container checks and the accessibility, smoke, link, privacy and Lighthouse gates are built so far. The contract's later steps (the quality summary, the release image and its test) are not built yet.
+CI runs these steps in order, and each exits non-zero on failure. These are steps 1 to 9 of the CI contract in section 9 of the design spec. Visual regression is part of step 5, beside `npm run test:e2e`. Of step 8 the container checks and the accessibility, smoke, link, privacy and Lighthouse gates are built so far. The contract's later steps (the release image and its test) are not built yet.
 
 1. `npm ci` installs the locked dependencies.
 2. `npm run lint` runs the static checks.
@@ -54,8 +55,9 @@ CI runs these steps in order, and each exits non-zero on failure. These are step
 6. `npm run build` builds the real site. It needs `PHOTOS_DIR` set (see [Photos](#photos)) and fails before building without it.
 7. `npm run image:candidate` builds the candidate image from `dist/`.
 8. `npm run test:prod` starts that image and checks it.
+9. `npm run quality:summary` writes the summary of the run from the reports of the gates (see [The quality summary](#the-quality-summary)).
 
-After step 8, `npm run check:placeholders` reads `dist/` for what is still to come from the owner (see [Placeholders](#placeholders)).
+Between steps 8 and 9, `npm run check:placeholders` reads `dist/` for what is still to come from the owner (see [Placeholders](#placeholders)).
 
 Step 5 serves what step 4 built, so keep that order. Step 8 tests the image that step 7 made from step 6's `dist/`, so keep those three in order too, with one `BUILD_NUMBER` and `GIT_COMMIT` for all of them.
 
@@ -379,3 +381,44 @@ Some of the site's words and files are still to come from its owner. `npm run ch
 It fails today, and is meant to until that content is in.
 
 The link to the missing CV is also a broken link, so `npm run test:prod` fails its `links` stage for it too. `npm run test:prod -- --allow-placeholders` lets a link to that file through: the link gate names it, counts it and does not fail for it. The flag lets nothing else through, neither another broken link nor another stage, and CI never passes it.
+
+## The quality summary
+
+`npm run quality:summary` writes `reports/quality/summary.json`, the file that `/quality` draws and that the release image is to ship (§8.10 of the design spec). It reads reports and runs no gate. It gives each gate a status and its key figures, and adds the build (the number and commit from `BUILD_NUMBER` and `GIT_COMMIT`, or `local` and `unknown`, the time, and the CI's name: `CI_NAME`, or `Jenkins` where `JENKINS_URL` is set, or `a local run`) and counts of what the real build holds.
+
+| Gate           | Reads                                                                                                                          | Passes when                                                                           |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------- |
+| `unit`         | `reports/junit/unit.xml`                                                                                                       | there are tests and none failed                                                       |
+| `e2e`          | the `reports/junit/e2e-<pass>.<hash>.xml` files of every pass                                                                  | every pass left a report, there are tests and none failed                             |
+| `visual`       | `reports/junit/visual.xml`, `reports/visual/results.json`                                                                      | no test failed or was left out, there are pictures and none differs                   |
+| `a11y`         | `reports/junit/a11y.xml`, `reports/a11y/results.json`                                                                          | no test failed or was left out, a page was audited and there is no violation          |
+| `smoke`        | `reports/junit/smoke.xml`, `reports/smoke/results.json`                                                                        | no test failed or was left out, and a page was visited                                |
+| `links`        | `reports/links.json`                                                                                                           | a link was checked and none is broken                                                 |
+| `privacy`      | `reports/privacy.json`                                                                                                         | a file was scanned, and none has metadata, is of an unknown kind or could not be read |
+| `lighthouse`   | `manifest.json` and `assertions.json` in `reports/lighthouse/`, and the report of each page's median run, for its layout shift | a page was measured and no assertion failed                                           |
+| `container`    | `reports/junit/container.xml`                                                                                                  | there are checks and none failed. A skipped check is no failure                       |
+| `placeholders` | `reports/placeholders.json`                                                                                                    | a page was read, and there is no placeholder and no missing file                      |
+
+For the accessibility gate, a check that axe could not decide counts as a violation. What a control finds does not count, because a control is there to be refused.
+
+A gate whose report is not there did not run. It is `missing` in the summary, never passed and never left out, and the command fails, as it does for a gate that failed. It writes the file all the same, and says that it is of a run that did not pass.
+
+`npm run quality:summary -- --allow-placeholders` lets one thing through: a `placeholders` gate that ran and failed, when every other gate passed. It says loudly that it did, and the summary still marks that gate as failed, and so does `/quality` in an image built from it. Such an image is for looking at, never for deploying. The flag never lets through a gate that is missing, the placeholder gate among them, or any other gate that failed, and CI never passes it.
+
+The file goes to `reports/quality/summary.json`. The command removes that folder and makes it again, so that it holds the summary and nothing else.
+
+The summary reads what is in `reports/`. It cannot tell the report that an earlier run left, or that a run which was cut short left (or a run of one file or one spec), from the report of a whole run that has just ended. So the reports must be those of one run, with each command gone to its end, in this order:
+
+```
+npm run test:unit
+npm run build:fixtures
+npm run test:e2e
+npm run test:visual
+npm run build
+npm run image:candidate
+npm run test:prod
+npm run check:placeholders
+npm run quality:summary
+```
+
+`npm run build` needs `PHOTOS_DIR`, and comes after the fixture build because both write `src/generated/photos.json`, where the albums and photos are counted. Until the CV is in, `npm run test:prod` and `npm run quality:summary` need `-- --allow-placeholders`, and `npm run check:placeholders` fails (see [Placeholders](#placeholders)).

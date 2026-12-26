@@ -105,12 +105,30 @@ describe('Quality', () => {
     });
   }
 
+  for (const [what, open, line] of [
+    ['the build', () => qualityActions.visit(), BUILD],
+    ['no results', () => qualityActions.visitWithSummary(404), NONE],
+    ['results that could not be read', () => qualityActions.visitWithSummary(200, ''), UNREADABLE],
+  ] as const) {
+    it(`the link in the line about ${what} is at least 24px tall, at 320px`, () => {
+      siteActions.resizeTo(320, 640);
+      open();
+      qualityPage.statusText().should('eq', line);
+      qualityPage.statusLinkHeights().should((heights) => {
+        expect(heights).to.have.length(1);
+        expect(Math.min(...heights)).to.be.at.least(24);
+      });
+    });
+  }
+
   // The layout-shift budget is 0.05 (§4.2). Under a pixel, because a line of text is a fraction taller than the room kept for it.
   // A width of 0 is the pass's own.
   for (const [answer, line, width] of [
     ['fixture', BUILD, 0],
     ['nothing', NONE, 0],
+    ['unreadable', UNREADABLE, 0],
     ['fixture', BUILD, 320],
+    ['unreadable', UNREADABLE, 320],
   ] as const) {
     it(`nothing moves when the answer comes: ${answer}${width === 0 ? '' : `, at ${width}px`}`, () => {
       if (width !== 0) siteActions.resizeTo(width, 640);
