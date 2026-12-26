@@ -1,6 +1,8 @@
 # The CI image (design §6.1): Cypress's own image at the version the repository pins, with what
 # WebKit needs and a Docker command line. Every Node stage of CI runs in it, and so does the visual
-# gate on any machine, so that its pictures do not depend on the machine.
+# gate on any machine, so that every picture is taken in this image and never by the machine's own
+# browser and fonts. It is built on each machine: the base is named by its tag and what apt
+# installs below has no versions, so two builds of it can differ (design §6.12).
 FROM cypress/included:16.7.0
 
 # WebKit's libraries, by the package that carries the browser. The Docker command line and its
