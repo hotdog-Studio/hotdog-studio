@@ -17,37 +17,39 @@ The source of [hotdog.studio](https://hotdog.studio), Thomas Southcott's portfol
 
 ## Scripts
 
-| Script                      | What it does                                                                                                                                                                                                                                                     |
-| --------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `npm run dev`               | Processes the photos (drafts included), then starts the Astro dev server on <http://localhost:4321>. Drafts show here and nowhere else. Without `PHOTOS_DIR` it uses the fixture photos.                                                                         |
-| `npm run build`             | Runs `npm run check:content` and `npm run photos`, then builds the real site into `dist/`. Drafts are left out. It needs `PHOTOS_DIR`.                                                                                                                           |
-| `npm run build:fixtures`    | Runs the same build with `SITE_MODE=fixtures`, reading `fixtures/` (photos included) and writing `dist-fixtures/`.                                                                                                                                               |
-| `npm run photos`            | Runs only the photo pipeline: scans the albums, writes the derivatives to `public/photos/` and the manifest to `src/generated/`. In real mode it needs `PHOTOS_DIR`, and it leaves drafts out (only `npm run dev` includes them).                                |
-| `npm run fixtures:photos`   | Regenerates the committed fixture photos in `fixtures/photos/`. You rarely need this.                                                                                                                                                                            |
-| `npm run fixtures:products` | Regenerates the committed fixture screenshots in `fixtures/content/products/`. You rarely need this.                                                                                                                                                             |
-| `npm run icons`             | Draws `public/apple-touch-icon.png` and `public/og-default.png` from `public/favicon.svg`. Run it after changing the icon, or your name in `src/site.config.ts`. The name is drawn in the machine's own sans-serif, so look at the picture before committing it. |
-| `npm run preview:fixtures`  | Serves `dist-fixtures/` on <http://localhost:4321>. Build it first.                                                                                                                                                                                              |
-| `npm run lint`              | Runs `astro check`, a type check of `cypress/`, ESLint (no warnings allowed) and Prettier's check, then checks the case studies and the products.                                                                                                                |
-| `npm run format`            | Rewrites every file with Prettier.                                                                                                                                                                                                                               |
-| `npm run test:unit`         | Runs the Vitest unit and component tests and writes a JUnit report to `reports/junit/unit.xml`. One file: `npm run test:unit -- tests/unit/<name>.test.ts`.                                                                                                      |
-| `npm run test:e2e`          | Runs the Cypress suite against the fixture build in four passes and writes `reports/junit/e2e-<pass>.<hash>.xml`.                                                                                                                                                |
-| `npm run e2e:open`          | Serves the fixture build and opens Cypress's interactive runner.                                                                                                                                                                                                 |
-| `npm run image:candidate`   | Builds the candidate image from `dist/` and `docker/nginx/`, as `hotdog-studio:<BUILD_NUMBER>-candidate`, or `hotdog-studio:local-candidate` without a build number. Run `npm run build` first. It needs Docker.                                                 |
-| `npm run test:prod`         | Starts the candidate as `deploy/docker-compose.yml` confines the site, on `127.0.0.1:8088`, runs the container checks against it and removes it. It writes `reports/junit/container.xml`. See [The container](#the-container).                                   |
-| `npm run in-image`          | Runs a command in [the CI image](#the-ci-image), on a copy of the checkout. It needs Docker.                                                                                                                                                                     |
-| `npm run check:content`     | Checks the current mode's case studies and products against the content rules and fails on any error.                                                                                                                                                            |
+| Script                       | What it does                                                                                                                                                                                                                                                     |
+| ---------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `npm run dev`                | Processes the photos (drafts included), then starts the Astro dev server on <http://localhost:4321>. Drafts show here and nowhere else. Without `PHOTOS_DIR` it uses the fixture photos.                                                                         |
+| `npm run build`              | Runs `npm run check:content` and `npm run photos`, then builds the real site into `dist/`. Drafts are left out. It needs `PHOTOS_DIR`.                                                                                                                           |
+| `npm run build:fixtures`     | Runs the same build with `SITE_MODE=fixtures`, reading `fixtures/` (photos included) and writing `dist-fixtures/`.                                                                                                                                               |
+| `npm run photos`             | Runs only the photo pipeline: scans the albums, writes the derivatives to `public/photos/` and the manifest to `src/generated/`. In real mode it needs `PHOTOS_DIR`, and it leaves drafts out (only `npm run dev` includes them).                                |
+| `npm run fixtures:photos`    | Regenerates the committed fixture photos in `fixtures/photos/`. You rarely need this.                                                                                                                                                                            |
+| `npm run fixtures:products`  | Regenerates the committed fixture screenshots in `fixtures/content/products/`. You rarely need this.                                                                                                                                                             |
+| `npm run icons`              | Draws `public/apple-touch-icon.png` and `public/og-default.png` from `public/favicon.svg`. Run it after changing the icon, or your name in `src/site.config.ts`. The name is drawn in the machine's own sans-serif, so look at the picture before committing it. |
+| `npm run preview:fixtures`   | Serves `dist-fixtures/` on <http://localhost:4321>. Build it first.                                                                                                                                                                                              |
+| `npm run lint`               | Runs `astro check`, a type check of `cypress/`, ESLint (no warnings allowed) and Prettier's check, then checks the case studies and the products.                                                                                                                |
+| `npm run format`             | Rewrites every file with Prettier.                                                                                                                                                                                                                               |
+| `npm run test:unit`          | Runs the Vitest unit and component tests and writes a JUnit report to `reports/junit/unit.xml`. One file: `npm run test:unit -- tests/unit/<name>.test.ts`.                                                                                                      |
+| `npm run test:e2e`           | Runs the Cypress suite against the fixture build in four passes and writes `reports/junit/e2e-<pass>.<hash>.xml`.                                                                                                                                                |
+| `npm run e2e:open`           | Serves the fixture build and opens Cypress's interactive runner.                                                                                                                                                                                                 |
+| `npm run test:visual`        | Compares pictures of the fixture build with the committed baselines, in [the CI image](#the-ci-image) whatever the machine. It needs Docker. See [Visual regression](#visual-regression).                                                                        |
+| `npm run test:visual:update` | Makes every baseline again, in the CI image whatever the machine. It needs Docker.                                                                                                                                                                               |
+| `npm run image:candidate`    | Builds the candidate image from `dist/` and `docker/nginx/`, as `hotdog-studio:<BUILD_NUMBER>-candidate`, or `hotdog-studio:local-candidate` without a build number. Run `npm run build` first. It needs Docker.                                                 |
+| `npm run test:prod`          | Starts the candidate as `deploy/docker-compose.yml` confines the site, on `127.0.0.1:8088`, runs the container checks against it and removes it. It writes `reports/junit/container.xml`. See [The container](#the-container).                                   |
+| `npm run in-image`           | Runs a command in [the CI image](#the-ci-image), on a copy of the checkout. It needs Docker.                                                                                                                                                                     |
+| `npm run check:content`      | Checks the current mode's case studies and products against the content rules and fails on any error.                                                                                                                                                            |
 
 Run one file of the unit tests through `npm run test:unit`, as above, and not with `npx vitest run`. On Windows a folder answers to either case of its drive letter. A console keeps the case that was typed (`cd /d c:\…` in `cmd`), and so does a program that starts a shell there. Node takes a path as it is given, so it then loads Vitest once as `c:` and once as `C:`, and every test file fails before its first test with `Vitest failed to find the current suite`, `Vitest failed to find the runner` or `Cannot read properties of undefined (reading 'config')`. `npm run test:unit` and `npm run test:prod` name Vitest by the path that the disk gives, so neither minds how the folder was typed. PowerShell corrects the drive letter itself.
 
 ## CI order
 
-CI runs these steps in order, and each exits non-zero on failure. These are steps 1 to 8 of the CI contract in section 9 of the design spec. Of step 8 only the container checks are built. The accessibility, smoke, links, privacy and Lighthouse gates join it with the contract's later steps (the quality summary, the release image and its test), which are not built yet.
+CI runs these steps in order, and each exits non-zero on failure. These are steps 1 to 8 of the CI contract in section 9 of the design spec. Visual regression is part of step 5, beside `npm run test:e2e`. Of step 8 only the container checks are built so far. The accessibility, smoke, links, privacy and Lighthouse gates join it with the contract's later steps (the quality summary, the release image and its test), which are not built yet.
 
 1. `npm ci` installs the locked dependencies.
 2. `npm run lint` runs the static checks.
 3. `npm run test:unit` runs the unit tests.
 4. `npm run build:fixtures` builds the fixture site.
-5. `npm run test:e2e` tests that fixture build in the browser.
+5. `npm run test:e2e` tests that fixture build in the browser, and `npm run test:visual` compares its pictures (see [Visual regression](#visual-regression)).
 6. `npm run build` builds the real site. It needs `PHOTOS_DIR` set (see [Photos](#photos)) and fails before building without it.
 7. `npm run image:candidate` builds the candidate image from `dist/`.
 8. `npm run test:prod` starts that image and checks it.
@@ -239,7 +241,7 @@ JUnit goes to `reports/junit/`, one file for each spec in each pass, and each cl
 
 ## The CI image
 
-One pinned Linux image is where CI is to run every Node stage, and where the visual gate is to run on any machine, so that its pictures do not depend on the machine (§6.1 of the [finishing design](docs/superpowers/specs/2026-12-25-finishing-design.md)). Neither is built yet. The image is `cypress/included` at the version of Cypress the repository pins, with what WebKit needs and a Docker command line added, and it is built from `docker/ci/Dockerfile`.
+One pinned Linux image is where CI is to run every Node stage, which is not set up yet, and where [the visual gate](#visual-regression) runs on any machine, so that its pictures do not depend on the machine (§6.1 of the [finishing design](docs/superpowers/specs/2026-12-25-finishing-design.md)). The image is `cypress/included` at the version of Cypress the repository pins, with what WebKit needs and a Docker command line added, and it is built from `docker/ci/Dockerfile`.
 
 `npm run in-image` runs a command in it:
 
@@ -280,6 +282,20 @@ docker build --tag hotdog-studio-ci:16.7.0 docker/ci
 ```
 
 A unit test (`tests/unit/ci-image.test.ts`) holds the Dockerfile to the versions of `cypress` and `playwright-webkit` in `package.json`, so an upgrade of either changes it too.
+
+## Visual regression
+
+`npm run test:visual` compares 44 pictures of the fixture build with the ones that were kept. The pages are home, the products index, a product page, the side-projects index, a case study, the photos index, an album, the lightbox open, About, the 404 page and `/quality`, each at 1280 by 800 and at 390 by 844, in the light and the dark scheme, in Chrome. A picture is of the viewport: what is further down a page is not in it.
+
+It runs in [the CI image](#the-ci-image) on any machine, so that a picture does not depend on the machine. The command copies the checkout into the image, builds the fixtures there and takes the pictures there.
+
+**Baselines.** They are in `cypress/visual/baselines/`, and they are only ever made by `npm run test:visual:update`, never by hand and never on the machine itself. The update makes all of them again. It records in `made-in.json` the image they were made in, the browser, and the SHA-256 of each file, and a unit test (`tests/unit/visual-baselines.test.ts`) holds the files to that record and to the list of pages.
+
+**What counts as a difference.** A pixel differs when one of its channels is more than 2 levels of 255 from the baseline's. A picture fails when more than one pixel in ten thousand differs: more than 102 of a picture 1280 by 800, or 32 of one 390 by 844. It also fails if it is of another size, or has no baseline, and the run fails if a baseline is looked at by no test. Two runs of one build can differ by a level in a few pixels, where the browser draws a scaled picture, which is why nothing is asked to match exactly. A change to the colour of the body text is thousands of pixels. A very small change of text is not: one letter is a few dozen pixels, so it can stay within the allowance, above all on the larger size.
+
+**When it fails,** `reports/visual/diff/` holds a picture of each difference, red where the two differ, and `reports/visual/actual/` the pictures that were taken. `reports/visual/results.json` has the numbers for every picture, and `reports/junit/visual.xml` the JUnit report.
+
+**After a change to how a page looks,** run `npm run test:visual:update` and review the changed baselines in the diff of the commit. A picture whose look did not change can show as changed too, by that one level.
 
 ## The container
 

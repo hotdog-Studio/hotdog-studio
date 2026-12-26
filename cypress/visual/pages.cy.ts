@@ -1,0 +1,55 @@
+// Visual regression (spec §8.4): each kind of page of the fixture build, at two sizes, in both schemes.
+import * as albumActions from '../actions/album';
+import * as chromeActions from '../actions/chrome';
+import * as notFoundActions from '../actions/not-found';
+import * as qualityActions from '../actions/quality';
+import * as siteActions from '../actions/site';
+import * as visualActions from '../actions/visual';
+import * as lightboxPage from '../pages/lightbox';
+import * as qualityPage from '../pages/quality';
+import * as sitePage from '../pages/site';
+import * as visualPage from '../pages/visual';
+import { PAGES, pictureName, SCHEMES, SIZES, type PageName } from '../../scripts/visual/pictures';
+
+// Each opens its page, and waits for the last thing that the page draws by script.
+const OPEN: Record<PageName, () => void> = {
+  home: () => siteActions.visit('/'),
+  products: () => siteActions.visit('/products'),
+  product: () => siteActions.visit('/products/fixture-app'),
+  'side-projects': () => siteActions.visit('/side-projects'),
+  'case-study': () => siteActions.visit('/side-projects/fixture-public'),
+  photos: () => siteActions.visit('/photos'),
+  album: () => albumActions.visit('album-newer'),
+  lightbox: () => {
+    albumActions.visit('album-newer');
+    albumActions.openPhoto(1);
+    lightboxPage.counter().should('have.text', '1 / 3');
+  },
+  about: () => siteActions.visit('/about'),
+  'not-found': () => notFoundActions.visitMissing('/no-such-page'),
+  quality: () => {
+    qualityActions.visit();
+    qualityPage.statusText().should('not.equal', '');
+  },
+};
+
+for (const size of SIZES) {
+  const { width, height } = size;
+  describe(`at ${width} by ${height}`, () => {
+    for (const page of PAGES) {
+      for (const scheme of SCHEMES) {
+        it(`the ${page} page looks as it did, ${scheme}`, () => {
+          siteActions.resizeTo(width, height);
+          chromeActions.showIn(scheme);
+          chromeActions.forgetFiles();
+          OPEN[page]();
+          sitePage.h1Texts().should('have.length', 1);
+          visualActions.settle();
+          visualPage.picture(pictureName(page, size, scheme)).should((comparison) => {
+            expect(comparison.problem, comparison.name).to.equal(undefined);
+          });
+        });
+      }
+    }
+  });
+}

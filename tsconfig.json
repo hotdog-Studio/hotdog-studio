@@ -7,7 +7,9 @@
     "reports",
     "cypress",
     "cypress.config.ts",
-    "scripts/e2e/run.ts"
+    "cypress.visual.config.ts",
+    "scripts/e2e/run.ts",
+    "scripts/visual/run.ts"
   ],
   "compilerOptions": {
     "types": ["node"],

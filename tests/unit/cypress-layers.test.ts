@@ -218,6 +218,12 @@ describe('the lint rules that keep pages, actions and specs apart', { timeout: 3
       "it('a', { retries: 3 }, () => {});",
       'A test never sets its own retries or test isolation',
     ],
+    [
+      'a visual spec that uses cy',
+      'cypress/visual/example.cy.ts',
+      inTest("cy.screenshot('home');"),
+      'A spec never uses cy or Cypress',
+    ],
   ])('report %s', async (_label, filePath, code, fragment) => {
     expect((await lint(filePath, code)).join('\n')).toContain(fragment);
   });

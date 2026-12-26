@@ -20,6 +20,8 @@
     "test:unit": "tsx scripts/unit/run.ts",
     "test:e2e": "tsx scripts/e2e/run.ts",
     "e2e:open": "tsx scripts/e2e/run.ts --open",
+    "test:visual": "tsx scripts/visual/run.ts",
+    "test:visual:update": "tsx scripts/visual/run.ts --update",
     "image:candidate": "tsx scripts/image/candidate.ts",
     "test:prod": "tsx scripts/prod/run.ts",
     "in-image": "tsx scripts/ci/in-image.ts"
