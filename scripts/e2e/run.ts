@@ -29,7 +29,7 @@ function refuseSettingsFromEnvironment(): void {
   const names = settingsFromEnvironment(process.env);
   if (names.length === 0) return;
   console.error(
-    `Unset ${names.join(', ')} first: Cypress lets the environment beat this suite's settings, and the suite only ever tests the fixture build, with no retries`,
+    `Unset ${names.join(', ')} first: Cypress lets the environment beat this suite's settings, and the suite only ever tests the fixture build, every spec of it, with no retries`,
   );
   process.exit(1);
 }

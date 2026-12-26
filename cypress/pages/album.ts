@@ -58,6 +58,13 @@ export function photo(position: number): Cypress.Chainable<JQuery<HTMLElement>> 
   return at(images(), position);
 }
 
+// The format the browser drew a photo in, 'avif' or 'webp': the ending of the address it chose.
+export function photoFormat(position: number): Cypress.Chainable<string> {
+  return photo(position)
+    .its(0)
+    .then((image: HTMLElement) => (image as HTMLImageElement).currentSrc.split('.').at(-1) ?? '');
+}
+
 // Where each thumbnail's link points in the page as the server sends it. There is no role query on a
 // parsed page, so a selector finds the list by its name.
 export function servedThumbnailTargets(slug: string): Cypress.Chainable<string[]> {

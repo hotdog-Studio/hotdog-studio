@@ -38,6 +38,13 @@ export function shape(element: HTMLElement): number {
   return width / height;
 }
 
+// Whether what an element holds is wider than the element, so that it has something to scroll.
+export function overflows(
+  element: Cypress.Chainable<JQuery<HTMLElement>>,
+): Cypress.Chainable<boolean> {
+  return element.its(0).then((box: HTMLElement) => box.scrollWidth > box.clientWidth);
+}
+
 // One value per element, so that comparing the list also checks how many there are. An empty string
 // for a missing attribute, because jQuery's map() drops a null and the list would come up short.
 export function attributes(

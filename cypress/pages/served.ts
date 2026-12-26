@@ -4,6 +4,11 @@
 // Nothing here yields a parsed element. Cypress takes one for a page element, and its `have.length`
 // drops those that are in no window, as none of these are: `have.length 0` would pass on a page full
 // of scripts. So an element is yielded as its start tag, which a failure can also show.
+//
+// Each reader fetches here and reads in served-document.ts: cy.request cannot be stubbed, and the
+// fixture build must not serve a page with an inline script, so the self-check hands the reading half
+// a page of its own.
+import * as servedDocument from './served-document';
 
 export function html(path: string): Cypress.Chainable<Document> {
   return cy
@@ -29,31 +34,17 @@ export function lang(path: string): Cypress.Chainable<string | null> {
   ) as Cypress.Chainable<string | null>;
 }
 
-function startTags(path: string, selector: string): Cypress.Chainable<string[]> {
-  return html(path).then((document) =>
-    Array.from(document.querySelectorAll(selector), (element) => {
-      // Without its children, so that a tag on <html> does not print the whole page.
-      return (element.cloneNode(false) as Element).outerHTML;
-    }),
-  );
-}
-
-// A script of JSON-LD is data, which no browser runs, so neither function below counts it.
-const JSON_LD = '[type="application/ld+json"]';
-
 export function scripts(path: string): Cypress.Chainable<string[]> {
-  return startTags(path, `script:not(${JSON_LD})`);
+  return html(path).then(servedDocument.scripts);
 }
 
 export function inlineScripts(path: string): Cypress.Chainable<string[]> {
-  return startTags(path, `script:not([src]):not(${JSON_LD})`);
+  return html(path).then(servedDocument.inlineScripts);
 }
 
 // The text of each JSON-LD block.
 export function dataBlocks(path: string): Cypress.Chainable<string[]> {
-  return html(path).then((document) =>
-    Array.from(document.querySelectorAll(`script${JSON_LD}`), (block) => block.textContent ?? ''),
-  );
+  return html(path).then(servedDocument.dataBlocks);
 }
 
 // The address in each <loc> of a sitemap, or of a sitemap index.
@@ -71,20 +62,20 @@ export function sitemapAddresses(path: string): Cypress.Chainable<string[]> {
 
 // The site's own module scripts, as Astro writes them.
 export function moduleScripts(path: string): Cypress.Chainable<string[]> {
-  return startTags(path, 'script[type="module"][src^="/_astro/"]');
+  return html(path).then(servedDocument.moduleScripts);
 }
 
 export function styleAttributes(path: string): Cypress.Chainable<string[]> {
-  return startTags(path, '[style]');
+  return html(path).then(servedDocument.styleAttributes);
 }
 
 export function styleElements(path: string): Cypress.Chainable<string[]> {
-  return startTags(path, 'style');
+  return html(path).then(servedDocument.styleElements);
 }
 
 // The page's icon links as the server sends them, in document order.
 export function iconLinks(path: string): Cypress.Chainable<string[]> {
-  return startTags(path, 'link[rel="icon"], link[rel="apple-touch-icon"]');
+  return html(path).then(servedDocument.iconLinks);
 }
 
 export function status(path: string): Cypress.Chainable<number> {

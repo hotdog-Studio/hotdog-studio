@@ -12,6 +12,12 @@ describe('settingsFromEnvironment', () => {
     'cypress_base_url',
     'CYPRESS_BASE-URL',
     'CYPRESS_RETRIES',
+    'CYPRESS_SPEC_PATTERN',
+    'CYPRESS_specPattern',
+    'CYPRESS_EXCLUDE_SPEC_PATTERN',
+    'cypress_exclude-spec-pattern',
+    'CYPRESS_TEST_ISOLATION',
+    'CYPRESS_testIsolation',
   ])('reports %s under the name it was given', (name) => {
     expect(settingsFromEnvironment({ PATH: '/bin', [name]: 'x' })).toEqual([name]);
   });

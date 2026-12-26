@@ -69,9 +69,7 @@ export function firstCodeBlock(): Cypress.Chainable<JQuery<HTMLElement>> {
 
 // Whether the block's longest line is wider than the block, so that it has something to scroll.
 export function firstCodeBlockOverflows(): Cypress.Chainable<boolean> {
-  return firstCodeBlock()
-    .its(0)
-    .then((block: HTMLElement) => block.scrollWidth > block.clientWidth);
+  return read.overflows(firstCodeBlock());
 }
 
 // The box the build puts round a table. A selector, because it has no role or name.
@@ -81,9 +79,7 @@ export function firstTableBox(): Cypress.Chainable<JQuery<HTMLElement>> {
 
 // Whether the table is wider than its box, so that the box has something to scroll.
 export function firstTableBoxOverflows(): Cypress.Chainable<boolean> {
-  return firstTableBox()
-    .its(0)
-    .then((box: HTMLElement) => box.scrollWidth > box.clientWidth);
+  return read.overflows(firstTableBox());
 }
 
 // The computed alignment of each heading cell of the first table, then of each cell of its first row.

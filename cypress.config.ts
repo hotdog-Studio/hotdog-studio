@@ -12,7 +12,8 @@ export default defineConfig({
   downloadsFolder: 'reports/cypress/downloads',
   e2e: {
     baseUrl: 'http://127.0.0.1:4321',
-    specPattern: 'cypress/e2e/**/*.cy.ts',
+    // The second is the proof that the suite's own guards still refuse what they should.
+    specPattern: ['cypress/e2e/**/*.cy.ts', 'cypress/self-check/**/*.cy.ts'],
     supportFile: 'cypress/support/e2e.ts',
     // The desktop size. A pass overrides these two, and has to do it under this `e2e` key: a
     // root-level viewport loses to the values here.

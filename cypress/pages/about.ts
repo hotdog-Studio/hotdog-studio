@@ -28,11 +28,7 @@ export function bioParagraphs(): Cypress.Chainable<string[]> {
 // Whether the bio's one table is wider than the box round it. A selector, because the box has no
 // role or name.
 export function bioTableBoxOverflows(): Cypress.Chainable<boolean> {
-  return sitePage
-    .main()
-    .findOne<HTMLElement>('.bio .table-scroll')
-    .its(0)
-    .then((box: HTMLElement) => box.scrollWidth > box.clientWidth);
+  return read.overflows(sitePage.main().findOne<HTMLElement>('.bio .table-scroll'));
 }
 
 export function employers(): Cypress.Chainable<string[]> {

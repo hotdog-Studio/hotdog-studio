@@ -5,6 +5,13 @@ export function title(): Cypress.Chainable<string> {
   return cy.title();
 }
 
+// Whether the browser of this pass takes AVIF. Playwright's WebKit for Windows does not, and draws
+// the WebP that every picture offers after it. On Linux it takes AVIF, as Chrome and Firefox do
+// everywhere.
+export function takesAvif(): boolean {
+  return !(Cypress.browser.name === 'webkit' && Cypress.platform === 'win32');
+}
+
 // Everything after the origin: path, query and fragment. The site's own origin is taken off the
 // whole address, so a page on another origin keeps its own and matches no path.
 export function address(): Cypress.Chainable<string> {

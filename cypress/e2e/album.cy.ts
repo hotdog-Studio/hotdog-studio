@@ -32,6 +32,14 @@ describe('Album', () => {
     albumPage.photo(2).should('have.attr', 'height', '900');
   });
 
+  // Every picture offers AVIF and then WebP. The pass that draws the WebP is `webkit` on Windows.
+  // On Linux, and so in CI, every pass draws the AVIF, and the WebP is asked for only by the test
+  // without JavaScript below. If a browser changes what it takes, this says so.
+  it('draws a photo in the first format that its browser takes', () => {
+    albumActions.visit('album-newer');
+    albumPage.photoFormat(1).should('equal', sitePage.takesAvif() ? 'avif' : 'webp');
+  });
+
   it('an album card on the photos index opens its album', () => {
     photosActions.visit();
     photosActions.openAlbum('Fixture newer album');

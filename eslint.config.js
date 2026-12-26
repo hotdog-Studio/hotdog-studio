@@ -197,6 +197,14 @@ export default defineConfig(
     },
   },
   {
+    // The self-check proves what `cy` itself still refuses, so it may use `cy`. It still may
+    // not drop a test or set its own retries.
+    files: ['cypress/self-check/**'],
+    rules: {
+      'no-restricted-syntax': ['error', noForce, noOwnSettings, ...noExclusive],
+    },
+  },
+  {
     files: ['cypress/actions/**'],
     rules: {
       'no-restricted-globals': banGlobals(

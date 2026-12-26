@@ -155,7 +155,7 @@ The browser tests are written in Cypress and took over from a Playwright suite. 
 They test the fixture build, never the real site or the dev server.
 
 1. Build the fixtures with `npm run build:fixtures`. The suite serves whatever is in `dist-fixtures/`, so run this first, and again after any change to the site.
-2. Run the suite with `npm run test:e2e`. The runner (`scripts/e2e/`) starts its own preview server on port 4321 and stops it at the end. It refuses to start if anything already answers there, so stop `npm run dev` or `npm run preview:fixtures` first. It also refuses to start while `CYPRESS_BASE_URL` or `CYPRESS_RETRIES` is set in the environment: Cypress lets the environment beat a project's own settings, and either would change what a run means. Once its server answers, it refuses to run unless the home page served there is, byte for byte, the one in `dist-fixtures/`.
+2. Run the suite with `npm run test:e2e`. The runner (`scripts/e2e/`) starts its own preview server on port 4321 and stops it at the end. It refuses to start if anything already answers there, so stop `npm run dev` or `npm run preview:fixtures` first. It also refuses to start while `CYPRESS_BASE_URL`, `CYPRESS_RETRIES`, `CYPRESS_SPEC_PATTERN`, `CYPRESS_EXCLUDE_SPEC_PATTERN` or `CYPRESS_TEST_ISOLATION` is set in the environment, however the name is spelt: Cypress lets the environment beat a project's own settings, and any of them would change what a run means. Once its server answers, it refuses to run unless the home page served there is, byte for byte, the one in `dist-fixtures/`.
 
 ### Passes
 
@@ -169,6 +169,8 @@ A full run is four passes, one after another, and each runs every spec. On the W
 | `webkit`       | WebKit, Playwright's build (experimental in Cypress) | 1280×720 |
 
 `chrome-phone` is a phone-sized window, not an emulated phone. A pass fails if a test fails, if it cannot start, if it runs no tests, or if a failed hook makes it skip tests. It also fails if Cypress reports that it ran at a viewport other than its own, against an address other than the runner's server, or with retries on. In a run of the whole suite it fails as well if the number of pending tests is not the one given under "What is simulated".
+
+Every pass draws AVIF but `webkit` on Windows, which draws the WebP that every picture offers after it, and a test in the album spec says which.
 
 ```
 npm run test:e2e -- --pass chrome
@@ -214,6 +216,8 @@ Every test gets two guards, from `cypress/support/guards.ts`:
 
 A test that needs a failed response says so first, with `siteActions.expectFailedResponse(status, path)`, where `path` includes any query. That one response passes, a second one does not, and the test fails if it never comes. A response that `cy.intercept` stubs counts as a real one.
 
+The self-check in `cypress/self-check/` runs in every pass with the specs. It proves that the strict queries and both guards still refuse what they should, that an expected failure which never comes fails its test, that an expectation made outside a test does not leak into the next one, and that the readers of a served page find what they look for, on a page of its own. A test there that has to fail says which error it expects first, with `expectFailure(text, done)`, and ends with `nothingFailed(done)`, which fails it if nothing did. The guards' last check comes after the test is over, so no test can expect it from inside: a listener bound with `Cypress.on('fail', …)` outlives the test, hears the failure and returns `false`, and the next test says what was heard. These tests are about `cy` itself, so they may use it. The folder has a lint block of its own, which still reports `.only`, `.skip` and a test that sets its own retries.
+
 ### Reports
 
 JUnit goes to `reports/junit/`, one file for each spec in each pass, and each class name starts with its pass. Failure screenshots go to `reports/cypress/<pass>/`. There is no video and no HTML report. `npm run test:e2e` and `npm run e2e:open` both begin by removing the reports of the last browser run.
@@ -225,12 +229,11 @@ JUnit goes to `reports/junit/`, one file for each spec in each pass, and each cl
 - A guard that fires inside a hook fails the hook, and Cypress then skips the rest of that spec. The guards' own last check after each test is such a hook. The run still fails.
 - Requests made in a `before` hook are not guarded. No spec has one.
 - A role query sees native elements only. An element that has its role only from a `role` attribute is neither found nor counted as a second match.
-- On a machine where WebKit draws a scrollbar that takes room from the page, every sideways-scroll test fails on its check of the layout width until WebKit is told to hide it.
+- In the CI image neither Firefox's scrollbar nor WebKit's takes room from the page. On a machine where WebKit draws one that does, every sideways-scroll test fails on its check of the layout width until WebKit is told to hide it.
 - The scrollbar flag applies to `npm run e2e:open` too, so Chrome shows no scrollbars there.
 - Lint reports the usual ways to cross a layer, not every one. A spec can still read from the page through `.its()` or inside a `.then()`, for example.
 - In the `webkit` pass, the tests of one spec share WebKit's allowance of 100 history updates in 10 seconds: WebKit counts them on the top frame, and Cypress keeps that frame for the whole spec. The lightbox spec stays well under it. A spec that used it up would fail in WebKit alone, on updates the browser refused.
-- The runner guards three of Cypress's settings against the environment, and no others. It refuses to start while the base URL or the retries are set there, and `npm run test:e2e` fails a pass that Cypress reports as run at another viewport, against another address or with retries on. An interactive run has no result to read back, so only the refusal covers `npm run e2e:open`. Both commands follow every other `CYPRESS_*` variable. When the suite had seven specs and 66 tests, a full run with `CYPRESS_SPEC_PATTERN` set to two of them passed on 22 tests, and only the counts in its summary showed it. Closing that is in the [follow-ups note](docs/superpowers/notes/2026-10-17-m1-followups.md).
-- Nothing committed proves that the guards and the strict queries still refuse. They were proved by hand in each engine, and a self-check is listed as still to do in the [follow-ups note](docs/superpowers/notes/2026-10-17-m1-followups.md).
+- The runner refuses five of Cypress's settings from the environment, and no others: `baseUrl`, `retries`, `specPattern`, `excludeSpecPattern` and `testIsolation`, and does not start while one of them is set there. Besides that, `npm run test:e2e` fails a pass that Cypress reports as run at another viewport, against another address or with retries on. An interactive run has no result to read back, so only the refusal covers `npm run e2e:open`.
 
 ## The CI image
 

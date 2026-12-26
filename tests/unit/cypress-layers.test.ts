@@ -14,6 +14,7 @@ const SPEC = 'cypress/e2e/example.cy.ts';
 const ACTION = 'cypress/actions/example.ts';
 const PAGE = 'cypress/pages/example.ts';
 const PLUMBING = 'cypress/support/example.ts';
+const SELF_CHECK = 'cypress/self-check/example.cy.ts';
 const page = "import * as sitePage from '../pages/site';\n";
 const actions = "import * as siteActions from '../actions/site';\n";
 const lightbox = "import * as lightboxActions from '../actions/lightbox';\n";
@@ -210,6 +211,13 @@ describe('the lint rules that keep pages, actions and specs apart', { timeout: 3
       "it('a', function () {\n  this.skip();\n});",
       'No .only, .skip',
     ],
+    ['a self-check spec with it.only', SELF_CHECK, "it.only('a', () => {});", 'No .only, .skip'],
+    [
+      'a self-check test that sets its own retries',
+      SELF_CHECK,
+      "it('a', { retries: 3 }, () => {});",
+      'A test never sets its own retries or test isolation',
+    ],
   ])('report %s', async (_label, filePath, code, fragment) => {
     expect((await lint(filePath, code)).join('\n')).toContain(fragment);
   });
@@ -273,6 +281,11 @@ describe('the lint rules that keep pages, actions and specs apart', { timeout: 3
       'a spec that compares with eq',
       SPEC,
       inTest('expect(1).to.eq(1);\n  expect(1).eq(1);\n  expect(1).to.not.eq(2);'),
+    ],
+    [
+      'a self-check spec that uses cy, to prove what cy refuses',
+      SELF_CHECK,
+      "it('a', (done) => {\n  cy.on('fail', () => done());\n  cy.visit('/');\n  cy.getOne('a');\n});",
     ],
     ['a test with a browser rule', SPEC, "it('a', { browser: '!webkit' }, () => {});"],
     ['a page that picks by position', PAGE, "export const link = () => cy.get('a').first();"],
