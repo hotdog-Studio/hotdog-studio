@@ -46,8 +46,7 @@ const TSX = 'node_modules/tsx/dist/cli.mjs';
 
 /** The stages in the order they run. The gates of roadmap step 6 are added here. */
 export function stagePrograms(options: { allowPlaceholders: boolean }): StageProgram[] {
-  // No stage reads an option yet. They are taken already, so that the list has one form.
-  void options;
+  const flag = options.allowPlaceholders ? ['--allow-placeholders'] : [];
   return [
     {
       name: 'container',
@@ -66,6 +65,18 @@ export function stagePrograms(options: { allowPlaceholders: boolean }): StagePro
       reports: ['reports/junit/smoke.xml', 'reports/smoke'],
       script: TSX,
       args: ['scripts/prod/browser.ts', 'smoke'],
+    },
+    {
+      name: 'links',
+      reports: ['reports/links.json'],
+      script: TSX,
+      args: ['scripts/prod/links.ts', ...flag],
+    },
+    {
+      name: 'privacy',
+      reports: ['reports/privacy.json'],
+      script: TSX,
+      args: ['scripts/privacy-scan.ts'],
     },
   ];
 }

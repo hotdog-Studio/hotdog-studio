@@ -35,7 +35,8 @@ The source of [hotdog.studio](https://hotdog.studio), Thomas Southcott's portfol
 | `npm run test:visual`        | Compares pictures of the fixture build with the committed baselines, in [the CI image](#the-ci-image) whatever the machine. It needs Docker. See [Visual regression](#visual-regression).                                                                        |
 | `npm run test:visual:update` | Makes every baseline again, in the CI image whatever the machine. It needs Docker.                                                                                                                                                                               |
 | `npm run image:candidate`    | Builds the candidate image from `dist/` and `docker/nginx/`, as `hotdog-studio:<BUILD_NUMBER>-candidate`, or `hotdog-studio:local-candidate` without a build number. Run `npm run build` first. It needs Docker.                                                 |
-| `npm run test:prod`          | Starts the candidate as `deploy/docker-compose.yml` confines the site, on `127.0.0.1:8088`, runs the container, accessibility and smoke gates against it and removes it. It needs Docker and Chrome. See [The container](#the-container).                        |
+| `npm run test:prod`          | Starts the candidate as `deploy/docker-compose.yml` confines the site, on `127.0.0.1:8088`, runs the container, accessibility, smoke, link and privacy gates against it and removes it. It needs Docker and Chrome. See [The container](#the-container).         |
+| `npm run check:placeholders` | Fails while a page of `dist/` holds what was left for the owner, or a file the site links to is not there. Run `npm run build` first. See [Placeholders](#placeholders).                                                                                         |
 | `npm run in-image`           | Runs a command in [the CI image](#the-ci-image), on a copy of the checkout. It needs Docker.                                                                                                                                                                     |
 | `npm run check:content`      | Checks the current mode's case studies and products against the content rules and fails on any error.                                                                                                                                                            |
 
@@ -43,7 +44,7 @@ Run one file of the unit tests through `npm run test:unit`, as above, and not wi
 
 ## CI order
 
-CI runs these steps in order, and each exits non-zero on failure. These are steps 1 to 8 of the CI contract in section 9 of the design spec. Visual regression is part of step 5, beside `npm run test:e2e`. Of step 8 the container checks and the accessibility and smoke gates are built so far. The links, privacy and Lighthouse gates join it with the contract's later steps (the quality summary, the release image and its test), which are not built yet.
+CI runs these steps in order, and each exits non-zero on failure. These are steps 1 to 8 of the CI contract in section 9 of the design spec. Visual regression is part of step 5, beside `npm run test:e2e`. Of step 8 the container checks and the accessibility, smoke, link and privacy gates are built so far. The Lighthouse gate and the contract's later steps (the quality summary, the release image and its test) are not built yet.
 
 1. `npm ci` installs the locked dependencies.
 2. `npm run lint` runs the static checks.
@@ -53,6 +54,8 @@ CI runs these steps in order, and each exits non-zero on failure. These are step
 6. `npm run build` builds the real site. It needs `PHOTOS_DIR` set (see [Photos](#photos)) and fails before building without it.
 7. `npm run image:candidate` builds the candidate image from `dist/`.
 8. `npm run test:prod` starts that image and checks it.
+
+After step 8, `npm run check:placeholders` reads `dist/` for what is still to come from the owner (see [Placeholders](#placeholders)).
 
 Step 5 serves what step 4 built, so keep that order. Step 8 tests the image that step 7 made from step 6's `dist/`, so keep those three in order too, with one `BUILD_NUMBER` and `GIT_COMMIT` for all of them.
 
@@ -94,7 +97,7 @@ When you edit the About page:
 - `history` is a list of roles, shown in file order, so put the newest first. A role needs `employer`, `title` and `period`. `summary` and `points`, a list, are optional.
 - `skills` is a list of groups. A group needs a `group` name and at least one of `items`.
 - The keys are strict, as a case study's are.
-- Nothing checks `about.md` or `side-projects.yaml` for `TODO(thomas)`, and the pages show one where they find it. Read both pages before a deploy.
+- The content check does not read `about.md` or `side-projects.yaml` for `TODO(thomas)`, and the pages show one where they find it. `npm run check:placeholders` finds it in the built page (see [Placeholders](#placeholders)).
 
 In any of these Markdown files, a table may have aligned columns (`:---`, `:---:` or `---:`). The build puts every Markdown table in a box that scrolls sideways and turns the alignment into a class (`src/lib/scrollable-tables.ts`). A table written as HTML gets neither, so write tables in Markdown.
 
@@ -309,9 +312,11 @@ npm run image:candidate
 npm run test:prod
 ```
 
+Until the CV is in, the last of them fails at its `links` stage unless it is given `-- --allow-placeholders` (see [Placeholders](#placeholders)).
+
 Run all three with one `BUILD_NUMBER` and `GIT_COMMIT`, or with neither. After any change to `dist/` or `docker/`, run them again from `npm run image:candidate`. The checks compare the files in the container with those in `dist/` and `docker/nginx/`, so an image made before a change to either fails them. A change to `docker/Dockerfile` alone is not seen, so build the image again after one.
 
-`npm run test:prod` runs three stages against the one candidate, in this order: `container`, `a11y` and `smoke`. A stage that fails does not stop the ones after it.
+`npm run test:prod` runs five stages against the one candidate, in this order: `container`, `a11y`, `smoke`, `links` and `privacy`. A stage that fails does not stop the ones after it.
 
 The `container` stage is Vitest files in `tests/container/`, with a config of their own, `vitest.container.config.ts`, and it writes `reports/junit/container.xml`. They are not part of `npm run test:unit`. They check:
 
@@ -328,6 +333,13 @@ The `a11y` and `smoke` stages are Cypress specs in `cypress/candidate/`, in the 
 
 Each of the two has its controls, tests that hand the gate what it must refuse: `a11y` a picture with no text for it and words over a picture, `smoke` a script written into a page. The screenshot of a failed test goes to `reports/a11y/screenshots/` or `reports/smoke/screenshots/`.
 
+The `links` and `privacy` stages are programs of their own, `scripts/prod/links.ts` and `scripts/privacy-scan.ts`.
+
+- **`links`** has [linkinator](https://github.com/JustinBeckwith/linkinator) ask for every page in the candidate's sitemap and every link on those pages. The site's own absolute addresses, such as the canonical link and the social tags, are followed on the candidate, because the gate checks the build in front of it and not the site that is live. Links to `https://www.linkedin.com/` are on its skip list and are never asked for, because LinkedIn answers every program with 999, whatever the page. (linkinator also counts as skipped any address that answers 999 or with Cloudflare's bot challenge.) Any other link that is answered with an error, or not answered, fails the stage, and so does a run that checked no link. It writes `reports/links.json`: how many addresses it asked for, the broken ones with the pages that hold them, those let through as placeholders and those it skipped.
+- **`privacy`** reads every picture in `dist/` and fails on one that carries EXIF, XMP or IPTC, the blocks that can say where, when and with what a photo was taken. An `.ico` file is read picture by picture. A picture it cannot read fails it, and so do a file of a kind it does not know (say in `scripts/privacy/scan.ts` whether it is a picture) and a `dist/` with no picture. It does not look inside an SVG's metadata or inside a PDF, so check the CV's document properties before you add it. It writes `reports/privacy.json`.
+
+The link gate is the one part of a run that sends requests off the machine, to the addresses that the site's pages link to. So somebody else's outage can fail it.
+
 Two environment variables change what is tested, or where. They cannot be set together.
 
 - `TARGET_URL=<address>` tests a site that somebody else runs, and starts nothing. Give the address with no path. The site must be serving the build in `dist/`. Some checks are then reported as skipped: those that look inside the container, the addresses that climb out of the site, gzip over HTTP/1.0, the 400 and the 204 for the summary.
@@ -343,3 +355,11 @@ docker rm --force <id>
 A new gate is a stage added to `scripts/prod/stages.ts`. It is handed the site's address and the container's id, and runs against the same candidate.
 
 Deploying is described in the [deploy notes](deploy/README.md).
+
+## Placeholders
+
+Some of the site's words and files are still to come from its owner. `npm run check:placeholders` reads every page of `dist/` for the texts that were left for him: `TODO(thomas)`, the unfinished LinkedIn address (`linkedin.com/in/TODO`) and a scaffold's `<!-- prompt:` comment. It also names a file that the site links to and the build lacks, which today is the CV: `cv` in `src/site.config.ts` gives its address, and the file goes at that path under `public/`. It needs a real build and no Docker, and it writes `reports/placeholders.json`.
+
+It fails today, and is meant to until that content is in.
+
+The link to the missing CV is also a broken link, so `npm run test:prod` fails its `links` stage for it too. `npm run test:prod -- --allow-placeholders` lets a link to that file through: the link gate names it, counts it and does not fail for it. The flag lets nothing else through, neither another broken link nor another stage, and CI never passes it.

@@ -48,11 +48,13 @@ const deps: CandidateDeps = {
 };
 
 async function run(): Promise<0 | 1> {
-  if (process.argv.length > 2) {
+  const options = process.argv.slice(2);
+  if (options.some((option) => option !== '--allow-placeholders')) {
     throw new Error(
-      'test:prod takes no arguments. TARGET_URL or CANDIDATE_NETWORK, in the environment, says what it tests',
+      'Usage: npm run test:prod [-- --allow-placeholders]. TARGET_URL or CANDIDATE_NETWORK, in the environment, says what it tests',
     );
   }
+  const allowPlaceholders = options.includes('--allow-placeholders');
   if (!existsSync(BUILT_HOME_PAGE)) {
     throw new Error(
       'dist/ has no site in it. Run `npm run build` first, then `npm run image:candidate`',
@@ -72,7 +74,7 @@ async function run(): Promise<0 | 1> {
   }
 
   const result = await runStages(
-    stagesFor({ allowPlaceholders: false }),
+    stagesFor({ allowPlaceholders }),
     {
       start: () => startCandidate({ ...input, interrupted: interrupted.signal }, deps),
       clearReports: (paths) => {

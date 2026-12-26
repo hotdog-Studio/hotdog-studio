@@ -24,6 +24,7 @@
     "test:visual:update": "tsx scripts/visual/run.ts --update",
     "image:candidate": "tsx scripts/image/candidate.ts",
     "test:prod": "tsx scripts/prod/run.ts",
+    "check:placeholders": "tsx scripts/quality/placeholders.ts",
     "in-image": "tsx scripts/ci/in-image.ts"
   },
   "dependencies": {
@@ -44,6 +45,7 @@
     "exifr": "7.1.3",
     "globals": "17.13.0",
     "linkedom": "0.18.13",
+    "linkinator": "8.1.0",
     "mdast-util-from-markdown": "2.1.0",
     "mdast-util-to-string": "4.0.0",
     "playwright-webkit": "1.66.1",

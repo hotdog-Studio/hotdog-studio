@@ -27,3 +27,17 @@ describe('the stages of test:prod', () => {
     for (const { name } of programs) expect(gates, name).toContain(name);
   });
 });
+
+describe('--allow-placeholders', () => {
+  it('reaches the link gate, and changes nothing else about the stages', () => {
+    const [without, allowed] = [false, true].map((allowPlaceholders) =>
+      stagePrograms({ allowPlaceholders }),
+    );
+    const changed = (allowed ?? []).filter(
+      (stage, index) => JSON.stringify(stage) !== JSON.stringify(without?.[index]),
+    );
+    expect(changed.map(({ name, args }) => [name, args.at(-1)])).toEqual([
+      ['links', '--allow-placeholders'],
+    ]);
+  });
+});
