@@ -138,6 +138,19 @@ In any of these Markdown files, a table may have aligned columns (`:---`, `:---:
 
 After editing, run `npm run format`. `npm run lint` checks the formatting too, Markdown included, and fails on any file that Prettier would change.
 
+## The home page's card decks
+
+"Built and shipped" and "Side projects" are each a deck of cards: the front card in full, and up to two more behind it on each side, smaller and faded towards the page. Previous and Next turn a deck, and so do a click on a card behind, a swipe with a finger or a pen, and the focus reaching a card behind. A deck also turns by itself every six seconds, while at least half of its cards are in the window and nothing holds it: not while a pointer is over it, the focus is inside it, the page is hidden, or Pause has been pressed. Play starts it again although the pointer and the focus are still on its button: both count as gone until the next time either comes into the deck. The interval is `TURN_EVERY_MS` in `src/lib/card-deck.ts`, where the decisions are.
+
+A deck is still a list. Its order in the page never changes, no card is taken from a keyboard or a screen reader, and after a turn that the visitor makes with a button, a click or a swipe, a status says which card is in front.
+
+The script (`src/scripts/card-deck.ts`) sets no style, because the content policy forbids it: it gives each card a `data-pos` (`0`, `1`, `-1`, `2`, `-2` or `out`), and the geometry is CSS keyed on it (`src/components/DeckCard.astro`). The server sends the first positions and the stylesheet keeps room for the controls, so nothing moves when the script starts.
+
+- **Without scripting**, and on paper, each deck is the plain card grid with every card, and no controls.
+- **With reduced motion** asked for, a deck never turns by itself and has no Pause button, and a turn does not animate.
+
+The cards behind are faded and partly covered, so the accessibility gate cannot judge their contrast as they lie. What it does instead, and what nothing judges, is under [The container](#the-container).
+
 ## Search engines and link previews
 
 - Every page gets its Open Graph tags from the layout, and a canonical link unless it asks not to be indexed.
@@ -242,10 +255,11 @@ A Cypress query yields every element that matches, so an assertion meant for one
 ### What is simulated
 
 - Cypress simulates clicks, and a simulated click does not always move focus where a visitor's would.
-- Real keys come from `cy.press()`, which WebKit does not support, so the four tests that need a real key are pending there. In Chrome, Esc goes through the DevTools protocol instead, because Chrome does not close a dialog on the Esc that `cy.press()` sends.
+- Real keys come from `cy.press()`, which WebKit does not support, so the five tests that need a real key are pending there. In Chrome, Esc goes through the DevTools protocol instead, because Chrome does not close a dialog on the Esc that `cy.press()` sends.
 - The test of a held arrow key sends synthetic `keydown` events.
-- One test needs a real click, which only Chromium browsers can be given, so it is pending in Firefox and WebKit.
-- That makes 1 test pending in `firefox` and 5 in `webkit`, out of more than a hundred in each pass. So nothing here tests Safari's keyboard behaviour, or what it does with focus on a real click. The runner holds those two numbers (`scripts/e2e/passes.ts`), so a test that dropped out of a browser would fail the run.
+- One test needs a real click, and one needs reduced motion asked of the browser. Only Chromium browsers can be given either, so both are pending in Firefox and WebKit.
+- The card decks are told of a pointer arriving and leaving, and of a hidden tab, and their swipes are made of synthetic pointer events.
+- That makes 2 tests pending in `firefox` and 7 in `webkit`, out of more than a hundred in each pass. So nothing here tests Safari's keyboard behaviour, or what it does with focus on a real click. The runner holds those two numbers (`scripts/e2e/passes.ts`), so a test that dropped out of a browser would fail the run.
 - The checks that pages ship no JavaScript or inline styles read the HTML as served, because Cypress adds a script of its own to every page it loads. A block of JSON-LD is data, which no browser runs, so it is not counted as a script, and `servedPage.dataBlocks()` yields the text of each block.
 - Chrome runs with its scrollbars hidden (`--hide-scrollbars`), and Firefox is told to draw overlay scrollbars (`ui.useOverlayScrollbars`), both in `cypress.config.ts`, so a page is as wide as its viewport, as it was in Playwright's Chromium. Every sideways-scroll test asserts that first.
 
@@ -372,10 +386,12 @@ The `container` stage is Vitest files in `tests/container/`, with a config of th
 
 The `a11y` and `smoke` stages are Cypress specs in `cypress/candidate/`, in the same three layers as [the browser tests](#three-layers). Both run in Chrome against the candidate, over every page of `dist/`, which they find by walking it, and both fail if they find none.
 
-- **`a11y`** runs [axe](https://github.com/dequelabs/axe-core) on every page in the light and the dark scheme, and on the newest album with the lightbox open, for the rules of WCAG 2.2 at level AA and below. Any violation fails it. A check that axe could not decide, such as the contrast of words over a picture, fails it too: a check that was not made is not a pass. It writes `reports/junit/a11y.xml`, and `reports/a11y/results.json` has what axe found in each audit: the violations, and under `undecided` the checks that it could not decide.
+- **`a11y`** runs [axe](https://github.com/dequelabs/axe-core) on every page in the light and the dark scheme, and on the newest album with the lightbox open, for the rules of WCAG 2.2 at level AA and below. Any violation fails it. A check that axe could not decide, such as the contrast of words over a picture, fails it too: a check that was not made is not a pass, with the one exception of the cards of a deck, below. It looks once the page has stopped changing, because even with motion turned down a change of scheme or of media type takes some frames to arrive. It writes `reports/junit/a11y.xml`, and `reports/a11y/results.json` has what axe found in each audit: the violations, and under `undecided` the checks that it could not decide.
 - **`smoke`** checks that every page answers 200, has a title and one main heading, and breaks no rule of the content policy it is served with, and the [guards](#guards) fail it for a console error or a failed request. Cypress takes that policy off a page unless it is told otherwise, so this gate is told to leave it in place. One part it cannot keep: `frame-ancestors`, because Cypress shows the page in a frame of its own. The container checks hold that header. It writes `reports/junit/smoke.xml`, and `reports/smoke/results.json` has what each page was refused.
 
-Each of the two has its controls, tests that hand the gate what it must refuse: `a11y` a picture with no text for it and words over a picture, `smoke` a script written into a page. The screenshot of a failed test goes to `reports/a11y/screenshots/` or `reports/smoke/screenshots/`.
+**The cards of a deck.** A card of a [deck](#the-home-pages-card-decks) lies under or over other cards, and axe cannot decide the contrast of text that something overlaps. So `a11y` audits a page with a deck twice in each scheme: as it loads, and told that it is printed, where each deck is the plain card grid with nothing over any card. In the first audit, and only there, it sets aside the colour contrast that axe could not decide inside a card (`[data-deck-card]`). A violation on a card still fails the page, and so does any other check that axe could not decide, on a card or off it. The second audit sets nothing aside, and without it nothing is set aside in the first (`judge()` in `cypress/support/a11y-audit.ts`). Both belong to the page's one result. The stage says how many checks it set aside, by page and scheme, and `results.json` holds the number as `setAside`, with `grid` true where the second audit ran. The front card's text has the same colours in the grid, which judges it. **The faded text of the cards behind, in the deck layout, is judged by no tool.**
+
+Each of the two has its controls, tests that hand the gate what it must refuse: `a11y` a picture with no text for it, on a page and on a card of a deck, words over a picture, summaries faded in the plain grid alone and words still on their way to a faint colour, `smoke` a script written into a page. Another control of `a11y` checks that the cards' contrast is set aside and counted. The screenshot of a failed test goes to `reports/a11y/screenshots/` or `reports/smoke/screenshots/`.
 
 The `links` and `privacy` stages are programs of their own, `scripts/prod/links.ts` and `scripts/privacy-scan.ts`.
 
@@ -389,14 +405,14 @@ The `links` and `privacy` stages are programs of their own, `scripts/prod/links.
 
 The `lighthouse` stage is `scripts/prod/lighthouse.ts`, which holds the candidate to the budgets of §8.7 of the design spec with [Lighthouse CI](https://github.com/GoogleChrome/lighthouse-ci). It emulates a phone, runs each of its pages three times and judges each budget by the median of the three. It is the last stage because it is the slowest. Its pages are the home page, the first product page by name, the first page under `/side-projects` by name when there is one, the newest album, About and `/quality`, and it fails on a build with no product page or no album.
 
-| Budget                                     | Album  | `/quality` | Every other page |
-| ------------------------------------------ | ------ | ---------- | ---------------- |
-| Performance, at least                      | 90     | 95         | 95               |
-| Accessibility                              | 100    | 100        | 100              |
-| Best practices, at least                   | 95     | 95         | 95               |
-| SEO, at least                              | 95     | 95         | 95               |
-| Cumulative layout shift, at most           | 0.05   | 0.05       | 0.05             |
-| Script, at most, in bytes as they are sent | 15,000 | 15,000     | 0                |
+| Budget                                     | Album  | Home and `/quality` | Every other page |
+| ------------------------------------------ | ------ | ------------------- | ---------------- |
+| Performance, at least                      | 90     | 95                  | 95               |
+| Accessibility                              | 100    | 100                 | 100              |
+| Best practices, at least                   | 95     | 95                  | 95               |
+| SEO, at least                              | 95     | 95                  | 95               |
+| Cumulative layout shift, at most           | 0.05   | 0.05                | 0.05             |
+| Script, at most, in bytes as they are sent | 15,000 | 15,000              | 0                |
 
 - **Chrome.** It drives the Chrome that Lighthouse's own launcher finds on the machine, which in the CI image is the image's. `CHROME_PATH` chooses another.
 - **A quiet machine.** Lighthouse measures time, so run it with no other build, browser run or container going. A score that misses its budget on a busy machine says nothing about the page.
@@ -446,7 +462,7 @@ The link to the missing CV is also a broken link, so `npm run test:prod` fails i
 | `container`    | `reports/junit/container.xml`                                                                                                  | there are checks and none failed. A skipped check is no failure                       |
 | `placeholders` | `reports/placeholders.json`                                                                                                    | a page was read, and there is no placeholder and no missing file                      |
 
-For the accessibility gate, a check that axe could not decide counts as a violation. What a control finds does not count, because a control is there to be refused.
+For the accessibility gate, a check that axe could not decide counts as a violation, except what the gate [sets aside on the cards of a deck](#the-container). What a control finds does not count, because a control is there to be refused.
 
 A gate whose report is not there did not run. It is `missing` in the summary, never passed and never left out, and the command fails, as it does for a gate that failed. It writes the file all the same, and says that it is of a run that did not pass. A Lighthouse run whose own report is not there, or holds no layout shift, makes the `lighthouse` gate `missing`, so no shift is published that nobody measured.
 

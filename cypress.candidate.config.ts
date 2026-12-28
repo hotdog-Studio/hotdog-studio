@@ -3,6 +3,7 @@
 import { readFileSync } from 'node:fs';
 import { defineConfig } from 'cypress';
 import base from './cypress.config';
+import { setAsideLine } from './cypress/support/a11y-audit';
 import { resultsIn } from './scripts/prod/results';
 import { builtRoutes } from './scripts/prod/routes';
 
@@ -31,8 +32,14 @@ export default defineConfig({
     expose: { routes: builtRoutes('dist'), newestAlbum: newestAlbum() },
     setupNodeEvents(on, config) {
       base.e2e?.setupNodeEvents?.(on, config);
+      const a11yResult = resultsIn('reports/a11y/results.json');
       on('task', {
-        a11yResult: resultsIn('reports/a11y/results.json'),
+        // Says what the gate did not judge, as it keeps the entry that holds the count.
+        a11yResult: (entry: Parameters<typeof setAsideLine>[0]) => {
+          const line = setAsideLine(entry);
+          if (line !== undefined) console.log(line);
+          return a11yResult(entry);
+        },
         smokeResult: resultsIn('reports/smoke/results.json'),
       });
     },

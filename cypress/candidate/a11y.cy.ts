@@ -47,6 +47,44 @@ describe('the accessibility of the real build', () => {
       .should('equal', 'image-alt: body > img[src$="favicon.svg"]');
   });
 
+  // The home page has the decks: what is set aside there, and what is not.
+  it('control: undecided contrast on the cards of a deck is set aside in its layout, and counted', () => {
+    chromeActions.showIn('light');
+    siteActions.visit('/');
+    a11yPage
+      .setAside({ route: '/', scheme: 'light', state: 'control' })
+      .should('be.greaterThan', 0);
+  });
+
+  it('control: a violation on a card of a deck is reported', () => {
+    chromeActions.showIn('light');
+    siteActions.visit('/');
+    a11yActions.addPictureWithNoTextToACard();
+    a11yPage
+      .violations({ route: '/', scheme: 'light', state: 'control' })
+      .should('match', /^image-alt: [^,;]+img\[src\$="favicon\.svg"\]$/);
+  });
+
+  // The deck's own layout cannot show this one, so only the audit of the plain grid can find it.
+  it('control: contrast that fails where the cards lie in the plain grid is reported', () => {
+    chromeActions.showIn('light');
+    siteActions.visit('/');
+    a11yActions.fadeSummariesInTheGrid();
+    a11yPage
+      .violations({ route: '/', scheme: 'light', state: 'control' })
+      .should('match', /^color-contrast: [^;]*\.summary/);
+  });
+
+  // A scheme or a media type that has just changed is not there all at once (global.css).
+  it('control: the page is audited once it has stopped changing', () => {
+    chromeActions.showIn('light');
+    siteActions.visit('/');
+    a11yActions.addWordsStillFading();
+    a11yPage
+      .violations({ route: '/', scheme: 'light', state: 'control' })
+      .should('equal', 'color-contrast: #words-still-fading');
+  });
+
   it('control: a check that axe cannot decide is reported', () => {
     chromeActions.showIn('light');
     siteActions.visit('/');
