@@ -1,23 +1,24 @@
 ---
 name: import-photos
 tagline: The Python prototype that AIM grew out of.
-summary: A command-line tool that copies photos off a card or camera and sorts them into dated folders by their EXIF dates.
+summary: A command-line tool that copies photos off a card, reads the date each was taken and sorts them into a folder for each month. AIM replaced it.
 kind: Python command-line tool
 repo: https://github.com/thomassouthcott/import-photos
 licence: GPL-3.0
-stack: [Python, pytest]
+stack: [Python, Pillow, pytest]
 order: 1
-draft: true
 ---
 
 ## What it does
 
-<!-- prompt: What the tool copies, where it puts it, and what led from it to AIM. -->
+import-photos copies photos from a source folder, such as a memory card, to a destination. It reads each photo's EXIF data for the date it was taken, and sorts the copies into a folder for each month. It can keep to the photos of one date, move the files instead of copying them, and show what it would do without doing it.
+
+I wrote it in 2024. It is the prototype for [AIM](/products/aim), which does the same job by itself when a card is plugged in.
 
 ## How it's built
 
-<!-- prompt: How the script reads EXIF dates and lays out the folders. -->
+It is a Python package of about 540 lines, for Python 3.12 or later. Its parts are kept apart: one module reads the arguments, one holds the configuration, one checks what was typed, and one finds and copies the files. Pillow reads the EXIF data, and tabulate draws the table that sums up a run.
 
 ## How it's tested
 
-<!-- prompt: What the pytest suite covers, and what it leaves to a run by hand. -->
+pytest runs 70 tests, and the project measures their coverage. Just over half of them, 37, are on the module that finds, filters and copies the files. The rest cover the arguments, the configuration, the command-line helpers and the validators.

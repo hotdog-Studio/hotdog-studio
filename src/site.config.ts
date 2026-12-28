@@ -1,22 +1,26 @@
 import { defineSiteConfig } from './lib/site-config-schema';
 
+// The job title, tagline, pitch and open-to-work line were drafted on 2026-12-28 from his CV and the
+// roles he named. Each is his to change.
 export default defineSiteConfig({
   name: 'Thomas Southcott',
-  // TODO(thomas): confirm this job title. It is used in the JSON-LD and the page metadata.
-  jobTitle: 'QA Automation Engineer',
-  // TODO(thomas): write the one-line tagline.
-  tagline: 'TODO(thomas): one-line tagline',
-  // TODO(thomas): write the pitch, two or three sentences.
-  pitch: 'TODO(thomas): two or three sentences on what you do and what you are looking for',
+  // Used in the JSON-LD and the page metadata.
+  jobTitle: 'Software Engineer in Test',
+  tagline:
+    'Software engineer in test. I design test automation frameworks and ship software of my own.',
+  pitch:
+    'I have built test automation since 2019: first for ticketing and payment devices on public transport, and now for the UK energy market. I care about software architecture, about detail, and about defining an interface fully before anything is built on it. This site shows the software I build and ship myself, and how each piece is tested.',
   email: 'hello@hotdog.studio',
   links: {
     github: 'https://github.com/thomassouthcott',
-    // TODO(thomas): replace the final TODO with your LinkedIn profile name.
-    linkedin: 'https://www.linkedin.com/in/TODO',
+    linkedin: 'https://www.linkedin.com/in/thomas-southcott/',
     reelRaffle: 'https://reelraffle.org',
   },
   repository: 'https://github.com/hotdog-Studio/hotdog-studio',
   cv: '/cv/thomas-southcott-cv.pdf',
-  // TODO(thomas): say which roles you want and where, or whether remote is fine.
-  openToWork: { enabled: true, message: 'TODO(thomas): role types and location' },
+  openToWork: {
+    enabled: true,
+    message:
+      'Open to roles in the UK as a test automation lead, a senior tester or SDET, or a software developer.',
+  },
 });
