@@ -23,14 +23,15 @@ Remove-Item Env:TARGET_URL
 
 The real build must not ship placeholders. The roadmap lists what it needs under [Step 4: what the first deploy needs from Thomas](../docs/superpowers/notes/2026-12-24-roadmap.md#step-4-what-the-first-deploy-needs-from-thomas):
 
-- the tagline, pitch and open-to-work message in `src/site.config.ts`, and the LinkedIn URL;
+- the job title, tagline, pitch and open-to-work message in `src/site.config.ts`, read and corrected: Claude drafted them from your CV and the roles you named;
 - the CV as a public-safe PDF at `public/cv/thomas-southcott-cv.pdf`. Switching `openToWork.enabled` off hides only the hero's button: the About page shows its "Download CV" button whatever that says (the [About design](../docs/superpowers/specs/2026-12-25-about-and-side-projects-design.md), §4.5). `npm run check:placeholders` fails while the file is missing, and the link gate of `npm run test:prod` fails on the link to it;
-- the About page in `src/content/about.md`: your job titles and Cubic's dates, which are `TODO(thomas)` values the page shows; any points of interest from Volue, which has a one-line summary and no points; your degree and certificates under `qualifications`, which the page leaves out while the list is empty; and the bio, work history and skills that Claude drafted, read and corrected;
+- the About page in `src/content/about.md`: your job title at Volue, which is a `TODO(thomas)` value the page shows; any points of interest from Volue, which has a one-line summary and no points; and the bio, work history, skills, education and certificates that Claude drafted, read and corrected;
 - at least one photo album in `PHOTOS_DIR`, because the real build refuses to run with none;
-- the side-project pages in `src/content/side-projects/`, read: each is a draft, which no build shows, until its text is written and `draft: true` is taken out;
+- the four side-project pages in `src/content/side-projects/`, read: Claude wrote each from its repository;
+- Reel Raffle's product page and the write-up of its Cypress framework, read: Claude wrote both from the private repository, so they are the two texts to check for anything that should stay private;
 - the `PROXY_NETWORK` name and the Jenkinsfile (design spec §9 and §15).
 
-The deploy can go without Reel Raffle's product page and the Cypress write-up, which are written and left out of git until they have been read.
+The deploy can go without Reel Raffle's product page and the Cypress write-up: without them the site shows three products and four side projects.
 
 ## Which image
 
