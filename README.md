@@ -96,7 +96,7 @@ Astro keeps what it has parsed from the content files between runs. It parses a 
 The site's words live in two places:
 
 - `src/content/` holds the product pages (`src/content/products/`, one Markdown file each, named by its address under `/products`, with the product's screenshots in a folder of the same name beside it), the side projects (`src/content/side-projects/`, one Markdown file each, named by its address under `/side-projects`, with any screenshots in a folder of the same name beside it, and `src/content/case-studies/`, one Markdown file for each side project that has a write-up, named by its address under `/side-projects` too) and the About page (`src/content/about.md`: the work history, the skills and the education and certificates in its front matter, the bio in its body).
-- `src/site.config.ts` holds your name, job title, tagline, pitch, email, links, CV path, the repository's address (`repository`, which `/quality` links to when no results were published with a build) and the open-to-work banner.
+- `src/site.config.ts` holds your name, job title, tagline, pitch, email, links (which the footer lists, Open Macro Builder and AIM among them), CV path, the repository's address (`repository`, which `/quality` links to when no results were published with a build) and the open-to-work banner.
 
 When you write a case study:
 
@@ -117,7 +117,7 @@ When you write a product page:
 
 When you write a side-project page:
 
-- The front matter keys are a product page's, and strict as they are, with four differences. `screenshots` is optional, and so is `action`, the main button. `licence` is optional with a `repo`, and is still refused without one. And there is an optional `cover`, a picture for the project's cartridge in [the home page's deck](#the-home-pages-card-decks), kept in its folder; the page itself does not show it.
+- The front matter keys are a product page's, and strict as they are, with four differences. `screenshots` is optional, and so is `action`, the main button. `licence` is optional with a `repo`, and is still refused without one. And there is an optional `cover`, a picture for the project's cartridge in [the home page's deck](#the-home-pages-card-decks), kept in its folder; the page's own text does not show it, only [its cartridge](#the-bar-at-the-bottom-of-every-page), whose picture is seen as it goes into the slot.
 - With a `repo` and no `action`, the button is "View the code" and leads to the repository. With neither there is no button.
 - A project with a `repo` and a `licence` is shown as open source, one with a `repo` alone as public source, and one with no `repo` as private source.
 - The body has a product page's three sections, in the same order.
@@ -148,17 +148,37 @@ Previous and Next turn a deck, and so do a click on a cartridge behind, a swipe 
 
 A deck is still a list. Its order in the page never changes, no card is taken from a keyboard or a screen reader, and after a turn that the visitor makes with a button, a click or a swipe, a status says which card is in front. A cartridge has one link. The B side's title and facts are hidden from assistive technology and its description is not, so a screen reader reads the picture, the title, the facts and the description once each, whichever side is showing.
 
-The script (`src/scripts/card-deck.ts`) sets no style, because the content policy forbids it: it gives each card and its backdrop a `data-pos` (`0`, `1`, `-1`, `2`, `-2` or `out`), and the geometry and the turning over are CSS keyed on it (`src/styles/deck.css`). The server sends the first positions, and the stylesheet keeps room for the controls and sizes the stage from the cards alone, so nothing moves when the script starts and turns the first cartridge over.
+The script (`src/scripts/card-deck.ts`) sets no style, because the content policy forbids it: it gives each card and its backdrop a `data-pos` (`0`, `1`, `-1`, `2`, `-2` or `out`), and the geometry and the turning over are CSS keyed on it (`src/styles/deck.css`). How one cartridge is drawn, in a deck or out of one, is `src/styles/cartridge.css`. The server sends the first positions, and the stylesheet keeps room for the controls and sizes the stage from the cards alone, so nothing moves when the script starts and turns the first cartridge over.
 
-- **Without scripting**, and on paper, each deck is the plain card grid with every card, and no controls or backdrops. A cartridge is then an ordinary card with its picture, title, facts and description, and nothing twice.
+- **Without scripting**, and on paper, each deck is the plain card grid with every card, and no controls or backdrops. Each cartridge then lies flat, as wide as its cell: its A side drawn as a cartridge, and of its B side only the description, as text under it. The title's link covers both, and nothing is there twice.
 - **With reduced motion** asked for, a deck never turns by itself and has no Pause button, and a turn does not animate: the cartridges are where they end up, with the same sides showing.
 
 The cards behind are shaded and partly covered, so the accessibility gate cannot judge their contrast as they lie. What it does instead, and what nothing judges, is under [The container](#the-container).
 
+## The bar at the bottom of every page
+
+Every page ends in a narrow bar, fixed to the foot of the window, with a slot in the middle and a light beside it (`src/components/SlotBar.astro`). It is decoration: it is hidden from assistive technology, and nothing in it takes the focus or a click. It adds no script.
+
+The page of one item has that item's cartridge in the slot, all of it but the top band out of sight, and the light on. Every other page has an empty slot and the light off.
+
+| Page                       | The cartridge shows                                                     | Emblem |
+| -------------------------- | ----------------------------------------------------------------------- | ------ |
+| A product                  | name, kind, source badge and lead screenshot                            | chip   |
+| A side project or write-up | name, kind (a write-up has none), source badge and its picture, if any  | chip   |
+| An album                   | title, month, number of photos and the cover photo, cut from its middle | camera |
+
+A cartridge's colour is one of five hues, taken in turn down its item's own list: the products in page order, the side projects and write-ups in theirs, the albums newest first. So a card and the page it leads to have the same colour. The content policy blocks inline styles, so the server writes the choice as `data-hue="1"` to `"5"` (`src/lib/cartridge.ts`), and `src/styles/global.css` says which colour each is.
+
+The cartridge in the slot is the one a deck draws (`src/components/Cartridge.astro`, its A side alone), made small as a whole with `zoom`: 0.4565 of its size, or 0.6 in a window narrower than 44rem.
+
+As the page loads, the cartridge starts just clear of the bar, waits 100ms and goes down into the slot in 190ms, and the light comes on as it arrives. The stylesheet does this alone. With reduced motion asked for there is no way in: the cartridge is in the slot and the light on from the start. On paper the bar is not drawn and no room is kept for it.
+
+The page keeps the bar's height (`--slot-bar-size`, in `src/styles/tokens.css`) free at its end, so the foot of the footer can be scrolled above the bar, and as scroll padding, so a browser that scrolls something into view stops above it. Firefox does not scroll to a thing with the focus that already shows in part, and can leave the rest of it under the bar. A dialog, such as the photo lightbox, covers the bar.
+
 ## Search engines and link previews
 
 - Every page gets its Open Graph tags from the layout, and a canonical link unless it asks not to be indexed.
-- The picture a link preview shows is a product page's lead screenshot, a side-project page's lead screenshot when it has one, a case study's `cover` when it has one, or an album's cover photo. Every other page's is `public/og-default.png`. A case study's `cover` is the picture on its cartridge on the home page too. It must not be an SVG: the picture for link previews is made from it, and an SVG stops the build.
+- The picture a link preview shows is a product page's lead screenshot, a side-project page's lead screenshot when it has one, a case study's `cover` when it has one, or an album's cover photo. Every other page's is `public/og-default.png`. A case study's `cover` is the picture on its cartridge too. It must not be an SVG: the picture for link previews is made from it, and an SVG stops the build.
 - The home page carries a JSON-LD description of the person, from the site config.
 - `@astrojs/sitemap` writes the sitemap, and `public/robots.txt` names it at the site's own address, which a unit test holds.
 - The 404 page is left out of the sitemap, asks not to be indexed and has no canonical link and no `og:url`.
@@ -261,9 +281,9 @@ A Cypress query yields every element that matches, so an assertion meant for one
 - Cypress simulates clicks, and a simulated click does not always move focus where a visitor's would.
 - Real keys come from `cy.press()`, which WebKit does not support, so the five tests that need a real key are pending there. In Chrome, Esc goes through the DevTools protocol instead, because Chrome does not close a dialog on the Esc that `cy.press()` sends.
 - The test of a held arrow key sends synthetic `keydown` events.
-- One test needs a real click, two need reduced motion asked of the browser and one needs it told that it is printing. Only Chromium browsers can be given any of these, so all four are pending in Firefox and WebKit.
+- One test needs a real click, three need reduced motion asked of the browser and two need it told that it is printing. Only Chromium browsers can be given any of these, so all six are pending in Firefox and WebKit.
 - The card decks are told of a pointer arriving and leaving, and of a hidden tab. Their swipes, and a press in a browser that gives a button no focus, are made of synthetic events.
-- That makes 4 tests pending in `firefox` and 9 in `webkit`, out of more than a hundred in each pass. So nothing here tests Safari's keyboard behaviour, or what it does with focus on a real click. The runner holds those two numbers (`scripts/e2e/passes.ts`), so a test that dropped out of a browser would fail the run.
+- That makes 6 tests pending in `firefox` and 11 in `webkit`, out of more than a hundred in each pass. So nothing here tests Safari's keyboard behaviour, or what it does with focus on a real click. The runner holds those two numbers (`scripts/e2e/passes.ts`), so a test that dropped out of a browser would fail the run.
 - The checks that pages ship no JavaScript or inline styles read the HTML as served, because Cypress adds a script of its own to every page it loads. A block of JSON-LD is data, which no browser runs, so it is not counted as a script, and `servedPage.dataBlocks()` yields the text of each block.
 - Chrome runs with its scrollbars hidden (`--hide-scrollbars`), and Firefox is told to draw overlay scrollbars (`ui.useOverlayScrollbars`), both in `cypress.config.ts`, so a page is as wide as its viewport, as it was in Playwright's Chromium. Every sideways-scroll test asserts that first.
 
@@ -393,7 +413,7 @@ The `a11y` and `smoke` stages are Cypress specs in `cypress/candidate/`, in the 
 - **`a11y`** runs [axe](https://github.com/dequelabs/axe-core) on every page in the light and the dark scheme, and on the newest album with the lightbox open, for the rules of WCAG 2.2 at level AA and below. Any violation fails it. A check that axe could not decide, such as the contrast of words over a picture, fails it too: a check that was not made is not a pass, with the one exception of the cards of a deck, below. It looks once the page has stopped changing, because even with motion turned down a change of scheme or of media type takes some frames to arrive. It writes `reports/junit/a11y.xml`, and `reports/a11y/results.json` has what axe found in each audit: the violations, and under `undecided` the checks that it could not decide.
 - **`smoke`** checks that every page answers 200, has a title and one main heading, and breaks no rule of the content policy it is served with, and the [guards](#guards) fail it for a console error or a failed request. Cypress takes that policy off a page unless it is told otherwise, so this gate is told to leave it in place. One part it cannot keep: `frame-ancestors`, because Cypress shows the page in a frame of its own. The container checks hold that header. It writes `reports/junit/smoke.xml`, and `reports/smoke/results.json` has what each page was refused.
 
-**The cards of a deck.** A card of a [deck](#the-home-pages-card-decks) lies under or over other cards, and axe cannot decide the contrast of text that something overlaps. So `a11y` audits a page with a deck twice in each scheme: as it loads, and told that it is printed, where each deck is the plain card grid with nothing over any card. In the first audit, and only there, it sets aside the colour contrast that axe could not decide inside a card (`[data-deck-card]`). A violation on a card still fails the page, and so does any other check that axe could not decide, on a card or off it. The second audit sets nothing aside, and without it nothing is set aside in the first (`judge()` in `cypress/support/a11y-audit.ts`). Both belong to the page's one result. The stage says how many checks it set aside, by page and scheme, and `results.json` holds the number as `setAside`, with `grid` true where the second audit ran. The front card's text has the same colours in the grid, which judges it. **The shaded text of the cards behind, in the deck layout, is judged by no tool.**
+**The cards of a deck.** A card of a [deck](#the-home-pages-card-decks) lies under or over other cards, and axe cannot decide the contrast of text that something overlaps. So `a11y` audits a page with a deck twice in each scheme: as it loads, and told that it is printed, where each deck is the plain card grid with nothing over any card. In the first audit, and only there, it sets aside the colour contrast that axe could not decide inside a card (`[data-deck-card]`). A violation on a card still fails the page, and so does any other check that axe could not decide, on a card or off it. The second audit sets nothing aside, and without it nothing is set aside in the first (`judge()` in `cypress/support/a11y-audit.ts`). Both belong to the page's one result. The stage says how many checks it set aside, by page and scheme, and `results.json` holds the number as `setAside`, with `grid` true where the second audit ran. The front card's title and facts have the same colours in the grid, which judges them. Its description lies on the card's surface in a deck and on the page's background in the grid, so that is what the grid judges it against; `src/styles/tokens.css` holds muted text to 4.5:1 on both. **The shaded text of the cards behind, in the deck layout, is judged by no tool.**
 
 Each of the two has its controls, tests that hand the gate what it must refuse: `a11y` a picture with no text for it, on a page and on a card of a deck, words over a picture, summaries faded in the plain grid alone and words still on their way to a faint colour, `smoke` a script written into a page. Another control of `a11y` checks that the cards' contrast is set aside and counted. The screenshot of a failed test goes to `reports/a11y/screenshots/` or `reports/smoke/screenshots/`.
 

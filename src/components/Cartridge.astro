@@ -1,38 +1,53 @@
 ---
-// One cartridge of a deck: a product or a side project as a flat game cartridge with two faces. The
-// A side has the picture, the title, which is the card's one link, and the facts. The B side has the
-// body, under a copy of the title and over a copy of the facts, both hidden from assistive technology,
-// so that a screen reader reads picture, title, facts and body once each, whichever side is showing.
-// One with no picture has one face, with title, body and facts, and never turns over.
-// src/styles/deck.css draws it, in a deck and as an ordinary card in the plain grid.
+// One item as a flat game cartridge, in the colour of its place in its list. It has two faces. The A
+// side has the picture, the title, which is the card's one link, and the facts. The B side has the
+// body, under a copy of the title and over a copy of the facts, both hidden from assistive
+// technology, so that a screen reader reads picture, title, facts and body once each, whichever side
+// is showing. One with no picture has one face, with title, body and facts, and never turns over.
+// Without an address it is a picture of a cartridge, for a caller that hides it from assistive
+// technology: no heading, no link and nothing that takes the focus.
+// src/styles/cartridge.css draws it, and src/styles/deck.css turns it over in a deck.
+import type { CartEmblem, CartHue } from '../lib/cartridge';
 import CartFacts from './CartFacts.astro';
 import CartTop from './CartTop.astro';
+import '../styles/cartridge.css';
 
 interface Props {
-  href: string;
+  href?: string | undefined;
   title: string;
+  /** The colour of the item's place in its own list. */
+  hue: CartHue;
+  emblem?: CartEmblem | undefined;
+  /** The A side alone: nothing of the body is rendered, also when a body is given. */
+  front?: boolean;
   /** The plain fact, on the left. */
   kind?: string | undefined;
   /** The fact drawn as the site's source badge, on the right. */
   badge?: string | undefined;
 }
 
-const { href, title, kind, badge } = Astro.props;
+const { href, title, hue, emblem, front = false, kind, badge } = Astro.props;
 
 // Drawn here, and not only asked for: a page may give the slot and put nothing in it.
 const picture = Astro.slots.has('picture') ? await Astro.slots.render('picture') : '';
 const flat = picture.trim() === '';
+const linked = href !== undefined;
+const Root = linked ? 'article' : 'div';
 ---
 
-<article class:list={['cart', 'link-card', { 'cart--flat': flat }]}>
+<Root class:list={['cart', { 'link-card': linked, 'cart--flat': flat }]} data-hue={hue}>
   <div class="cart-face cart-a">
-    <CartTop />
+    <CartTop emblem={emblem} />
     <div class="cart-label">
       {!flat && <Fragment set:html={picture} />}
-      <h3 class="title">
-        <a href={href}>{title}</a>
-      </h3>
-      {flat && (
+      {linked ? (
+        <h3 class="title">
+          <a href={href}>{title}</a>
+        </h3>
+      ) : (
+        <span class="title">{title}</span>
+      )}
+      {flat && !front && (
         <div class="cart-body">
           <slot />
         </div>
@@ -41,9 +56,9 @@ const flat = picture.trim() === '';
     </div>
     <div class="cart-pins" aria-hidden="true"></div>
   </div>
-  {!flat && (
+  {!flat && !front && (
     <div class="cart-face cart-b">
-      <CartTop />
+      <CartTop emblem={emblem} />
       <div class="cart-label">
         <span class="title cart-title-copy" aria-hidden="true">
           {title}
@@ -56,4 +71,4 @@ const flat = picture.trim() === '';
       <div class="cart-pins" aria-hidden="true"></div>
     </div>
   )}
-</article>
+</Root>

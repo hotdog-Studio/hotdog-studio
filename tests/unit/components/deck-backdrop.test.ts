@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest';
 import DeckBackdrop from '../../../src/components/DeckBackdrop.astro';
 import { renderHtml } from '../../support/render';
 
-const render = (index: number, count: number) =>
-  renderHtml(DeckBackdrop, { index, count }, { default: '<img alt="">' });
+const render = (index: number, count: number, hue = 1) =>
+  renderHtml(DeckBackdrop, { index, count, hue }, { default: '<img alt="">' });
 
 describe('DeckBackdrop', () => {
   // As DeckCard.astro places its card, so that a backdrop starts where its card does.
@@ -18,6 +18,11 @@ describe('DeckBackdrop', () => {
       positions.push(doc.querySelector('div.deck-backdrop')?.getAttribute('data-pos'));
     }
     expect(positions).toEqual(expected);
+  });
+
+  it.each([2, 5])('says the colour of its card, %i, as an attribute', async (hue) => {
+    const doc = await render(0, 3, hue);
+    expect(doc.querySelector('div.deck-backdrop')?.getAttribute('data-hue')).toBe(String(hue));
   });
 
   it('holds what it is given, with nothing hidden and no style attribute', async () => {

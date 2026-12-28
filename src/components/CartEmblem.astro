@@ -1,0 +1,35 @@
+---
+// The mark in a cartridge's top band: the contacts of a smart card, or a camera for an album of
+// photos, in one box. Both drawings are the site's own. The chip has four pads down each side, with
+// the middle joined to the top right one. Decoration, so it is hidden from assistive technology.
+// src/styles/cartridge.css colours and sizes it.
+import type { CartEmblem } from '../lib/cartridge';
+
+interface Props {
+  emblem?: CartEmblem | undefined;
+}
+
+const { emblem = 'chip' } = Astro.props;
+---
+
+<svg class="cart-emblem" viewBox="0 0 44 34" aria-hidden="true">
+  {emblem === 'camera' ? (
+    <Fragment>
+      <path
+        class="emblem-body"
+        d="M4.75 8.75h7.5l3-5h13.5l3 5h7.5a4 4 0 0 1 4 4v16.5a4 4 0 0 1-4 4H4.75a4 4 0 0 1-4-4V12.75a4 4 0 0 1 4-4Z"
+      />
+      <circle class="emblem-lines" cx="22" cy="20.5" r="8" />
+      <circle class="emblem-dot" cx="22" cy="20.5" r="3.25" />
+      <path class="emblem-lines" d="M5.75 14h4.5" />
+    </Fragment>
+  ) : (
+    <Fragment>
+      <rect class="emblem-body" x="0.75" y="0.75" width="42.5" height="32.5" rx="5.5" />
+      <path
+        class="emblem-lines"
+        d="M14 .75V33.25M30 9V33.25M.75 9H14M.75 17H14M.75 25H14M30 9H43.25M30 17H43.25M30 25H43.25"
+      />
+    </Fragment>
+  )}
+</svg>

@@ -100,6 +100,29 @@ describe('BaseLayout', () => {
     ).toEqual(data);
   });
 
+  it('ends every page with the bar, after the footer, its slot empty', async () => {
+    const doc = await page();
+    const last = doc.querySelector('body')?.lastElementChild;
+    expect([
+      last?.hasAttribute('data-slot-bar'),
+      last?.previousElementSibling?.tagName,
+      last?.hasAttribute('data-plugged'),
+      doc.querySelectorAll('[data-slot-cart]').length,
+    ]).toEqual([true, 'FOOTER', false, 0]);
+  });
+
+  it('puts in the slot the cartridge that a page gives it', async () => {
+    const doc = await renderPage(BaseLayout, {
+      props: { title: 'About', description: DESCRIPTION },
+      body: '<p id="slotted">The page.</p>',
+      slots: { cartridge: '<div id="own-cartridge">Tide Tracker</div>' },
+    });
+    const bar = doc.querySelector('[data-slot-bar]');
+    expect(bar?.hasAttribute('data-plugged')).toBe(true);
+    expect(bar?.querySelectorAll('[data-slot-cart] #own-cartridge')).toHaveLength(1);
+    expect(doc.querySelectorAll('#own-cartridge')).toHaveLength(1);
+  });
+
   it('asks search engines to leave a page out only when told to, and gives such a page no address of its own', async () => {
     const [kept, left] = [await page(), await page({ noindex: true }, '/404')];
     expect([

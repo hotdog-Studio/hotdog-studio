@@ -4,6 +4,7 @@ import '../styles/global.css';
 import site from '@site-config';
 import SiteFooter from '../components/SiteFooter.astro';
 import SiteHeader from '../components/SiteHeader.astro';
+import SlotBar from '../components/SlotBar.astro';
 import { formatBuildStamp } from '../lib/build-stamp';
 import {
   absoluteUrl,
@@ -76,5 +77,9 @@ const buildStamp = formatBuildStamp(process.env, resolveSiteMode(process.env.SIT
       <slot />
     </main>
     <SiteFooter links={site.links} email={site.email} buildStamp={buildStamp} />
+    {/* A page about one item gives its cartridge in the `cartridge` slot; the rest leave it empty. */}
+    <SlotBar own={Astro.slots.has('cartridge')}>
+      <slot name="cartridge" />
+    </SlotBar>
   </body>
 </html>

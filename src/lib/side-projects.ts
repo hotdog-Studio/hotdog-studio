@@ -3,7 +3,7 @@ import { caseStudyHref, sortCaseStudies, sourceLabel, type StudyLike } from './c
 import type { Source } from './content-schemas';
 import { leadScreenshot, sortProducts } from './products';
 
-/** One side project or write-up: its line of the lists, and what its cartridge on the home page shows. */
+/** One side project or write-up: its line of the lists, and what its cartridge shows. */
 export type SideProjectItem = {
   name: string;
   description: string;
@@ -14,7 +14,12 @@ export type SideProjectItem = {
   badge: string;
   /** A side project's `cover`, or else its lead screenshot; a case study's `cover`. */
   cover?: ImageMetadata | undefined;
-  /** True when `cover` is the lead screenshot, which is cut from its middle and not from its corner. */
+  /**
+   * True when `cover` is the lead screenshot, which is then cut from its middle and not from its top
+   * left corner. A product's screenshot is of an app's window, which starts at that corner. A side
+   * project's screenshot is taken to be a photograph of a built thing, whose subject is in its
+   * middle: a project whose screenshots are of a window can give a `cover`, cut from the corner.
+   */
   coverIsShot: boolean;
 };
 

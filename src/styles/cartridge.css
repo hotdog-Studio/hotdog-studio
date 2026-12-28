@@ -1,0 +1,207 @@
+/*
+ * How one cartridge is drawn (Cartridge.astro), wherever it is: in a deck, as a card of the plain
+ * grid, or in the slot of the bar at the bottom of a page. Cartridge.astro imports it. The colour is
+ * the one its data-hue names, and the gold is a token (global.css, tokens.css).
+ *
+ * A cartridge that is not in a deck's layout lies flat: its A side is drawn as the cartridge, and of
+ * its B side only the body, as text under the cartridge. The rules for that are at the foot of this
+ * file, and src/styles/deck.css makes the B side a face again in a deck.
+ */
+
+.cart {
+  display: flex;
+  flex-direction: column;
+  min-inline-size: 0;
+}
+
+/* The shell, with a corner cut off it. */
+.cart-face {
+  display: flex;
+  flex-direction: column;
+  min-inline-size: 0;
+  padding-inline: 0.625rem;
+  border-radius: 0.75rem 0.75rem 0.375rem 0.375rem;
+  background: var(--cart-shell);
+  /*
+   * The cut runs on far past the foot of the face. The title's link is in the face, and the box it
+   * covers the whole cartridge with, the text under it too, would otherwise end where the face does.
+   */
+  clip-path: polygon(
+    0 0,
+    calc(100% - 1.375rem) 0,
+    100% 1.375rem,
+    100% var(--cart-cut-foot, 1000%),
+    0 var(--cart-cut-foot, 1000%)
+  );
+}
+
+/* The top band: the emblem and some ridges. */
+.cart-top {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  block-size: 2.875rem;
+  padding-inline: 0.125rem 1.75rem;
+}
+
+.cart-ridges {
+  flex: 0 1 34%;
+  block-size: 0.875rem;
+  background: repeating-linear-gradient(
+    to bottom,
+    var(--cart-ridge) 0 0.125rem,
+    transparent 0.125rem 0.375rem
+  );
+}
+
+/* The emblem (CartEmblem.astro). */
+.cart-emblem {
+  flex: none;
+  inline-size: 2.625rem;
+  block-size: auto;
+}
+
+.emblem-body {
+  fill: var(--cart-pin);
+  stroke: var(--cart-pin-line);
+  stroke-width: 1.25;
+}
+
+.emblem-lines {
+  fill: none;
+  stroke: var(--cart-pin-line);
+  stroke-width: 1.25;
+  stroke-linecap: round;
+}
+
+.emblem-dot {
+  fill: var(--cart-pin-line);
+}
+
+.cart-label {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: 0.375rem;
+  background: var(--color-surface);
+}
+
+.cart picture {
+  display: block;
+}
+
+/* One shape for every picture. The top left is where an app's window starts. */
+.cart .shot {
+  display: block;
+  inline-size: 100%;
+  aspect-ratio: 16 / 10;
+  object-fit: cover;
+  object-position: top left;
+}
+
+.cart .shot.cover-photo {
+  object-position: center;
+}
+
+.cart .title {
+  margin: 0;
+  padding: 0.625rem 0.75rem 0;
+  font-size: var(--step-1);
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+/* A title with no link stands as the heading would. */
+.cart-a span.title {
+  display: block;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+
+.cart-title-copy {
+  font-weight: 600;
+}
+
+.cart-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+}
+
+.cart .summary {
+  flex: 1;
+  margin: 0;
+  padding: var(--cart-summary-inset, 0.5rem 0.75rem 0);
+  color: var(--color-text-muted);
+}
+
+.cart .facts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.375rem 0.75rem;
+  margin: auto 0 0;
+  padding: 0.625rem 0.75rem 0.75rem;
+}
+
+.cart .facts > :only-child {
+  margin-inline-start: auto;
+}
+
+.cart .kind {
+  color: var(--color-text-muted);
+  font-size: var(--step--1);
+}
+
+.cart-pins {
+  block-size: 1.375rem;
+  background:
+    repeating-linear-gradient(90deg, var(--cart-pin) 0 0.4375rem, transparent 0.4375rem 0.75rem)
+      center bottom / 58% 0.5rem no-repeat,
+    linear-gradient(#161616, #161616) center bottom / calc(58% + 1rem) 0.8125rem no-repeat;
+}
+
+/*
+ * The focus ring goes round the whole cartridge, not round the face its link is on. A browser without
+ * :has() keeps the ring on the link's box, drawn inside it, where the cut of the face leaves it.
+ */
+.cart .title a:focus-visible::after {
+  outline-offset: -3px;
+}
+
+@supports selector(:has(a)) {
+  .cart:has(.title a:focus-visible) {
+    border-radius: 0.75rem;
+    outline: var(--focus-ring);
+    outline-offset: 3px;
+  }
+
+  .cart .title a:focus-visible::after {
+    outline: none;
+  }
+}
+
+/*
+ * The B side of a cartridge that lies flat is no face: no box of its own, and nothing of it but the
+ * body. Its top band, its copies of the title and of the facts, and its pins are not drawn.
+ */
+.cart-b,
+.cart-b .cart-label {
+  display: contents;
+}
+
+.cart .cart-b :is(.cart-top, .cart-title-copy, .facts, .cart-pins) {
+  display: none;
+}
+
+.cart-b .cart-body {
+  margin-block-start: 0.75rem;
+  color: var(--color-text-muted);
+}
+
+.cart-b .summary {
+  --cart-summary-inset: 0;
+}

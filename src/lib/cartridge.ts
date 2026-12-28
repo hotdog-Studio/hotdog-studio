@@ -1,0 +1,26 @@
+// What a cartridge is given that is not a fact of its item: a colour of its own, and the mark in its
+// top band.
+
+/** One of the five colours a cartridge can have. The stylesheet knows what each looks like. */
+export type CartHue = 1 | 2 | 3 | 4 | 5;
+/** The mark in a cartridge's top band: a smart card's contacts, or a camera for an album of photos. */
+export type CartEmblem = 'chip' | 'camera';
+
+const HUES: readonly CartHue[] = [1, 2, 3, 4, 5];
+
+/** The colour of the item at this place in its own list, counting from 0: five colours, then round again. */
+export function cartHue(index: number): CartHue {
+  // A negative or fractional index, as a search that finds nothing gives, picks no colour. It is
+  // asked for outright: -5 leaves a remainder of -0, which would pick the first.
+  const hue = index >= 0 ? HUES[index % HUES.length] : undefined;
+  if (hue === undefined) throw new Error(`${index} is not a place in a list`);
+  return hue;
+}
+
+/**
+ * Each item of a list with the colour of its place in it. A list that then leaves one item out still
+ * shows every other in its own colour.
+ */
+export function withHues<T>(items: readonly T[]): { item: T; hue: CartHue }[] {
+  return items.map((item, index) => ({ item, hue: cartHue(index) }));
+}

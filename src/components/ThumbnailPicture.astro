@@ -6,9 +6,11 @@ interface Props {
   photo: Photo;
   sizes: string;
   loading: 'eager' | 'lazy';
+  /** The classes that say how the picture looks: a thumbnail, unless a caller draws it another way. */
+  class?: string;
 }
 
-const { photo, sizes, loading } = Astro.props;
+const { photo, sizes, loading, class: look = 'thumbnail' } = Astro.props;
 ---
 
 <picture>
@@ -21,7 +23,7 @@ const { photo, sizes, loading } = Astro.props;
     alt={photo.alt}
     loading={loading}
     decoding="async"
-    class={`thumbnail ${placeholderClass(photo.id)}`}
+    class={`${look} ${placeholderClass(photo.id)}`}
   />
 </picture>
 

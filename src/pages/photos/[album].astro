@@ -1,9 +1,13 @@
 ---
+import Cartridge from '../../components/Cartridge.astro';
 import Lightbox from '../../components/Lightbox.astro';
 import PhotoGrid from '../../components/PhotoGrid.astro';
+import ThumbnailPicture from '../../components/ThumbnailPicture.astro';
 import BaseLayout from '../../layouts/BaseLayout.astro';
+import { withHues, type CartHue } from '../../lib/cartridge';
 import { loadPhotoManifest } from '../../lib/photo-manifest';
 import {
+  COVER_SIZES,
   coverPhoto,
   formatAlbumDate,
   formatPhotoCount,
@@ -15,14 +19,19 @@ import '../../generated/photo-placeholders.css';
 
 export async function getStaticPaths() {
   const { albums } = await loadPhotoManifest({ dev: import.meta.env.DEV });
-  return albums.map((album) => ({ params: { album: album.slug }, props: { album } }));
+  return withHues(albums).map(({ item: album, hue }) => ({
+    params: { album: album.slug },
+    props: { album, hue },
+  }));
 }
 
 interface Props {
   album: Album;
+  /** The colour of the album's place among the albums, newest first. */
+  hue: CartHue;
 }
 
-const { album } = Astro.props;
+const { album, hue } = Astro.props;
 const count = formatPhotoCount(album.photos.length);
 const month = formatAlbumDate(album.date);
 const cover = coverPhoto(album);
@@ -33,6 +42,23 @@ const cover = coverPhoto(album);
   description={album.description ?? `${album.title}: ${count} from ${month}.`}
   image={{ src: largestWebp(cover), alt: cover.alt }}
 >
+  <Cartridge
+    slot="cartridge"
+    front
+    hue={hue}
+    emblem="camera"
+    title={album.title}
+    kind={month}
+    badge={count}
+  >
+    <ThumbnailPicture
+      slot="picture"
+      photo={cover}
+      sizes={COVER_SIZES}
+      loading="lazy"
+      class="shot cover-photo"
+    />
+  </Cartridge>
   <div class="stack">
     <header class="stack">
       <h1>{album.title}</h1>

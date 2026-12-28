@@ -1,0 +1,164 @@
+---
+// The bar at the bottom of every page: a slot, and a light that is on when a cartridge is in. A page
+// about one item has that item's cartridge in the slot, given in the default slot, and as the page
+// loads it goes down into it. All of the cartridge but its top band is then out of sight.
+// Decoration: it is hidden from assistive technology, and nothing in it takes the focus or a click.
+
+interface Props {
+  /** Whether this page has a cartridge of its own, to draw in the slot. */
+  own: boolean;
+}
+
+const { own } = Astro.props;
+---
+
+<div
+  class:list={['slot-bar', { 'slot-bar--own': own }]}
+  aria-hidden="true"
+  data-slot-bar
+  data-plugged={own ? '' : undefined}
+>
+  {own && (
+    <div class="slot-bar-bay">
+      <div class="slot-bar-cart" data-slot-cart>
+        <div class="slot-bar-mini">
+          <slot />
+        </div>
+      </div>
+    </div>
+  )}
+  <span class="slot-bar-slot" data-slot></span>
+  <span class="slot-bar-light"></span>
+</div>
+
+<style>
+  /*
+   * The slot's width, how small the cartridge is drawn, the width that comes to, and how much of it
+   * stands clear of the slot: its top band, of 2.875rem at full size.
+   */
+  .slot-bar {
+    --slot: min(12.5rem, 56vw);
+    --mini: 0.4565;
+    --cart-wide: calc(var(--slot) * 0.84);
+    --cart-band: calc(2.875rem * var(--mini));
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 40;
+    block-size: var(--slot-bar-size);
+    background: #1a1a1a;
+  }
+
+  .slot-bar-slot {
+    position: absolute;
+    inset: 0 auto auto 50%;
+    inline-size: var(--slot);
+    block-size: 0.625rem;
+    translate: -50% 0;
+    border-radius: 0 0 0.3125rem 0.3125rem;
+    background: #000;
+  }
+
+  .slot-bar-light {
+    position: absolute;
+    inset: 50% auto auto calc(50% + var(--slot) / 2 + 1rem);
+    inline-size: 0.625rem;
+    block-size: 0.625rem;
+    translate: 0 -50%;
+    border-radius: 50%;
+    background: #5c5c5c;
+    transition:
+      background-color 120ms ease,
+      box-shadow 120ms ease;
+  }
+
+  .slot-bar[data-plugged] .slot-bar-light {
+    background: #f2c230;
+    box-shadow: 0 0 0.625rem 0.125rem rgb(242 194 48 / 0.65);
+  }
+
+  /* On a page with a cartridge of its own the light comes on when that cartridge is in. */
+  .slot-bar--own[data-plugged] .slot-bar-light {
+    animation: slot-bar-light 290ms step-end both;
+  }
+
+  @keyframes slot-bar-light {
+    from {
+      background: #5c5c5c;
+      box-shadow: none;
+    }
+  }
+
+  /*
+   * Stands on the bar's top edge and cuts off what is outside it: of a cartridge in the slot, all
+   * below the top band. Tall enough for one whose title and facts take two lines each while it is
+   * still above the slot.
+   */
+  .slot-bar-bay {
+    position: absolute;
+    inset: auto auto 100% 50%;
+    z-index: -1;
+    inline-size: var(--cart-wide);
+    block-size: 18rem;
+    translate: -50% 0;
+    overflow: hidden;
+    pointer-events: none;
+  }
+
+  /* As the page loads it starts with its foot 0.625rem clear of the bar and goes down into the slot. */
+  .slot-bar-cart {
+    position: absolute;
+    inset: calc(100% - var(--cart-band)) 0 auto;
+    animation: slot-bar-seat 190ms cubic-bezier(0.6, 0, 0.9, 0.5) 100ms both;
+  }
+
+  @keyframes slot-bar-seat {
+    from {
+      transform: translateY(calc(var(--cart-band) - 100% - 0.625rem));
+    }
+  }
+
+  /*
+   * The cartridge at the size a deck draws it, made small as a whole: 23rem drawn 10.5rem wide on a
+   * wide window, and a narrower layout on a narrow one, as a deck's cartridge is there.
+   */
+  .slot-bar-mini {
+    display: block;
+    inline-size: calc(var(--cart-wide) / var(--mini));
+    zoom: var(--mini);
+  }
+
+  .slot-bar-mini :global(.cart),
+  .slot-bar-mini :global(.cart-face) {
+    transition: none;
+  }
+
+  @media (width < 44rem) {
+    .slot-bar {
+      --mini: 0.6;
+    }
+  }
+
+  /*
+   * No way in at all, and not a short one: global.css shortens an animation's duration and would
+   * leave the wait before it.
+   */
+  @media (prefers-reduced-motion: reduce) {
+    .slot-bar-cart,
+    .slot-bar--own[data-plugged] .slot-bar-light {
+      animation: none;
+    }
+  }
+
+  @media (prefers-color-scheme: dark) {
+    .slot-bar {
+      background: #262626;
+      box-shadow: 0 -1px 0 #3a3a3a;
+    }
+  }
+
+  @media print {
+    .slot-bar {
+      display: none;
+    }
+  }
+</style>

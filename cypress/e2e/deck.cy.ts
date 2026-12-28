@@ -372,13 +372,25 @@ describe('Card decks', () => {
   describe('on paper', { browser: { family: 'chromium' } }, () => {
     afterEach(() => chromeActions.showAsUsual());
 
-    it('draw each card once, as an ordinary card with nothing of the cartridge', () => {
+    it('draw each card once, as a cartridge lying flat with its description in sight', () => {
+      // Tall enough for every card to be in the window, where a point of it can be asked about.
+      siteActions.resizeTo(1280, 4000);
       homeActions.visit();
       deckPage.controls(SIDE).should('be.visible');
       chromeActions.showPrinted();
+      deckPage.controls(PRODUCTS).should('not.be.visible');
       deckPage.controls(SIDE).should('not.be.visible');
-      deckPage.partsDrawn(PRODUCTS).should('deep.equal', Array(2).fill('1 1 1 0'));
-      deckPage.partsDrawn(SIDE).should('deep.equal', Array(NAMES.length).fill('1 1 1 0'));
+      deckPage.backdrops(SIDE).should('have.length', NAMES.length).and('not.be.visible');
+      // One title, one facts line and one description, and of the cartridge one top band and pins.
+      deckPage.partsDrawn(PRODUCTS).should('deep.equal', Array(2).fill('1 1 1 2'));
+      deckPage.partsDrawn(SIDE).should('deep.equal', Array(NAMES.length).fill('1 1 1 2'));
+      // With a picture, the description is under the cartridge; without one, on it.
+      const pictured = 'band wide picture under link';
+      const bare = 'band wide - on link';
+      deckPage.lyingFlat(PRODUCTS).should('deep.equal', [pictured, pictured]);
+      deckPage
+        .lyingFlat(SIDE)
+        .should('deep.equal', [pictured, bare, bare, bare, pictured, bare, pictured]);
     });
   });
 

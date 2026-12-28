@@ -17,9 +17,9 @@ export async function renderHtml(
 }
 
 /**
- * Renders a whole page, such as the layout, as the page at `path`, with `body` in its slot. The
- * request's origin is not the site's own, so a tag that echoes the request cannot pass for one
- * that names the site.
+ * Renders a whole page, such as the layout, as the page at `path`, with `body` in its slot and
+ * `slots` in its named ones. The request's origin is not the site's own, so a tag that echoes the
+ * request cannot pass for one that names the site.
  */
 export async function renderPage(
   Component: AstroComponentFactory,
@@ -27,12 +27,18 @@ export async function renderPage(
     props = {},
     path = '/',
     body = '',
-  }: { props?: Record<string, unknown>; path?: string; body?: string } = {},
+    slots = {},
+  }: {
+    props?: Record<string, unknown>;
+    path?: string;
+    body?: string;
+    slots?: Record<string, string>;
+  } = {},
 ): Promise<Document> {
   const container = await experimental_AstroContainer.create();
   const html = await container.renderToString(Component, {
     props,
-    slots: { default: body },
+    slots: { ...slots, default: body },
     request: new Request(new URL(path, 'https://unit.test')),
   });
   return parseHTML(html).document;

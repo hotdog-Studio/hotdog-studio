@@ -1,30 +1,41 @@
 ---
 import { render, type CollectionEntry } from 'astro:content';
+import CartPicture from '../../components/CartPicture.astro';
+import Cartridge from '../../components/Cartridge.astro';
 import LinkStrip from '../../components/LinkStrip.astro';
 import ProductHeader from '../../components/ProductHeader.astro';
 import ProductShots from '../../components/ProductShots.astro';
 import SourceBlock from '../../components/SourceBlock.astro';
 import BaseLayout from '../../layouts/BaseLayout.astro';
+import { withHues, type CartHue } from '../../lib/cartridge';
 import { getVisibleProducts } from '../../lib/product-entries';
-import { leadScreenshot, otherProducts, productHref, productSource } from '../../lib/products';
+import {
+  leadScreenshot,
+  otherProducts,
+  productHref,
+  productSource,
+  productSourceLabel,
+} from '../../lib/products';
 import { socialImage } from '../../lib/social-image';
 import '../../styles/prism.css';
 
 /** One page per product this build shows, so a draft gets no page outside `astro dev`. */
 export async function getStaticPaths() {
   const products = await getVisibleProducts();
-  return products.map((entry) => ({
+  return withHues(products).map(({ item: entry, hue }) => ({
     params: { slug: entry.id },
-    props: { entry, others: otherProducts(products, entry.id) },
+    props: { entry, hue, others: otherProducts(products, entry.id) },
   }));
 }
 
 interface Props {
   entry: CollectionEntry<'products'>;
+  /** The colour of the product's place among the products. */
+  hue: CartHue;
   others: CollectionEntry<'products'>[];
 }
 
-const { entry, others } = Astro.props;
+const { entry, hue, others } = Astro.props;
 const { data } = entry;
 const { Content } = await render(entry);
 const lead = leadScreenshot(data.screenshots);
@@ -35,6 +46,16 @@ const lead = leadScreenshot(data.screenshots);
   description={data.summary}
   image={await socialImage(lead.src, lead.alt)}
 >
+  <Cartridge
+    slot="cartridge"
+    front
+    hue={hue}
+    title={data.name}
+    kind={data.kind}
+    badge={productSourceLabel(data.repo)}
+  >
+    <CartPicture slot="picture" src={lead.src} />
+  </Cartridge>
   <div class="detail-column">
     <ProductHeader
       name={data.name}

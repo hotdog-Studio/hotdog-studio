@@ -99,6 +99,41 @@ export function partsDrawn(name: DeckName): Cypress.Chainable<string[]> {
     .invoke('toArray') as Cypress.Chainable<string[]>;
 }
 
+/**
+ * How each card's cartridge lies, in the order of the page, once every card is in the window: whether
+ * it has its top band and is as wide as its cell; its picture, or '-' for none; where the description
+ * is, 'on' the cartridge or 'under' it by 0.75rem; and whether a click on the description is on the
+ * card's link.
+ */
+export function lyingFlat(name: DeckName): Cypress.Chainable<string[]> {
+  return cards(name)
+    .invoke('map', (_index: number, item: HTMLElement) => {
+      const box = (selector: string): DOMRect => {
+        const found = item.querySelector(selector);
+        if (!found) throw new Error(`A card of the deck ${name} has no ${selector}`);
+        return found.getBoundingClientRect();
+      };
+      const cartridge = box('.cart');
+      const face = box('.cart-a');
+      const summary = box('.summary');
+      const picture = item.querySelector('.cart-a img')?.getBoundingClientRect();
+      const under = summary.top - face.bottom;
+      const hit = item.ownerDocument.elementFromPoint(
+        summary.left + summary.width / 2,
+        summary.top + summary.height / 2,
+      );
+      const onLink = hit?.closest('a') !== null && item.contains(hit ?? null);
+      return [
+        box('.cart-a .cart-top').height > 0 ? 'band' : 'no band',
+        Math.abs(cartridge.width - item.getBoundingClientRect().width) < 0.5 ? 'wide' : 'narrow',
+        picture === undefined ? '-' : picture.width > 0 && picture.height > 0 ? 'picture' : 'blank',
+        summary.bottom <= face.bottom ? 'on' : Math.abs(under - 12) <= 0.5 ? 'under' : `${under}px`,
+        onLink ? 'link' : 'no link',
+      ].join(' ');
+    })
+    .invoke('toArray') as Cypress.Chainable<string[]>;
+}
+
 /** The pictures a card holds: none for a cartridge of one face. */
 export function cardPictures(
   name: DeckName,
@@ -113,6 +148,10 @@ export function ringStyle(name: DeckName, cardName: string): Cypress.Chainable<s
     'css',
     'outline-style',
   ) as unknown as Cypress.Chainable<string>;
+}
+
+export function backdrops(name: DeckName): Cypress.Chainable<JQuery<HTMLElement>> {
+  return deck(name).find<HTMLElement>('.deck-backdrop');
 }
 
 /** Where each backdrop says its card sits, in the order of the page. */
@@ -142,8 +181,8 @@ export function frontPicture(name: DeckName): Cypress.Chainable<string> {
     .invoke('get', 0) as Cypress.Chainable<string>;
 }
 
-// What a picture asks the browser for: each of its sources' files and sizes.
-const asked = (holder: Element, within: string): string =>
+/** What a picture asks the browser for: each of its sources' files and sizes. */
+export const asked = (holder: Element, within: string): string =>
   [...holder.querySelectorAll(`${within} source, ${within} img`)]
     .map((part) =>
       ['src', 'srcset', 'sizes'].map((name) => part.getAttribute(name) ?? '').join(' '),

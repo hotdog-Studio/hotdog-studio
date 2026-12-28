@@ -39,6 +39,18 @@
     --radius: 0.5rem;
     --focus-ring: 3px solid var(--color-accent);
 
+    /*
+   * A cartridge's shell: how light and how strong its colour is, its hue being its own
+   * (global.css). And the gold of its emblem and pins, with the line round the emblem.
+   */
+    --cart-l: 0.8;
+    --cart-c: 0.105;
+    --cart-pin: #d9a520;
+    --cart-pin-line: #7a5a0a;
+
+    /* How tall the bar at the bottom of every page is (SlotBar.astro). */
+    --slot-bar-size: 3rem;
+
     /* Vertical rhythm: between page sections, between a section's own parts, and between cards. */
     --space-section: clamp(3.5rem, 2.5rem + 5vw, 6.5rem);
     --space-stack: clamp(1.5rem, 1.25rem + 1vw, 2.25rem);
@@ -63,6 +75,8 @@
       --color-text-muted: #a8a8a8;
       --color-border: #333333;
       --color-accent: #f2c230;
+      --cart-l: 0.5;
+      --cart-c: 0.09;
     }
   }
 }

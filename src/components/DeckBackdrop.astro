@@ -1,17 +1,19 @@
 ---
 // What the stage of a CardDeck.astro shows behind its cards for one of them. It is sent where its card
 // is (DeckCard.astro), and the script keeps the two together; src/styles/deck.css shows the one at the
-// front.
+// front, in the colour of its cartridge.
 import { deckPosition } from '../lib/card-deck';
+import type { CartHue } from '../lib/cartridge';
 
 interface Props {
   index: number;
   count: number;
+  hue: CartHue;
 }
 
-const { index, count } = Astro.props;
+const { index, count, hue } = Astro.props;
 ---
 
-<div class="deck-backdrop" data-pos={deckPosition(index, 0, count)}>
+<div class="deck-backdrop" data-pos={deckPosition(index, 0, count)} data-hue={hue}>
   <slot />
 </div>

@@ -41,6 +41,20 @@ describe('ThumbnailPicture', () => {
     expect(img?.getAttribute('decoding')).toBe('async');
   });
 
+  it('is a thumbnail, unless it is given another look to wear instead', async () => {
+    const classes = async (overrides = {}) =>
+      (await renderHtml(ThumbnailPicture, props(overrides)))
+        .querySelector('img')
+        ?.getAttribute('class')
+        ?.split(' ');
+    expect(await classes()).toEqual(['thumbnail', 'ph-0123456789']);
+    expect(await classes({ class: 'shot cover-photo' })).toEqual([
+      'shot',
+      'cover-photo',
+      'ph-0123456789',
+    ]);
+  });
+
   it('takes its placeholder colour from a class, never a style attribute', async () => {
     const doc = await renderHtml(ThumbnailPicture, props());
     expect(doc.querySelector('img')?.classList.contains('ph-0123456789')).toBe(true);

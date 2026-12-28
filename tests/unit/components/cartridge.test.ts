@@ -8,6 +8,7 @@ const cart = {
   title: 'Tide Tracker',
   kind: 'Command-line tool',
   badge: 'Public source',
+  hue: 4,
 };
 const picture = '<img class="shot" src="/tide.png" alt="">';
 const body = '<p class="summary">A tide table for the east coast.</p>';
@@ -80,8 +81,8 @@ describe('Cartridge', () => {
     const tops = [...doc.querySelectorAll('.cart-face > .cart-top')];
     expect(tops).toHaveLength(2);
     for (const top of tops) {
-      expect(top.querySelectorAll('svg.cart-chip > rect.chip-body')).toHaveLength(1);
-      expect(top.querySelectorAll('svg.cart-chip > path.chip-lines')).toHaveLength(1);
+      expect(top.querySelectorAll('svg.cart-emblem > rect.emblem-body')).toHaveLength(1);
+      expect(top.querySelectorAll('svg.cart-emblem > path.emblem-lines')).toHaveLength(1);
       expect(top.querySelectorAll('.cart-ridges')).toHaveLength(1);
     }
   });
@@ -122,7 +123,68 @@ describe('Cartridge', () => {
     expect(doc.querySelectorAll('a')).toHaveLength(1);
     expect(doc.querySelectorAll('.cart-title-copy')).toHaveLength(0);
     expect(doc.querySelector('.summary')?.closest('[aria-hidden]')).toBeNull();
-    expect(doc.querySelectorAll('svg.cart-chip')).toHaveLength(1);
+    expect(doc.querySelectorAll('svg.cart-emblem')).toHaveLength(1);
+  });
+
+  it.each([1, 5])('says its colour, %i, on itself, as an attribute', async (hue) => {
+    const doc = await render({ hue });
+    expect(doc.querySelector('.cart')?.getAttribute('data-hue')).toBe(String(hue));
+    expect(doc.querySelectorAll('[data-hue]')).toHaveLength(1);
+  });
+
+  it('draws the emblem it is given in the top band of each face', async () => {
+    const doc = await render({ emblem: 'camera' });
+    const bands = [...doc.querySelectorAll('.cart-face > [data-cart-top]')];
+    expect(bands).toHaveLength(2);
+    for (const band of bands) {
+      expect(band.classList.contains('cart-top')).toBe(true);
+      expect(band.querySelectorAll('svg.cart-emblem > circle.emblem-dot')).toHaveLength(1);
+    }
+  });
+
+  // A picture of a cartridge, for a caller that hides it from assistive technology.
+  describe('without an address', () => {
+    const bare = (slots?: Record<string, string>) => render({ href: undefined }, slots);
+
+    it('is a plain box, which covers nothing', async () => {
+      const doc = await bare();
+      const root = doc.querySelector('.cart');
+      expect([root?.tagName, root?.classList.contains('link-card')]).toEqual(['DIV', false]);
+      expect(doc.querySelectorAll('article')).toHaveLength(0);
+    });
+
+    it.each([
+      ['a picture', { picture, default: body }],
+      ['no picture', { default: body }],
+    ])(
+      'with %s has its title in a span, and no heading, link or anything to focus',
+      async (_, slots) => {
+        const doc = await bare(slots);
+        const title = doc.querySelector('.cart-a .cart-label > .title');
+        expect([title?.tagName, title?.textContent?.trim()]).toEqual(['SPAN', 'Tide Tracker']);
+        expect(
+          doc.querySelectorAll('h1, h2, h3, h4, h5, h6, a, button, input, [tabindex]'),
+        ).toHaveLength(0);
+      },
+    );
+  });
+
+  describe('of which the front alone is asked for', () => {
+    it('has its A side, and renders nothing of the body it is given', async () => {
+      const doc = await render({ front: true });
+      expect(doc.querySelectorAll('.cart-face')).toHaveLength(1);
+      expect(parts(doc.querySelector('.cart-a .cart-label'))).toEqual(['shot', 'title', 'facts']);
+      expect(doc.querySelectorAll('.summary, .cart-body, .cart-title-copy')).toHaveLength(0);
+      expect(doc.querySelector('.cart')?.classList.contains('cart--flat')).toBe(false);
+    });
+
+    it('with no picture has one face, with the title and the facts', async () => {
+      const doc = await render({ front: true }, { default: body });
+      expect(doc.querySelector('.cart')?.classList.contains('cart--flat')).toBe(true);
+      expect(doc.querySelectorAll('.cart-face')).toHaveLength(1);
+      expect(parts(doc.querySelector('.cart-a .cart-label'))).toEqual(['title', 'facts']);
+      expect(doc.querySelectorAll('.summary')).toHaveLength(0);
+    });
   });
 
   it('hides nothing and writes no style attribute', async () => {

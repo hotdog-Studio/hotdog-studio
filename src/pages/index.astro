@@ -9,6 +9,7 @@ import Hero from '../components/Hero.astro';
 import LatestPhotos from '../components/LatestPhotos.astro';
 import OpenToWorkBanner from '../components/OpenToWorkBanner.astro';
 import BaseLayout from '../layouts/BaseLayout.astro';
+import { withHues } from '../lib/cartridge';
 import { loadPhotoManifest } from '../lib/photo-manifest';
 import { getVisibleProducts } from '../lib/product-entries';
 import { leadScreenshot, productHref, productSourceLabel } from '../lib/products';
@@ -16,8 +17,8 @@ import { canonicalUrl, personJsonLd } from '../lib/seo';
 import { getSideProjectItems } from '../lib/side-project-entries';
 import '../generated/photo-placeholders.css';
 
-const products = await getVisibleProducts();
-const sideProjects = await getSideProjectItems();
+const products = withHues(await getVisibleProducts());
+const sideProjects = withHues(await getSideProjectItems());
 const newest = (await loadPhotoManifest({ dev: import.meta.env.DEV })).albums[0];
 ---
 
@@ -32,16 +33,17 @@ const newest = (await loadPhotoManifest({ dev: import.meta.env.DEV })).albums[0]
     </div>
     <CardDeck id="built-and-shipped" heading="Built and shipped" count={products.length}>
       <Fragment slot="backdrops">
-        {products.map(({ data }, index) => (
-          <DeckBackdrop index={index} count={products.length}>
+        {products.map(({ item: { data }, hue }, index) => (
+          <DeckBackdrop index={index} count={products.length} hue={hue}>
             <CartPicture src={leadScreenshot(data.screenshots).src} />
           </DeckBackdrop>
         ))}
       </Fragment>
-      {products.map(({ id, data }, index) => (
+      {products.map(({ item: { id, data }, hue }, index) => (
         <DeckCard index={index} count={products.length}>
           <Cartridge
             href={productHref(id)}
+            hue={hue}
             title={data.name}
             kind={data.kind}
             badge={productSourceLabel(data.repo)}
@@ -54,17 +56,25 @@ const newest = (await loadPhotoManifest({ dev: import.meta.env.DEV })).albums[0]
     </CardDeck>
     <CardDeck id="side-projects" heading="Side projects" count={sideProjects.length}>
       <Fragment slot="backdrops">
-        {sideProjects.map(({ cover, coverIsShot }, index) => (
-          <DeckBackdrop index={index} count={sideProjects.length}>
+        {sideProjects.map(({ item: { cover, coverIsShot }, hue }, index) => (
+          <DeckBackdrop index={index} count={sideProjects.length} hue={hue}>
             {cover && <CartPicture src={cover} centred={coverIsShot} />}
           </DeckBackdrop>
         ))}
       </Fragment>
-      {sideProjects.map(({ name, description, href, kind, badge, cover, coverIsShot }, index) => (
+      {sideProjects.map(({ item, hue }, index) => (
         <DeckCard index={index} count={sideProjects.length}>
-          <Cartridge href={href} title={name} kind={kind} badge={badge}>
-            {cover && <CartPicture slot="picture" src={cover} centred={coverIsShot} />}
-            <p class="summary">{description}</p>
+          <Cartridge
+            href={item.href}
+            hue={hue}
+            title={item.name}
+            kind={item.kind}
+            badge={item.badge}
+          >
+            {item.cover && (
+              <CartPicture slot="picture" src={item.cover} centred={item.coverIsShot} />
+            )}
+            <p class="summary">{item.description}</p>
           </Cartridge>
         </DeckCard>
       ))}

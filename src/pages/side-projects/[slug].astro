@@ -1,13 +1,16 @@
 ---
 import { render, type CollectionEntry } from 'astro:content';
+import CartPicture from '../../components/CartPicture.astro';
+import Cartridge from '../../components/Cartridge.astro';
 import CaseStudyHeader from '../../components/CaseStudyHeader.astro';
 import SideProjectDetail from '../../components/SideProjectDetail.astro';
 import SourceBlock from '../../components/SourceBlock.astro';
 import BaseLayout from '../../layouts/BaseLayout.astro';
+import { withHues, type CartHue } from '../../lib/cartridge';
 import { getVisibleCaseStudies } from '../../lib/case-study-entries';
 import { leadScreenshot } from '../../lib/products';
 import { getSideProjectItems, getVisibleSideProjects } from '../../lib/side-project-entries';
-import { otherSideProjects, type SideProjectItem } from '../../lib/side-projects';
+import { otherSideProjects, sideProjectHref, type SideProjectItem } from '../../lib/side-projects';
 import { socialImage } from '../../lib/social-image';
 import '../../styles/prism.css';
 
@@ -21,20 +24,32 @@ export async function getStaticPaths() {
     getVisibleSideProjects(),
     getSideProjectItems(),
   ]);
+  // The page's line of the Side projects list, with the colour of its place in that list.
+  const lines = withHues(items);
+  const lineOf = (id: string) => {
+    const line = lines.find(({ item }) => item.href === sideProjectHref(id));
+    if (!line) throw new Error(`"${id}" has a page and no line in the Side projects list`);
+    return line;
+  };
   return [
-    ...studies.map((entry) => ({ params: { slug: entry.id }, props: { entry } })),
+    ...studies.map((entry) => ({
+      params: { slug: entry.id },
+      props: { entry, line: lineOf(entry.id) },
+    })),
     ...projects.map((entry) => ({
       params: { slug: entry.id },
-      props: { entry, others: otherSideProjects(items, entry.id) },
+      props: { entry, line: lineOf(entry.id), others: otherSideProjects(items, entry.id) },
     })),
   ];
 }
 
-type Props =
+type Props = { line: { item: SideProjectItem; hue: CartHue } } & (
   | { entry: CollectionEntry<'caseStudies'> }
-  | { entry: CollectionEntry<'sideProjects'>; others: SideProjectItem[] };
+  | { entry: CollectionEntry<'sideProjects'>; others: SideProjectItem[] }
+);
 
 const props = Astro.props;
+const { item, hue } = props.line;
 const { Content } = await render(props.entry);
 // Only a side project has other entries to offer. `data` is the case study's, or the project's.
 const project = 'others' in props ? { data: props.entry.data, others: props.others } : undefined;
@@ -47,8 +62,17 @@ const image = study?.cover
   : lead && (await socialImage(lead.src, lead.alt));
 ---
 
-{study && (
-  <BaseLayout title={study.title} description={study.summary} type="article" image={image}>
+{/* A line's name and description are the page's title and description. */}
+<BaseLayout
+  title={item.name}
+  description={item.description}
+  type={study ? 'article' : 'website'}
+  image={image}
+>
+  <Cartridge slot="cartridge" front hue={hue} title={item.name} kind={item.kind} badge={item.badge}>
+    {item.cover && <CartPicture slot="picture" src={item.cover} centred={item.coverIsShot} />}
+  </Cartridge>
+  {study && (
     <div class="detail-column">
       <CaseStudyHeader
         title={study.title}
@@ -70,12 +94,10 @@ const image = study?.cover
         <Content />
       </article>
     </div>
-  </BaseLayout>
-)}
-{project && (
-  <BaseLayout title={project.data.name} description={project.data.summary} image={image}>
+  )}
+  {project && (
     <SideProjectDetail data={project.data} others={project.others}>
       <Content />
     </SideProjectDetail>
-  </BaseLayout>
-)}
+  )}
+</BaseLayout>

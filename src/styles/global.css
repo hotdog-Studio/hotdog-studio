@@ -11,17 +11,23 @@
     box-sizing: border-box;
   }
 
+  /* What takes the focus is scrolled clear of the bar at the bottom of the window. */
   html {
     -webkit-text-size-adjust: 100%;
     text-size-adjust: 100%;
+    scroll-padding-block-end: var(--slot-bar-size);
   }
 
-  /* A column, so the footer sits at the bottom of a short page. */
+  /*
+   * A column, so the footer sits at the bottom of a short page. It ends the bar's height lower, so
+   * that the footer can always be scrolled clear of the bar.
+   */
   body {
     display: flex;
     flex-direction: column;
     min-block-size: 100dvh;
     margin: 0;
+    padding-block-end: var(--slot-bar-size);
     background: var(--color-bg);
     color: var(--color-text);
     font-family: var(--font-sans);
@@ -266,6 +272,36 @@
     background: var(--color-surface);
   }
 
+  /*
+   * The colour of a cartridge (Cartridge.astro) or of a deck's backdrop, from the place its item has
+   * in its own list (src/lib/cartridge.ts). An attribute, because the content policy allows no inline
+   * style.
+   */
+  [data-hue] {
+    --cart-shell: oklch(var(--cart-l) var(--cart-c) var(--cart-h));
+    --cart-ridge: color-mix(in oklab, var(--cart-shell), #000 18%);
+  }
+
+  [data-hue='1'] {
+    --cart-h: 85;
+  }
+
+  [data-hue='2'] {
+    --cart-h: 25;
+  }
+
+  [data-hue='3'] {
+    --cart-h: 205;
+  }
+
+  [data-hue='4'] {
+    --cart-h: 305;
+  }
+
+  [data-hue='5'] {
+    --cart-h: 150;
+  }
+
   /* A card whose title link covers it, so the whole card is one target. Its look and layout are its own. */
   .link-card {
     position: relative;
@@ -342,6 +378,13 @@
     margin: 0;
     padding: 0;
     list-style: none;
+  }
+
+  /* On paper there is no bar, and no room is kept for it. */
+  @media print {
+    body {
+      padding-block-end: 0;
+    }
   }
 
   @media (prefers-reduced-motion: reduce) {
