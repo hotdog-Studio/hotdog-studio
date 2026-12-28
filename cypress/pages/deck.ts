@@ -1,6 +1,7 @@
 // A card deck of the home page: its cards, where each sits, which face a cartridge shows, what stands
 // behind them, its controls and what it says.
 import { nextClickWasLeftToTheBrowser } from '../support/click-default';
+import { settled } from '../support/settled';
 import * as read from './read';
 import * as sitePage from './site';
 
@@ -168,20 +169,6 @@ export function backdropPictureRequests(name: DeckName): Cypress.Chainable<strin
   return askedOf(deck(name).find<HTMLElement>('.deck-backdrop'), 'picture');
 }
 
-// Resolves once nothing on the page is still moving.
-function atRest(page: Window): Promise<void> {
-  return new Promise((resolve) => {
-    const wait = (): void => {
-      page.requestAnimationFrame(() => {
-        const moving = page.document.getAnimations().some((one) => one.playState === 'running');
-        if (moving) wait();
-        else resolve();
-      });
-    };
-    wait();
-  });
-}
-
 /**
  * How much of the front cartridge a click would open its link from, from 0 to 1, asked at points all
  * over it once the deck has come to rest.
@@ -193,7 +180,7 @@ export function frontShareOnItsLink(name: DeckName): Cypress.Chainable<number> {
       const cartridge = $cartridge[0];
       const page = cartridge?.ownerDocument.defaultView;
       if (!cartridge || !page) throw new Error(`The deck ${name} has no front card`);
-      return atRest(page).then(() => {
+      return settled(page).then(() => {
         const { left, width, top, height } = cartridge.getBoundingClientRect();
         // Inside the edges, where the corners are cut off.
         const at = [0.1, 0.3, 0.45, 0.55, 0.7, 0.9];
@@ -220,7 +207,7 @@ export function showingPoint(
     const cartridge = $card[0];
     const page = cartridge?.ownerDocument.defaultView;
     if (!cartridge || !page) throw new Error(`The deck ${name} has no card ${cardName}`);
-    return atRest(page).then(() => {
+    return settled(page).then(() => {
       const { left, width, top, height } = cartridge.getBoundingClientRect();
       const y = Math.round(height / 2);
       const showing = [];

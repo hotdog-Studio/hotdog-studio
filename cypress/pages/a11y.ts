@@ -2,6 +2,7 @@
 import type { AxeResults, NodeResult, Result, RunOptions } from 'axe-core';
 import { judge } from '../support/a11y-audit';
 import { emulateMedia, type Scheme } from '../support/emulate-media';
+import { settled } from '../support/settled';
 
 const AXE = 'node_modules/axe-core/axe.min.js';
 // WCAG 2.2 at level AA, and everything below it (spec §8.5).
@@ -50,23 +51,6 @@ const reasons = (node: NodeResult) =>
 // One rule and where, in a few words: 'image-alt: .stack > img', or with `said` after the rule.
 const inWords = ({ rule, elements }: ReturnType<typeof finding>, said = '') =>
   `${rule}${said}: ${elements.map(({ target }) => target).join(', ')}`;
-
-// Waits until nothing on the page is still on its way to a new style. With motion turned down, a
-// change of scheme or of media type is a transition of 0.01ms (global.css), which still takes a frame,
-// and an inherited colour takes one for each element down: axe would read a value from half way there.
-// An animation that has ended and holds its last frame is not one that is running.
-function settled(page: Window): Promise<void> {
-  return new Promise((resolve) => {
-    const wait = (): void => {
-      page.requestAnimationFrame(() => {
-        const moving = page.document.getAnimations().some((one) => one.playState === 'running');
-        if (moving) wait();
-        else resolve();
-      });
-    };
-    wait();
-  });
-}
 
 // axe on the page as it is shown now. It is put into the page from node_modules: cypress-axe would do
 // it, and does not take Cypress 16.
