@@ -1,10 +1,12 @@
 ---
 import site from '@site-config';
+import CardDeck from '../components/CardDeck.astro';
+import DeckCard from '../components/DeckCard.astro';
 import Hero from '../components/Hero.astro';
 import LatestPhotos from '../components/LatestPhotos.astro';
-import LinkStrip from '../components/LinkStrip.astro';
 import OpenToWorkBanner from '../components/OpenToWorkBanner.astro';
 import ProductCard from '../components/ProductCard.astro';
+import TextCard from '../components/TextCard.astro';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import { loadPhotoManifest } from '../lib/photo-manifest';
 import { getVisibleProducts } from '../lib/product-entries';
@@ -27,25 +29,33 @@ const newest = (await loadPhotoManifest({ dev: import.meta.env.DEV })).albums[0]
       <OpenToWorkBanner openToWork={site.openToWork} />
       <Hero site={site} />
     </div>
-    {products.length > 0 && (
-      <section aria-labelledby="built-and-shipped-heading">
-        <h2 id="built-and-shipped-heading">Built and shipped</h2>
-        <div class="card-grid">
-          {products.map(({ id, data }) => (
-            <ProductCard
-              href={productHref(id)}
-              name={data.name}
-              summary={data.summary}
-              kind={data.kind}
-              sourceLabel={productSourceLabel(data.repo)}
-              shot={leadScreenshot(data.screenshots).src}
-              loading="lazy"
-            />
-          ))}
-        </div>
-      </section>
-    )}
-    <LinkStrip id="side-projects" heading="Side projects" items={sideProjects} />
+    <CardDeck
+      id="built-and-shipped"
+      heading="Built and shipped"
+      cards="pictures"
+      count={products.length}
+    >
+      {products.map(({ id, data }, index) => (
+        <DeckCard index={index} count={products.length}>
+          <ProductCard
+            href={productHref(id)}
+            name={data.name}
+            summary={data.summary}
+            kind={data.kind}
+            sourceLabel={productSourceLabel(data.repo)}
+            shot={leadScreenshot(data.screenshots).src}
+            loading="lazy"
+          />
+        </DeckCard>
+      ))}
+    </CardDeck>
+    <CardDeck id="side-projects" heading="Side projects" cards="text" count={sideProjects.length}>
+      {sideProjects.map(({ name, description, href }, index) => (
+        <DeckCard index={index} count={sideProjects.length}>
+          <TextCard href={href} name={name} summary={description} />
+        </DeckCard>
+      ))}
+    </CardDeck>
     {newest && <LatestPhotos album={newest} />}
   </div>
 </BaseLayout>

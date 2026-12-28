@@ -1,5 +1,6 @@
 import * as homeActions from '../actions/home';
 import * as siteActions from '../actions/site';
+import * as deckPage from '../pages/deck';
 import * as homePage from '../pages/home';
 import * as servedPage from '../pages/served';
 import * as sitePage from '../pages/site';
@@ -81,12 +82,11 @@ describe('Home', () => {
     sitePage.h1Texts().should('deep.equal', ['Fixture gadget']);
   });
 
-  it('the first side project lines up with the first product card', () => {
+  it('the front side project is centred on one line with the front product card', () => {
     siteActions.resizeTo(1280, 800);
     homeActions.visit();
-    homePage.firstColumns().should(({ product, sideProject }) => {
-      expect(sideProject.x).to.be.closeTo(product.x, 0.5);
-      expect(sideProject.width).to.be.closeTo(product.width, 0.5);
+    deckPage.frontCentre('Built and shipped').then((product) => {
+      deckPage.frontCentre('Side projects').should('be.closeTo', product, 0.5);
     });
   });
 
@@ -104,9 +104,11 @@ describe('Home', () => {
     });
   });
 
-  it('declares en-GB and ships no client-side JavaScript or inline styles', () => {
+  it("declares en-GB and ships the decks' script as a file, with no inline script or style", () => {
     servedPage.lang('/').should('eq', 'en-GB');
-    servedPage.scripts('/').should('have.length', 0);
+    // One script for both decks, and it is the module in a file of its own: none is inline.
+    servedPage.moduleScripts('/').should('have.length', 1);
+    servedPage.scripts('/').should('have.length', 1);
     servedPage.styleAttributes('/').should('have.length', 0);
     servedPage.styleElements('/').should('have.length', 0);
   });

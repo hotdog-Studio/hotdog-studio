@@ -1,0 +1,33 @@
+---
+// A card without a picture, such as a side project's: ProductCard.astro's text on a panel.
+
+interface Props {
+  href: string;
+  name: string;
+  summary: string;
+}
+
+const { href, name, summary } = Astro.props;
+---
+
+<article class="card link-card panel">
+  <h3 class="title">
+    <a href={href}>{name}</a>
+  </h3>
+  <p class="summary">{summary}</p>
+</article>
+
+<style>
+  .card {
+    --card-padding: clamp(1.25rem, 1rem + 1vw, 1.75rem);
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    padding: var(--card-padding);
+  }
+
+  .summary {
+    margin: 0;
+    color: var(--color-text-muted);
+  }
+</style>

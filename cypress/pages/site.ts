@@ -97,10 +97,10 @@ export function navLinkHeights(): Cypress.Chainable<number[]> {
   );
 }
 
-// Every h2 that sits straight inside a section, in page order. A selector, because a card's heading
-// is an h2 too on some pages, and only a section's own sits there.
+// Every h2 that heads a section, in page order: one that sits straight inside it, or in the header
+// row of a deck of cards. A selector, because a card's heading is an h2 too on some pages.
 export function sectionHeadings(): Cypress.Chainable<string[]> {
-  return read.texts(main().find<HTMLElement>('section > h2'));
+  return read.texts(main().find<HTMLElement>('section > h2, section > .deck-head > h2'));
 }
 
 // The site name in the header, which leads home.

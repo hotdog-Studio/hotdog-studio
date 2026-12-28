@@ -26,7 +26,8 @@ export const EVERY_PAGE: { accessibility: 1; bestPractices: 0.95; seo: 0.95; lay
   layoutShift: 0.05,
 };
 
-/** The spec's "15 KB compressed", for the two kinds of page that load a script. */
+/** The spec's "15 KB compressed", for the kinds of page that load a script: an album, /quality and,
+ * for its decks of cards, the home page. */
 const SCRIPT_BYTES = 15_000;
 
 /** One budget: an assertion of Lighthouse CI, judged by the median of a page's runs. */
@@ -69,7 +70,7 @@ export function measuredPages(built: BuiltPages): Measured[] {
   const album = [...built.albums].sort((a, b) => b.date.localeCompare(a.date))[0];
   if (album === undefined) throw new Error('The build has no album for Lighthouse to measure');
   return [
-    page('/'),
+    page('/', 0.95, SCRIPT_BYTES),
     page(`/products/${product}`),
     ...(sideProject === undefined ? [] : [page(`/side-projects/${sideProject}`)]),
     page(`/photos/${album.slug}`, 0.9, SCRIPT_BYTES),

@@ -1,7 +1,7 @@
 /*
- * The album lightbox (spec §4.6), and the site's only client JavaScript. It enhances the album
- * grid's thumbnail links, which work without it: each still links to its largest WebP, and this
- * opens that photo in Lightbox.astro's <dialog> instead.
+ * The album lightbox (spec §4.6). It enhances the album grid's thumbnail links, which work without
+ * it: each still links to its largest WebP, and this opens that photo in Lightbox.astro's <dialog>
+ * instead.
  *
  * The CSP (spec §10.2) blocks inline styles, including any set from script, so nothing here
  * touches `style`. Elements are built with DOM APIs, never innerHTML, and an empty line is hidden

@@ -27,7 +27,7 @@ export default defineConfig({
   cacheDir: `./node_modules/.astro-${mode}`,
   vite: {
     // Astro inlines any script smaller than this many bytes into the page, and `script-src 'self'`
-    // (spec §10.2) blocks an inline script. At 0, the lightbox always ships as its own file.
+    // (spec §10.2) blocks an inline script. At 0, every script ships as its own file.
     build: { assetsInlineLimit: 0 },
     resolve: {
       alias: {
