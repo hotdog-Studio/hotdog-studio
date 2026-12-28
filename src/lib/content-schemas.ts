@@ -153,12 +153,13 @@ export function productSchema<I extends z.ZodType>(image: I) {
 
 /**
  * Frontmatter of a side project: a product's, except that it need not have a screenshot or a main
- * button, and that a repository may have no licence. `image` is as for `productSchema`.
+ * button, that a repository may have no licence, and that it may name a `cover`, the picture on its
+ * cartridge on the home page. `image` is as for `productSchema`.
  */
 export function sideProjectSchema<I extends z.ZodType>(image: I) {
-  return pageSchema(linkSchema.optional(), screenshotList(image).optional()).superRefine(
-    (project, ctx) => refuseWithoutRepo(project, 'side project', reporter(ctx)),
-  );
+  return pageSchema(linkSchema.optional(), screenshotList(image).optional())
+    .extend({ cover: image.optional() })
+    .superRefine((project, ctx) => refuseWithoutRepo(project, 'side project', reporter(ctx)));
 }
 
 /** One job in the work history. Strict, so that `Title` fails instead of being dropped. */

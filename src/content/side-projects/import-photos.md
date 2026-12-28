@@ -7,6 +7,7 @@ repo: https://github.com/thomassouthcott/import-photos
 licence: GPL-3.0
 stack: [Python, Pillow, pytest]
 order: 1
+cover: ./import-photos/cover.png
 ---
 
 ## What it does

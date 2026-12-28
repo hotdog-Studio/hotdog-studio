@@ -7,6 +7,7 @@ stack: [Cypress, TypeScript, Testcontainers, Docker, Jenkins]
 role: Sole developer
 period: Since June 2025
 order: 1
+cover: ./cypress-framework/cover.png
 ---
 
 [Reel Raffle](https://reelraffle.org) is my web app for film clubs, built with Next.js. Its repository is private, so this page describes its browser tests instead of linking to them: what they cover, how they are put together, what I changed as they grew, and what is still wrong. Every figure here is from the repository as it stood on 10 November 2026.

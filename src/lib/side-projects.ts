@@ -1,8 +1,40 @@
-import { caseStudyHref, sortCaseStudies, type StudyLike } from './case-studies';
-import { sortProducts } from './products';
+import type { ImageMetadata } from 'astro';
+import { caseStudyHref, sortCaseStudies, sourceLabel, type StudyLike } from './case-studies';
+import type { Source } from './content-schemas';
+import { leadScreenshot, sortProducts } from './products';
 
-/** One line of the side-projects list. */
-export type SideProjectItem = { name: string; description: string; href: string };
+/** One side project or write-up: its line of the lists, and what its cartridge on the home page shows. */
+export type SideProjectItem = {
+  name: string;
+  description: string;
+  href: string;
+  /** A side project's `kind`. A case study has none. */
+  kind?: string | undefined;
+  /** The words of the source badge on the item's own page. */
+  badge: string;
+  /** A side project's `cover`, or else its lead screenshot; a case study's `cover`. */
+  cover?: ImageMetadata | undefined;
+  /** True when `cover` is the lead screenshot, which is cut from its middle and not from its corner. */
+  coverIsShot: boolean;
+};
+
+type StudyEntry = StudyLike & {
+  data: { summary: string; source: Source; cover?: ImageMetadata | undefined };
+};
+
+type ProjectEntry = {
+  id: string;
+  data: {
+    name: string;
+    summary: string;
+    order: number;
+    kind: string;
+    repo?: string | undefined;
+    licence?: string | undefined;
+    cover?: ImageMetadata | undefined;
+    screenshots?: readonly { src: ImageMetadata }[] | undefined;
+  };
+};
 
 /**
  * The path of a side project's page. Case studies and side projects share the addresses under
@@ -15,20 +47,30 @@ const sortSideProjects = sortProducts;
 
 /** The case studies, sorted, then the side projects, sorted, each linking to its page. */
 export function sideProjectItems(
-  studies: readonly (StudyLike & { data: { summary: string } })[],
-  projects: readonly { id: string; data: { name: string; summary: string; order: number } }[],
+  studies: readonly StudyEntry[],
+  projects: readonly ProjectEntry[],
 ): SideProjectItem[] {
   return [
     ...sortCaseStudies(studies).map(({ id, data }) => ({
       name: data.title,
       description: data.summary,
       href: caseStudyHref(id),
+      badge: sourceLabel(data.source),
+      cover: data.cover,
+      coverIsShot: false,
     })),
-    ...sortSideProjects(projects).map(({ id, data }) => ({
-      name: data.name,
-      description: data.summary,
-      href: sideProjectHref(id),
-    })),
+    ...sortSideProjects(projects).map(({ id, data }) => {
+      const shot = data.screenshots && leadScreenshot(data.screenshots).src;
+      return {
+        name: data.name,
+        description: data.summary,
+        href: sideProjectHref(id),
+        kind: data.kind,
+        badge: sideProjectSourceLabel(data.repo, data.licence),
+        cover: data.cover ?? shot,
+        coverIsShot: data.cover === undefined && shot !== undefined,
+      };
+    }),
   ];
 }
 

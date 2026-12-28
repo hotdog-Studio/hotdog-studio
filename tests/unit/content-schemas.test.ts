@@ -574,6 +574,20 @@ describe('sideProjectSchema: what it shares with a product', () => {
 });
 
 describe('sideProjectSchema: where it differs from a product', () => {
+  // The picture on its cartridge on the home page, declared as a case study's is.
+  it('takes a cover of its own, or none, checked with the schema it is given', () => {
+    const parsed = sideProject.parse({ ...validSideProject, cover: './tide-tracker/cover.png' });
+    expect(parsed.cover).toBe('./tide-tracker/cover.png');
+    expect(sidePaths({ cover: 42 })).toEqual(['cover']);
+    expect(sideProject.parse(validSideProject).cover).toBeUndefined();
+  });
+  it.each(['Cover', 'covers'])('rejects the misspelt cover key %s, and names it', (key) => {
+    expect(sideIssues({ [key]: './tide-tracker/cover.png' })).toEqual([unknownKeyIssue(key)]);
+  });
+  it('gives a product no cover', () => {
+    const issues = productSchema(z.string()).safeParse({ cover: './cover.png' }).error?.issues;
+    expect(issues).toContainEqual(unknownKeyIssue('cover'));
+  });
   it('takes screenshots of the shape a product has, at least one when it takes any', () => {
     expect(sidePaths({ screenshots: [shot, { ...shot, caption: 'A caption.' }] })).toEqual([]);
     expect(sidePaths({ screenshots: [] })).toEqual(['screenshots']);

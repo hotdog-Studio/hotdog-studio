@@ -6,6 +6,7 @@ kind: Fixture script
 repo: https://github.com/example/fixture-script
 stack: [PowerShell]
 order: 3
+cover: ./fixture-tool/tool-shot.png
 ---
 
 ## What it does

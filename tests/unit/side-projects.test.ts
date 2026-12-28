@@ -7,14 +7,17 @@ import {
   sideProjectSourceLabel,
 } from '../../src/lib/side-projects';
 
+// What astro:content makes of a picture named in front matter.
+const picture = (src: string) => ({ src, width: 1600, height: 1000, format: 'png' as const });
 const study = (id: string, title: string, summary: string, order?: number) => ({
   id,
-  data: { title, summary, order },
+  data: { title, summary, order, source: 'private' as const },
 });
 const project = (id: string, name: string, summary: string, order: number) => ({
   id,
-  data: { name, summary, order },
+  data: { name, summary, order, kind: 'Command-line tool' },
 });
+const REPO = 'https://github.com/example/tide';
 const tide = project('tide', 'Tide Tracker', 'A tide table.', 1);
 const plant = project('plant', 'Plant Pal', 'Waters the ferns.', 2);
 const names = (items: readonly { name: string }[]) => items.map((item) => item.name);
@@ -25,7 +28,13 @@ describe('sideProjectItems', () => {
       study('second', 'Second study', 'About the second.', 2),
       study('first', 'First study', 'About the first.', 1),
     ];
-    expect(sideProjectItems(studies, [tide])).toEqual([
+    expect(
+      sideProjectItems(studies, [tide]).map(({ name, description, href }) => ({
+        name,
+        description,
+        href,
+      })),
+    ).toEqual([
       { name: 'First study', description: 'About the first.', href: '/side-projects/first' },
       { name: 'Second study', description: 'About the second.', href: '/side-projects/second' },
       { name: 'Tide Tracker', description: 'A tide table.', href: '/side-projects/tide' },
@@ -63,6 +72,61 @@ describe('sideProjectItems', () => {
   });
 });
 
+describe('sideProjectItems: what a cartridge of the list shows', () => {
+  const only = <T>(items: readonly T[]): T => {
+    expect(items).toHaveLength(1);
+    return items[0] as T;
+  };
+
+  it('takes a side project\u2019s kind, and gives a case study none', () => {
+    expect(only(sideProjectItems([], [tide])).kind).toBe('Command-line tool');
+    expect(only(sideProjectItems([study('s', 'Study', 'S.')], [])).kind).toBeUndefined();
+  });
+
+  it.each([
+    ['public', 'Public'],
+    ['sanitized', 'Public edition'],
+    ['private', 'Private'],
+  ] as const)('badges a %s case study as its page does: %s', (source, badge) => {
+    const one = { id: 's', data: { title: 'Study', summary: 'S.', source } };
+    expect(only(sideProjectItems([one], [])).badge).toBe(badge);
+  });
+
+  it.each([
+    [REPO, 'MIT', 'Open source'],
+    [REPO, undefined, 'Public source'],
+    [undefined, undefined, 'Private source'],
+  ])(
+    'badges a side project with repo=%s and licence=%s as its page does',
+    (repo, licence, badge) => {
+      const one = { id: 'p', data: { ...tide.data, repo, licence } };
+      expect(only(sideProjectItems([], [one])).badge).toBe(badge);
+    },
+  );
+
+  const own = picture('/own.png');
+  const lead = picture('/lead.png');
+  const screenshots = [{ src: lead }, { src: picture('/second.png') }];
+
+  it.each([
+    ['its cover', { cover: own }, own, false],
+    ['its cover, over its screenshots', { cover: own, screenshots }, own, false],
+    ['its lead screenshot when it has no cover', { screenshots }, lead, true],
+    ['nothing when it has neither', {}, undefined, false],
+  ])('pictures a side project with %s', (_, extra, cover, coverIsShot) => {
+    const item = only(sideProjectItems([], [{ id: 'p', data: { ...tide.data, ...extra } }]));
+    expect([item.cover, item.coverIsShot]).toEqual([cover, coverIsShot]);
+  });
+
+  it('pictures a case study with its cover, or with nothing', () => {
+    const plain = study('s', 'Study', 'S.');
+    const covered = { id: 's', data: { ...plain.data, cover: own } };
+    expect(only(sideProjectItems([covered], [])).cover).toEqual(own);
+    expect(only(sideProjectItems([covered], [])).coverIsShot).toBe(false);
+    expect(only(sideProjectItems([plain], [])).cover).toBeUndefined();
+  });
+});
+
 describe('otherSideProjects', () => {
   it('is every entry but the page\u2019s own, in the order of the list', () => {
     const items = sideProjectItems([study('s', 'Study', 'S.', 1)], [tide, plant]);
@@ -89,7 +153,6 @@ describe('assertNoSlugClash', () => {
 });
 
 describe('sideProjectSourceLabel', () => {
-  const REPO = 'https://github.com/example/tide';
   it.each([
     [REPO, 'MIT', 'Open source'],
     [REPO, undefined, 'Public source'],

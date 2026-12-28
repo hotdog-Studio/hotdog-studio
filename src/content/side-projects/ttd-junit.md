@@ -7,6 +7,7 @@ repo: https://github.com/thomassouthcott/TTD-JUnit
 licence: LGPL-3.0
 stack: [Java, JUnit]
 order: 2
+cover: ./ttd-junit/cover.png
 ---
 
 ## What it does

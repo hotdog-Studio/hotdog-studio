@@ -6,6 +6,7 @@ kind: Browser extension
 repo: https://github.com/thomassouthcott/Elden-Ring-Fullscreen-Map
 stack: [JavaScript]
 order: 4
+cover: ./elden-ring-fullscreen-map/cover.png
 ---
 
 ## What it does
