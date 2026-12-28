@@ -9,9 +9,10 @@ import { parseHTML } from 'linkedom';
 export async function renderHtml(
   Component: AstroComponentFactory,
   props: Record<string, unknown> = {},
+  slots: Record<string, string> = {},
 ): Promise<Document> {
   const container = await experimental_AstroContainer.create();
-  const html = await container.renderToString(Component, { props });
+  const html = await container.renderToString(Component, { props, slots });
   return parseHTML(`<!doctype html><html><body>${html}</body></html>`).document;
 }
 

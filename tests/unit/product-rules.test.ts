@@ -152,6 +152,21 @@ describe('checkProducts', () => {
   });
 });
 
+describe('the same rules for side projects', () => {
+  it('calls a shared order one of side projects, not of products', () => {
+    expect(checkProducts([ordered('a.md', 1), ordered('b.md', 1)], 'side project')).toEqual([
+      'order 1 is used by more than one published side project: a.md, b.md',
+    ]);
+  });
+  it('holds a side project to the same three sections and placeholders', () => {
+    const marked = parsed('a.md', 'name: A\norder: 1', '<!-- prompt: x -->\n');
+    expect(checkProducts([marked], 'side project')).toEqual([
+      `a.md: ${H2_RULE}; found: none`,
+      `a.md: ${PROMPT_MARKER_RULE}`,
+    ]);
+  });
+});
+
 describe('checkProductDirectories', () => {
   let root: string;
   beforeEach(async () => {
@@ -195,6 +210,17 @@ describe('checkProductDirectories', () => {
     const dir = await dirWith('products', { 'a.md': md('name: A\norder: 1') });
     await dirWith(path.join('products', 'a'), { 'README.md': '# How these were taken\n' });
     expect(await checkProductDirectories([dir])).toEqual({ scanned: 1, published: 1, errors: [] });
+  });
+  it('names a side project, and no product, for a folder of side projects', async () => {
+    const empty = await dirWith('empty', {});
+    const shared = await dirWith('shared', {
+      'a.md': md('name: A\norder: 1'),
+      'b.md': md('name: B\norder: 1'),
+    });
+    expect((await checkProductDirectories([empty, shared], 'side project')).errors).toEqual([
+      `No side project files found in: ${empty}`,
+      `order 1 is used by more than one published side project: ${path.join(shared, 'a.md')}, ${path.join(shared, 'b.md')}`,
+    ]);
   });
   it('checks each directory as its own collection', async () => {
     const a = await dirWith('a', { 'one.md': md('name: One\norder: 1') });

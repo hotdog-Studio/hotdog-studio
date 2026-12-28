@@ -7,7 +7,8 @@ import { PHOTO_MANIFEST } from '../../src/lib/photo-manifest';
 
 export interface BuiltPages {
   readonly products: readonly string[];
-  readonly caseStudies: readonly string[];
+  /** The pages under /side-projects: case studies and side projects alike. */
+  readonly sideProjectPages: readonly string[];
   readonly albums: readonly { readonly slug: string; readonly date: string }[];
 }
 
@@ -55,21 +56,22 @@ const page = (path: string, performance = 0.95, scriptBytes = 0): Measured => ({
 });
 
 /**
- * The home page, the first product page by name, the first case study by name if there is one, the
- * newest album, About and /quality. Throws for a build with no product page or no album.
+ * The home page, the first product page by name, the first page under /side-projects by name if
+ * there is one, the newest album, About and /quality. Throws for a build with no product page or no
+ * album.
  */
 export function measuredPages(built: BuiltPages): Measured[] {
   const product = [...built.products].sort()[0];
   if (product === undefined) {
     throw new Error('The build has no product page for Lighthouse to measure');
   }
-  const caseStudy = [...built.caseStudies].sort()[0];
+  const sideProject = [...built.sideProjectPages].sort()[0];
   const album = [...built.albums].sort((a, b) => b.date.localeCompare(a.date))[0];
   if (album === undefined) throw new Error('The build has no album for Lighthouse to measure');
   return [
     page('/'),
     page(`/products/${product}`),
-    ...(caseStudy === undefined ? [] : [page(`/side-projects/${caseStudy}`)]),
+    ...(sideProject === undefined ? [] : [page(`/side-projects/${sideProject}`)]),
     page(`/photos/${album.slug}`, 0.9, SCRIPT_BYTES),
     page('/about'),
     page('/quality', 0.95, SCRIPT_BYTES),
@@ -132,7 +134,7 @@ export function builtPages(build: string, manifest: string = PHOTO_MANIFEST): Bu
   const { albums } = JSON.parse(readFileSync(manifest, 'utf8')) as Pick<BuiltPages, 'albums'>;
   return {
     products: pagesUnder(join(build, 'products')),
-    caseStudies: pagesUnder(join(build, 'side-projects')),
+    sideProjectPages: pagesUnder(join(build, 'side-projects')),
     albums,
   };
 }

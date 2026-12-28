@@ -1,5 +1,5 @@
 import { defineCollection } from 'astro:content';
-import { file, glob } from 'astro/loaders';
+import { glob } from 'astro/loaders';
 import {
   aboutSchema,
   caseStudySchema,
@@ -7,7 +7,6 @@ import {
   sideProjectSchema,
 } from './lib/content-schemas';
 import { modePaths, resolveSiteMode } from './lib/site-mode';
-import { withPositionalIds } from './lib/yaml-list';
 
 /** `src/content` for the real build, `fixtures/content` for the fixture build (`SITE_MODE`). */
 const base = modePaths[resolveSiteMode(process.env.SITE_MODE)].contentDir;
@@ -25,12 +24,12 @@ const products = defineCollection({
 });
 
 /**
- * The smaller projects that have no write-up. `withPositionalIds` gives each entry the id the
- * `file()` loader needs.
+ * The smaller projects that have no write-up, each with a page like a product's. The entry id is
+ * the file name without `.md`, which is the URL slug under `/side-projects`.
  */
 const sideProjects = defineCollection({
-  loader: file(`${base}/side-projects.yaml`, { parser: withPositionalIds }),
-  schema: sideProjectSchema,
+  loader: glob({ pattern: '*.md', base: `${base}/side-projects` }),
+  schema: ({ image }) => sideProjectSchema(image()),
 });
 
 /** The bio. One entry, with the id `about`. */

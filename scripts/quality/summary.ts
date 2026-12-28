@@ -2,7 +2,6 @@
 // the file that /quality draws and that the release image ships. It reads reports and runs no gate,
 // so a gate that did not run cannot pass here.
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
-import { parse } from 'yaml';
 import { PHOTO_MANIFEST } from '../../src/lib/photo-manifest';
 import type { PhotoManifest } from '../../src/lib/photos-schema';
 import { parseQualitySummary, type QualitySummary } from '../../src/lib/quality-schema';
@@ -25,7 +24,7 @@ import {
   type MeasuredPage,
 } from './gates';
 import { countJUnit, sum, type Counts } from './junit';
-import { buildOf, contentOf, gatesOf, verdict } from './summarise';
+import { buildOf, contentOf, gatesOf, splitSideProjectPages, verdict } from './summarise';
 
 const JUNIT = 'reports/junit';
 const LIGHTHOUSE = 'reports/lighthouse';
@@ -35,7 +34,8 @@ const LIGHTHOUSE = 'reports/lighthouse';
  */
 const OUT = 'reports/quality';
 const SUMMARY = `${OUT}/summary.json`;
-const SIDE_PROJECTS = 'src/content/side-projects.yaml';
+/** The side projects' sources, which tell their pages from the case studies'. */
+const SIDE_PROJECTS = 'src/content/side-projects';
 
 /** A JSON file parsed, or `undefined` when it is not there. One that does not parse is named. */
 function json<T>(file: string): T | undefined {
@@ -117,13 +117,15 @@ function gateResults(): Record<string, GateResult> {
 function content(): QualitySummary['content'] {
   const manifest = json<PhotoManifest>(PHOTO_MANIFEST);
   // `builtPages` reads the manifest itself, and throws where there is none.
-  const { products, caseStudies } = manifest
+  const { products, sideProjectPages } = manifest
     ? builtPages('dist')
-    : { products: [], caseStudies: [] };
+    : { products: [], sideProjectPages: [] };
+  const sideProjectIds = readdirSync(SIDE_PROJECTS)
+    .filter((file) => file.endsWith('.md'))
+    .map((file) => file.slice(0, -'.md'.length));
   return contentOf({
     products,
-    caseStudies,
-    sideProjects: parse(readFileSync(SIDE_PROJECTS, 'utf8')) as unknown[],
+    ...splitSideProjectPages(sideProjectPages, sideProjectIds),
     albums: manifest?.albums ?? [],
   });
 }

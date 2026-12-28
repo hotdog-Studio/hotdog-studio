@@ -6,6 +6,7 @@ export const PAGES = [
   'products',
   'product',
   'side-projects',
+  'side-project',
   'case-study',
   'photos',
   'album',

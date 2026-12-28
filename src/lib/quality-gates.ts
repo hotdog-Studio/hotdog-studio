@@ -53,7 +53,7 @@ export const QUALITY_GATES: readonly QualityGate[] = [
     id: 'lighthouse',
     label: 'Lighthouse',
     description:
-      'Lighthouse measures the home page, a product page, an album, the About page and this one for performance, accessibility, best practices and SEO, against fixed budgets.',
+      'Lighthouse measures the home page, a product page, a side-project page when the site has one, an album, the About page and this one for performance, accessibility, best practices and SEO, against fixed budgets.',
   },
   {
     id: 'container',

@@ -6,7 +6,7 @@ import { builtPages, lighthouseConfig, measuredPages } from '../../scripts/prod/
 
 const BUILT = {
   products: ['open-macro-builder', 'aim'],
-  caseStudies: ['zeta', 'alpha'],
+  sideProjectPages: ['zeta', 'alpha'],
   albums: [
     { slug: 'older', date: '2024-09-01' },
     { slug: 'newer', date: '2025-06-14' },
@@ -16,7 +16,7 @@ const ORIGIN = 'http://127.0.0.1:8088';
 const median = (limit: object) => ['error', { ...limit, aggregationMethod: 'median' }];
 
 describe('measuredPages', () => {
-  it('measures home, the first product page, the first case study, the newest album, About and /quality, each to the budgets of spec §8.7', () => {
+  it('measures home, the first product page, the first page under /side-projects, the newest album, About and /quality, each to the budgets of spec §8.7', () => {
     expect(measuredPages(BUILT)).toEqual([
       { path: '/', performance: 0.95, scriptBytes: 0 },
       { path: '/products/aim', performance: 0.95, scriptBytes: 0 },
@@ -27,8 +27,8 @@ describe('measuredPages', () => {
     ]);
   });
 
-  it('measures a build with no case study without one, and refuses a build with no product page or no album', () => {
-    expect(measuredPages({ ...BUILT, caseStudies: [] }).map(({ path }) => path)).toEqual([
+  it('measures a build with no page under /side-projects without one, and refuses a build with no product page or no album', () => {
+    expect(measuredPages({ ...BUILT, sideProjectPages: [] }).map(({ path }) => path)).toEqual([
       '/',
       '/products/aim',
       '/photos/newer',
@@ -105,12 +105,25 @@ describe('builtPages', () => {
   write('dist/products/index.html');
   write('dist/products/aim/index.html');
   write('dist/products/pictures/shot.webp');
+  write('built/products/aim/index.html');
+  write('built/side-projects/index.html');
+  write('built/side-projects/keybrook/index.html');
+  write('built/side-projects/cypress-framework/index.html');
+  write('built/side-projects/pictures/shot.webp');
 
-  it('takes the product pages from the folders of the build that hold a page, the albums from the manifest, and no case study where there is no folder of them', () => {
+  it('takes the product pages from the folders of the build that hold a page, the albums from the manifest, and no side-project page where there is no folder of them', () => {
     expect(builtPages(join(root, 'dist'), join(root, 'photos.json'))).toEqual({
       products: ['aim'],
-      caseStudies: [],
+      sideProjectPages: [],
       albums,
     });
+  });
+
+  it('takes every page under side-projects, case study or side project, and measures the first by name', () => {
+    const built = builtPages(join(root, 'built'), join(root, 'photos.json'));
+    expect([...built.sideProjectPages].sort()).toEqual(['cypress-framework', 'keybrook']);
+    expect(measuredPages(built).map(({ path }) => path)).toContain(
+      '/side-projects/cypress-framework',
+    );
   });
 });

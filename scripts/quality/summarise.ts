@@ -32,6 +32,20 @@ export function buildOf(
   };
 }
 
+/**
+ * Case studies and side projects are built under one address, so the pages there are told apart by
+ * the side projects that have a source file. No slug is in both: the build stops for one that is.
+ */
+export function splitSideProjectPages(
+  pages: readonly string[],
+  sideProjectIds: readonly string[],
+): { caseStudies: string[]; sideProjects: string[] } {
+  return {
+    caseStudies: pages.filter((page) => !sideProjectIds.includes(page)),
+    sideProjects: pages.filter((page) => sideProjectIds.includes(page)),
+  };
+}
+
 export function contentOf(built: {
   products: readonly string[];
   caseStudies: readonly string[];

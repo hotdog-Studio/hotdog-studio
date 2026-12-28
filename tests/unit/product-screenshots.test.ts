@@ -4,9 +4,14 @@ import sharp from 'sharp';
 import { describe, expect, it } from 'vitest';
 import { metadataChunks } from '../support/png-chunks';
 
-// The fixture products, and the real ones once there are any.
-const ROOTS = ['fixtures/content/products', 'src/content/products'];
-const FIXTURES = path.join('fixtures', 'content', 'products');
+// The screenshot folders of the products and of the side projects, the fixtures' and the real ones.
+const ROOTS = [
+  'fixtures/content/products',
+  'fixtures/content/side-projects',
+  'src/content/products',
+  'src/content/side-projects',
+];
+const FIXTURES = path.join('fixtures', 'content');
 // Windows Explorer and macOS Finder make these, and `.gitignore` already ignores them.
 const OS_FILES = new Set(['Thumbs.db', 'desktop.ini', '.DS_Store']);
 
@@ -19,12 +24,13 @@ const files = ROOTS.filter((root) => existsSync(root)).flatMap((root) =>
 const screenshots = files.filter((file) => file.toLowerCase().endsWith('.png'));
 
 describe('product screenshots', () => {
-  it('finds the four fixture screenshots', () => {
+  it('finds the five fixture screenshots', () => {
     expect(screenshots.filter((file) => file.startsWith(FIXTURES)).sort()).toEqual([
-      path.join(FIXTURES, 'fixture-app', 'second.png'),
-      path.join(FIXTURES, 'fixture-app', 'tall.png'),
-      path.join(FIXTURES, 'fixture-app', 'wide.png'),
-      path.join(FIXTURES, 'fixture-private', 'tall-only.png'),
+      path.join(FIXTURES, 'products', 'fixture-app', 'second.png'),
+      path.join(FIXTURES, 'products', 'fixture-app', 'tall.png'),
+      path.join(FIXTURES, 'products', 'fixture-app', 'wide.png'),
+      path.join(FIXTURES, 'products', 'fixture-private', 'tall-only.png'),
+      path.join(FIXTURES, 'side-projects', 'fixture-tool', 'tool-shot.png'),
     ]);
   });
 
@@ -46,9 +52,10 @@ describe('product screenshots', () => {
       const { width, height } = await sharp(path.join(FIXTURES, name)).metadata();
       return [width, height];
     };
-    expect(await size('fixture-app/wide.png')).toEqual([1600, 1000]);
-    expect(await size('fixture-app/second.png')).toEqual([1600, 1000]);
-    expect(await size('fixture-app/tall.png')).toEqual([780, 1688]);
-    expect(await size('fixture-private/tall-only.png')).toEqual([780, 1688]);
+    expect(await size('products/fixture-app/wide.png')).toEqual([1600, 1000]);
+    expect(await size('products/fixture-app/second.png')).toEqual([1600, 1000]);
+    expect(await size('products/fixture-app/tall.png')).toEqual([780, 1688]);
+    expect(await size('products/fixture-private/tall-only.png')).toEqual([780, 1688]);
+    expect(await size('side-projects/fixture-tool/tool-shot.png')).toEqual([1600, 1000]);
   });
 });

@@ -1,12 +1,25 @@
-import { getCollection } from 'astro:content';
+import { getCollection, type CollectionEntry } from 'astro:content';
 import { getVisibleCaseStudies } from './case-study-entries';
-import { sideProjectItems, type SideProjectItem } from './side-projects';
+import { isVisible } from './drafts';
+import { assertNoSlugClash, sideProjectItems, type SideProjectItem } from './side-projects';
+
+/**
+ * The side projects this build shows. Drafts are included only under `astro dev`. It stops the
+ * build for a slug that a case study has too, a draft of either included.
+ */
+export async function getVisibleSideProjects(): Promise<CollectionEntry<'sideProjects'>[]> {
+  const [studies, projects] = await Promise.all([
+    getCollection('caseStudies'),
+    getCollection('sideProjects'),
+  ]);
+  assertNoSlugClash(
+    studies.map(({ id }) => id),
+    projects.map(({ id }) => id),
+  );
+  return projects.filter(({ data }) => isVisible(data.draft, import.meta.env.DEV));
+}
 
 /** The side-projects list this build shows. */
 export async function getSideProjectItems(): Promise<SideProjectItem[]> {
-  // getCollection promises no order. The loader's positional ids ('000', '001', ...) follow the file.
-  const projects = (await getCollection('sideProjects'))
-    .toSorted((a, b) => a.id.localeCompare(b.id))
-    .map(({ data }) => data);
-  return sideProjectItems(await getVisibleCaseStudies(), projects);
+  return sideProjectItems(await getVisibleCaseStudies(), await getVisibleSideProjects());
 }

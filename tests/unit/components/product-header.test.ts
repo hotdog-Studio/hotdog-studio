@@ -70,6 +70,44 @@ describe('ProductHeader', () => {
     ]);
   });
 
+  // A side project's page may have no action: the repository is then what the button offers.
+  it('makes "View the code" the button when there is a repo and no action, with no second link to it', async () => {
+    const doc = await renderHtml(ProductHeader, { ...header, action: undefined });
+    expect(linksIn(doc)).toEqual([
+      ['View the code', 'https://github.com/example/tide-tracker'],
+      ['Wiki', 'https://example.com/tide-tracker/wiki'],
+      ['Container image', 'https://example.com/tide-tracker/image'],
+    ]);
+    expect([...doc.querySelectorAll('header a.button')].map((a) => textOf(a))).toEqual([
+      'View the code',
+    ]);
+  });
+
+  it('shows the extra links and no button when there is no action and no repo', async () => {
+    const doc = await renderHtml(ProductHeader, {
+      ...header,
+      action: undefined,
+      repo: undefined,
+    });
+    expect(linksIn(doc).map(([label]) => label)).toEqual(['Wiki', 'Container image']);
+    expect(doc.querySelectorAll('header a.button')).toHaveLength(0);
+  });
+
+  it.each([undefined, []])(
+    'leaves no empty row when there is no action, no repo and links=%j',
+    async (links) => {
+      const bare = { ...header, action: undefined, repo: undefined, links };
+      const doc = await renderHtml(ProductHeader, bare);
+      expect(doc.querySelectorAll('header a')).toHaveLength(0);
+      expect(doc.querySelector('header .actions')).toBeNull();
+    },
+  );
+
+  it('badges the source with the label it is given', async () => {
+    const doc = await renderHtml(ProductHeader, { ...header, sourceLabel: 'Public source' });
+    expect(textOf(doc.querySelector('header .source-badge'))).toBe('Public source');
+  });
+
   it('lists the stack', async () => {
     const doc = await renderHtml(ProductHeader, header);
     const stack = [...doc.querySelectorAll('header ul[aria-label="Stack"] li')];

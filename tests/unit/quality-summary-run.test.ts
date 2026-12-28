@@ -29,7 +29,7 @@ function write(folder: string, file: string, content: string): void {
 function folderWith(files: Record<string, string>): string {
   const folder = mkdtempSync(join(tmpdir(), 'quality-summary-'));
   folders.push(folder);
-  const all = { 'src/content/side-projects.yaml': '[]', ...files };
+  const all = { 'src/content/side-projects/a-side-project.md': '', ...files };
   for (const [file, content] of Object.entries(all)) write(folder, file, content);
   return folder;
 }
@@ -109,6 +109,21 @@ describe('the summary program', () => {
       expect(lighthouse(), 'with a layout shift').toContain('passed');
     },
     3 * LIMIT_MS + 10_000,
+  );
+
+  it(
+    'counts the pages under side-projects as side projects or case studies, by the source each has',
+    () => {
+      const folder = folderWith({
+        'src/generated/photos.json': JSON.stringify({ albums: [] }),
+        'dist/side-projects/a-side-project/index.html': '',
+        'dist/side-projects/a-case-study/index.html': '',
+      });
+      summaryIn(folder);
+      const summary = parseQualitySummary(JSON.parse(readFileSync(join(folder, SUMMARY), 'utf8')));
+      expect(summary?.content).toMatchObject({ caseStudies: 1, sideProjects: 1 });
+    },
+    LIMIT_MS + 10_000,
   );
 
   it(

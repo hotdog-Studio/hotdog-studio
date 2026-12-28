@@ -35,12 +35,18 @@ export function parseProduct(file: string, source: string): ParsedProduct {
 
 const fileList = (products: readonly ParsedProduct[]) => products.map((p) => p.file).join(', ');
 
+/** What a file of the collection is called in a message. Side projects follow the same rules. */
+export type PageNoun = 'product' | 'side project';
+
 /**
- * The rules that span one collection of products. Drafts are ignored. Shared orders come first,
- * then each file's messages: its H2 message, then its prompt-marker one, then its `TODO(thomas)`
- * one.
+ * The rules that span one collection of products, or of side projects. Drafts are ignored. Shared
+ * orders come first, then each file's messages: its H2 message, then its prompt-marker one, then
+ * its `TODO(thomas)` one.
  */
-export function checkProducts(products: readonly ParsedProduct[]): string[] {
+export function checkProducts(
+  products: readonly ParsedProduct[],
+  noun: PageNoun = 'product',
+): string[] {
   const published = products.filter((product) => !product.draft);
   const errors: string[] = [];
 
@@ -52,7 +58,7 @@ export function checkProducts(products: readonly ParsedProduct[]): string[] {
   for (const [order, sharing] of [...byOrder].sort(([a], [b]) => a - b)) {
     if (sharing.length > 1) {
       errors.push(
-        `order ${order} is used by more than one published product: ${fileList(sharing)}`,
+        `order ${order} is used by more than one published ${noun}: ${fileList(sharing)}`,
       );
     }
   }
@@ -61,9 +67,13 @@ export function checkProducts(products: readonly ParsedProduct[]): string[] {
   return errors;
 }
 
-/** Checks each directory of products as its own collection, and counts the files it scanned. */
+/**
+ * Checks each directory of products, or of side projects, as its own collection, and counts the
+ * files it scanned.
+ */
 export function checkProductDirectories(
   dirs: readonly string[],
+  noun: PageNoun = 'product',
 ): Promise<{ scanned: number; published: number; errors: string[] }> {
-  return scanDirectories(dirs, 'product', parseProduct, checkProducts);
+  return scanDirectories(dirs, noun, parseProduct, (entries) => checkProducts(entries, noun));
 }

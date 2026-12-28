@@ -30,7 +30,7 @@ describe('Home', () => {
     sitePage.h1Texts().should('deep.equal', ['Fixture private product']);
   });
 
-  it('lists the side projects under their heading: the case studies in order, then the projects', () => {
+  it('lists the side projects under their heading: the case studies in order, then the side projects', () => {
     homeActions.visit();
     homePage
       .sideProjectNames()
@@ -39,8 +39,24 @@ describe('Home', () => {
         'Fixture sanitized study',
         'Fixture private study',
         'Fixture live study',
-        'Fixture project two',
-        'Fixture project one',
+        'Fixture tool',
+        'Fixture gadget',
+        'Fixture script',
+      ]);
+  });
+
+  it('links every side project to its page on this site', () => {
+    homeActions.visit();
+    homePage
+      .sideProjectTargets()
+      .should('deep.equal', [
+        '/side-projects/fixture-public',
+        '/side-projects/fixture-sanitized',
+        '/side-projects/fixture-private',
+        '/side-projects/fixture-live',
+        '/side-projects/fixture-tool',
+        '/side-projects/fixture-gadget',
+        '/side-projects/fixture-script',
       ]);
   });
 
@@ -56,6 +72,13 @@ describe('Home', () => {
     homeActions.openSideProject('Fixture public study');
     sitePage.address().should('eq', '/side-projects/fixture-public');
     sitePage.h1Texts().should('deep.equal', ['Fixture public study']);
+  });
+
+  it('a side project with a short page opens it', () => {
+    homeActions.visit();
+    homeActions.openSideProject('Fixture gadget');
+    sitePage.address().should('eq', '/side-projects/fixture-gadget');
+    sitePage.h1Texts().should('deep.equal', ['Fixture gadget']);
   });
 
   it('the first side project lines up with the first product card', () => {

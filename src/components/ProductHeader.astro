@@ -9,13 +9,30 @@ interface Props {
   tagline: string;
   summary: string;
   kind: string;
-  action: ProductLink;
+  /** The main button's link. A product has one; a side project may have none. */
+  action?: ProductLink | undefined;
   repo?: string | undefined;
   links?: readonly ProductLink[] | undefined;
   stack: readonly string[];
+  /** The badge's text. Without one, what `repo` makes a product. */
+  sourceLabel?: string | undefined;
 }
 
-const { name, tagline, summary, kind, action, repo, links = [], stack } = Astro.props;
+const {
+  name,
+  tagline,
+  summary,
+  kind,
+  action,
+  repo,
+  links = [],
+  stack,
+  sourceLabel = productSourceLabel(repo),
+} = Astro.props;
+
+// With no action of its own, the button offers the repository, which then needs no second link.
+const button = action ?? (repo === undefined ? undefined : { label: 'View the code', href: repo });
+const repository = action === undefined ? undefined : repo;
 ---
 
 <header class="product-header">
@@ -23,22 +40,26 @@ const { name, tagline, summary, kind, action, repo, links = [], stack } = Astro.
   <h1>{name}</h1>
   <p class="tagline">{tagline}</p>
   <p class="summary">{summary}</p>
-  <div class="actions">
-    <a class="button primary" href={action.href}>
-      {action.label}
-    </a>
-    {repo && ' '}
-    {repo && <a href={repo}>Repository</a>}
-    {links.map((link) => (
-      <Fragment>
-        {' '}
-        <a href={link.href}>{link.label}</a>
-      </Fragment>
-    ))}
-  </div>
+  {(button || links.length > 0) && (
+    <div class="actions">
+      {button && (
+        <a class="button primary" href={button.href}>
+          {button.label}
+        </a>
+      )}
+      {repository && ' '}
+      {repository && <a href={repository}>Repository</a>}
+      {links.map((link) => (
+        <Fragment>
+          {' '}
+          <a href={link.href}>{link.label}</a>
+        </Fragment>
+      ))}
+    </div>
+  )}
   <div class="facts">
     <StackTags stack={stack} />
-    <SourceBadge label={productSourceLabel(repo)} />
+    <SourceBadge label={sourceLabel} />
   </div>
 </header>
 

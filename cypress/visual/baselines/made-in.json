@@ -16,8 +16,8 @@
     "case-study-390x844-light.png": "c49a53d72bc6f8eebf8a05d675b00f29a287334267f6221ffa1af12d04e8be4f",
     "home-1280x800-dark.png": "f1ae74c49194aa3e2fe6f40ef5fa80195f7fb6559986b1416ecf74ec7d3e798d",
     "home-1280x800-light.png": "01a9aacf8012cbe27b49f38da6a732e3d23adba27ec74f3f69c8000634059768",
-    "home-390x844-dark.png": "754a4fb86ca9a2c8229440d662442eb6a1829b334f50498d341d68754e4642f0",
-    "home-390x844-light.png": "6fd75652884b2f1e01d2486831fdcaf7805d4c102158e1fe18a4de715da63c16",
+    "home-390x844-dark.png": "81570f92c1623911908dd8763a5fec410df02c5b0a46377af3a902069394fc86",
+    "home-390x844-light.png": "c7636ae909c016b7d18e8fea26ae9c0e697fca1b5fc56f40f30bd238b0591abd",
     "lightbox-1280x800-dark.png": "35336af963d72080e7ad6ca2cfba45fc0233f25063a6528a66ae89dd97d03654",
     "lightbox-1280x800-light.png": "d3348d9b59aa44ed9b89bbe122f155fab356422fbd12026b2b085647ab5ededa",
     "lightbox-390x844-dark.png": "a4d7042b641aabc172b103e168ebeb7b8b619aadf4859d55b9ec113393d52fca",
@@ -42,9 +42,13 @@
     "quality-1280x800-light.png": "30a6570e5c7abea798a79e983c1e6128e1591321b52bb25f18ebaafc1c0e5dff",
     "quality-390x844-dark.png": "2bae980deee349e2213c1476d33ce85b7d9bb074bf10191ef8d29ded24c9bc3c",
     "quality-390x844-light.png": "10f34a4a7ba78d89d4ad1861bb572a64eac0ab5426683b03f614c93b91aa89e0",
-    "side-projects-1280x800-dark.png": "f7b990e17fe209ecd1a68d26a2a02af3e50e9986944e5f254ce309cd69f69074",
-    "side-projects-1280x800-light.png": "3fb976a2a131956f96a884737e01f5dfc6b31b24c86c24ac426b458ba686e739",
-    "side-projects-390x844-dark.png": "072084314e67d676795b9ccc4679840e50b6549a0f35718c07810bea125d4db5",
-    "side-projects-390x844-light.png": "2bc87cfb1100c736748d7909c28bc204ff49caf293cc5ed0a2d2edaeb795dc9d"
+    "side-project-1280x800-dark.png": "a659aea2d2d1e985e615990785dae254cdf613310e1100d87b16ecfb67618b1a",
+    "side-project-1280x800-light.png": "cf3408264478b35f10d8042c38ddaabbf2e2a8ef733c1c24ed0f68261d728735",
+    "side-project-390x844-dark.png": "b4be19d03cd0bf49b2ff44e371dcaacde02f035898b5f5beaafbac5c9b98112f",
+    "side-project-390x844-light.png": "c4f6978a4575d255caa4fac872a584aa86641ce73d6272242a3ed4e747f8e4b3",
+    "side-projects-1280x800-dark.png": "17620945bc09387c8870b61c4aac76b4904ef15bdd7f2f7810ced3544d40e8e6",
+    "side-projects-1280x800-light.png": "c9e400465024bd68b842d3a585e775efc3f69d1a90851aad173e462a07183b7f",
+    "side-projects-390x844-dark.png": "6f6c7fe031de435841735a68011a1171623f2f353ca156ddd5b1dcb7cde6d8b8",
+    "side-projects-390x844-light.png": "293cb8ec57f097216f079996c2c8caf79348d3297a3ad0c26e0dae1e2a75d6fe"
   }
 }

@@ -17,6 +17,7 @@ const OPEN: Record<PageName, () => void> = {
   products: () => siteActions.visit('/products'),
   product: () => siteActions.visit('/products/fixture-app'),
   'side-projects': () => siteActions.visit('/side-projects'),
+  'side-project': () => siteActions.visit('/side-projects/fixture-script'),
   'case-study': () => siteActions.visit('/side-projects/fixture-public'),
   photos: () => siteActions.visit('/photos'),
   album: () => albumActions.visit('album-newer'),

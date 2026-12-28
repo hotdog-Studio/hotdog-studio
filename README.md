@@ -24,10 +24,10 @@ The source of [hotdog.studio](https://hotdog.studio), Thomas Southcott's portfol
 | `npm run build:fixtures`     | Runs the same build with `SITE_MODE=fixtures`, reading `fixtures/` (photos included) and writing `dist-fixtures/`.                                                                                                                                                   |
 | `npm run photos`             | Runs only the photo pipeline: scans the albums, writes the derivatives to `public/photos/` and the manifest to `src/generated/`. In real mode it needs `PHOTOS_DIR`, and it leaves drafts out (only `npm run dev` includes them).                                    |
 | `npm run fixtures:photos`    | Regenerates the committed fixture photos in `fixtures/photos/`. You rarely need this.                                                                                                                                                                                |
-| `npm run fixtures:products`  | Regenerates the committed fixture screenshots in `fixtures/content/products/`. You rarely need this.                                                                                                                                                                 |
+| `npm run fixtures:products`  | Regenerates the committed fixture screenshots in `fixtures/content/products/` and `fixtures/content/side-projects/`. You rarely need this.                                                                                                                           |
 | `npm run icons`              | Draws `public/apple-touch-icon.png` and `public/og-default.png` from `public/favicon.svg`. Run it after changing the icon, or your name in `src/site.config.ts`. The name is drawn in the machine's own sans-serif, so look at the picture before committing it.     |
 | `npm run preview:fixtures`   | Serves `dist-fixtures/` on <http://localhost:4321>. Build it first.                                                                                                                                                                                                  |
-| `npm run lint`               | Runs `astro check`, a type check of `cypress/`, ESLint (no warnings allowed) and Prettier's check, then checks the case studies and the products.                                                                                                                    |
+| `npm run lint`               | Runs `astro check`, a type check of `cypress/`, ESLint (no warnings allowed) and Prettier's check, then checks the case studies, the products and the side projects.                                                                                                 |
 | `npm run format`             | Rewrites every file with Prettier.                                                                                                                                                                                                                                   |
 | `npm run test:unit`          | Runs the Vitest unit and component tests and writes a JUnit report to `reports/junit/unit.xml`. One file: `npm run test:unit -- tests/unit/<name>.test.ts`.                                                                                                          |
 | `npm run test:e2e`           | Runs the Cypress suite against the fixture build in four passes and writes `reports/junit/e2e-<pass>.<hash>.xml`.                                                                                                                                                    |
@@ -42,7 +42,7 @@ The source of [hotdog.studio](https://hotdog.studio), Thomas Southcott's portfol
 | `npm run test:release`       | Starts the release image as `npm run test:prod` starts the candidate, checks what it has over the candidate and removes the container. An image that passes is given its release names. It needs Docker.                                                             |
 | `npm run verify`             | Runs every step of the CI contract after the install, in order, and stops at the first that fails. It needs Docker, Chrome and Firefox. See [`verify`](#verify).                                                                                                     |
 | `npm run in-image`           | Runs a command in [the CI image](#the-ci-image), on a copy of the checkout. It needs Docker.                                                                                                                                                                         |
-| `npm run check:content`      | Checks the current mode's case studies and products against the content rules and fails on any error.                                                                                                                                                                |
+| `npm run check:content`      | Checks the current mode's case studies, products and side projects against the content rules and fails on any error.                                                                                                                                                 |
 
 Run one file of the unit tests through `npm run test:unit`, as above, and not with `npx vitest run`. On Windows a folder answers to either case of its drive letter. A console keeps the case that was typed (`cd /d c:\…` in `cmd`), and so does a program that starts a shell there. Node takes a path as it is given, so it then loads Vitest once as `c:` and once as `C:`, and every test file fails before its first test with `Vitest failed to find the current suite`, `Vitest failed to find the runner` or `Cannot read properties of undefined (reading 'config')`. `npm run test:unit` and `npm run test:prod` name Vitest by the path that the disk gives, so neither minds how the folder was typed. PowerShell corrects the drive letter itself.
 
@@ -95,7 +95,7 @@ Astro keeps what it has parsed from the content files between runs. It parses a 
 
 The site's words live in two places:
 
-- `src/content/` holds the product pages (`src/content/products/`, one Markdown file each, named by its address under `/products`, with the product's screenshots in a folder of the same name beside it), the side projects (`src/content/side-projects.yaml`, a list of names, descriptions and repositories, and `src/content/case-studies/`, one Markdown file for each side project that has a write-up, named by its address under `/side-projects`) and the About page (`src/content/about.md`: the work history and the skills in its front matter, the bio in its body).
+- `src/content/` holds the product pages (`src/content/products/`, one Markdown file each, named by its address under `/products`, with the product's screenshots in a folder of the same name beside it), the side projects (`src/content/side-projects/`, one Markdown file each, named by its address under `/side-projects`, with any screenshots in a folder of the same name beside it, and `src/content/case-studies/`, one Markdown file for each side project that has a write-up, named by its address under `/side-projects` too) and the About page (`src/content/about.md`: the work history and the skills in its front matter, the bio in its body).
 - `src/site.config.ts` holds your name, job title, tagline, pitch, email, links, CV path, the repository's address (`repository`, which `/quality` links to when no results were published with a build) and the open-to-work banner.
 
 When you write a case study:
@@ -104,7 +104,7 @@ When you write a case study:
 - Before a study leaves draft, remove every `<!-- prompt: … -->` comment and every `TODO(thomas)` placeholder. The content check fails the build while a published study still has either.
 - Front matter keys are strict. A misspelt key, such as `liveURL` for `liveUrl` or `Draft` for `draft`, fails the build instead of being ignored.
 - Quote any YAML value that contains `: `, as the scaffolded summaries are, for example `summary: 'Flaky tests: how I fixed them'`. Inside single quotes, write an apostrophe as `''`. An unquoted `: ` fails the build, which names the line and column.
-- The body has no required sections. `order` places the study in the side-project list, lowest first, ahead of the projects from `side-projects.yaml`.
+- The body has no required sections. `order` places the study in the side-project list, lowest first, ahead of the projects from `src/content/side-projects/`.
 - Keep at least one file in `src/content/case-studies/`, even a draft. The content check fails on a folder with none.
 
 When you write a product page:
@@ -115,12 +115,23 @@ When you write a product page:
 - `draft: true`, the prompt comments and the `TODO(thomas)` placeholders work as they do for a case study.
 - Screenshots are PNG files in the product's folder, listed under `screenshots` with their alt text. The first is the lead. The build turns them into AVIF and WebP, and the PNG is the full-size picture a visitor can open. A unit test fails on a screenshot that carries anything but the picture (a text chunk, EXIF, a timestamp, a colour profile), so save them without. Each folder's `README.md` says how its pictures were taken.
 
+When you write a side-project page:
+
+- The front matter keys are a product page's, and strict as they are, with three differences. `screenshots` is optional, and so is `action`, the main button. `licence` is optional with a `repo`, and is still refused without one.
+- With a `repo` and no `action`, the button is "View the code" and leads to the repository. With neither there is no button.
+- A project with a `repo` and a `licence` is shown as open source, one with a `repo` alone as public source, and one with no `repo` as private source.
+- The body has a product page's three sections, in the same order.
+- Give every side project its own `order`. It places the project in the list, lowest first, after the case studies. The content check fails when two published side projects share one.
+- `draft: true`, the prompt comments and the `TODO(thomas)` placeholders work as they do for a case study. Screenshots work as they do for a product page, and the same unit test reads them.
+- A side project and a case study cannot have the same file name, drafts included, because both are pages under `/side-projects`. The build stops and names it.
+- Keep at least one file in `src/content/side-projects/`, even a draft. The content check fails on a folder with none.
+
 When you edit the About page:
 
 - `history` is a list of roles, shown in file order, so put the newest first. A role needs `employer`, `title` and `period`. `summary` and `points`, a list, are optional.
 - `skills` is a list of groups. A group needs a `group` name and at least one of `items`.
 - The keys are strict, as a case study's are.
-- The content check does not read `about.md` or `side-projects.yaml` for `TODO(thomas)`, and the pages show one where they find it. `npm run check:placeholders` finds it in the built page (see [Placeholders](#placeholders)).
+- The content check does not read `about.md` for `TODO(thomas)`, and the page shows one where it finds it. `npm run check:placeholders` finds it in the built page (see [Placeholders](#placeholders)).
 
 In any of these Markdown files, a table may have aligned columns (`:---`, `:---:` or `---:`). The build puts every Markdown table in a box that scrolls sideways and turns the alignment into a class (`src/lib/scrollable-tables.ts`). A table written as HTML gets neither, so write tables in Markdown.
 
@@ -129,7 +140,7 @@ After editing, run `npm run format`. `npm run lint` checks the formatting too, M
 ## Search engines and link previews
 
 - Every page gets its Open Graph tags from the layout, and a canonical link unless it asks not to be indexed.
-- The picture a link preview shows is a product page's lead screenshot, a case study's `cover` when it has one, or an album's cover photo. Every other page's is `public/og-default.png`. A case study's `cover` must not be an SVG: the picture for link previews is made from it, and an SVG stops the build.
+- The picture a link preview shows is a product page's lead screenshot, a side-project page's lead screenshot when it has one, a case study's `cover` when it has one, or an album's cover photo. Every other page's is `public/og-default.png`. A case study's `cover` must not be an SVG: the picture for link previews is made from it, and an SVG stops the build.
 - The home page carries a JSON-LD description of the person, from the site config.
 - `@astrojs/sitemap` writes the sitemap, and `public/robots.txt` names it at the site's own address, which a unit test holds.
 - The 404 page is left out of the sitemap, asks not to be indexed and has no canonical link and no `og:url`.
@@ -311,7 +322,7 @@ A unit test (`tests/unit/ci-image.test.ts`) holds the Dockerfile to the versions
 
 ## Visual regression
 
-`npm run test:visual` compares 44 pictures of the fixture build with the ones that were kept. The pages are home, the products index, a product page, the side-projects index, a case study, the photos index, an album, the lightbox open, About, the 404 page and `/quality`, each at 1280 by 800 and at 390 by 844, in the light and the dark scheme, in Chrome. A picture is of the viewport: what is further down a page is not in it.
+`npm run test:visual` compares 48 pictures of the fixture build with the ones that were kept. The pages are home, the products index, a product page, the side-projects index, a side-project page, a case study, the photos index, an album, the lightbox open, About, the 404 page and `/quality`, each at 1280 by 800 and at 390 by 844, in the light and the dark scheme, in Chrome. A picture is of the viewport: what is further down a page is not in it.
 
 It runs in [the CI image](#the-ci-image) on any machine, so that a picture does not depend on the machine's own browser and fonts. It does depend on that machine's build of the image, and the baselines belong to the build they were made in. The command copies the checkout into the image, builds the fixtures there and takes the pictures there.
 
@@ -375,7 +386,7 @@ The `links` and `privacy` stages are programs of their own, `scripts/prod/links.
 
 - **`privacy`** reads every picture in `dist/` and fails on one that carries EXIF, XMP or IPTC, the blocks that can say where, when and with what a photo was taken. An `.ico` file is read picture by picture. A picture it cannot read fails it, and so do a file of a kind it does not know (say in `scripts/privacy/scan.ts` whether it is a picture) and a `dist/` with no picture. It does not look inside an SVG's metadata or inside a PDF, so check the CV's document properties before you add it. It writes `reports/privacy.json`.
 
-The `lighthouse` stage is `scripts/prod/lighthouse.ts`, which holds the candidate to the budgets of §8.7 of the design spec with [Lighthouse CI](https://github.com/GoogleChrome/lighthouse-ci). It emulates a phone, runs each of its pages three times and judges each budget by the median of the three. It is the last stage because it is the slowest. Its pages are the home page, the first product page by name, the first case study by name where the build has one, the newest album, About and `/quality`, and it fails on a build with no product page or no album.
+The `lighthouse` stage is `scripts/prod/lighthouse.ts`, which holds the candidate to the budgets of §8.7 of the design spec with [Lighthouse CI](https://github.com/GoogleChrome/lighthouse-ci). It emulates a phone, runs each of its pages three times and judges each budget by the median of the three. It is the last stage because it is the slowest. Its pages are the home page, the first product page by name, the first page under `/side-projects` by name when there is one, the newest album, About and `/quality`, and it fails on a build with no product page or no album.
 
 | Budget                                     | Album  | `/quality` | Every other page |
 | ------------------------------------------ | ------ | ---------- | ---------------- |

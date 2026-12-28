@@ -14,6 +14,16 @@ const PAGES = [
   '/products/fixture-private',
   '/quality',
   '/side-projects',
+  '/side-projects/fixture-gadget',
+  '/side-projects/fixture-live',
+  '/side-projects/fixture-private',
+  '/side-projects/fixture-public',
+  '/side-projects/fixture-sanitized',
+  '/side-projects/fixture-script',
+  '/side-projects/fixture-tool',
+];
+// The pages that are write-ups. A side project's short page is not one.
+const CASE_STUDIES = [
   '/side-projects/fixture-live',
   '/side-projects/fixture-private',
   '/side-projects/fixture-public',
@@ -29,7 +39,7 @@ describe('Search engines and link previews', () => {
       servedPage.metas(path, 'og:url').should('deep.equal', [`${SITE}${path}`]);
       servedPage
         .metas(path, 'og:type')
-        .should('deep.equal', [path.startsWith('/side-projects/') ? 'article' : 'website']);
+        .should('deep.equal', [CASE_STUDIES.includes(path) ? 'article' : 'website']);
     }
     servedPage.canonicals('/404.html').should('deep.equal', []);
     servedPage.metas('/404.html', 'og:url').should('deep.equal', []);
@@ -44,6 +54,7 @@ describe('Search engines and link previews', () => {
       '/quality',
       '/side-projects',
       '/side-projects/fixture-live',
+      '/side-projects/fixture-script',
     ]) {
       servedPage.metas(path, 'og:image').should('deep.equal', [`${SITE}/og-default.png`]);
     }
@@ -76,6 +87,13 @@ describe('Search engines and link previews', () => {
       '/side-projects/fixture-public',
       'Fixture public study',
       /^\/_astro\/wide\.[\w-]+\.png$/,
+      'image/png',
+      1200,
+    ],
+    [
+      '/side-projects/fixture-tool',
+      'Fixture: a screenshot of the fixture tool',
+      /^\/_astro\/tool-shot\.[\w-]+\.png$/,
       'image/png',
       1200,
     ],

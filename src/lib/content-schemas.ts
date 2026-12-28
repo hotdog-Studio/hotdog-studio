@@ -88,6 +88,51 @@ export const linkSchema = z.strictObject({
 });
 export type ProductLink = z.output<typeof linkSchema>;
 
+/** One screenshot of a product or a side project: at least one, when there is a list of them. */
+const screenshotList = <I extends z.ZodType>(image: I) =>
+  z.array(z.strictObject({ src: image, alt: nonEmpty(), caption: nonEmpty().optional() })).min(1);
+
+/**
+ * The keys of a product page and of a side project's page, which has the same structure. What the
+ * two differ in is given: the schema of the main button and of the list of screenshots.
+ */
+function pageSchema<A extends z.ZodType, S extends z.ZodType>(action: A, screenshots: S) {
+  return z.strictObject({
+    name: nonEmpty(),
+    tagline: nonEmpty().max(80),
+    summary: nonEmpty().max(160),
+    kind: nonEmpty().max(40),
+    repo: z.httpUrl({ error: WEB_URL_ERROR }).optional(),
+    licence: nonEmpty().optional(),
+    action,
+    links: z.array(linkSchema).optional(),
+    stack: z.array(nonEmpty()).min(1),
+    badges: z.array(badgeSchema).optional(),
+    screenshots,
+    order: z.int(),
+    draft: z.boolean().default(false),
+  });
+}
+
+/** Records an issue on the field that needs fixing. */
+const reporter = (ctx: z.RefinementCtx) => (field: string, message: string) =>
+  ctx.addIssue({ code: 'custom', path: [field], message });
+
+/** A licence and badges describe a repository, so neither goes without one. */
+function refuseWithoutRepo(
+  page: { repo?: unknown; licence?: unknown; badges?: unknown },
+  noun: 'product' | 'side project',
+  report: (field: string, message: string) => void,
+): void {
+  if (page.repo !== undefined) return;
+  if (page.licence !== undefined) {
+    report('licence', `licence is only allowed when the ${noun} has a repo`);
+  }
+  if (page.badges !== undefined) {
+    report('badges', `badges are only allowed when the ${noun} has a repo`);
+  }
+}
+
 /**
  * Frontmatter of a product (the product-pages design, §5). `image` is the schema of one
  * screenshot's `src`: Astro's `image()` in the content collection, a plain string in tests.
@@ -97,50 +142,24 @@ export type ProductLink = z.output<typeof linkSchema>;
  * The cross-field rules are issues on the field that needs fixing, so a build error names it.
  */
 export function productSchema<I extends z.ZodType>(image: I) {
-  return z
-    .strictObject({
-      name: nonEmpty(),
-      tagline: nonEmpty().max(80),
-      summary: nonEmpty().max(160),
-      kind: nonEmpty().max(40),
-      repo: z.httpUrl({ error: WEB_URL_ERROR }).optional(),
-      licence: nonEmpty().optional(),
-      action: linkSchema,
-      links: z.array(linkSchema).optional(),
-      stack: z.array(nonEmpty()).min(1),
-      badges: z.array(badgeSchema).optional(),
-      screenshots: z
-        .array(z.strictObject({ src: image, alt: nonEmpty(), caption: nonEmpty().optional() }))
-        .min(1),
-      order: z.int(),
-      draft: z.boolean().default(false),
-    })
-    .superRefine((product, ctx) => {
-      const report = (field: string, message: string) =>
-        ctx.addIssue({ code: 'custom', path: [field], message });
-      const hasRepo = product.repo !== undefined;
-
-      if (hasRepo && product.licence === undefined) {
-        report('licence', 'licence is required when the product has a repo');
-      }
-      if (!hasRepo && product.licence !== undefined) {
-        report('licence', 'licence is only allowed when the product has a repo');
-      }
-      if (!hasRepo && product.badges !== undefined) {
-        report('badges', 'badges are only allowed when the product has a repo');
-      }
-    });
+  return pageSchema(linkSchema, screenshotList(image)).superRefine((product, ctx) => {
+    const report = reporter(ctx);
+    if (product.repo !== undefined && product.licence === undefined) {
+      report('licence', 'licence is required when the product has a repo');
+    }
+    refuseWithoutRepo(product, 'product', report);
+  });
 }
 
 /**
- * Not strict: each entry arrives with the positional `id` that `withPositionalIds` adds for the
- * `file()` loader, and this schema drops it.
+ * Frontmatter of a side project: a product's, except that it need not have a screenshot or a main
+ * button, and that a repository may have no licence. `image` is as for `productSchema`.
  */
-export const sideProjectSchema = z.object({
-  name: nonEmpty(),
-  description: nonEmpty(),
-  repo: z.httpUrl({ error: WEB_URL_ERROR }),
-});
+export function sideProjectSchema<I extends z.ZodType>(image: I) {
+  return pageSchema(linkSchema.optional(), screenshotList(image).optional()).superRefine(
+    (project, ctx) => refuseWithoutRepo(project, 'side project', reporter(ctx)),
+  );
+}
 
 /** One job in the work history. Strict, so that `Title` fails instead of being dropped. */
 const roleSchema = z.strictObject({

@@ -241,35 +241,6 @@ describe('caseStudySchema: badges', () => {
   });
 });
 
-describe('sideProjectSchema', () => {
-  it('requires a URL repo', () => {
-    expect(sideProjectSchema.safeParse({ name: 'N', description: 'D', repo: 'nope' }).success).toBe(
-      false,
-    );
-  });
-  it('rejects a non-web repo', () => {
-    const result = sideProjectSchema.safeParse({
-      name: 'N',
-      description: 'D',
-      repo: 'javascript:alert(1)',
-    });
-    expect(result.error?.issues.map((i) => i.path.join('.'))).toEqual(['repo']);
-  });
-  it.each(['name', 'description'])('rejects an empty %s', (field) => {
-    const result = sideProjectSchema.safeParse({
-      name: 'N',
-      description: 'D',
-      repo: REPO,
-      [field]: '',
-    });
-    expect(result.error?.issues.map((i) => i.path.join('.'))).toEqual([field]);
-  });
-  it('drops the positional id that the file() loader adds', () => {
-    const project = { name: 'N', description: 'D', repo: REPO };
-    expect(sideProjectSchema.parse({ id: '000', ...project })).toEqual(project);
-  });
-});
-
 describe('aboutSchema', () => {
   const about = aboutSchema(z.string());
   // Not the fixtures' values, so a schema that hard-codes them can't pass.
@@ -511,5 +482,93 @@ describe('productSchema: screenshots', () => {
 describe('productSchema: unknown keys', () => {
   it('rejects Draft: true, which would otherwise publish the product', () => {
     expect(productIssues({ Draft: true })).toEqual([unknownKeyIssue('Draft')]);
+  });
+});
+
+const sideProject = sideProjectSchema(z.string());
+// Only what a side project must have: a product must have a button and a screenshot as well.
+const validSideProject = {
+  name: 'Tide Tracker',
+  tagline: 'Tide tables in your terminal.',
+  summary: 'A command-line tide table for the east coast.',
+  kind: 'Command-line tool',
+  stack: ['Go'],
+  order: 1,
+};
+const sideIssues = (input: object) =>
+  sideProject.safeParse({ ...validSideProject, ...input }).error?.issues ?? [];
+const sidePaths = (input: object) => sideIssues(input).map((i) => i.path.join('.'));
+const sideMessages = (input: object) => sideIssues(input).map((i) => [i.path.join('.'), i.message]);
+const shot = { src: './tide-tracker/main.png', alt: 'The tide table for Whitby.' };
+
+describe('sideProjectSchema: what it shares with a product', () => {
+  it('accepts a side project with no repo, no screenshot and no action, and defaults draft to false', () => {
+    const parsed = sideProject.parse(validSideProject);
+    expect(parsed).toEqual({ ...validSideProject, draft: false });
+  });
+  it.each(['name', 'tagline', 'summary', 'kind', 'stack', 'order'])('requires %s', (key) => {
+    const input = Object.fromEntries(
+      Object.entries(validSideProject).filter(([name]) => name !== key),
+    );
+    const issues = sideProject.safeParse(input).error?.issues ?? [];
+    expect(issues.map((i) => i.path.join('.'))).toEqual([key]);
+  });
+  it.each([
+    ['tagline', 80],
+    ['summary', 160],
+    ['kind', 40],
+  ] as const)('%s takes %i characters and not one more', (key, max) => {
+    expect(sidePaths({ [key]: 'x'.repeat(max) })).toEqual([]);
+    expect(sidePaths({ [key]: 'x'.repeat(max + 1) })).toEqual([key]);
+  });
+  it('requires at least one stack entry, and order to be a whole number', () => {
+    expect(sidePaths({ stack: [] })).toEqual(['stack']);
+    expect(sidePaths({ order: 1.5 })).toEqual(['order']);
+  });
+  it.each(['license', 'Draft', 'description'])(
+    'rejects the unknown key %s instead of dropping it, and names it',
+    (key) => {
+      expect(sideIssues({ [key]: 'x' })).toEqual([unknownKeyIssue(key)]);
+    },
+  );
+  it('holds a repo and a link to the web', () => {
+    expect(sidePaths({ repo: 'javascript:alert(1)' })).toEqual(['repo']);
+    expect(sidePaths({ links: [{ label: 'Wiki', href: 'mailto:me@example.com' }] })).toEqual([
+      'links.0.href',
+    ]);
+  });
+  it('allows badges only with a repo, and says it of a side project', () => {
+    expect(sidePaths({ repo: REPO, badges: [releaseBadge] })).toEqual([]);
+    expect(sideMessages({ badges: [releaseBadge] })).toEqual([
+      ['badges', 'badges are only allowed when the side project has a repo'],
+    ]);
+  });
+});
+
+describe('sideProjectSchema: where it differs from a product', () => {
+  it('takes screenshots of the shape a product has, at least one when it takes any', () => {
+    expect(sidePaths({ screenshots: [shot, { ...shot, caption: 'A caption.' }] })).toEqual([]);
+    expect(sidePaths({ screenshots: [] })).toEqual(['screenshots']);
+    expect(sidePaths({ screenshots: [{ src: shot.src }] })).toEqual(['screenshots.0.alt']);
+    expect(sideIssues({ screenshots: [{ ...shot, title: 'x' }] })).toEqual([
+      unknownKeyIssue('title'),
+    ]);
+  });
+  it.each([
+    [undefined, undefined, true],
+    [REPO, 'MIT', true],
+    [REPO, undefined, true],
+    [undefined, 'MIT', false],
+  ])('repo=%s with licence=%s is valid: %s', (repo, licence, valid) => {
+    expect(sideProject.safeParse({ ...validSideProject, repo, licence }).success).toBe(valid);
+  });
+  it('refuses a licence with no repo, on the licence key, and says why', () => {
+    expect(sideMessages({ licence: 'MIT' })).toEqual([
+      ['licence', 'licence is only allowed when the side project has a repo'],
+    ]);
+  });
+  it('takes an action, and holds it to a label and a web link', () => {
+    expect(sidePaths({ action: { label: 'Get it', href: 'https://example.com' } })).toEqual([]);
+    expect(sidePaths({ action: { label: 'Get it' } })).toEqual(['action.href']);
   });
 });

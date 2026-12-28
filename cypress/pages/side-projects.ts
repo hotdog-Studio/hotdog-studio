@@ -14,6 +14,11 @@ export function descriptions(): Cypress.Chainable<string[]> {
   return read.texts(list().getByRole('listitem').find<HTMLElement>('p'));
 }
 
+// Where each entry of the list leads, in the list's order.
+export function targets(): Cypress.Chainable<string[]> {
+  return read.attributes(list().getByRole('link'), 'href');
+}
+
 export function itemLink(name: string): Cypress.Chainable<JQuery<HTMLElement>> {
   return list().oneByRole('link', { name });
 }

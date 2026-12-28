@@ -19,6 +19,7 @@ import {
   buildOf,
   contentOf,
   gatesOf,
+  splitSideProjectPages,
   verdict,
 } from '../../scripts/quality/summarise';
 import { QUALITY_GATES } from '../../src/lib/quality-gates';
@@ -56,8 +57,8 @@ describe('each gate, read from its report', () => {
     );
     expect(
       visualGate(
-        counts(44),
-        Array.from({ length: 44 }, () => ({})),
+        counts(48),
+        Array.from({ length: 48 }, () => ({})),
       ),
     ).toEqual(row('visual'));
     expect(
@@ -88,7 +89,7 @@ describe('each gate, read from its report', () => {
     const missing = [
       unitGate(undefined),
       e2eGate([]),
-      visualGate(counts(44), undefined),
+      visualGate(counts(48), undefined),
       visualGate(undefined, []),
       a11yGate(counts(34), undefined),
       smokeGate(undefined, []),
@@ -110,14 +111,14 @@ describe('each gate, read from its report', () => {
     ['a browser test that failed in one pass', e2eGate([counts(112), counts(112, 1)])],
     [
       'a picture that differs',
-      visualGate(counts(44, 1), [{}, { problem: 'differs from its baseline' }]),
+      visualGate(counts(48, 1), [{}, { problem: 'differs from its baseline' }]),
     ],
     // The JUnit report and the pictures' own are two files, and either can say that a picture differs.
     [
       'a picture that differs where no test failed',
-      visualGate(counts(44), [{ problem: 'differs' }]),
+      visualGate(counts(48), [{ problem: 'differs' }]),
     ],
-    ['a visual test that was left out', visualGate(counts(44, 0, 1), [{}])],
+    ['a visual test that was left out', visualGate(counts(48, 0, 1), [{}])],
     ['an accessibility test that was left out', a11yGate(counts(34, 0, 1), pages(15))],
     ['a smoke test that was left out', smokeGate(counts(17, 0, 1), pages(15))],
     ['a run that compared no picture', visualGate(counts(1), [])],
@@ -198,6 +199,13 @@ describe('the summary', () => {
     const some = gatesOf({ unit: row('unit'), nonsense: row('unit') });
     expect(some.map(({ id, status }) => [id, status])).toEqual(
       QUALITY_GATES.map(({ id }) => [id, id === 'unit' ? 'passed' : 'missing']),
+    );
+  });
+
+  it('tells the case studies from the side projects among the pages under side-projects', () => {
+    // A side project with no page, as a draft has none, is not counted.
+    expect(splitSideProjectPages(['study', 'tool', 'gadget'], ['tool', 'gadget', 'draft'])).toEqual(
+      { caseStudies: ['study'], sideProjects: ['tool', 'gadget'] },
     );
   });
 

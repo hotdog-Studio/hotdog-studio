@@ -1,0 +1,92 @@
+import { describe, expect, it } from 'vitest';
+import SideProjectDetail from '../../../src/components/SideProjectDetail.astro';
+import { fakeShot, textOf } from '../../support/product-shots';
+import { renderHtml } from '../../support/render';
+
+// Not the fixtures' values, so a component that hard-codes them can't pass.
+const REPO = 'https://github.com/example/tide-tracker';
+const bare = {
+  name: 'Tide Tracker',
+  tagline: 'Tide tables in your terminal.',
+  summary: 'A command-line tide table for the east coast.',
+  kind: 'Command-line tool',
+  stack: ['Go'],
+  order: 1,
+  draft: false,
+};
+const full = {
+  ...bare,
+  repo: REPO,
+  licence: 'EUPL-1.2',
+  screenshots: [{ src: fakeShot('tide', 1600, 1000), alt: 'The tide table for Whitby.' }],
+};
+const others = [
+  { name: 'Plant Pal', description: 'Waters the ferns.', href: '/side-projects/plant-pal' },
+  { name: 'A study', description: 'Written up.', href: '/side-projects/a-study' },
+];
+const render = (data: object, items: readonly object[] = others) =>
+  renderHtml(SideProjectDetail, { data, others: items }, { default: '<p>The body.</p>' });
+const parts = (doc: Document) =>
+  [...doc.querySelectorAll('.detail-column > *')].map(
+    (part) => part.getAttribute('aria-label') ?? textOf(part.querySelector('h2')) ?? part.localName,
+  );
+
+describe('SideProjectDetail', () => {
+  it('has the parts of a product page, in the order of one', async () => {
+    const doc = await render(full);
+    expect(parts(doc)).toEqual([
+      'header',
+      'Screenshots',
+      'article',
+      'Source',
+      'More side projects',
+    ]);
+    expect(textOf(doc.querySelector('article.prose'))).toBe('The body.');
+  });
+
+  it('has no screenshots section, and no empty one, when the project has no screenshot', async () => {
+    const doc = await render(bare);
+    expect(parts(doc)).toEqual(['header', 'article', 'Source', 'More side projects']);
+    expect(doc.querySelectorAll('img')).toHaveLength(0);
+  });
+
+  it.each([
+    [
+      REPO,
+      'EUPL-1.2',
+      'Open source',
+      'Open source under the EUPL-1.2 licence. View the repository',
+    ],
+    [REPO, undefined, 'Public source', 'View the repository'],
+    [
+      undefined,
+      undefined,
+      'Private source',
+      'Source is private. Happy to walk through it in interview.',
+    ],
+  ])(
+    'with repo=%s and licence=%s badges the project %s and says so below',
+    async (repo, licence, badge, block) => {
+      const doc = await render({ ...bare, repo, licence });
+      expect(textOf(doc.querySelector('header .source-badge'))).toBe(badge);
+      expect(textOf(doc.querySelector('section[aria-label="Source"]'))).toBe(block);
+    },
+  );
+
+  it('ends with the other side projects, each linking to its page', async () => {
+    const doc = await render(bare);
+    const strip = doc.querySelector('section[aria-labelledby="more-side-projects-heading"]');
+    expect(textOf(strip?.querySelector('h2'))).toBe('More side projects');
+    expect(
+      [...(strip?.querySelectorAll('a') ?? [])].map((a) => [textOf(a), a.getAttribute('href')]),
+    ).toEqual([
+      ['Plant Pal', '/side-projects/plant-pal'],
+      ['A study', '/side-projects/a-study'],
+    ]);
+  });
+
+  it('has no strip when there is no other side project', async () => {
+    const doc = await render(bare, []);
+    expect(parts(doc)).toEqual(['header', 'article', 'Source']);
+  });
+});

@@ -1,49 +1,81 @@
 ---
 import { render, type CollectionEntry } from 'astro:content';
 import CaseStudyHeader from '../../components/CaseStudyHeader.astro';
+import SideProjectDetail from '../../components/SideProjectDetail.astro';
 import SourceBlock from '../../components/SourceBlock.astro';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import { getVisibleCaseStudies } from '../../lib/case-study-entries';
+import { leadScreenshot } from '../../lib/products';
+import { getSideProjectItems, getVisibleSideProjects } from '../../lib/side-project-entries';
+import { otherSideProjects, type SideProjectItem } from '../../lib/side-projects';
 import { socialImage } from '../../lib/social-image';
 import '../../styles/prism.css';
 
-/** One page per study this build shows, so a draft gets no page outside `astro dev`. */
+/**
+ * One page per case study and per side project this build shows, so a draft gets no page outside
+ * `astro dev`.
+ */
 export async function getStaticPaths() {
-  const studies = await getVisibleCaseStudies();
-  return studies.map((entry) => ({ params: { slug: entry.id }, props: { entry } }));
+  const [studies, projects, items] = await Promise.all([
+    getVisibleCaseStudies(),
+    getVisibleSideProjects(),
+    getSideProjectItems(),
+  ]);
+  return [
+    ...studies.map((entry) => ({ params: { slug: entry.id }, props: { entry } })),
+    ...projects.map((entry) => ({
+      params: { slug: entry.id },
+      props: { entry, others: otherSideProjects(items, entry.id) },
+    })),
+  ];
 }
 
-interface Props {
-  entry: CollectionEntry<'caseStudies'>;
-}
+type Props =
+  | { entry: CollectionEntry<'caseStudies'> }
+  | { entry: CollectionEntry<'sideProjects'>; others: SideProjectItem[] };
 
-const { entry } = Astro.props;
-const { data } = entry;
-const { Content } = await render(entry);
-// A study without a cover previews with the site's picture.
-const image = data.cover === undefined ? undefined : await socialImage(data.cover, data.title);
+const props = Astro.props;
+const { Content } = await render(props.entry);
+// Only a side project has other entries to offer. `data` is the case study's, or the project's.
+const project = 'others' in props ? { data: props.entry.data, others: props.others } : undefined;
+const study = 'others' in props ? undefined : props.entry.data;
+
+// The picture a link preview shows. Without a cover or a screenshot, the site's own.
+const lead = project?.data.screenshots && leadScreenshot(project.data.screenshots);
+const image = study?.cover
+  ? await socialImage(study.cover, study.title)
+  : lead && (await socialImage(lead.src, lead.alt));
 ---
 
-<BaseLayout title={data.title} description={data.summary} type="article" image={image}>
-  <div class="detail-column">
-    <CaseStudyHeader
-      title={data.title}
-      summary={data.summary}
-      role={data.role}
-      period={data.period}
-      stack={data.stack}
-      source={data.source}
-      repo={data.repo}
-      liveUrl={data.liveUrl}
-    />
-    <SourceBlock
-      source={data.source}
-      repo={data.repo}
-      privateNote={data.privateNote}
-      badges={data.badges}
-    />
-    <article class="prose">
+{study && (
+  <BaseLayout title={study.title} description={study.summary} type="article" image={image}>
+    <div class="detail-column">
+      <CaseStudyHeader
+        title={study.title}
+        summary={study.summary}
+        role={study.role}
+        period={study.period}
+        stack={study.stack}
+        source={study.source}
+        repo={study.repo}
+        liveUrl={study.liveUrl}
+      />
+      <SourceBlock
+        source={study.source}
+        repo={study.repo}
+        privateNote={study.privateNote}
+        badges={study.badges}
+      />
+      <article class="prose">
+        <Content />
+      </article>
+    </div>
+  </BaseLayout>
+)}
+{project && (
+  <BaseLayout title={project.data.name} description={project.data.summary} image={image}>
+    <SideProjectDetail data={project.data} others={project.others}>
       <Content />
-    </article>
-  </div>
-</BaseLayout>
+    </SideProjectDetail>
+  </BaseLayout>
+)}

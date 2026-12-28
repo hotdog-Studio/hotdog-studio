@@ -1,7 +1,0 @@
-# Two before one on purpose: the site lists these in file order, not by name.
-- name: Fixture project two
-  description: Second fixture project.
-  repo: https://github.com/example/fixture-two
-- name: Fixture project one
-  description: First fixture project.
-  repo: https://github.com/example/fixture-one

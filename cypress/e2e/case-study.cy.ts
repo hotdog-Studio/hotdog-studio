@@ -87,6 +87,8 @@ describe('Case study', () => {
       '/',
       '/side-projects',
       '/side-projects/fixture-public',
+      '/side-projects/fixture-tool',
+      '/side-projects/fixture-script',
       '/products',
       '/products/fixture-app',
       '/products/fixture-private',

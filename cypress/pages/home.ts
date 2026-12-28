@@ -41,6 +41,10 @@ export function sideProjectNames(): Cypress.Chainable<string[]> {
   return read.texts(sideProjects().getByRole('link'));
 }
 
+export function sideProjectTargets(): Cypress.Chainable<string[]> {
+  return read.attributes(sideProjects().getByRole('link'), 'href');
+}
+
 export function sideProjectLink(name: string): Cypress.Chainable<JQuery<HTMLElement>> {
   return sideProjects().oneByRole('link', { name });
 }
