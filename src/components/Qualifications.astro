@@ -1,0 +1,44 @@
+---
+import type { Qualification } from '../lib/content-schemas';
+
+interface Props {
+  qualifications: readonly Qualification[];
+}
+
+const { qualifications } = Astro.props;
+
+// role="list" keeps the list a list in Safari, which drops the role from a list with no bullets.
+---
+
+{qualifications.length > 0 && (
+  <section aria-labelledby="qualifications-heading">
+    <h2 id="qualifications-heading">Education and certificates</h2>
+    <ol class="bare-list" role="list">
+      {qualifications.map(({ title, issuer, period }) => (
+        <li>
+          <h3>{title}</h3>
+          <p class="meta">
+            {issuer}, {period}
+          </p>
+        </li>
+      ))}
+    </ol>
+  </section>
+)}
+
+<style>
+  section {
+    max-inline-size: var(--measure);
+  }
+
+  ol {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-stack);
+  }
+
+  /* The issuer and period sit close under the title they belong to. */
+  h3 {
+    margin-block-end: 0.25rem;
+  }
+</style>

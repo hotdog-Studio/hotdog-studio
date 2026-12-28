@@ -10,6 +10,13 @@ history:
   - employer: Fixture Employer One
     title: Fixture engineer
     period: 2019 to 2023
+qualifications:
+  - title: Fixture degree
+    issuer: Fixture University
+    period: 2016 to 2019
+  - title: Fixture certificate
+    issuer: Fixture Institute
+    period: '2022'
 skills:
   - group: Fixture tools
     items: [Alpha, Beta, Gamma]

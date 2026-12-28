@@ -251,14 +251,15 @@ describe('aboutSchema', () => {
   const without = (record: object, key: string) =>
     Object.fromEntries(Object.entries(record).filter(([name]) => name !== key));
 
-  it('accepts empty frontmatter, as an empty history and no skills', () => {
-    expect(about.parse({})).toEqual({ history: [], skills: [] });
+  it('accepts empty frontmatter, as an empty history, no skills and no qualifications', () => {
+    expect(about.parse({})).toEqual({ history: [], skills: [], qualifications: [] });
   });
   it('accepts a headshot that satisfies the schema it is given', () => {
     expect(about.parse({ headshot: 'me.jpg' })).toEqual({
       headshot: 'me.jpg',
       history: [],
       skills: [],
+      qualifications: [],
     });
   });
   it('rejects a headshot that does not', () => {
@@ -312,7 +313,34 @@ describe('aboutSchema', () => {
     expect(result.success).toBe(false);
     expect(result.error?.issues).toEqual([unknownKeyIssue('level')]);
   });
-  it('rejects a history or skills that is not a list', () => {
+  const degree = { title: 'BSc Tides', issuer: 'Harbour College', period: '2011 to 2014' };
+
+  it('keeps the qualifications in order', () => {
+    const certificate = { title: 'Buoy handling', issuer: 'Lighthouse Board', period: '2019' };
+    expect(about.parse({ qualifications: [degree, certificate] }).qualifications).toEqual([
+      degree,
+      certificate,
+    ]);
+  });
+  it.each(['title', 'issuer', 'period'])(
+    'requires a qualification to have its %s, and not empty',
+    (key) => {
+      expect(aboutPaths({ qualifications: [degree, without(degree, key)] })).toEqual([
+        `qualifications.1.${key}`,
+      ]);
+      expect(aboutPaths({ qualifications: [{ ...degree, [key]: '' }] })).toEqual([
+        `qualifications.0.${key}`,
+      ]);
+    },
+  );
+  it('rejects a key it does not know in a qualification, and names it', () => {
+    const result = about.safeParse({ qualifications: [{ ...degree, grade: 'First' }] });
+    expect(result.success).toBe(false);
+    expect(result.error?.issues).toEqual([unknownKeyIssue('grade')]);
+  });
+
+  it('rejects a history, skills or qualifications that is not a list', () => {
+    expect(aboutPaths({ qualifications: { title: 'BSc Tides' } })).toEqual(['qualifications']);
     expect(aboutPaths({ history: 'Harbour Authority' })).toEqual(['history']);
     expect(aboutPaths({ skills: { group: 'Tools' } })).toEqual(['skills']);
   });

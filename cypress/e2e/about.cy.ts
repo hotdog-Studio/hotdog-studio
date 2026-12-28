@@ -16,9 +16,24 @@ describe('About', () => {
       ]);
   });
 
-  it('shows its sections in order: work history, skills, CV and contact', () => {
+  it('shows its sections in order: work history, skills, education, CV and contact', () => {
     aboutActions.visit();
-    sitePage.sectionHeadings().should('deep.equal', ['Work history', 'Skills', 'CV and contact']);
+    sitePage
+      .sectionHeadings()
+      .should('deep.equal', [
+        'Work history',
+        'Skills',
+        'Education and certificates',
+        'CV and contact',
+      ]);
+  });
+
+  it('lists the education and certificates in file order, each with its issuer and period', () => {
+    aboutActions.visit();
+    aboutPage.qualificationTitles().should('deep.equal', ['Fixture degree', 'Fixture certificate']);
+    aboutPage
+      .qualificationLines()
+      .should('deep.equal', ['Fixture University, 2016 to 2019', 'Fixture Institute, 2022']);
   });
 
   it('lists the roles in file order, each with its job title and period on one line', () => {

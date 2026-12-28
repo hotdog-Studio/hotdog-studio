@@ -1,4 +1,5 @@
-// The About page: the bio, the work history, the skill groups and the CV and contact links.
+// The About page: the bio, the work history, the skill groups, the education and certificates, and
+// the CV and contact links.
 import * as read from './read';
 import * as sitePage from './site';
 
@@ -8,6 +9,19 @@ function workHistory(): Cypress.Chainable<JQuery<HTMLElement>> {
 
 function skills(): Cypress.Chainable<JQuery<HTMLElement>> {
   return sitePage.region('Skills');
+}
+
+function qualifications(): Cypress.Chainable<JQuery<HTMLElement>> {
+  return sitePage.region('Education and certificates');
+}
+
+export function qualificationTitles(): Cypress.Chainable<string[]> {
+  return read.texts(qualifications().find<HTMLElement>('h3'));
+}
+
+// Each qualification's "issuer, period" line.
+export function qualificationLines(): Cypress.Chainable<string[]> {
+  return read.texts(qualifications().find<HTMLElement>('p.meta'));
 }
 
 function contact(): Cypress.Chainable<JQuery<HTMLElement>> {

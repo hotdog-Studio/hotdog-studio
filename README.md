@@ -95,7 +95,7 @@ Astro keeps what it has parsed from the content files between runs. It parses a 
 
 The site's words live in two places:
 
-- `src/content/` holds the product pages (`src/content/products/`, one Markdown file each, named by its address under `/products`, with the product's screenshots in a folder of the same name beside it), the side projects (`src/content/side-projects/`, one Markdown file each, named by its address under `/side-projects`, with any screenshots in a folder of the same name beside it, and `src/content/case-studies/`, one Markdown file for each side project that has a write-up, named by its address under `/side-projects` too) and the About page (`src/content/about.md`: the work history and the skills in its front matter, the bio in its body).
+- `src/content/` holds the product pages (`src/content/products/`, one Markdown file each, named by its address under `/products`, with the product's screenshots in a folder of the same name beside it), the side projects (`src/content/side-projects/`, one Markdown file each, named by its address under `/side-projects`, with any screenshots in a folder of the same name beside it, and `src/content/case-studies/`, one Markdown file for each side project that has a write-up, named by its address under `/side-projects` too) and the About page (`src/content/about.md`: the work history, the skills and the education and certificates in its front matter, the bio in its body).
 - `src/site.config.ts` holds your name, job title, tagline, pitch, email, links, CV path, the repository's address (`repository`, which `/quality` links to when no results were published with a build) and the open-to-work banner.
 
 When you write a case study:
@@ -130,6 +130,7 @@ When you edit the About page:
 
 - `history` is a list of roles, shown in file order, so put the newest first. A role needs `employer`, `title` and `period`. `summary` and `points`, a list, are optional.
 - `skills` is a list of groups. A group needs a `group` name and at least one of `items`.
+- `qualifications` is the list under "Education and certificates", degrees and certificates alike, shown in file order. Each needs `title`, `issuer` and `period`, and the page has no such section while the list is empty.
 - The keys are strict, as a case study's are.
 - The content check does not read `about.md` for `TODO(thomas)`, and the page shows one where it finds it. `npm run check:placeholders` finds it in the built page (see [Placeholders](#placeholders)).
 

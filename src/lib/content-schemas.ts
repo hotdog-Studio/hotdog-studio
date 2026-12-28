@@ -178,6 +178,14 @@ const skillGroupSchema = z.strictObject({
 });
 export type SkillGroup = z.output<typeof skillGroupSchema>;
 
+/** A degree or a certificate. Strict, as a role is. */
+const qualificationSchema = z.strictObject({
+  title: nonEmpty(),
+  issuer: nonEmpty(),
+  period: nonEmpty(),
+});
+export type Qualification = z.output<typeof qualificationSchema>;
+
 /**
  * Frontmatter of the about page (the About design, §5.3). `headshot` is the schema for the optional
  * image. Strict, like the case studies, so a misspelt `headShot` fails instead of being dropped.
@@ -187,5 +195,6 @@ export function aboutSchema<C extends z.ZodType>(headshot: C) {
     headshot: headshot.optional(),
     history: z.array(roleSchema).default([]),
     skills: z.array(skillGroupSchema).default([]),
+    qualifications: z.array(qualificationSchema).default([]),
   });
 }
