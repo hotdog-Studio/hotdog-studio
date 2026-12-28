@@ -3,6 +3,26 @@ import * as deckPage from '../pages/deck';
 import type { DeckName } from '../pages/deck';
 import { watchNextClick } from '../support/click-default';
 
+/**
+ * The home page as it would be sent with one card in its first deck. The others, their backdrops and
+ * the controls are taken out once the page is read, which is before its script runs.
+ */
+export function visitWithOneProduct(): void {
+  cy.visit('/', {
+    onBeforeLoad: (page) => {
+      const cut = (): void => {
+        const deck = page.document.querySelector('[data-deck]');
+        const spare =
+          deck?.querySelectorAll(
+            '[data-deck-card] ~ [data-deck-card], .deck-backdrop ~ .deck-backdrop, [data-deck-controls]',
+          ) ?? [];
+        for (const element of spare) element.remove();
+      };
+      page.document.addEventListener('readystatechange', cut, { once: true });
+    },
+  });
+}
+
 export function next(deck: DeckName): void {
   deckPage.nextButton(deck).click();
 }
@@ -26,9 +46,35 @@ export function clickCard(deck: DeckName, card: string): void {
   deckPage.card(deck, card).click();
 }
 
-/** A click on what shows of a card behind the front one, which is at that edge of it. */
-export function clickCardBehind(deck: DeckName, card: string, edge: 'left' | 'right'): void {
-  deckPage.card(deck, card).click(edge);
+/** A click with the pointer on what shows of a card behind the front one. */
+export function clickCardBehind(deck: DeckName, card: string): void {
+  scrollTo(deck);
+  deckPage.showingPoint(deck, card).then(({ x, y }) => {
+    deckPage.card(deck, card).click(x, y, { scrollBehavior: false });
+  });
+}
+
+/** A click on a card's link as a screen reader or a script makes it: with a detail of 0. */
+export function activateLink(deck: DeckName, card: string): void {
+  deckPage
+    .link(deck, card)
+    .its(0)
+    .then((target: HTMLElement) => {
+      target.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, detail: 0 }));
+    });
+}
+
+/** A press of Next in a browser that gives a clicked button no focus, as Safari does. */
+export function pressNextWithoutFocus(deck: DeckName): void {
+  const press = { eventConstructor: 'PointerEvent', scrollBehavior: false as const };
+  deckPage.nextButton(deck).trigger('pointerdown', press);
+  deckPage.nextButton(deck).trigger('pointerup', press);
+  deckPage
+    .nextButton(deck)
+    .its(0)
+    .then((button: HTMLElement) => {
+      button.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, detail: 1 }));
+    });
 }
 
 export function focusCard(deck: DeckName, card: string): void {
@@ -83,6 +129,8 @@ export function drag(
   deckPage.link(deck, card).trigger('pointerdown', { ...pointer, ...from });
   if (takenOver) deckPage.link(deck, card).trigger('pointercancel', { ...pointer, ...from });
   deckPage.link(deck, card).trigger('pointerup', { ...pointer, ...to });
+  // A finger that is lifted is gone, and the browser says so.
+  if (pointerType === 'touch') pointerAway(deck);
 }
 
 // The click a browser makes of a tap, sent to the element itself: after a drag the card may be

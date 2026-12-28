@@ -1,0 +1,16 @@
+---
+// The top band of one face of a Cartridge.astro: the contacts of a smart card, and some ridges. The
+// drawing is the site's own: four pads down each side, and the middle joined to the top right one.
+// Decoration, so it is hidden from assistive technology. src/styles/deck.css colours and places it.
+---
+
+<div class="cart-top" aria-hidden="true">
+  <svg class="cart-chip" viewBox="0 0 44 34" aria-hidden="true">
+    <rect class="chip-body" x="0.75" y="0.75" width="42.5" height="32.5" rx="5.5"></rect>
+    <path
+      class="chip-lines"
+      d="M14 .75V33.25M30 9V33.25M.75 9H14M.75 17H14M.75 25H14M30 9H43.25M30 17H43.25M30 25H43.25"
+    ></path>
+  </svg>
+  <span class="cart-ridges"></span>
+</div>

@@ -98,7 +98,7 @@ describe('swipeTurn', () => {
 });
 
 describe('the figures', () => {
-  it('waits six seconds between turns, and takes 40 pixels for a swipe', () => {
-    expect([TURN_EVERY_MS, SWIPE_MIN_PX]).toEqual([6000, 40]);
+  it('waits seven seconds between turns, and takes 40 pixels for a swipe', () => {
+    expect([TURN_EVERY_MS, SWIPE_MIN_PX]).toEqual([7000, 40]);
   });
 });

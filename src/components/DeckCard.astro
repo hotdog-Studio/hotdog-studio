@@ -1,6 +1,6 @@
 ---
 // One card of a CardDeck.astro. It is sent where it sits while the first card is in front; the
-// script moves it by changing data-pos, and the styles here draw each position.
+// script moves it by changing data-pos, and src/styles/deck.css draws each position.
 import { deckPosition } from '../lib/card-deck';
 
 interface Props {
@@ -14,84 +14,3 @@ const { index, count } = Astro.props;
 <li class="deck-card" data-deck-card data-pos={deckPosition(index, 0, count)}>
   <slot />
 </li>
-
-<style>
-  /* Always, so that a card fills its place in the plain grid too. */
-  .deck-card {
-    display: grid;
-  }
-
-  /*
-   * Only on a screen with scripting: elsewhere the list is the plain card grid. The 7% and 13% are
-   * half of what the scale takes off a card's width, so that a card one place back shows
-   * --deck-peek (CardDeck.astro) beyond the front card's edge, and one two places back half as much
-   * again.
-   */
-  @media screen and (scripting: enabled) {
-    .deck-card {
-      grid-area: 1 / 1;
-      position: relative;
-      display: grid;
-      transition:
-        transform 500ms cubic-bezier(0.22, 0.8, 0.24, 1),
-        opacity 500ms ease;
-    }
-
-    /* A scrim in the page's colour: a card further back fades towards the page. */
-    .deck-card::after {
-      content: '';
-      position: absolute;
-      inset: 0;
-      border-radius: var(--radius);
-      background: var(--color-bg);
-      opacity: 0;
-      pointer-events: none;
-      transition: opacity 500ms ease;
-    }
-
-    /* Once the script runs, the scrim of a card that is not in front takes the click. */
-    :global(.deck[data-deck-live]) .deck-card:not([data-pos='0'])::after {
-      pointer-events: auto;
-      cursor: pointer;
-    }
-
-    .deck-card[data-pos='0'] {
-      z-index: 5;
-    }
-
-    .deck-card[data-pos='1'] {
-      z-index: 4;
-      transform: translateX(calc(var(--deck-peek) + 7%)) scale(0.86);
-    }
-
-    .deck-card[data-pos='-1'] {
-      z-index: 4;
-      transform: translateX(calc(-1 * (var(--deck-peek) + 7%))) scale(0.86);
-    }
-
-    .deck-card[data-pos='2'] {
-      z-index: 3;
-      transform: translateX(calc(1.5 * var(--deck-peek) + 13%)) scale(0.74);
-    }
-
-    .deck-card[data-pos='-2'] {
-      z-index: 3;
-      transform: translateX(calc(-1 * (1.5 * var(--deck-peek) + 13%))) scale(0.74);
-    }
-
-    .deck-card[data-pos='out'] {
-      z-index: 1;
-      transform: scale(0.6);
-      opacity: 0;
-      pointer-events: none;
-    }
-
-    .deck-card:is([data-pos='1'], [data-pos='-1'])::after {
-      opacity: 0.45;
-    }
-
-    .deck-card:is([data-pos='2'], [data-pos='-2'])::after {
-      opacity: 0.72;
-    }
-  }
-</style>

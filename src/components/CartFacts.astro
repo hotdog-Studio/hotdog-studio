@@ -1,0 +1,21 @@
+---
+// The facts line of a Cartridge.astro: the plain fact on the left, the badge on the right. With
+// neither there is no line.
+import SourceBadge from './SourceBadge.astro';
+
+interface Props {
+  kind?: string | undefined;
+  badge?: string | undefined;
+  /** The copy on the B side, which is for the eye alone. */
+  copy?: boolean;
+}
+
+const { kind, badge, copy = false } = Astro.props;
+---
+
+{(kind || badge) && (
+  <div class="facts" aria-hidden={copy ? 'true' : undefined}>
+    {kind && <span class="kind">{kind}</span>}
+    {badge && <SourceBadge label={badge} />}
+  </div>
+)}

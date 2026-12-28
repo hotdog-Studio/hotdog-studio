@@ -5,7 +5,7 @@
 export type DeckPosition = '0' | '1' | '-1' | '2' | '-2' | 'out';
 
 /** How long a deck waits before it turns by itself. */
-export const TURN_EVERY_MS = 6000;
+export const TURN_EVERY_MS = 7000;
 /** How far across a touch must travel to count as a swipe. */
 export const SWIPE_MIN_PX = 40;
 

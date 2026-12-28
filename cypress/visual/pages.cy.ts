@@ -5,6 +5,7 @@ import * as notFoundActions from '../actions/not-found';
 import * as qualityActions from '../actions/quality';
 import * as siteActions from '../actions/site';
 import * as visualActions from '../actions/visual';
+import * as deckPage from '../pages/deck';
 import * as lightboxPage from '../pages/lightbox';
 import * as qualityPage from '../pages/quality';
 import * as sitePage from '../pages/site';
@@ -13,7 +14,13 @@ import { PAGES, pictureName, SCHEMES, SIZES, type PageName } from '../../scripts
 
 // Each opens its page, and waits for the last thing that the page draws by script.
 const OPEN: Record<PageName, () => void> = {
-  home: () => siteActions.visit('/'),
+  // A deck's controls show once its script has run, and the card in front has turned over by then:
+  // with reduced motion, which the pictures ask for, that takes no time.
+  home: () => {
+    siteActions.visit('/');
+    deckPage.controls('Built and shipped').should('be.visible');
+    deckPage.controls('Side projects').should('be.visible');
+  },
   products: () => siteActions.visit('/products'),
   product: () => siteActions.visit('/products/fixture-app'),
   'side-projects': () => siteActions.visit('/side-projects'),

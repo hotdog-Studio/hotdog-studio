@@ -17,7 +17,12 @@ export function forgetFiles(): void {
   devtools('Network.setCacheDisabled', { cacheDisabled: true });
 }
 
-// Takes back what showIn() asked for.
+// The page as it would be printed, in the light scheme.
+export function showPrinted(): void {
+  emulateMedia('light', 'print');
+}
+
+// Takes back what showIn() and showPrinted() asked for.
 export function showAsUsual(): void {
   devtools('Emulation.setEmulatedMedia', { features: [] });
 }

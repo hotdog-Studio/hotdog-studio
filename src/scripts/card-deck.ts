@@ -1,9 +1,9 @@
 /*
  * The home page's card decks. CardDeck.astro's list is turned by Previous and Next, a click on a card
- * behind, the focus, a swipe and a timer, and all a turn does is give each card its new data-pos,
- * which DeckCard.astro draws: the content policy blocks inline styles (see lightbox.ts). The server
- * sends each card where it starts, so nothing moves when this runs. The decisions are in
- * lib/card-deck.ts, and this wires them to the page.
+ * behind, the focus, a swipe and a timer, and all a turn does is give each card and its backdrop their
+ * new data-pos, which styles/deck.css draws: the content policy blocks inline styles (see
+ * lightbox.ts). The server sends each where it starts, so nothing moves when this runs. The decisions
+ * are in lib/card-deck.ts, and this wires them to the page.
  */
 import {
   deckPosition,
@@ -14,15 +14,27 @@ import {
   type DeckState,
 } from '../lib/card-deck';
 
+// Shows the controls, and turns over the card in front. The size is read first so that the browser
+// works out the styles of the page as it was sent: the turn is then drawn from there.
+function goLive(deck: HTMLElement): void {
+  void deck.offsetWidth;
+  deck.toggleAttribute('data-deck-live', true);
+}
+
 function enhance(deck: HTMLElement): void {
   const list = deck.querySelector<HTMLElement>('[data-deck-cards]');
   const toggle = deck.querySelector('[data-deck-toggle]');
+  const toggleText = deck.querySelector('[data-deck-toggle-text]');
   const previous = deck.querySelector('[data-deck-prev]');
   const next = deck.querySelector('[data-deck-next]');
   const status = deck.querySelector('[data-deck-status]');
-  // A deck of one card has no controls, and nothing to turn to.
-  if (!list || !toggle || !previous || !next || !status) return;
+  // A deck of one card has no controls, and nothing to turn to: its card only turns over.
+  if (!list || !toggle || !toggleText || !previous || !next || !status) {
+    goLive(deck);
+    return;
+  }
   const cards = [...list.querySelectorAll<HTMLElement>('[data-deck-card]')];
+  const backdrops = [...deck.querySelectorAll<HTMLElement>('.deck-backdrop')];
 
   const state: DeckState = {
     motionAllowed: !window.matchMedia('(prefers-reduced-motion: reduce)').matches,
@@ -52,7 +64,10 @@ function enhance(deck: HTMLElement): void {
   const turnTo = (index: number): void => {
     front = index;
     cards.forEach((card, at) => {
-      card.dataset.pos = deckPosition(at, front, cards.length);
+      const position = deckPosition(at, front, cards.length);
+      card.dataset.pos = position;
+      const backdrop = backdrops[at];
+      if (backdrop) backdrop.dataset.pos = position;
     });
     restart();
   };
@@ -70,15 +85,23 @@ function enhance(deck: HTMLElement): void {
   // deck still. So both count as away until the next time they come in.
   toggle.addEventListener('click', () => {
     change(state.paused ? { paused: false, hovered: false, focused: false } : { paused: true });
-    toggle.textContent = state.paused ? 'Play' : 'Pause';
+    deck.toggleAttribute('data-deck-paused', state.paused);
+    toggleText.textContent = state.paused ? 'Play' : 'Pause';
   });
 
   cards.forEach((card, index) => {
-    // The scrim of a card behind takes a click, which so lands on the card itself. A click on what
-    // is inside the card, such as a link that a screen reader activates, is left to follow it.
+    // A card's link covers it. A click made with a pointer on a card behind brings the card to the
+    // front and goes no further. One with a detail of 0 is a screen reader's or a script's
+    // activation of the link, and is left to follow it.
     card.addEventListener('click', (event) => {
-      if (event.defaultPrevented || event.target !== card || card.dataset.pos === '0') return;
+      if (event.defaultPrevented || event.detail === 0 || card.dataset.pos === '0') return;
+      event.preventDefault();
       turnAndSay(index);
+    });
+    // The press of that click must not give the link the focus: the focus turns to the card, and the
+    // click would then be one on the front card, and would follow the link.
+    card.addEventListener('mousedown', (event) => {
+      if (card.dataset.pos !== '0') event.preventDefault();
     });
     card.addEventListener('focusin', () => {
       if (card.dataset.pos !== '0') turnTo(index);
@@ -118,6 +141,12 @@ function enhance(deck: HTMLElement): void {
 
   deck.addEventListener('pointerenter', () => change({ hovered: true }));
   deck.addEventListener('pointerleave', () => change({ hovered: false }));
+  // A press anywhere in the deck but on Pause or Play says that the pointer is over it, which after
+  // Play counts as away. A browser that gives a pressed button no focus would otherwise turn the deck
+  // on under a still pointer.
+  deck.addEventListener('pointerdown', (event) => {
+    if (!toggle.contains(event.target as Node)) change({ hovered: true });
+  });
   deck.addEventListener('focusin', () => change({ focused: true }));
   // Focus that moves from one part of the deck to another has not left it.
   deck.addEventListener('focusout', (event) => {
@@ -134,8 +163,7 @@ function enhance(deck: HTMLElement): void {
     { threshold: 0.5 },
   ).observe(list);
 
-  // Shows the controls, and lets the scrims take a click.
-  deck.toggleAttribute('data-deck-live', true);
+  goLive(deck);
 }
 
 // A browser that cannot answer this keeps the plain grid (the styles ask the same), and so no

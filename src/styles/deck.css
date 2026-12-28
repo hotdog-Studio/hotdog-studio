@@ -1,0 +1,649 @@
+/*
+ * The home page's card decks: a cover-flow of cartridges on a stage (CardDeck.astro, DeckCard.astro,
+ * DeckBackdrop.astro, Cartridge.astro). One file for all of them, because the position on a card moves
+ * the cartridge in it and the picture behind the stage. No component scopes it. CardDeck.astro imports
+ * it.
+ *
+ * Everything shaped like a deck is for a screen with scripting. Elsewhere, on paper among others, the
+ * list is the plain card grid and a cartridge is an ordinary card.
+ */
+
+.deck-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1.5rem;
+  margin-block-end: 1rem;
+}
+
+.deck-head h2 {
+  margin: 0;
+}
+
+/* No controls without scripting. */
+.deck-controls {
+  display: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.deck-controls button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.375rem;
+  min-block-size: 2.75rem;
+  min-inline-size: 2.75rem;
+  padding: 0.375rem 0.75rem;
+  border: 1px solid var(--color-text-muted);
+  border-radius: 0.375rem;
+  background: transparent;
+  color: var(--color-text);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.deck-controls button:hover {
+  background: var(--color-surface);
+}
+
+.deck-controls svg {
+  display: block;
+  inline-size: 1.125rem;
+  block-size: 1.125rem;
+}
+
+/* The toggle's icon is that of what a press would do. */
+.deck:not([data-deck-paused]) .when-paused,
+.deck[data-deck-paused] .when-playing {
+  display: none;
+}
+
+/* A deck does not turn by itself under reduced motion, so there is nothing to pause. */
+@media (prefers-reduced-motion: reduce) {
+  .deck-controls [data-deck-toggle] {
+    display: none;
+  }
+}
+
+/* Read out, never seen. Not display: none, which would silence it. */
+.deck-status {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+.deck-backdrops {
+  display: none;
+}
+
+/* So that a card fills its place in the plain grid. */
+.deck-card {
+  display: grid;
+}
+
+/*
+ * A cartridge in the plain grid: an ordinary card, with the surface, border and radius of .panel, and
+ * in it the picture, the title, the facts and the description. The faces and their labels draw no box
+ * of their own, and what is only the cartridge's, the B side's copies among it, is left out.
+ */
+.cart {
+  --card-padding: clamp(1.25rem, 1rem + 1vw, 1.75rem);
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  min-inline-size: 0;
+  padding-block-end: var(--card-padding);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+}
+
+.cart--flat {
+  padding-block-start: var(--card-padding);
+}
+
+.cart-face,
+.cart-label {
+  display: contents;
+}
+
+.cart-top,
+.cart-pins,
+.cart-title-copy,
+.cart .cart-b .facts {
+  display: none;
+}
+
+.cart picture {
+  display: block;
+}
+
+/* One shape for every picture. The top left is where an app's window starts. */
+.cart .shot {
+  display: block;
+  inline-size: 100%;
+  aspect-ratio: 16 / 10;
+  object-fit: cover;
+  object-position: top left;
+  border-radius: calc(var(--radius) - 1px) calc(var(--radius) - 1px) 0 0;
+}
+
+.cart .shot.cover-photo {
+  object-position: center;
+}
+
+.cart .title,
+.cart .summary,
+.cart .facts {
+  padding-inline: var(--card-padding);
+}
+
+.cart .title {
+  padding-block-start: 0.5rem;
+}
+
+.cart--flat .title {
+  padding-block-start: 0;
+}
+
+.cart-body {
+  order: 1;
+}
+
+.cart .summary {
+  margin: 0;
+  color: var(--color-text-muted);
+}
+
+.cart .facts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin: 0;
+}
+
+.cart .kind {
+  color: var(--color-text-muted);
+  font-size: var(--step--1);
+}
+
+@media screen and (scripting: enabled) {
+  .deck {
+    container-type: inline-size;
+  }
+
+  /* Set on the deck's children, because cqi on the deck itself would measure something else. */
+  .deck > *,
+  .deck-stage > * {
+    --cart: min(23rem, 56cqi);
+    --deck-x1: 29cqi;
+    --deck-x2: 40cqi;
+    --deck-turn1: 40deg;
+    --deck-turn2: 52deg;
+    --deck-back1: -5rem;
+    --deck-back2: -11rem;
+    --deck-part: 15cqi;
+    --flip-ms: 700ms;
+    --hold-ms: 0ms;
+    --cart-l: 0.8;
+    --cart-c: 0.105;
+    --cart-pin: #d9a520;
+    /*
+     * A cartridge turned by half or a whole turn lies in the plane of its card, and the rounding of
+     * the angle puts part of it a hair behind: a click there would land on the card and miss the link.
+     * So a cartridge stands a pixel in front.
+     */
+    --cart-lift: 1px;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    .deck > *,
+    .deck-stage > * {
+      --cart-l: 0.5;
+      --cart-c: 0.09;
+    }
+  }
+
+  /*
+   * The flip takes no time, and neither does the wait for its halfway, so the faces still end up
+   * right. global.css shortens every transition's duration, and leaves its delay.
+   */
+  @media (prefers-reduced-motion: reduce) {
+    .deck > *,
+    .deck-stage > * {
+      --flip-ms: 0ms;
+      --hold-ms: 0ms;
+    }
+  }
+
+  :is(.deck-card, .deck-backdrop):nth-child(5n + 1) {
+    --cart-h: 85;
+  }
+
+  :is(.deck-card, .deck-backdrop):nth-child(5n + 2) {
+    --cart-h: 25;
+  }
+
+  :is(.deck-card, .deck-backdrop):nth-child(5n + 3) {
+    --cart-h: 205;
+  }
+
+  :is(.deck-card, .deck-backdrop):nth-child(5n + 4) {
+    --cart-h: 305;
+  }
+
+  :is(.deck-card, .deck-backdrop):nth-child(5n + 5) {
+    --cart-h: 150;
+  }
+
+  /* The controls' room is kept from the first paint, and they show once the script runs. */
+  .deck-controls {
+    display: flex;
+    visibility: hidden;
+  }
+
+  .deck[data-deck-live] .deck-controls {
+    visibility: visible;
+  }
+
+  /* The stage, and behind the cartridges one backdrop for each of them. It cuts off what of the
+     cartridges at the sides is past it: the stage and not the deck, whose controls' focus rings
+     reach past its edge. */
+  .deck-stage {
+    position: relative;
+    overflow-x: clip;
+    border-radius: 1rem;
+    background: var(--color-surface);
+  }
+
+  .deck-backdrops {
+    display: block;
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    border: 1px solid var(--color-border);
+    border-radius: inherit;
+  }
+
+  /* The stage takes the colour of the cartridge in the highlight. When that cartridge turns over,
+     its picture comes up behind it. */
+  .deck-backdrop {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    background: color-mix(
+      in oklab,
+      oklch(var(--cart-l) var(--cart-c) var(--cart-h)) 55%,
+      var(--color-surface)
+    );
+    transition: opacity 450ms ease;
+  }
+
+  .deck-backdrop[data-pos='0'] {
+    opacity: 1;
+  }
+
+  .deck-backdrop picture {
+    position: relative;
+    display: block;
+    block-size: 100%;
+    opacity: 0;
+    transition: opacity 350ms ease;
+  }
+
+  .deck-backdrop picture::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: rgb(0 0 0 / 0.3);
+  }
+
+  .deck-backdrop img.shot {
+    display: block;
+    inline-size: 100%;
+    block-size: 100%;
+    aspect-ratio: auto;
+    border-radius: 0;
+    object-fit: cover;
+    object-position: top center;
+  }
+
+  .deck-backdrop img.shot.cover-photo {
+    object-position: center;
+  }
+
+  .deck[data-deck-live] .deck-backdrop[data-pos='0'] picture {
+    opacity: 1;
+    transition: opacity 600ms ease calc(var(--hold-ms) + var(--flip-ms) / 2);
+  }
+
+  /* The row of cartridges, all in one cell. */
+  .deck-cards {
+    position: relative;
+    display: grid;
+    grid-template-columns: var(--cart);
+    justify-content: center;
+    margin: 0;
+    padding: 2.5rem 0 3.5rem;
+    perspective: 100rem;
+    perspective-origin: 50% 42%;
+    isolation: isolate;
+    touch-action: pan-y pinch-zoom;
+  }
+
+  .deck-card {
+    --cart-shell: oklch(var(--cart-l) var(--cart-c) var(--cart-h));
+    --cart-ridge: color-mix(in oklab, var(--cart-shell), #000 18%);
+    grid-area: 1 / 1;
+    position: relative;
+    min-inline-size: 0;
+    transform-style: preserve-3d;
+    transition:
+      transform 650ms cubic-bezier(0.22, 0.8, 0.24, 1),
+      opacity 650ms ease;
+  }
+
+  /* The shadow on the floor under a cartridge. */
+  .deck-card::before {
+    content: '';
+    position: absolute;
+    inset: auto 5% -1.625rem;
+    block-size: 1.25rem;
+    background: radial-gradient(50% 50% at 50% 50%, rgb(0 0 0 / 0.34), transparent);
+    transition: opacity 250ms ease;
+  }
+
+  .deck-card[data-pos='0'] {
+    z-index: 5;
+  }
+
+  .deck-card[data-pos='1'] {
+    z-index: 4;
+    transform: translateX(var(--deck-x1)) translateZ(var(--deck-back1))
+      rotateY(calc(-1 * var(--deck-turn1)));
+  }
+
+  .deck-card[data-pos='-1'] {
+    z-index: 4;
+    transform: translateX(calc(-1 * var(--deck-x1))) translateZ(var(--deck-back1))
+      rotateY(var(--deck-turn1));
+  }
+
+  .deck-card[data-pos='2'] {
+    z-index: 3;
+    transform: translateX(var(--deck-x2)) translateZ(var(--deck-back2))
+      rotateY(calc(-1 * var(--deck-turn2)));
+  }
+
+  .deck-card[data-pos='-2'] {
+    z-index: 3;
+    transform: translateX(calc(-1 * var(--deck-x2))) translateZ(var(--deck-back2))
+      rotateY(var(--deck-turn2));
+  }
+
+  .deck-card[data-pos='out'] {
+    z-index: 1;
+    transform: translateZ(-18rem) scale(0.8);
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .deck-card:not([data-pos='0']) {
+    cursor: pointer;
+  }
+
+  /* One cartridge: two faces of one size, one on each side. It turns over as a whole, and the faces
+     change places half way. */
+  .deck-card .cart {
+    display: grid;
+    gap: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    translate: 0 0 var(--cart-lift);
+    rotate: y 0deg;
+    transition:
+      rotate var(--flip-ms) cubic-bezier(0.45, 0, 0.55, 1),
+      translate 650ms cubic-bezier(0.22, 0.8, 0.24, 1);
+  }
+
+  /* The focus ring goes round the whole cartridge, not round the face its link is on. */
+  .deck-card .cart:has(.title a:focus-visible) {
+    border-radius: 0.75rem;
+    outline: var(--focus-ring);
+    outline-offset: 3px;
+  }
+
+  .cart .title a:focus-visible::after {
+    outline: none;
+  }
+
+  .cart-face {
+    grid-area: 1 / 1;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    min-inline-size: 0;
+    padding-inline: 0.625rem;
+    border-radius: 0.75rem 0.75rem 0.375rem 0.375rem;
+    background: var(--cart-shell);
+    clip-path: polygon(0 0, calc(100% - 1.375rem) 0, 100% 1.375rem, 100% 100%, 0 100%);
+    transition: opacity 0s linear calc(var(--flip-ms) / 2);
+  }
+
+  .cart-a {
+    z-index: 1;
+  }
+
+  .cart-b {
+    opacity: 0;
+    transform: scaleX(-1);
+    clip-path: polygon(1.375rem 0, 100% 0, 100% 100%, 0 100%, 0 1.375rem);
+  }
+
+  /* A cartridge further round is further from the light. */
+  .cart-face::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: var(--color-bg);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 650ms ease;
+  }
+
+  .deck-card:is([data-pos='1'], [data-pos='-1']) .cart-face::after {
+    opacity: 0.16;
+  }
+
+  .deck-card:is([data-pos='2'], [data-pos='-2']) .cart-face::after {
+    opacity: 0.42;
+  }
+
+  /* In the highlight the cartridge is turned over, and the ones beside it stand apart. It turns as it
+     is chosen. A cartridge on the left counts as a whole turn round already, so that each one rolls
+     over towards the middle. */
+  .deck-card:is([data-pos='-1'], [data-pos='-2']) .cart {
+    rotate: y 360deg;
+  }
+
+  .deck-card:is([data-pos='2'], [data-pos='-2'], [data-pos='out']) .cart {
+    transition-duration: 0s, 650ms;
+  }
+
+  .deck[data-deck-live] .deck-card[data-pos='0'] .cart {
+    rotate: y 180deg;
+    transition-delay: var(--hold-ms), 0s;
+  }
+
+  .deck[data-deck-live] .deck-card[data-pos='0'] .cart-a {
+    opacity: 0;
+    transition-delay: calc(var(--hold-ms) + var(--flip-ms) / 2);
+  }
+
+  .deck[data-deck-live] .deck-card[data-pos='0'] .cart-b {
+    opacity: 1;
+    transition-delay: calc(var(--hold-ms) + var(--flip-ms) / 2);
+  }
+
+  .deck[data-deck-live] .deck-card:is([data-pos='1'], [data-pos='2']) .cart {
+    translate: var(--deck-part) 0 var(--cart-lift);
+    transition-delay: 0s, var(--hold-ms);
+  }
+
+  .deck[data-deck-live] .deck-card:is([data-pos='-1'], [data-pos='-2']) .cart {
+    translate: calc(-1 * var(--deck-part)) 0 var(--cart-lift);
+    transition-delay: 0s, var(--hold-ms);
+  }
+
+  /* A cartridge with one face does not turn over. */
+  .deck .deck-stage .deck-card[data-pos] .cart.cart--flat {
+    rotate: y 0deg;
+  }
+
+  .deck .deck-stage .deck-card[data-pos] .cart--flat .cart-a {
+    opacity: 1;
+  }
+
+  .cart-top {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    block-size: 2.875rem;
+    padding-inline: 0.125rem 1.75rem;
+  }
+
+  .cart-b .cart-top {
+    flex-direction: row-reverse;
+  }
+
+  .cart-ridges {
+    flex: 0 1 34%;
+    block-size: 0.875rem;
+    background: repeating-linear-gradient(
+      to bottom,
+      var(--cart-ridge) 0 0.125rem,
+      transparent 0.125rem 0.375rem
+    );
+  }
+
+  .cart-chip {
+    flex: none;
+    inline-size: 2.625rem;
+    block-size: auto;
+  }
+
+  .chip-body {
+    fill: var(--cart-pin);
+    stroke: #7a5a0a;
+    stroke-width: 1.25;
+  }
+
+  .chip-lines {
+    fill: none;
+    stroke: #7a5a0a;
+    stroke-width: 1.25;
+    stroke-linecap: round;
+  }
+
+  .cart-label {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    overflow: hidden;
+    border-radius: 0.375rem;
+    background: var(--color-surface);
+  }
+
+  .cart .shot {
+    border-radius: 0;
+  }
+
+  .cart .title {
+    margin: 0;
+    padding: 0.625rem 0.75rem 0;
+    font-size: var(--step-1);
+    line-height: 1.25;
+    overflow-wrap: anywhere;
+  }
+
+  .cart-title-copy {
+    display: block;
+    font-weight: 600;
+  }
+
+  .cart-body {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    order: 0;
+  }
+
+  .cart .summary {
+    flex: 1;
+    padding: 0.5rem 0.75rem 0;
+  }
+
+  .cart .facts {
+    gap: 0.375rem 0.75rem;
+    margin: auto 0 0;
+    padding: 0.625rem 0.75rem 0.75rem;
+  }
+
+  /* The B side's copy of the facts, which the plain grid leaves out. */
+  .cart .cart-b .facts {
+    display: flex;
+  }
+
+  .cart .facts > :only-child {
+    margin-inline-start: auto;
+  }
+
+  .cart-pins {
+    display: block;
+    block-size: 1.375rem;
+    background:
+      repeating-linear-gradient(90deg, var(--cart-pin) 0 0.4375rem, transparent 0.4375rem 0.75rem)
+        center bottom / 58% 0.5rem no-repeat,
+      linear-gradient(#161616, #161616) center bottom / calc(58% + 1rem) 0.8125rem no-repeat;
+  }
+
+  @container (inline-size < 40rem) {
+    .deck > *,
+    .deck-stage > * {
+      --cart: 78cqi;
+      --deck-x1: 47cqi;
+      --deck-x2: 60cqi;
+      --deck-turn1: 56deg;
+      --deck-turn2: 62deg;
+      --deck-part: 5cqi;
+    }
+
+    /* Narrow: the picture comes up as a banner above the cartridge, which covers the rest of it. */
+    .deck-cards {
+      padding-block: 36cqi 3rem;
+    }
+
+    .deck-backdrop picture {
+      block-size: auto;
+    }
+
+    .deck-backdrop img.shot {
+      block-size: auto;
+      aspect-ratio: 16 / 10;
+    }
+  }
+}

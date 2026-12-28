@@ -1,12 +1,13 @@
 ---
 import site from '@site-config';
 import CardDeck from '../components/CardDeck.astro';
+import Cartridge from '../components/Cartridge.astro';
+import CartPicture from '../components/CartPicture.astro';
+import DeckBackdrop from '../components/DeckBackdrop.astro';
 import DeckCard from '../components/DeckCard.astro';
 import Hero from '../components/Hero.astro';
 import LatestPhotos from '../components/LatestPhotos.astro';
 import OpenToWorkBanner from '../components/OpenToWorkBanner.astro';
-import ProductCard from '../components/ProductCard.astro';
-import TextCard from '../components/TextCard.astro';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import { loadPhotoManifest } from '../lib/photo-manifest';
 import { getVisibleProducts } from '../lib/product-entries';
@@ -29,30 +30,42 @@ const newest = (await loadPhotoManifest({ dev: import.meta.env.DEV })).albums[0]
       <OpenToWorkBanner openToWork={site.openToWork} />
       <Hero site={site} />
     </div>
-    <CardDeck
-      id="built-and-shipped"
-      heading="Built and shipped"
-      cards="pictures"
-      count={products.length}
-    >
+    <CardDeck id="built-and-shipped" heading="Built and shipped" count={products.length}>
+      <Fragment slot="backdrops">
+        {products.map(({ data }, index) => (
+          <DeckBackdrop index={index} count={products.length}>
+            <CartPicture src={leadScreenshot(data.screenshots).src} />
+          </DeckBackdrop>
+        ))}
+      </Fragment>
       {products.map(({ id, data }, index) => (
         <DeckCard index={index} count={products.length}>
-          <ProductCard
+          <Cartridge
             href={productHref(id)}
-            name={data.name}
-            summary={data.summary}
+            title={data.name}
             kind={data.kind}
-            sourceLabel={productSourceLabel(data.repo)}
-            shot={leadScreenshot(data.screenshots).src}
-            loading="lazy"
-          />
+            badge={productSourceLabel(data.repo)}
+          >
+            <CartPicture slot="picture" src={leadScreenshot(data.screenshots).src} />
+            <p class="summary">{data.summary}</p>
+          </Cartridge>
         </DeckCard>
       ))}
     </CardDeck>
-    <CardDeck id="side-projects" heading="Side projects" cards="text" count={sideProjects.length}>
-      {sideProjects.map(({ name, description, href }, index) => (
+    <CardDeck id="side-projects" heading="Side projects" count={sideProjects.length}>
+      <Fragment slot="backdrops">
+        {sideProjects.map(({ cover, coverIsShot }, index) => (
+          <DeckBackdrop index={index} count={sideProjects.length}>
+            {cover && <CartPicture src={cover} centred={coverIsShot} />}
+          </DeckBackdrop>
+        ))}
+      </Fragment>
+      {sideProjects.map(({ name, description, href, kind, badge, cover, coverIsShot }, index) => (
         <DeckCard index={index} count={sideProjects.length}>
-          <TextCard href={href} name={name} summary={description} />
+          <Cartridge href={href} title={name} kind={kind} badge={badge}>
+            {cover && <CartPicture slot="picture" src={cover} centred={coverIsShot} />}
+            <p class="summary">{description}</p>
+          </Cartridge>
         </DeckCard>
       ))}
     </CardDeck>
