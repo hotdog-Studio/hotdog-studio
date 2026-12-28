@@ -10,6 +10,8 @@ const contact = {
     github: 'https://github.com/alex-example',
     linkedin: 'https://www.linkedin.com/in/alex-example',
     reelRaffle: 'https://example.com/raffle',
+    openMacroBuilder: 'https://omb.example',
+    aim: 'https://aim.example',
   },
 };
 

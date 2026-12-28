@@ -15,6 +15,8 @@ const valid: SiteConfig = {
     github: 'https://github.com/thomassouthcott',
     linkedin: 'https://www.linkedin.com/in/example',
     reelRaffle: 'https://reelraffle.org',
+    openMacroBuilder: 'https://omb.example.com',
+    aim: 'https://github.com/example/aim',
   },
   repository: 'https://github.com/example/site',
   cv: '/cv/thomas-southcott-cv.pdf',
@@ -82,11 +84,24 @@ describe('siteConfigSchema: issue paths', () => {
   it.each(['/cv/thomas-southcott-cv.pdf', '/cv.pdf'])('accepts the cv path %s', (cv) => {
     expect(issuePaths({ ...valid, cv })).toEqual([]);
   });
-  it.each(['github', 'linkedin', 'reelRaffle'])('rejects a non-web links.%s', (link) => {
-    expect(
-      issuePaths({ ...valid, links: { ...valid.links, [link]: 'mailto:me@example.com' } }),
-    ).toEqual([`links.${link}`]);
-  });
+  it.each(['openMacroBuilder', 'aim'] as const)(
+    'accepts a config with links.%s, and rejects one without it',
+    (link) => {
+      const without = Object.fromEntries(
+        Object.entries(valid.links).filter(([name]) => name !== link),
+      );
+      expect(issuePaths(valid)).toEqual([]);
+      expect(issuePaths({ ...valid, links: without })).toEqual([`links.${link}`]);
+    },
+  );
+  it.each(['github', 'linkedin', 'reelRaffle', 'openMacroBuilder', 'aim'])(
+    'rejects a non-web links.%s',
+    (link) => {
+      expect(
+        issuePaths({ ...valid, links: { ...valid.links, [link]: 'mailto:me@example.com' } }),
+      ).toEqual([`links.${link}`]);
+    },
+  );
   it('names openToWork.message when it is enabled without one', () => {
     expect(issuePaths({ ...valid, openToWork: { enabled: true, message: '' } })).toEqual([
       'openToWork.message',

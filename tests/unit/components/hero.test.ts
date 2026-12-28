@@ -14,6 +14,8 @@ const openToWork: SiteConfig = {
     github: 'https://github.com/thomassouthcott',
     linkedin: 'https://www.linkedin.com/in/fixture',
     reelRaffle: 'https://reelraffle.org',
+    openMacroBuilder: 'https://omb.example',
+    aim: 'https://aim.example',
   },
   repository: 'https://github.com/example/site',
   cv: '/cv/thomas-southcott-cv.pdf',

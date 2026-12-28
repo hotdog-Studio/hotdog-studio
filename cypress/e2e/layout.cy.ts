@@ -39,6 +39,14 @@ describe('Layout', () => {
       .should('have.attr', 'href', '/quality');
   });
 
+  it('the footer links to Open Macro Builder and to AIM', () => {
+    homeActions.visit();
+    sitePage
+      .footerLink('Open Macro Builder')
+      .should('have.attr', 'href', 'https://omb.hotdog.studio');
+    sitePage.footerLink('AIM').should('have.attr', 'href', 'https://github.com/hotdog-Studio/aim');
+  });
+
   it('keeps a 16px gutter across phone widths and widens on the desktop', () => {
     for (const [width, gutter] of [
       [320, 16],

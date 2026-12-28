@@ -67,9 +67,11 @@ describe('personJsonLd', () => {
     github: 'https://github.com/example',
     linkedin: 'https://www.linkedin.com/in/example',
     reelRaffle: 'https://raffle.example',
+    openMacroBuilder: 'https://builder.example',
+    aim: 'https://aim.example',
   };
 
-  it("is schema.org's Person, with the address given and the three links in order", () => {
+  it("is schema.org's Person, with the address given and the three profiles in order, and no product", () => {
     expect(personJsonLd({ ...owner, links }, 'https://hotdog.studio/')).toStrictEqual({
       '@context': 'https://schema.org',
       '@type': 'Person',

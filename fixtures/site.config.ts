@@ -11,6 +11,8 @@ export default defineSiteConfig({
     github: 'https://github.com/thomassouthcott',
     linkedin: 'https://www.linkedin.com/in/fixture',
     reelRaffle: 'https://reelraffle.org',
+    openMacroBuilder: 'https://omb.hotdog.studio',
+    aim: 'https://github.com/hotdog-Studio/aim',
   },
   repository: 'https://github.com/hotdog-Studio/hotdog-studio',
   cv: '/cv/thomas-southcott-cv.pdf',
