@@ -193,6 +193,14 @@
   display: contents;
 }
 
+/*
+ * A box that is not drawn cuts nothing off, but axe takes text inside one that would cut to be cut
+ * off, and would leave the description out of its audit.
+ */
+.cart-b .cart-label {
+  overflow: visible;
+}
+
 .cart .cart-b :is(.cart-top, .cart-title-copy, .facts, .cart-pins) {
   display: none;
 }

@@ -58,6 +58,10 @@ const { count } = Astro.props;
     background: rgb(10 10 10 / 0.94);
     color: #ededed;
     color-scheme: dark;
+    /* The top layer puts an open dialog over everything, the bar at the foot of the page too. A
+       checker of contrast that does not know that layer goes by z-index, so it is given one above
+       the bar's (SlotBar.astro). */
+    z-index: 50;
   }
 
   /* Only while open: a display value on the closed dialog would override the UA's display: none. */

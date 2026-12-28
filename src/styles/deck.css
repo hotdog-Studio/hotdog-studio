@@ -323,6 +323,10 @@
     clip-path: polygon(1.375rem 0, 100% 0, 100% 100%, 0 100%, 0 1.375rem);
   }
 
+  .deck-card .cart-b .cart-label {
+    overflow: hidden;
+  }
+
   .deck-card .cart .cart-b .cart-top {
     display: flex;
     flex-direction: row-reverse;
