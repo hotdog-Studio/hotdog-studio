@@ -31,10 +31,10 @@ badges:
     href: https://github.com/hotdog-Studio/aim/releases/latest
 screenshots:
   - src: ./aim/dashboard.png
-    alt: 'The AIM dashboard during an import. A card named "holiday" is importing at 2.2 MB/s with 16 seconds left. Two folder destinations are done at 35 of 35 files, an rclone remote is at 18 of 35 and six more destinations are pending. Above it are three sources already imported, and below it a table of recent jobs.'
+    alt: 'The AIM dashboard during an import. A card named "holiday" is importing at 2.1 MB/s with 17 seconds left. Two folder destinations are done at 35 of 35 files, an rclone remote is at 27 of 35 and six more destinations are pending. Above it are three sources already imported, and below it a table of recent jobs.'
     caption: The demo that comes with AIM, part-way through importing a card. It needs no hardware. Its card reader and camera are stand-ins, and so are the media servers the screen labels "(fake)".
   - src: ./aim/job.png
-    alt: 'The page of job 4, a successful import of the card "brackets": 40 files to import, 40 imported, none skipped or failed, 40 verified, 2.2 MB in 24 seconds. Two buttons open destination folders, and a grid shows the 40 thumbnails.'
+    alt: 'The page of job 4, a successful import of the card "brackets": 40 files to import, 40 imported, none skipped or failed, 40 verified, 2.2 MB in 23 seconds. Two buttons open destination folders, and a grid shows the 40 thumbnails.'
     caption: A finished job in the demo. The thumbnails are generated test patterns, not photographs.
   - src: ./aim/cards.png
     alt: 'The top of the Cards page, which says it lists 20 cards. Five are shown in full, and the first line of a sixth. Each has a name, the kind of source (a card reader, a drop folder, an rclone remote or a camera), when it was last seen and how many imports and files it has had, with buttons to forget its history or delete it.'

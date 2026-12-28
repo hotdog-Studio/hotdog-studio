@@ -1,12 +1,12 @@
 # AIM screenshots
 
-Taken on 24 December 2026 from AIM's own demo, running the published image of release 1.19.30 (commit 63cce3b).
+Taken on 28 December 2026 from AIM's own demo, running the published image of release 1.19.30 (commit 63cce3b).
 
 The demo needs no hardware. Its card reader and camera are stand-ins, and so are the media servers that the screen labels "(fake)". Its thumbnails are generated test patterns, not photographs.
 
 - Tool: a Playwright script driving Google Chrome, headless. The script is not in this repository; this note says what it did.
 - Window: 1280 by 800 at a device scale of 2, which makes each picture 2560 by 1600 pixels. `dashboard-phone.png` is 390 by 844 at the same scale, which makes it 780 by 1688 pixels.
-- Settings: light colour scheme, `en-GB`, reduced motion, signed in as the demo's user
+- Settings: dark colour scheme, `en-GB`, reduced motion, signed in as the demo's user
 - Each picture is the part of the page the window shows, not the whole page.
 
 ## To retake them
