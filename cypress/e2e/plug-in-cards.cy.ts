@@ -58,6 +58,8 @@ const marked = ({ stage, href }: Omit<From, 'page'> & { page?: string }, way: 'o
 
 /** At the end of the half flight the cartridge waits just above the slot, where the next one starts. */
 function waitsAboveTheSlot(): void {
+  // It starts a moment after the click.
+  flightPage.plays().should('deep.include', HALF);
   flightActions.holdFlightsAt(1);
   flightPage.overTheSlot().should(({ above, off, wide }) => {
     expect(above, 'from its foot to the slot').to.be.closeTo(10, 1);
@@ -151,6 +153,15 @@ describe('A click on a card', () => {
     open('/');
     flightActions.followCardWhileScrolling(PRIVATE_PAGE);
     waitsAboveTheSlot();
+  });
+
+  // On a page that snaps to no stop, so that nothing brings it back to where it was.
+  it('is measured where the page comes to rest, also when it moves on after the click', () => {
+    open(APP_PAGE);
+    slotBarActions.finishWayIn();
+    flightActions.followCardAsThePageMovesOn(PRIVATE_PAGE, -40);
+    waitsAboveTheSlot();
+    landsInTheSlot(PRIVATE_PAGE);
   });
 
   it('from the foot of a page takes that page’s own cartridge out while the other flies', () => {

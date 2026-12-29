@@ -50,6 +50,21 @@ export function activateCard(href: string): void {
   flightPage.cardLink(href).then(($link) => $link[0]?.click());
 }
 
+/**
+ * A card's link activated while the page has yet to come to rest: after the click it goes on by `by`
+ * pixels, as under a scroll that the page had not yet said it was making.
+ */
+export function followCardAsThePageMovesOn(href: string, by: number): void {
+  flightPage.cardLink(href).then(($link) => {
+    const link = $link[0];
+    const page = link?.ownerDocument.defaultView;
+    if (!link || !page) throw new Error(`There is no card for ${href}`);
+    link.scrollIntoView({ block: 'center' });
+    link.click();
+    page.scrollBy({ top: by, behavior: 'instant' });
+  });
+}
+
 export function clickCardWithControl(href: string): void {
   flightPage.cardLink(href).click({ ctrlKey: true, scrollBehavior: 'center' });
 }

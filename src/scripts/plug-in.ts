@@ -169,8 +169,7 @@ function keepPlace(): void {
 function plugIn(bar: HTMLElement, slot: Element, card: HTMLElement, href: string): void {
   keepPlace();
   // A scroll still on its way would carry the card from under the flight.
-  const from = scrollY;
-  window.scrollTo({ top: from, behavior: 'instant' });
+  window.scrollTo({ top: scrollY, behavior: 'instant' });
   // The cartridge that is in comes out at the same time, and is gone before the other arrives.
   if (cart) eject(bar, cart);
   const going = load(card);
@@ -178,16 +177,15 @@ function plugIn(bar: HTMLElement, slot: Element, card: HTMLElement, href: string
   // A carrier was not there to be seen: it appears where it stands, while it flies.
   const [shown] = going.carrier?.children ?? [];
   if (shown) play(shown, appearKeyframes(), { duration: APPEAR_MS, easing: 'ease-out' });
+  // Measured two frames on: a scroll that has just been stopped, or moved on to a stop that it snaps
+  // to, need not be over in what the page says at once.
   const landed = new Promise<unknown>((land) => {
-    const fly = (): void => {
+    inStep(() => {
       const keyframes = firstHalfKeyframes(measure(going.flyer, slot));
       land(
         play(going.flyer, keyframes, { duration: FLY_MS * FLY_HALF, fill: 'forwards' }).finished,
       );
-    };
-    // At once, unless stopping a scroll moved the page: to a stop that it snaps to, or on a little.
-    if (scrollY === from) fly();
-    else inStep(fly);
+    });
   });
   goTo(href, landed, 0, CLICK_GIVE_UP_MS);
 }
