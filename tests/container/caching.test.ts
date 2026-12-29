@@ -5,6 +5,7 @@ import {
   built,
   builtFiles,
   CONTAINER,
+  faultsOf,
   firstAddress,
   get,
   isHashed,
@@ -18,6 +19,11 @@ const caching = async (path: string, init = {}): Promise<[number, string | null]
   // Only the headers are read, and a body left unread holds its connection until it is collected.
   await response.body?.cancel();
   return [response.status, response.headers.get('cache-control')];
+};
+/** What is wrong with how `path` is answered, if it is not there to be kept as `expected` says. */
+const faultAt = async (path: string, expected: string): Promise<string | undefined> => {
+  const [status, cacheControl] = await caching(path);
+  return status === 200 && cacheControl === expected ? undefined : `${status} ${cacheControl}`;
 };
 const photo = firstAddress('photo', isPhoto);
 const asset = firstAddress('hashed file', isHashed);
@@ -58,12 +64,11 @@ describe('caching', () => {
         addresses.some(isPhoto),
         addresses.length > kept.length,
       ]).toEqual([true, true, true]);
-      const wrong: string[] = [];
-      for (const address of addresses) {
-        const [status, cacheControl] = await caching(address);
-        if (status !== 200 || cacheControl !== (kept.includes(address) ? YEAR : NO_CACHE))
-          wrong.push(`${address}: ${status} ${cacheControl}`);
-      }
+      const wrong = await faultsOf(
+        addresses,
+        (address) => address,
+        (address) => faultAt(address, kept.includes(address) ? YEAR : NO_CACHE),
+      );
       expect(wrong).toEqual([]);
     },
   );
@@ -91,12 +96,11 @@ describe('caching', () => {
       // The logo at the top is a file among them: one written into the page as data is not asked for.
       const home = parseHTML(built('index.html').toString('utf8')).document;
       expect(home.querySelector('.site-header img.mark')?.getAttribute('src')).toMatch(/\.svg$/);
-      const wrong: string[] = [];
-      for (const [address, page] of loaded) {
-        const [status, cacheControl] = await caching(address);
-        if (status !== 200 || cacheControl !== YEAR)
-          wrong.push(`${page} loads ${address}: ${status} ${cacheControl}`);
-      }
+      const wrong = await faultsOf(
+        [...loaded],
+        ([address, page]) => `${page} loads ${address}`,
+        ([address]) => faultAt(address, YEAR),
+      );
       expect(wrong).toEqual([]);
     },
   );

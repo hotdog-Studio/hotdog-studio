@@ -1,0 +1,70 @@
+// How the container checks ask the site under test about many files (tests/container/site.ts), tried
+// on a server of the test's own.
+import { once } from 'node:events';
+import { createServer } from 'node:http';
+import type { AddressInfo } from 'node:net';
+import { setTimeout as sleep } from 'node:timers/promises';
+import { afterAll, describe, expect, it, vi } from 'vitest';
+
+// Never answers `/silent`, drops the connection at `/dropped`, and answers anything else.
+const server = createServer((request, response) => {
+  if (request.url === '/silent') return;
+  if (request.url === '/dropped') return void request.socket.destroy();
+  response.end();
+});
+server.listen(0, '127.0.0.1');
+await once(server, 'listening');
+vi.stubEnv('CANDIDATE_URL', `http://127.0.0.1:${(server.address() as AddressInfo).port}`);
+// The module reads the address as it is loaded.
+const { faultsOf, get } = await import('../container/site');
+
+afterAll(() => {
+  server.closeAllConnections();
+  server.close();
+  vi.unstubAllEnvs();
+});
+
+const itself = (file: string): string => file;
+
+describe('faultsOf', () => {
+  it('names each file that something is wrong with, in the order given, however the answers come', async () => {
+    const files = ['/slow', '/right', '/quick'];
+    const found = await faultsOf(files, itself, async (file) => {
+      await sleep(file === '/slow' ? 30 : 0);
+      return file === '/right' ? undefined : '404';
+    });
+    expect(found).toEqual(['/slow: 404', '/quick: 404']);
+  });
+
+  it('asks about every file, sixteen at a time', async () => {
+    const files = Array.from({ length: 40 }, (_, at) => `/${at}`);
+    const asked: string[] = [];
+    let open = 0;
+    let most = 0;
+    await faultsOf(files, itself, async (file) => {
+      asked.push(file);
+      most = Math.max(most, ++open);
+      await sleep(5);
+      open -= 1;
+      return undefined;
+    });
+    expect(asked).toEqual(files);
+    expect(most).toBe(16);
+  });
+
+  it('names a file whose connection was dropped, and one whose answer never came', async () => {
+    // Half a minute is too long for a test to wait.
+    const timeout = AbortSignal.timeout.bind(AbortSignal);
+    const patience = vi.spyOn(AbortSignal, 'timeout').mockImplementation(() => timeout(200));
+    const found = await faultsOf(['/dropped', '/silent', '/there'], itself, async (file) => {
+      const { status } = await get(file);
+      return status === 200 ? undefined : `${status}`;
+    });
+    expect(patience).toHaveBeenCalledWith(30_000);
+    patience.mockRestore();
+    expect(found).toEqual([
+      expect.stringMatching(/^\/dropped: no answer, TypeError/),
+      expect.stringMatching(/^\/silent: no answer, TimeoutError/),
+    ]);
+  });
+});

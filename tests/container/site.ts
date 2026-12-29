@@ -38,12 +38,42 @@ export function security(response: Response): Record<string, string | null> {
   );
 }
 
+/** How long one answer is waited for. */
+const ANSWER_MS = 30_000;
+
 /** Asks the site for `path` and follows no redirect. */
 export function get(
   path: string,
   init?: { method?: 'GET' | 'HEAD' | 'POST'; headers?: Record<string, string> },
 ): Promise<Response> {
-  return fetch(`${SITE}${path}`, { ...init, redirect: 'manual' });
+  const signal = AbortSignal.timeout(ANSWER_MS);
+  return fetch(`${SITE}${path}`, { ...init, redirect: 'manual', signal });
+}
+
+/** How many files faultsOf() asks about at a time. */
+const AT_ONCE = 16;
+
+/**
+ * A line for each of `files` that something is wrong with, in their order: its name, then what
+ * `faultOf` says of it, or that no answer came. Several are asked about at a time, because one after
+ * the other the files of a build take minutes to ask a site across the internet about.
+ */
+export async function faultsOf<File>(
+  files: readonly File[],
+  nameOf: (file: File) => string,
+  faultOf: (file: File) => Promise<string | undefined>,
+): Promise<string[]> {
+  const lines: (string | undefined)[] = [];
+  // One queue, which each of those that ask takes its next file from.
+  const queue = files.entries();
+  const takeInTurn = async (): Promise<void> => {
+    for (const [at, file] of queue) {
+      const fault = await faultOf(file).catch((error: unknown) => `no answer, ${error}`);
+      if (fault !== undefined) lines[at] = `${nameOf(file)}: ${fault}`;
+    }
+  };
+  await Promise.all(Array.from({ length: AT_ONCE }, takeInTurn));
+  return lines.filter((line) => line !== undefined);
 }
 
 /**
