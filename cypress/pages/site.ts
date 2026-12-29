@@ -159,6 +159,11 @@ export function footerLink(name: string): Cypress.Chainable<JQuery<HTMLElement>>
   return footer().oneByRole('link', { name });
 }
 
+/** A link in the page's content, by its exact name. */
+export function mainLink(name: string): Cypress.Chainable<JQuery<HTMLElement>> {
+  return main().oneByRole('link', { name });
+}
+
 export function mainLeftEdge(): Cypress.Chainable<number> {
   return main().its(0).invoke('getBoundingClientRect').its('x');
 }

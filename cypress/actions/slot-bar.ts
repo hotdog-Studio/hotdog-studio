@@ -3,6 +3,7 @@
 import * as albumPage from '../pages/album';
 import * as deckPage from '../pages/deck';
 import type { DeckName } from '../pages/deck';
+import * as sitePage from '../pages/site';
 import * as slotBarPage from '../pages/slot-bar';
 
 function eachAnimation(move: (animation: Animation) => void): void {
@@ -62,6 +63,11 @@ export function focusFromBehindTheBar(index: number): void {
 /** The same of a photo's link on an album's page. */
 export function focusPhotoFromBehindTheBar(position: number): void {
   focusFromBehind(albumPage.thumbnail(position));
+}
+
+/** The same of an entry's cartridge in the list at the foot of another entry's page. */
+export function focusCartridgeFromBehindTheBar(name: string): void {
+  focusFromBehind(sitePage.mainLink(name));
 }
 
 /**

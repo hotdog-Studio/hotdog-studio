@@ -14,3 +14,10 @@ export function openMoreProductByItsCartridge(name: string): void {
 export function focusMoreProduct(name: string): void {
   productPage.moreProductLink(name).focus();
 }
+
+/** Ends the transition by which another product's cartridge is rising. */
+export function finishMoreProductRise(name: string): void {
+  productPage.moreProductCartridge(name).then(($cartridge) => {
+    for (const animation of $cartridge[0]?.getAnimations() ?? []) animation.finish();
+  });
+}

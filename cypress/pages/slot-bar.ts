@@ -197,6 +197,27 @@ export function focusedPolaroidUnderBar(): Cypress.Chainable<number> {
   });
 }
 
+/**
+ * The same of the ring round the cartridge whose link has the focus, which goes round all of it: its
+ * title, its facts and its pins.
+ */
+export function focusedCartridgeUnderBar(): Cypress.Chainable<{ ring: string; below: number }> {
+  return bar().then(($bar) => {
+    const page = $bar[0]?.ownerDocument.defaultView;
+    if (!page) throw new Error('The bar is in no window');
+    return settled(page).then(() => {
+      const cartridge = page.document.activeElement?.closest('.cart');
+      if (!cartridge) throw new Error('No cartridge has the focus');
+      const { outlineStyle, outlineWidth, outlineOffset } = page.getComputedStyle(cartridge);
+      const reach = parseFloat(outlineWidth) + parseFloat(outlineOffset);
+      return {
+        ring: outlineStyle,
+        below: cartridge.getBoundingClientRect().bottom + reach - read.box($bar).y,
+      };
+    });
+  });
+}
+
 /** The same of the footer, where the page is scrolled to now. */
 export function footerUnderBar(): Cypress.Chainable<number> {
   return sitePage.footer().then(($footer) =>

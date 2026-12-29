@@ -232,6 +232,27 @@ describe('The bar at the bottom of the page', () => {
     }
   });
 
+  // The focus lands on the title's link, and the cartridge goes on below it.
+  for (const [width, height] of [
+    [1280, 800],
+    [390, 844],
+  ] as const) {
+    for (const [path, name] of [
+      ['/products/fixture-app', 'Fixture private product'],
+      ['/side-projects/fixture-script', 'Fixture tool'],
+    ] as const) {
+      it(`brings a cartridge at the foot of ${path} that takes the focus from behind it clear, ring and all, at ${width} wide`, () => {
+        siteActions.resizeTo(width, height);
+        open(path);
+        slotBarActions.focusCartridgeFromBehindTheBar(name);
+        slotBarPage.focusedCartridgeUnderBar().should((found) => {
+          expect(found.ring, 'the ring').to.equal('solid');
+          expect(found.below, 'how far the ring reaches under the bar').to.be.at.most(0.5);
+        });
+      });
+    }
+  }
+
   it('leaves the whole footer above itself on a page scrolled to its end', () => {
     for (const path of ['/', '/products/fixture-app', '/about', MISSING]) {
       open(path);

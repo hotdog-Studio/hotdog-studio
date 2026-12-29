@@ -79,6 +79,15 @@ const others = withHues(entries).filter(({ item }) => item.href !== own);
     font-size: var(--step-0);
   }
 
+  /*
+   * The focus lands on the title, and the cartridge goes on below it, with its facts, its pins and
+   * the ring: the link asks for that much room under it, so that all of it comes to rest above the
+   * bar. No more than a quarter of a low window.
+   */
+  .cart-more-item :global(.cart .title a) {
+    scroll-margin-block-end: min(9rem, 25vh);
+  }
+
   /* Two rules: a browser without :has() would drop a list of selectors that had it. */
   .cart-more-item:hover :global(.cart) {
     translate: 0 -0.25rem;

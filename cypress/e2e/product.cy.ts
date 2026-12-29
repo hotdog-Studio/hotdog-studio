@@ -300,6 +300,7 @@ describe('Product', () => {
     productActions.visit('fixture-app');
     productPage.moreProductLift('Fixture private product').should('eq', 'none');
     productActions.focusMoreProduct('Fixture private product');
+    productActions.finishMoreProductRise('Fixture private product');
     productPage.moreProductLift('Fixture private product').should('eq', '0px -4px');
   });
 

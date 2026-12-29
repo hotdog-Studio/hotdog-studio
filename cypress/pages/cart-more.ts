@@ -17,7 +17,8 @@ export function cartridges(region: Region): Cypress.Chainable<slotBarPage.Cartri
 export function shells(region: Region): Cypress.Chainable<read.Box[]> {
   return region
     .find<HTMLElement>('.cart-face')
-    .then(($faces) => $faces.toArray().map((face) => read.box(Cypress.$(face))));
+    .invoke('map', (_index: number, face: HTMLElement) => read.box(Cypress.$(face)))
+    .invoke('toArray') as unknown as Cypress.Chainable<read.Box[]>;
 }
 
 /** The cartridge of one entry: the whole of it, and not only the link that names it. */
