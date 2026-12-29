@@ -170,6 +170,31 @@ describe('Cartridge', () => {
     );
   });
 
+  // On a shelf of a list: the shelf's title line has the name, the link and the heading, so the
+  // label's copy is for the eye, and the facts are said nowhere else.
+  describe('with a title that is a copy of one said elsewhere', () => {
+    const copy = (slots?: Record<string, string>) =>
+      render({ href: undefined, front: true, titleCopy: true }, slots);
+
+    it.each([
+      ['a picture', { picture }],
+      ['no picture', {}],
+    ])('with %s hides its title from assistive technology, and only that', async (_, slots) => {
+      const doc = await copy(slots);
+      const title = doc.querySelector('.cart-a .cart-label > .title');
+      expect([title?.tagName, title?.textContent?.trim()]).toEqual(['SPAN', 'Tide Tracker']);
+      expect(title?.getAttribute('aria-hidden')).toBe('true');
+      expect(doc.querySelectorAll('h1, h2, h3, h4, h5, h6, a')).toHaveLength(0);
+      expect(doc.querySelector('.facts')?.closest('[aria-hidden]')).toBeNull();
+      expect(facts(doc.querySelector('.facts'))).toEqual(['Command-line tool', 'Public source']);
+    });
+
+    it('is not hidden unless it is said to be a copy', async () => {
+      const doc = await render({ href: undefined }, { picture });
+      expect(doc.querySelector('.cart-a .title')?.hasAttribute('aria-hidden')).toBe(false);
+    });
+  });
+
   describe('of which the front alone is asked for', () => {
     it('has its A side, and renders nothing of the body it is given', async () => {
       const doc = await render({ front: true });

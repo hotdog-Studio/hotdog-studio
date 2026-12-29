@@ -19,6 +19,13 @@ export const SLOT_SIZES = '10.5rem';
 /** The same at the foot of an entry's page: CartMore.astro's columns are 15rem at the widest. */
 export const MORE_SIZES = '15rem';
 
+/**
+ * The same on a shelf of a list (cart-shelves.css): 23rem beside the text, and where the list is
+ * narrower than 48rem, at about 52.5rem of window, 21rem or what a phone leaves.
+ */
+export const SHELF_SIZES =
+  '(min-width: 52.5rem) 23rem, (min-width: 25.25rem) 21rem, calc(100vw - 4rem)';
+
 /** One entry of a list, as its cartridge shows it. A `SideProjectItem` is one. */
 export type CartEntry = {
   name: string;
@@ -29,6 +36,11 @@ export type CartEntry = {
   /** The cover is cut from its middle, and not from its top left corner. */
   coverIsShot: boolean;
 };
+
+/** The id of an entry's shelf on its list, which a light of the rail leads to: `row-<slug>`. */
+export function rowId(href: string): string {
+  return `row-${href.slice(href.lastIndexOf('/') + 1)}`;
+}
 
 const HUES: readonly CartHue[] = [1, 2, 3, 4, 5];
 

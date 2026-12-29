@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cartHue, withHues } from '../../src/lib/cartridge';
+import { cartHue, rowId, withHues } from '../../src/lib/cartridge';
 
 describe('cartHue', () => {
   it.each([
@@ -48,5 +48,15 @@ describe('withHues', () => {
 
   it('gives nothing for an empty list', () => {
     expect(withHues([])).toEqual([]);
+  });
+});
+
+describe('rowId', () => {
+  it.each([
+    ['/products/aim', 'row-aim'],
+    ['/side-projects/import-photos', 'row-import-photos'],
+    ['/photos/towpath-in-december', 'row-towpath-in-december'],
+  ])('names the shelf of %s by its slug: %s', (href, id) => {
+    expect(rowId(href)).toBe(id);
   });
 });

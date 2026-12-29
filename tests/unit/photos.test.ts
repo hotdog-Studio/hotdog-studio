@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   albumHref,
+  albumLights,
   cameraData,
   collageSizes,
   coverPhoto,
@@ -190,5 +191,79 @@ describe('latestItems', () => {
   it('takes as many as it is asked for', () => {
     const photos = Array.from({ length: 8 }, (_, n) => makePhoto({ id: `${n}123456789` }));
     expect(latestItems(makeAlbum({ photos, coverId: '0123456789' }), 5)).toHaveLength(5);
+  });
+});
+
+// The lights of the rail on the list of albums: one for each month, newest first as the list is.
+describe('albumLights', () => {
+  // One album for each date given, newest first, as the manifest lists them.
+  const albums = (...dates: string[]) =>
+    dates
+      .toSorted()
+      .toReversed()
+      .map((date, index) => ({ slug: `album-${index + 1}`, date }));
+  // So many months of a year, the latest in December.
+  const months = (year: number, count: number) =>
+    Array.from({ length: count }, (_, i) => `${year}-${String(12 - i).padStart(2, '0')}-10`);
+  const names = (lights: readonly { name: string }[]) => lights.map((light) => light.name);
+
+  it('gives one light for each month, named as an album\u2019s date is, newest first', () => {
+    const list = albums('2026-12-28', '2026-12-02', '2026-11-30', '2024-09-01');
+    expect(albumLights(list)).toEqual([
+      { id: 'row-album-1', name: 'December 2026' },
+      { id: 'row-album-3', name: 'November 2026' },
+      { id: 'row-album-4', name: 'September 2024' },
+    ]);
+  });
+
+  // 29 albums of 17 months in three years.
+  it('gives 29 albums of 17 months 17 lights, each leading to the first album of its month', () => {
+    const dates = [...months(2026, 5), ...months(2025, 7), ...months(2024, 5)];
+    const list = albums(...dates, ...dates.slice(0, 12));
+    expect(list).toHaveLength(29);
+    const lights = albumLights(list);
+    expect(lights).toHaveLength(17);
+    expect(lights.map(({ id }) => id)).toEqual(
+      lights.map(({ name }) => {
+        const first = list.find(({ date }) => formatAlbumDate(date) === name);
+        return `row-${first?.slug}`;
+      }),
+    );
+  });
+
+  it('keeps 18 months as 18 lights', () => {
+    const list = albums(...months(2026, 12), ...months(2025, 6));
+    expect(albumLights(list)).toHaveLength(18);
+  });
+
+  it('makes the oldest year one light, named by the year, when there are 19 months', () => {
+    const list = albums(...months(2026, 12), ...months(2025, 4), ...months(2024, 3));
+    const lights = albumLights(list);
+    expect(lights).toHaveLength(17);
+    expect(names(lights.slice(-5))).toEqual([
+      'December 2025',
+      'November 2025',
+      'October 2025',
+      'September 2025',
+      '2024',
+    ]);
+    // It leads to the newest of that year, which is the first of it in the list.
+    expect(lights.at(-1)?.id).toBe('row-album-17');
+  });
+
+  it('goes on to the next oldest year while there are still more than 18', () => {
+    // A year of one month makes no fewer lights of itself.
+    const list = albums(...months(2026, 12), ...months(2025, 6), ...months(2024, 1));
+    const lights = albumLights(list);
+    expect(names(lights.slice(-3))).toEqual(['January 2026', '2025', '2024']);
+    expect(lights).toHaveLength(14);
+    expect(lights.slice(-2).map(({ id }) => id)).toEqual(['row-album-13', 'row-album-19']);
+  });
+
+  it('gives albums of a single month one light, and so no rail', () => {
+    expect(albumLights(albums('2026-12-28', '2026-12-02'))).toEqual([
+      { id: 'row-album-1', name: 'December 2026' },
+    ]);
+    expect(albumLights([])).toEqual([]);
   });
 });

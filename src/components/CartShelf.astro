@@ -1,0 +1,96 @@
+---
+// One entry of a list as a shelf of a page of shelves: its number and name in the title line, and
+// under it a panel with its cartridge and what it is. It is an item of the page's
+// <ul class="cart-shelves bare-list">. The title's link is the one link, and covers the whole shelf,
+// so the cartridge is no link and has no heading. src/styles/cart-shelves.css draws it.
+import type { ImageMetadata } from 'astro';
+import { rowId, SHELF_SIZES, type CartEmblem, type CartHue } from '../lib/cartridge';
+import type { Photo } from '../lib/photos-schema';
+import CartPicture from './CartPicture.astro';
+import Cartridge from './Cartridge.astro';
+import ShelfLine from './ShelfLine.astro';
+import StackTags from './StackTags.astro';
+import ThumbnailPicture from './ThumbnailPicture.astro';
+import '../styles/cart-shelves.css';
+
+interface Props {
+  /** This shelf's number, and how many shelves the list has. */
+  no: number;
+  of: number;
+  /** The entry's page. */
+  href: string;
+  name: string;
+  /** The colour of the entry's place in its list. */
+  hue: CartHue;
+  emblem: CartEmblem;
+  kind?: string | undefined;
+  badge?: string | undefined;
+  /** The picture on the cartridge: a screenshot or a cover, or else an album's cover photo. */
+  cover?: ImageMetadata | undefined;
+  /** The cover is cut from its middle, and not from its top left corner. */
+  coverIsShot?: boolean;
+  photo?: Photo | undefined;
+  lead?: string | undefined;
+  summary: string;
+  stack?: readonly string[] | undefined;
+}
+
+const {
+  no,
+  of,
+  href,
+  name,
+  hue,
+  emblem,
+  kind,
+  badge,
+  cover,
+  coverIsShot = false,
+  photo,
+  lead,
+  summary,
+  stack = [],
+} = Astro.props;
+
+// The first two shelves can be in the window as the page opens.
+const loading = no <= 2 ? 'eager' : 'lazy';
+---
+
+<li class="shelf cart-shelf" data-shelf id={rowId(href)}>
+  <ShelfLine no={no} of={of}>
+    <h2>
+      <a href={href}>{name}</a>
+    </h2>
+    {/* For the eye only: the whole shelf is the way in, and the heading's link names it. */}
+    <span slot="end" class="shelf-all" aria-hidden="true">
+      Open
+    </span>
+  </ShelfLine>
+  <div class="shelf-stage cart-shelf-stage" data-hue={hue}>
+    <Cartridge front titleCopy hue={hue} emblem={emblem} title={name} kind={kind} badge={badge}>
+      {cover && (
+        <CartPicture
+          slot="picture"
+          src={cover}
+          centred={coverIsShot}
+          sizes={SHELF_SIZES}
+          loading={loading}
+        />
+      )}
+      {photo && (
+        <ThumbnailPicture
+          slot="picture"
+          photo={photo}
+          sizes={SHELF_SIZES}
+          loading={loading}
+          class="shot cover-photo"
+        />
+      )}
+    </Cartridge>
+    <div class="cart-shelf-text">
+      {lead && <p class="cart-shelf-lead">{lead}</p>}
+      <p class="cart-shelf-summary">{summary}</p>
+      {stack.length > 0 && <StackTags stack={stack} />}
+    </div>
+  </div>
+</li>

@@ -5,8 +5,9 @@
 // assistive technology, so that a screen reader reads picture, title, facts and body once each,
 // whichever side is showing. One with no picture has one face, with title, body and facts, and never
 // turns over.
-// Without an address it is a picture of a cartridge, for a caller that hides it from assistive
-// technology: no heading, no link and nothing that takes the focus.
+// Without an address it is a picture of a cartridge: no heading, no link and nothing that takes the
+// focus. A caller hides all of it from assistive technology, or, where the name is said beside it
+// and the facts are not, says that the title is a copy.
 // src/styles/cartridge.css draws it, and src/styles/deck.css turns it over in a deck.
 import type { CartEmblem, CartHue } from '../lib/cartridge';
 import CartFacts from './CartFacts.astro';
@@ -22,13 +23,18 @@ interface Props {
   emblem: CartEmblem;
   /** The A side alone: nothing of the body is rendered, also when a body is given. */
   front?: boolean;
+  /**
+   * For one with no address: its title says again what is said beside it, so it is for the eye
+   * alone and hidden from assistive technology. The facts are not hidden.
+   */
+  titleCopy?: boolean;
   /** The plain fact, on the left. */
   kind?: string | undefined;
   /** The fact drawn as the site's source badge, on the right. */
   badge?: string | undefined;
 }
 
-const { href, title, hue, emblem, front = false, kind, badge } = Astro.props;
+const { href, title, hue, emblem, front = false, titleCopy = false, kind, badge } = Astro.props;
 
 // Drawn here, and not only asked for: a page may give the slot and put nothing in it.
 const picture = Astro.slots.has('picture') ? await Astro.slots.render('picture') : '';
@@ -47,7 +53,9 @@ const Root = linked ? 'article' : 'div';
           <a href={href}>{title}</a>
         </h3>
       ) : (
-        <span class="title">{title}</span>
+        <span class="title" aria-hidden={titleCopy ? 'true' : undefined}>
+          {title}
+        </span>
       )}
       {flat && !front && (
         <div class="cart-body">

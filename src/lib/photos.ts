@@ -1,3 +1,4 @@
+import { rowId } from './cartridge';
 import type { Album, Photo, PhotoExif, PhotoSource } from './photos-schema';
 
 /**
@@ -40,6 +41,39 @@ export function formatAlbumDate(isoDate: string): string {
 
 export function formatPhotoCount(count: number): string {
   return count === 1 ? '1 photo' : `${count} photos`;
+}
+
+/**
+ * The most lights the rail of a list of albums has. With their padding 18 are 456px, which a window
+ * 40rem tall, the least that shows a rail, has room for.
+ */
+const MOST_LIGHTS = 18;
+
+/**
+ * The lights of the rail of a list of albums (ShelfRail.astro), from the albums newest first: one
+ * for each month, leading to the first album of that month in the list. While there are more than
+ * 18, the oldest year still shown by month becomes one light, named by the year.
+ */
+export function albumLights(
+  albums: readonly Pick<Album, 'slug' | 'date'>[],
+): { id: string; name: string }[] {
+  const months = new Map<string, { id: string; name: string; year: string }>();
+  for (const { slug, date } of albums) {
+    const month = date.slice(0, 7);
+    if (months.has(month)) continue;
+    const id = rowId(albumHref(slug));
+    months.set(month, { id, name: formatAlbumDate(date), year: date.slice(0, 4) });
+  }
+
+  const lights = [...months.values()];
+  while (lights.length > MOST_LIGHTS) {
+    const year = lights.findLast((light) => light.name !== light.year)?.year;
+    const first = lights.find((light) => light.year === year);
+    if (year === undefined || first === undefined) break;
+    const count = lights.filter((light) => light.year === year).length;
+    lights.splice(lights.indexOf(first), count, { ...first, name: year });
+  }
+  return lights.map(({ id, name }) => ({ id, name }));
 }
 
 /** What a polaroid's margin says: the camera's name, the lens, and the settings in the order of the EXIF line. */

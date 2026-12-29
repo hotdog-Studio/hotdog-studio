@@ -10,11 +10,18 @@ import {
 const picture = (src: string) => ({ src, width: 1600, height: 1000, format: 'png' as const });
 const study = (id: string, title: string, summary: string, order?: number) => ({
   id,
-  data: { title, summary, order, source: 'private' as const },
+  data: { title, summary, order, source: 'private' as const, stack: ['Cypress'] },
 });
 const project = (id: string, name: string, summary: string, order: number) => ({
   id,
-  data: { name, summary, order, kind: 'Command-line tool' },
+  data: {
+    name,
+    summary,
+    order,
+    kind: 'Command-line tool',
+    tagline: `${name}, in a line.`,
+    stack: ['Go', 'Make'],
+  },
 });
 const REPO = 'https://github.com/example/tide';
 const tide = project('tide', 'Tide Tracker', 'A tide table.', 1);
@@ -112,12 +119,22 @@ describe('sideProjectItems: what a cartridge of the list shows', () => {
     expect(only(sideProjectItems([study('s', 'Study', 'S.')], [])).kind).toBeUndefined();
   });
 
+  it('takes a side project\u2019s tagline and stack', () => {
+    const item = only(sideProjectItems([], [tide]));
+    expect([item.tagline, item.stack]).toEqual(['Tide Tracker, in a line.', ['Go', 'Make']]);
+  });
+
+  it('gives a case study its stack and no tagline', () => {
+    const item = only(sideProjectItems([study('s', 'Study', 'S.')], []));
+    expect([item.tagline, item.stack]).toEqual([undefined, ['Cypress']]);
+  });
+
   it.each([
     ['public', 'Public'],
     ['sanitized', 'Public edition'],
     ['private', 'Private'],
   ] as const)('badges a %s case study as its page does: %s', (source, badge) => {
-    const one = { id: 's', data: { title: 'Study', summary: 'S.', source } };
+    const one = { id: 's', data: { title: 'Study', summary: 'S.', source, stack: ['Go'] } };
     expect(only(sideProjectItems([one], [])).badge).toBe(badge);
   });
 

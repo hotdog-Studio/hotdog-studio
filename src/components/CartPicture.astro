@@ -13,9 +13,11 @@ interface Props {
   centred?: boolean;
   /** How wide the picture is drawn, where that is not a cell of the card grid. */
   sizes?: string;
+  /** Eager for one that is in the window as the page opens. */
+  loading?: 'eager' | 'lazy';
 }
 
-const { src, centred = false, sizes = TILE_SIZES } = Astro.props;
+const { src, centred = false, sizes = TILE_SIZES, loading = 'lazy' } = Astro.props;
 ---
 
 {/* Decoration: the cartridge's one link is named by its title, so the alt is empty. */}
@@ -27,7 +29,7 @@ const { src, centred = false, sizes = TILE_SIZES } = Astro.props;
   widths={TILE_WIDTHS}
   sizes={sizes}
   quality={SHOT_QUALITY}
-  loading="lazy"
+  loading={loading}
   decoding="async"
   class={centred ? 'shot cover-photo' : 'shot'}
 />

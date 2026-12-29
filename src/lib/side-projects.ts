@@ -10,6 +10,9 @@ export type SideProjectItem = {
   href: string;
   /** A side project's `kind`. A case study has none. */
   kind?: string | undefined;
+  /** A side project's `tagline`. A case study has none. */
+  tagline?: string | undefined;
+  stack: readonly string[];
   /** The words of the source badge on the item's own page. */
   badge: string;
   /** A side project's `cover`, or else its lead screenshot; a case study's `cover`. */
@@ -24,7 +27,12 @@ export type SideProjectItem = {
 };
 
 type StudyEntry = StudyLike & {
-  data: { summary: string; source: Source; cover?: ImageMetadata | undefined };
+  data: {
+    summary: string;
+    source: Source;
+    stack: readonly string[];
+    cover?: ImageMetadata | undefined;
+  };
 };
 
 type ProjectEntry = {
@@ -34,6 +42,8 @@ type ProjectEntry = {
     summary: string;
     order: number;
     kind: string;
+    tagline: string;
+    stack: readonly string[];
     repo?: string | undefined;
     licence?: string | undefined;
     cover?: ImageMetadata | undefined;
@@ -72,6 +82,7 @@ export function sideProjectItems(
         name: data.title,
         description: data.summary,
         href: caseStudyHref(id),
+        stack: data.stack,
         badge: sourceLabel(data.source),
         cover: data.cover,
         coverIsShot: false,
@@ -86,6 +97,8 @@ export function sideProjectItems(
           description: data.summary,
           href: sideProjectHref(id),
           kind: data.kind,
+          tagline: data.tagline,
+          stack: data.stack,
           badge: sideProjectSourceLabel(data.repo, data.licence),
           cover: data.cover ?? shot,
           coverIsShot: data.cover === undefined && shot !== undefined,
