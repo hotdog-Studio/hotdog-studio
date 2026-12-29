@@ -1,13 +1,10 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
+import { NAV_ITEMS } from '../lib/nav';
 
 // What the server gives, with a 404, for an address the site has nothing at.
-const links = [
-  { label: 'Home', href: '/' },
-  { label: 'Products', href: '/products' },
-  { label: 'Side projects', href: '/side-projects' },
-  { label: 'Photos', href: '/photos' },
-];
+// The home page, then the header's links in the header's order.
+const links = [{ label: 'Home', href: '/' }, ...NAV_ITEMS];
 
 // role="list" keeps the list a list in Safari, which drops the role from a list with no bullets.
 ---

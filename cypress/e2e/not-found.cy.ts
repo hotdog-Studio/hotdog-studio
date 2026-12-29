@@ -23,13 +23,15 @@ describe('Page not found', () => {
     sitePage.currentNavItems().should('have.length', 0);
   });
 
-  it('an old Work address lands on it, a deep one too, and its links lead back into the site: Home, Products, Side projects, Photos', () => {
+  it('an old Work address lands on it, a deep one too, and its links lead back into the site: Home, then the links of the header', () => {
     notFoundActions.visitMissing('/work/fixture-public');
     sitePage.h1Texts().should('deep.equal', ['Page not found']);
-    notFoundPage.linkNames().should('deep.equal', ['Home', 'Products', 'Side projects', 'Photos']);
+    notFoundPage
+      .linkNames()
+      .should('deep.equal', ['Home', 'About', 'Products', 'Side projects', 'Photos']);
     notFoundPage
       .linkAddresses()
-      .should('deep.equal', ['/', '/products', '/side-projects', '/photos']);
+      .should('deep.equal', ['/', '/about', '/products', '/side-projects', '/photos']);
     notFoundActions.followLink('Products');
     sitePage.address().should('eq', '/products');
   });
