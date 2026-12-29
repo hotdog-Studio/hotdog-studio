@@ -50,6 +50,14 @@
     --cart-pin-line: #7a5a0a;
     --cart-pin-mark: #5a4206;
 
+    /*
+     * A light, off and lit, and what the lit one casts: on the bar at the bottom (SlotBar.astro) and
+     * on the shelves (shelves.css). The same in both themes.
+     */
+    --lamp-off: #5c5c5c;
+    --lamp-on: #f2c230;
+    --lamp-glow: rgb(242 194 48 / 0.65);
+
     /* A polaroid's paper and ink (Polaroid.astro), the same in both themes: paper is paper. */
     --polaroid-paper: #f7f5ef;
     --polaroid-ink: #1c1c1c;

@@ -1,0 +1,28 @@
+---
+// The lights at the side of a page of shelves, each a link to a shelf; the script lights the one the
+// page is on. A light may stand for several shelves, and then it leads to the first of them. The rail
+// comes last in `main`, so that a keyboard goes through the shelves first. src/styles/shelves.css
+// draws it.
+import '../styles/shelves.css';
+
+interface Props {
+  /** The lights from the top down: the id of the shelf each leads to, and what it is called. */
+  lights: readonly { id: string; name: string }[];
+}
+
+const { lights } = Astro.props;
+---
+
+{lights.length > 1 && (
+  <nav class="shelf-rail" aria-label="Parts of this page">
+    <ul class="bare-list" role="list">
+      {lights.map(({ id, name }) => (
+        <li>
+          <a href={`#${id}`}>
+            <span>{name}</span>
+          </a>
+        </li>
+      ))}
+    </ul>
+  </nav>
+)}

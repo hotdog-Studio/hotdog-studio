@@ -1,0 +1,313 @@
+import { describe, expect, it } from 'vitest';
+import {
+  currentShelf,
+  fitsRoom,
+  hand,
+  isWhole,
+  litLight,
+  nextStop,
+  pager,
+  pageStops,
+  sharesStop,
+  shelfStop,
+  takesWheel,
+  type Layout,
+  type Way,
+} from '../../src/lib/shelves';
+
+// The home page's stops at 1280 by 800, as the mock-up had them.
+const HOME = [0, 453, 836, 1095];
+// That page: the header's foot and the lead take 88px, and the introduction stands over the first
+// shelf, too tall to share its stop.
+const unshared: Layout = {
+  over: { top: 88, margin: 0 },
+  shelves: [
+    { top: 541, margin: 0 },
+    { top: 924, margin: 0 },
+    { top: 1308, margin: 0 },
+  ],
+  together: false,
+  lead: 88,
+  end: 1095,
+};
+const shared: Layout = {
+  ...unshared,
+  shelves: [{ top: 300, margin: 0 }, ...unshared.shelves.slice(1)],
+  together: true,
+};
+
+describe('stops', () => {
+  it('rests with what stands over the first shelf, each shelf at the lead, and the end', () => {
+    expect(pageStops(unshared)).toEqual(HOME);
+  });
+
+  it('gives a first shelf that shares the stop over it no stop of its own', () => {
+    expect(pageStops(shared)).toEqual([0, 836, 1095]);
+    expect([shelfStop(shared, 0), shelfStop(shared, 1)]).toEqual([0, 836]);
+    expect(pageStops({ ...shared, together: false })).toEqual([0, 212, 836, 1095]);
+  });
+
+  // The third shelf's own place, 1220, is past the end, which is a stop already.
+  it('goes no further than the end, and names no place twice', () => {
+    expect(shelfStop(unshared, 2)).toBe(1095);
+    expect(pageStops({ ...unshared, end: 900 })).toEqual([0, 453, 836, 900]);
+    expect(pageStops({ ...unshared, end: 0 })).toEqual([0]);
+  });
+
+  it('takes what its scroll margin says off the place it rests at, never above the top', () => {
+    const over = (top: number) => ({ ...unshared, over: { top, margin: 60 }, lead: 60 });
+    expect(pageStops(over(300))[0]).toBe(180);
+    expect(pageStops(over(100))[0]).toBe(0);
+  });
+
+  it('needs nothing over the first shelf, and lists places in order', () => {
+    const shelves = [
+      { top: 500.4, margin: 0 },
+      { top: 88, margin: 0 },
+    ];
+    expect(pageStops({ ...unshared, over: undefined, shelves })).toEqual([0, 412, 1095]);
+  });
+});
+
+describe('nextStop', () => {
+  it.each<[string, number, Way, number | undefined]>([
+    ['between two stops, down', 600, 1, 836],
+    ['between two stops, up', 600, -1, 453],
+    ['a stop, down', 453, 1, 836],
+    ['a stop, up', 453, -1, 0],
+    ['the top, down', 0, 1, 453],
+    ['the top, up', 0, -1, undefined],
+    ['the end, down', 1095, 1, undefined],
+    ['the end, up', 1095, -1, 836],
+    ['4px short of a stop, down', 449, 1, 836],
+    ['5px short of a stop, down', 448, 1, 453],
+    ['4px past a stop, up', 457, -1, 0],
+    ['5px past a stop, up', 458, -1, 453],
+  ])('from %s', (_where, here, way, expected) => {
+    expect(nextStop(HOME, here, way)).toBe(expected);
+  });
+});
+
+describe('the shelf the page is on', () => {
+  // Between the lead and the bar of a window 800px tall.
+  const view = { top: 88, bottom: 752 };
+  const span = (top: number, bottom: number) => ({ top, bottom });
+
+  it.each([
+    ['the one that is wholly in view', [span(-260, 60), span(88, 420), span(448, 900)], 1, true],
+    ['the upper of two that are', [span(88, 380), span(408, 700)], 0, true],
+    // Of itself: 0.52 of the first and 0.75 of the second.
+    ['failing that, the most in view', [span(-112, 288), span(308, 900)], 1, false],
+    ['by its own share, not by pixels', [span(-400, 280), span(700, 800)], 1, false],
+    ['the upper of two that are as much', [span(-120, 280), span(553, 953)], 0, false],
+    ['the first, with all of them below', [span(900, 1200), span(1228, 1500)], 0, false],
+    ['the last, with all of them above', [span(-900, -500), span(-472, -100)], 1, false],
+  ])('is %s', (_which, shelves, index, whole) => {
+    expect(currentShelf(shelves, view)).toEqual({ index, whole });
+  });
+
+  it.each([
+    ['at the lead', span(88, 400), true],
+    ['a few pixels above it, clear of the header yet', span(80, 400), true],
+    ['further above it', span(70, 400), false],
+    ['with its foot on the bar', span(420, 753), true],
+    ['with its foot under the bar', span(420, 756), false],
+  ])('counts a shelf %s as whole or not', (_where, shelf, whole) => {
+    expect(isWhole(shelf, view)).toBe(whole);
+  });
+});
+
+describe('fitsRoom', () => {
+  it.each([
+    ['all of them fit', [400, 664, 356], true],
+    ['one is a pixel too tall', [400, 665, 356], false],
+    ['there is nothing', [], false],
+  ])('is paged or not when %s', (_when, heights, paged) => {
+    expect(fitsRoom(heights, 664)).toBe(paged);
+  });
+});
+
+describe('sharesStop', () => {
+  it.each([
+    ['both fit in the room', 0, 752, true],
+    ['the two are a pixel too tall', 0, 753, false],
+    ['both fit under a header that is all in view', 60, 692, true],
+    ['the header that is all in view leaves a pixel too little', 60, 693, false],
+  ])('when %s', (_when, margin, bottom, together) => {
+    expect(sharesStop({ top: 88, margin }, bottom, 664)).toBe(together);
+  });
+});
+
+describe('litLight', () => {
+  // Three lights, for the shelves 0, 1 and 4: the second stands for shelves 1 to 3.
+  it.each([
+    [0, 0],
+    [1, 1],
+    [3, 1],
+    [4, 2],
+    [9, 2],
+  ])('on shelf %i lights light %i', (current, light) => {
+    expect(litLight([0, 1, 4], current)).toBe(light);
+  });
+
+  it('lights none where there is no rail', () => {
+    expect(litLight([], 0)).toBe(-1);
+  });
+});
+
+describe('takesWheel', () => {
+  const notch = { deltaX: 0, deltaY: 100, ctrlKey: false, shiftKey: false };
+
+  it.each([
+    ['down', {}, true],
+    ['up', { deltaY: -100 }, true],
+    ['more down than sideways', { deltaX: 99 }, true],
+    ['as far sideways as down', { deltaX: -100 }, false],
+    ['sideways', { deltaX: 50, deltaY: 10 }, false],
+    ['with Control held, which zooms', { ctrlKey: true }, false],
+    ['with Shift held, which goes sideways', { shiftKey: true }, false],
+  ])('on a paged page, of an event %s', (_what, change, taken) => {
+    expect(takesWheel({ ...notch, ...change }, true)).toBe(taken);
+  });
+
+  it('takes nothing on a page that is not paged', () => {
+    expect(takesWheel(notch, false)).toBe(false);
+  });
+});
+
+// A run of wheel events: when each was made (ms), and its deltaY (px).
+type Run = readonly (readonly [time: number, delta: number])[];
+const every = (ms: number, sizes: readonly number[], from = 0): Run =>
+  sizes.map((size, at) => [from + at * ms, size]);
+const times = (count: number, size: number): number[] => Array<number>(count).fill(size);
+// A trackpad's swipe: up to its peak, and then what it sends after the fingers have left, which only
+// falls.
+function swipe(peak: number, fall = 0.965): number[] {
+  const sizes = [4, 14, 33, 58, 82].filter((size) => size < peak);
+  for (let size = peak; size >= 1; size *= fall) sizes.push(size);
+  return sizes;
+}
+const upwards = (sizes: readonly number[]) => sizes.map((size) => -size);
+
+describe('hand', () => {
+  const read = (run: Run) => {
+    const feel = hand();
+    return run.map(([time, delta]) => feel(time, delta));
+  };
+  const starts = (run: Run) => read(run).map((one) => one.starts);
+  const holds = (run: Run) => read(run).map((one) => one.holds);
+  const [no, yes] = [false, true];
+
+  it('starts a gesture with its first event of 4px', () => {
+    expect(starts(every(12, [3, 3, 4, 5]))).toEqual([no, no, yes, no]);
+  });
+
+  it.each([
+    [159, no],
+    [160, yes],
+  ])('after %ims without an event, starts another: %s', (quiet, again) => {
+    expect(
+      starts([
+        [0, 50],
+        [quiet, 50],
+      ]),
+    ).toEqual([yes, again]);
+  });
+
+  it.each([
+    [-3, no],
+    [-4, yes],
+  ])('at an event of %ipx the other way, starts another: %s', (delta, again) => {
+    expect(starts(every(12, [50, delta]))).toEqual([yes, again]);
+  });
+
+  it.each([
+    ['fallen to 0.6 of the peak, and 1.5 times that', [50, 30, 45], yes],
+    ['not fallen as far as 0.6 of the peak', [50, 31, 47], no],
+    ['short of 1.5 times the smallest', [50, 30, 44], no],
+    ['1.5 times it, but under 12px', [20, 7, 11], no],
+    ['1.5 times it, and 12px', [20, 7, 12], yes],
+  ])('when the sizes rise again, %s', (_how, sizes, again) => {
+    expect(starts(every(12, sizes))).toEqual([yes, no, again]);
+  });
+
+  it.each([
+    ['as big as a tenth of a second before', [100, 100, 100], yes],
+    ['0.95 of it', [100, 100, 95], yes],
+    ['under 0.95 of it', [100, 100, 94], no],
+    ['12px', [12, 12, 12], yes],
+    ['under 12px', [11, 11, 11], no],
+  ])('holds on with an event %s', (_how, sizes, held) => {
+    expect(holds(every(50, sizes))).toEqual([no, no, held]);
+  });
+});
+
+describe('pager', () => {
+  const MOVE_MS = 500;
+
+  // The stops a run of events makes on the home page, from its top, where every move lasts 500ms.
+  function play(run: Run): number[] {
+    const pages = pager();
+    const made: number[] = [];
+    let here = 0;
+    let ends = Infinity; // when the move under way is over
+    const move = (way: Way | 0, time: number) => {
+      const to = way === 0 ? undefined : nextStop(HOME, here, way);
+      if (to === undefined) return;
+      pages.began();
+      here = to;
+      made.push(to);
+      ends = time + MOVE_MS;
+    };
+    const restUntil = (time: number) => {
+      while (ends !== Infinity && ends <= time) {
+        const at = ends;
+        ends = Infinity;
+        move(pages.ended(), at);
+      }
+    };
+    for (const [time, delta] of run) {
+      restUntil(time);
+      move(pages.wheel(time, delta), time);
+    }
+    restUntil(Number.MAX_VALUE);
+    return made;
+  }
+
+  const down = every(12, swipe(95));
+
+  it.each<[string, Run, number[]]>([
+    ['a swipe', down, [453]],
+    ['a hard swipe', every(12, swipe(240, 0.95)), [453]],
+    ['a gentle swipe', every(16, swipe(22)), [453]],
+    ['a swipe that begins with a hand barely moving', every(12, [1, 1, 2, 3, ...swipe(95)]), [453]],
+    [
+      'two swipes, the second into the tail of the first',
+      [...down.filter(([time]) => time < 720), ...every(12, swipe(95), 720)],
+      [453, 836],
+    ],
+    [
+      'a swipe down and at once one up',
+      [...down.slice(0, 20), ...every(12, upwards(swipe(95)), 240)],
+      [453, 0],
+    ],
+    [
+      'a swipe up as soon as one down has run out',
+      every(12, [...swipe(95), ...upwards(swipe(95))]),
+      [453, 0],
+    ],
+    ['200 events of 18', every(12, times(200, 18)), [453, 836, 1095]],
+    ['a notch, and another 300ms later', every(300, times(2, 100)), [453, 836]],
+    ['50 notches', every(60, times(50, 100)), [453, 836, 1095]],
+    ['six notches within 125ms', every(25, times(6, 100)), [453]],
+    ['60 events of 2', every(12, times(60, 2)), []],
+    ['three notches within one move: only one waits', every(170, times(3, 100)), [453, 836]],
+    [
+      'a notch up after one down that is waiting: the last one asked for',
+      every(170, [100, 100, -100]),
+      [453, 0],
+    ],
+  ])('makes of %s its stops', (_what, run, made) => {
+    expect(play(run)).toEqual(made);
+  });
+});

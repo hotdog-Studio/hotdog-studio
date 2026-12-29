@@ -1,0 +1,28 @@
+---
+// A shelf's title line: a tag with the shelf's light and number, the heading, a rule, and what stands
+// at the far end. The heading is the default slot, so that its level and id stay the page's business.
+// src/styles/shelves.css draws it.
+import '../styles/shelves.css';
+
+interface Props {
+  /** This shelf's number, and how many shelves there are. */
+  no: number;
+  of: number;
+  /** Whether the tag has a light. A page that does not say which shelf it is on has none. */
+  light?: boolean;
+}
+
+const { no, of, light = true } = Astro.props;
+const two = (count: number): string => String(count).padStart(2, '0');
+---
+
+<div class="shelf-line">
+  {/* For the eye only: the heading names the shelf, and the page's order says where it stands. */}
+  <span class="shelf-tag" aria-hidden="true">
+    {light && <span class="shelf-led" />}
+    <span class="shelf-no">{`${two(no)} / ${two(of)}`}</span>
+  </span>
+  <slot />
+  <span class="shelf-rule"></span>
+  <slot name="end" />
+</div>

@@ -65,15 +65,15 @@ const { own } = Astro.props;
     block-size: 0.625rem;
     translate: 0 -50%;
     border-radius: 50%;
-    background: #5c5c5c;
+    background: var(--lamp-off);
     transition:
       background-color 120ms ease,
       box-shadow 120ms ease;
   }
 
   .slot-bar[data-plugged] .slot-bar-light {
-    background: #f2c230;
-    box-shadow: 0 0 0.625rem 0.125rem rgb(242 194 48 / 0.65);
+    background: var(--lamp-on);
+    box-shadow: 0 0 0.625rem 0.125rem var(--lamp-glow);
   }
 
   /* On a page with a cartridge of its own the light comes on when that cartridge is in. */
@@ -83,7 +83,7 @@ const { own } = Astro.props;
 
   @keyframes slot-bar-light {
     from {
-      background: #5c5c5c;
+      background: var(--lamp-off);
       box-shadow: none;
     }
   }

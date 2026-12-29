@@ -1,0 +1,177 @@
+/*
+ * Shelves: the rows of a page that moves a row at a time. A shelf is any .shelf with data-shelf,
+ * holding its title line (ShelfLine.astro) and under it a .shelf-stage. The rail (ShelfRail.astro)
+ * is the lights at the side of the window. Which shelf the page is on is written by the script
+ * (src/scripts/shelves.ts).
+ */
+.shelf {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.shelf-line {
+  display: flex;
+  align-items: center;
+  gap: 0.875rem;
+  min-block-size: 2.75rem;
+}
+
+.shelf-line :is(h1, h2, h3) {
+  margin: 0;
+  font-size: clamp(1.75rem, 1.2rem + 1.9vw, 2.5rem);
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  white-space: nowrap;
+}
+
+.shelf-tag {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.1875rem 0.625rem 0.1875rem 0.5rem;
+  border-radius: 999px;
+  background: #1a1a1a;
+  color: #ededed;
+  font-family: var(--font-mono);
+  font-size: var(--step--1);
+  letter-spacing: 0.08em;
+  white-space: nowrap;
+}
+
+.shelf-led {
+  inline-size: 0.5rem;
+  block-size: 0.5rem;
+  border-radius: 50%;
+  background: var(--lamp-off);
+  transition:
+    background-color 200ms ease,
+    box-shadow 200ms ease;
+}
+
+[data-shelf-current] > .shelf-line .shelf-led,
+.shelf-led--on {
+  background: var(--lamp-on);
+  box-shadow: 0 0 0.5rem 0.125rem var(--lamp-glow);
+}
+
+.shelf-rule {
+  flex: 1;
+  min-inline-size: 1rem;
+  block-size: 1px;
+  background: var(--color-border);
+}
+
+.shelf-all {
+  flex: none;
+  color: var(--color-text);
+  font-size: var(--step--1);
+  font-weight: 600;
+  text-decoration-line: none;
+  white-space: nowrap;
+}
+
+.shelf-all:hover {
+  text-decoration-line: underline;
+}
+
+/*
+ * The arrow is for the eye: the empty text after the slash keeps it from being read out. A browser
+ * that does not know that form keeps the line before it.
+ */
+.shelf-all::after {
+  content: ' \2192';
+  content: ' \2192' / '';
+}
+
+@media (width < 40rem) {
+  .shelf-line {
+    flex-wrap: wrap;
+    gap: 0.375rem 0.625rem;
+  }
+
+  .shelf-rule {
+    display: none;
+  }
+
+  /* What follows the rule is the far end. */
+  .shelf-rule ~ * {
+    margin-inline-start: auto;
+  }
+}
+
+.shelf-rail {
+  position: fixed;
+  inset: 50% 0.875rem auto auto;
+  z-index: 35;
+  display: none;
+  translate: 0 -50%;
+}
+
+/* Only where a script keeps the lights true and the window has room at its side. Not on paper. */
+@media screen and (scripting: enabled) and (width >= 44rem) {
+  .shelf-rail {
+    display: block;
+  }
+}
+
+.shelf-rail ul {
+  display: grid;
+  gap: 0.875rem;
+  padding: 0.75rem 0.5rem;
+  border-radius: 999px;
+  background: #1a1a1a;
+}
+
+.shelf-rail a {
+  position: relative;
+  display: block;
+  inline-size: 0.625rem;
+  block-size: 0.625rem;
+  border-radius: 50%;
+  background: var(--lamp-off);
+  transition:
+    background-color 200ms ease,
+    box-shadow 200ms ease;
+}
+
+/* The target: 24px square, touching its neighbours' without lying over them (WCAG 2.5.8). */
+.shelf-rail a::before {
+  content: '';
+  position: absolute;
+  inset: -0.4375rem;
+}
+
+.shelf-rail a[aria-current] {
+  background: var(--lamp-on);
+  box-shadow: 0 0 0.625rem 0.125rem var(--lamp-glow);
+}
+
+/* A light's name, to its left. It is hidden by opacity, so that the link keeps it as its name. */
+.shelf-rail span {
+  position: absolute;
+  inset: 50% calc(100% + 0.875rem) auto auto;
+  padding: 0.125rem 0.5rem;
+  translate: 0 -50%;
+  border-radius: 0.25rem;
+  background: #1a1a1a;
+  color: #ededed;
+  font-size: var(--step--1);
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 120ms ease;
+}
+
+.shelf-rail a:is(:hover, :focus-visible) span {
+  opacity: 1;
+}
+
+@media (prefers-color-scheme: dark) {
+  .shelf-tag,
+  .shelf-rail ul {
+    background: #2b2b2b;
+    box-shadow: 0 0 0 1px #3a3a3a;
+  }
+}
