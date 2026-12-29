@@ -50,6 +50,7 @@ function scrollThenFocus(
   target: Cypress.Chainable<JQuery<HTMLElement>>,
   by: (box: DOMRect, barTop: number) => number,
   then?: (box: DOMRect, barTop: number) => void,
+  options?: FocusOptions,
 ): void {
   slotBarPage.bar().then(($bar) => {
     target.then(($element) => {
@@ -60,7 +61,7 @@ function scrollThenFocus(
       (page.document.activeElement as HTMLElement | null)?.blur();
       page.scrollBy(0, by(element.getBoundingClientRect(), bar.getBoundingClientRect().top));
       then?.(element.getBoundingClientRect(), bar.getBoundingClientRect().top);
-      element.focus();
+      element.focus(options);
     });
   });
 }
@@ -132,6 +133,23 @@ export function focusCartridgeFromAboveTheWindow(name: string): void {
     (box) => {
       if (box.bottom > 0.5) throw new Error('The page cannot be scrolled past the link');
     },
+  );
+}
+
+/**
+ * The same with the bar's top edge across the middle of the link, in a browser that leaves it there:
+ * every browser is asked to, as Firefox does by itself.
+ */
+export function focusCartridgeCutByTheBar(name: string): void {
+  scrollThenFocus(
+    sitePage.mainLink(name),
+    (box, barTop) => Math.round(box.top + box.height / 2 - barTop),
+    (box, barTop) => {
+      if (box.top >= barTop || box.bottom <= barTop + 1) {
+        throw new Error('The bar does not cut the link');
+      }
+    },
+    { preventScroll: true },
   );
 }
 

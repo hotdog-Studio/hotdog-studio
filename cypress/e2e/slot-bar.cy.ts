@@ -272,13 +272,16 @@ describe('The bar at the bottom of the page', () => {
     });
   });
 
+  // The last is for the script alone: Firefox does not scroll to a link of which a part shows, and the
+  // cartridge reaches out of the room at both ends, so that asking for the cartridge moves nothing.
   it('shows the link of a cartridge that is taller than the room between header and bar', () => {
-    siteActions.resizeTo(1280, 300);
-    open('/side-projects/fixture-script');
-    for (const focus of [
-      slotBarActions.focusCartridgeFromBehindTheBar,
-      slotBarActions.focusCartridgeFromAboveTheWindow,
-    ]) {
+    for (const [width, height, focus] of [
+      [1280, 300, slotBarActions.focusCartridgeFromBehindTheBar],
+      [1280, 300, slotBarActions.focusCartridgeFromAboveTheWindow],
+      [1280, 260, slotBarActions.focusCartridgeCutByTheBar],
+    ] as const) {
+      siteActions.resizeTo(width, height);
+      open('/side-projects/fixture-script');
       focus('Fixture tool');
       slotBarPage.focusedCartridge().should((found) => {
         expect(found.tallerThanRoom, 'the cartridge is taller than the room').to.equal(true);
