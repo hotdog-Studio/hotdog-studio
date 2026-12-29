@@ -119,6 +119,11 @@ const numberOf = (id: string): number => shelves.findIndex((shelf) => shelf.id =
       </LatestPhotos>
     )}
   </div>
+  <script>
+    // The decks first, so that they are listening when the page first says which shelf it is on.
+    import '../scripts/card-deck';
+    import '../scripts/shelves';
+  </script>
   <ShelfRail lights={shelves} />
 </BaseLayout>
 
@@ -130,9 +135,3 @@ const numberOf = (id: string): number => shelves.findIndex((shelf) => shelf.id =
     padding-block: 0.75rem 0.5rem;
   }
 </style>
-
-<script>
-  // The decks first, so that they are listening when the page first says which shelf it is on.
-  import '../scripts/card-deck';
-  import '../scripts/shelves';
-</script>
