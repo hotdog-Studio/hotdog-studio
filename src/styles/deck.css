@@ -296,7 +296,7 @@
       translate 650ms cubic-bezier(0.22, 0.8, 0.24, 1);
   }
 
-  .cart-face {
+  .deck-card .cart-face {
     grid-area: 1 / 1;
     position: relative;
     transition: opacity 0s linear calc(var(--flip-ms) / 2);
@@ -306,7 +306,7 @@
    * In a deck each face is the box its link covers, so the cut ends at the face's foot. One that ran
    * on would change how Chrome draws a turned cartridge, by a level or more at its edges.
    */
-  .cart-a {
+  .deck-card .cart-a {
     --cart-cut-foot: 100%;
     z-index: 1;
   }
@@ -350,7 +350,7 @@
   }
 
   /* A cartridge further round is further from the light. */
-  .cart-face::after {
+  .deck-card .cart-face::after {
     content: '';
     position: absolute;
     inset: 0;
