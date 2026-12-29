@@ -443,7 +443,8 @@ describe('The shelves of the home page', () => {
 
   // It comes before the header, at the very top of the document.
   it('show the skip link in the window when it takes the focus while the page is on its way', () => {
-    open();
+    // With the timers held, the move is under way for as long as the test needs it, on a slow machine too.
+    openHeld();
     shelvesActions.notchAndAsThePageMoves('focus', sitePage.skipLink());
     siteActions.letThePageComeToRest();
     sitePage.skipLink().should('have.focus');
@@ -453,9 +454,8 @@ describe('The shelves of the home page', () => {
 
   // It gives the focus to what holds the shelves, and the browser jumps to the top of that.
   it('stay at their top for the skip link followed while the page is on its way', () => {
-    open();
+    openHeld();
     siteActions.focus(sitePage.skipLink());
-    shelvesActions.watchMoves();
     shelvesActions.notchAndAsThePageMoves('click', sitePage.skipLink());
     sitePage.main().should('have.focus');
     // Chrome's own jump may fall short, as it has a smooth scroll to break off.
