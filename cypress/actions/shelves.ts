@@ -75,10 +75,28 @@ export function keepTurningToTheEnd(): void {
   );
 }
 
-/** Notes every move that the page's script asks of the window from here on. */
-export function watchMoves(): void {
+/**
+ * Notes every move that the page's script asks of the window from here on. With `makeNone` the page
+ * stays where it is, and hears of a scroll only what `sayItScrolled` says.
+ */
+export function watchMoves({ makeNone = false } = {}): void {
   cy.window().then((page) => {
-    cy.spy(page, 'scrollTo').as('moves');
+    if (makeNone) cy.stub(page, 'scrollTo').as('moves');
+    else cy.spy(page, 'scrollTo').as('moves');
+  });
+}
+
+/** What a browser tells a page as it scrolls, with the page staying where it is. */
+export function sayItScrolled(): void {
+  cy.window().then((page) => {
+    page.document.dispatchEvent(new page.Event('scroll', { bubbles: true }));
+  });
+}
+
+/** The page enlarged to twice its size by a pinch, as far as its script can tell. */
+export function enlargeWithAPinch(): void {
+  cy.window().then((page) => {
+    Object.defineProperty(page, 'visualViewport', { configurable: true, value: { scale: 2 } });
   });
 }
 

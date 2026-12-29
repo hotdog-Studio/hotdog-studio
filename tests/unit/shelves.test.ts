@@ -273,6 +273,22 @@ describe('takesWheel', () => {
   ])('leaves an event %s alone, also then', (_what, change) => {
     expect(takesWheel({ ...notch, ...change }, true, true)).toBe(false);
   });
+
+  // The fingers then move the window about over the enlarged page, which has no other way down it. A
+  // browser may give the scale of a page that is not zoomed with an error of rounding in it.
+  it.each([
+    ['not zoomed', 1, true],
+    ['not zoomed, but for a rounding', 1.0000001, true],
+    ['zoomed a little', 1.1, false],
+    ['zoomed to twice its size', 2, false],
+    ['in a browser that does not say', undefined, true],
+  ])('on a paged page that a pinch has %s, takes a notch or not', (_how, scale, taken) => {
+    expect(takesWheel(notch, true, false, scale)).toBe(taken);
+  });
+
+  it('takes a notch while a cartridge is on its way, also on a zoomed page', () => {
+    expect(takesWheel(notch, true, true, 2)).toBe(true);
+  });
 });
 
 // A run of wheel events: when each was made (ms), and its deltaY (px).
@@ -411,6 +427,111 @@ describe('pager', () => {
   });
 });
 
+describe('when a move is over', () => {
+  const STOPS = Array.from({ length: 12 }, (_, at) => at * 400);
+  type Page = {
+    /** How long the page takes to scroll from stop to stop, and from one frame to the next. */
+    lasts?: number;
+    frame?: number;
+    /** Whether the browser says when a scroll has ended. */
+    saysEnd?: boolean;
+    /** When the visitor presses Home. */
+    home?: number;
+  };
+
+  // When each move began, for notches down the page at these times.
+  function begun(
+    notches: readonly number[],
+    { lasts = 300, frame = 20, saysEnd = true, home }: Page = {},
+  ): number[] {
+    const pages = pager();
+    const began: number[] = [];
+    let now = 0;
+    let here = 0;
+    let scroll: { from: number; to: number; at: number } | undefined;
+    let due: number | undefined;
+    const hear = (what: Parameters<typeof pages.overIn>[0]) => {
+      const wait = pages.overIn(what, here);
+      if (wait !== undefined) due = now + wait;
+    };
+    const step = (way: Way | 0) => {
+      const to = way === 0 ? undefined : nextStop(STOPS, here, way);
+      if (to === undefined || !pages.go(to, here)) return;
+      began.push(now);
+      scroll = { from: here, to, at: now };
+      hear('asked');
+    };
+    const draw = () => {
+      if (!scroll || now === scroll.at || (now - scroll.at) % frame !== 0) return;
+      const { from, to, at } = scroll;
+      const share = Math.min(1, (now - at) / lasts);
+      here = from + (to - from) * share;
+      if (share === 1) scroll = undefined;
+      hear('scroll');
+      if (share === 1 && saysEnd) hear('scrollend');
+    };
+    for (; now < 10_000; now += 1) {
+      if (now === home) scroll = { from: here, to: 0, at: now };
+      if (notches.includes(now)) step(pages.wheel(now, 100));
+      draw();
+      if (now === due) step(pages.ended(true));
+    }
+    return began;
+  }
+
+  const EITHER = [
+    ['says when a scroll has ended', true],
+    ['does not', false],
+  ] as const;
+
+  it.each(EITHER)(
+    'loses none of seven notches half a second apart in a browser that %s',
+    (_, saysEnd) => {
+      const notches = [0, 500, 1000, 1500, 2000, 2500, 3000];
+      expect(begun(notches, { saysEnd })).toEqual(notches);
+    },
+  );
+
+  // The page ends its scroll at the top, which is not where the move was bound.
+  it.each(EITHER)(
+    'has the wheel back once the page is still after Home, in a browser that %s',
+    (_, saysEnd) => {
+      expect(begun([0, 600], { home: 100, saysEnd })).toEqual([0, 600]);
+    },
+  );
+
+  it.each([
+    ['says when a scroll has ended', true, 660],
+    ['does not', false, 750],
+  ])('takes no move for over between two slow frames, in a browser that %s', (_, saysEnd, next) => {
+    expect(begun([0, 250], { lasts: 600, frame: 100, saysEnd })).toEqual([0, next]);
+  });
+
+  it('takes no move for over while the page still scrolls, however long that takes', () => {
+    expect(begun([0, 1900], { lasts: 2000 })).toEqual([0, 2060]);
+  });
+
+  // The page at 453 has been asked for 836.
+  it.each([
+    ['1400ms after it was asked for, should the page never scroll', 'asked', 453, 1400],
+    ['60ms after it was asked for, where the page is already', 'asked', 836, 60],
+    ['150ms after the page last scrolled', 'scroll', 612, 150],
+    ['60ms after the scroll there has ended', 'scrollend', 836, 60],
+  ] as const)('is %s', (_when, what, here, wait) => {
+    const pages = pager();
+    pages.go(836, 453);
+    expect(pages.overIn(what, here)).toBe(wait);
+  });
+
+  it('is nothing to wait for with no move under way', () => {
+    const pages = pager();
+    expect([pages.overIn('scroll', 612), pages.overIn('scrollend', 612)]).toEqual([
+      undefined,
+      undefined,
+    ]);
+  });
+});
+
 describe('a move under way', () => {
   // Between the lead and the bar of a window 800px tall, and two shelves as they are at 460.
   const view = { top: 88, bottom: 752 };
@@ -511,15 +632,7 @@ describe('a move under way', () => {
     ['on its way there', 612, false],
     ['somewhere else', 0, false],
   ])('is ended by the end of a scroll %s: %s', (_where, here, ends) => {
-    expect(underWay().ends(here)).toBe(ends);
-  });
-
-  it('takes the end of a scroll to end nothing under way', () => {
-    const pages = pager();
-    expect(pages.ends(612)).toBe(true);
-    pages.go(836, 453);
-    pages.ended(true);
-    expect(pages.ends(612)).toBe(true);
+    expect(underWay().overIn('scrollend', here) !== undefined).toBe(ends);
   });
 
   it('asks for no scroll to where a resting page is', () => {

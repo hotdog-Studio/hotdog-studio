@@ -9,13 +9,11 @@ import {
   atStop,
   currentShelf,
   fitsRoom,
-  GIVE_UP_MS,
   litLight,
   nextStop,
   pager,
   pageStops,
   restAt,
-  SETTLE_MS,
   sharesStop,
   shelfStop,
   staysInView,
@@ -129,14 +127,16 @@ function enhance(holder: Element): void {
     const way = pages.ended(paged());
     if (way !== 0) step(way);
   };
-  const restIn = (wait: number): void => {
+  // Each word of the move under way puts off its end, or brings it near.
+  const heard = (what: Parameters<typeof pages.overIn>[0]): void => {
+    const wait = pages.overIn(what, scrollY);
+    if (wait === undefined) return;
     window.clearTimeout(release);
     release = window.setTimeout(rested, wait);
   };
   const go = (to: number): void => {
     if (plugging() || !pages.go(to, scrollY)) return;
-    // A scroll to where the page is already may end with nothing said.
-    restIn(Math.abs(to - scrollY) < 1 ? SETTLE_MS : GIVE_UP_MS);
+    heard('asked');
     window.scrollTo({ top: to, behavior: reduced.matches ? 'auto' : 'smooth' });
   };
   const step = (way: Way): void => {
@@ -144,10 +144,15 @@ function enhance(holder: Element): void {
     if (to !== undefined) go(to);
   };
 
-  addEventListener('scroll', () => later(false), { passive: true });
-  addEventListener('scrollend', () => {
-    if (pages.ends(scrollY)) restIn(SETTLE_MS);
-  });
+  addEventListener(
+    'scroll',
+    () => {
+      heard('scroll');
+      later(false);
+    },
+    { passive: true },
+  );
+  addEventListener('scrollend', () => heard('scrollend'));
   addEventListener('resize', () => later(true));
   // The frame in which the page is to follow the focus (below).
   let following = 0;
@@ -187,7 +192,7 @@ function enhance(holder: Element): void {
     'wheel',
     (event) => {
       const held = plugging();
-      if (!takesWheel(event, paged(), held)) return;
+      if (!takesWheel(event, paged(), held, window.visualViewport?.scale)) return;
       event.preventDefault();
       if (held) return;
       // When the event was made, not when it is dealt with: a busy page is not a hand at rest.

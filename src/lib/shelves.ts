@@ -151,18 +151,24 @@ export function litLight(lights: readonly number[], current: number): number {
   return lights.findLastIndex((shelf) => shelf >= 0 && shelf <= current);
 }
 
+// A page that is not zoomed may be said to be at a scale a hair over 1.
+const ZOOMED = 1.01;
+
 /**
  * Whether a wheel event is the page's to take: on a paged page to act on, and on any page to drop
  * while a cartridge is on its way (`plugging`). With Control it zooms, with Shift it goes sideways,
- * and those are left to the browser.
+ * and those are left to the browser. So is every one on a page that a pinch has enlarged to `scale`:
+ * it moves the window about over the page, and nothing else would show the rest of a shelf.
  */
 export function takesWheel(
   event: { deltaX: number; deltaY: number; ctrlKey: boolean; shiftKey: boolean },
   paged: boolean,
   plugging = false,
+  scale = 1,
 ): boolean {
   const { deltaX, deltaY, ctrlKey, shiftKey } = event;
-  return (paged || plugging) && !ctrlKey && !shiftKey && Math.abs(deltaY) > Math.abs(deltaX);
+  const acts = paged && scale < ZOOMED;
+  return (acts || plugging) && !ctrlKey && !shiftKey && Math.abs(deltaY) > Math.abs(deltaX);
 }
 
 // What the hand on the wheel or trackpad is doing, told from its events alone.
@@ -212,10 +218,15 @@ export function hand(): (time: number, delta: number) => { starts: boolean; hold
   };
 }
 
-/** A move is over this long after the browser says the scrolling has ended (ms). */
-export const SETTLE_MS = 60;
-/** And this long after it began, if the browser never says so (ms). */
-export const GIVE_UP_MS = 1400;
+// How long after the last word of a move it is over (ms): after the browser has said that the scroll
+// there has ended;
+const SETTLE_MS = 60;
+// after the page last scrolled, which is all there is to go by in a browser that does not say so, or
+// where the visitor has taken the page elsewhere (longer, because a page still on its way is silent
+// too, between two frames of a busy one);
+const STILL_MS = 150;
+// and after it was asked for, should the page never scroll.
+const GIVE_UP_MS = 1400;
 
 /**
  * The page's moves, one at a time, and the last thing asked for wins. A gesture of the wheel moves
@@ -255,11 +266,18 @@ export function pager() {
       return target === undefined ? 1 : 2;
     },
     /**
-     * Whether the browser's word that a scroll has ended, with the page at `here`, ends the move
-     * under way. A scroll that another replaced may say so too, with the page still on its way.
+     * In how many ms the move under way is over if nothing more is heard of it: from when it was
+     * `asked` for, or from a `scroll` or `scrollend` of the page, which is at `here`. Undefined where
+     * that says nothing about its end: with no move under way, and for the end of a scroll that
+     * another replaced, which may be said with the page still on its way.
      */
-    ends(here: number): boolean {
-      return target === undefined || Math.abs(here - target) <= ARRIVED_PX;
+    overIn(what: 'asked' | 'scroll' | 'scrollend', here: number): number | undefined {
+      if (target === undefined) return undefined;
+      if (what === 'scroll') return STILL_MS;
+      const off = Math.abs(here - target);
+      // A scroll to where the page is already may end with nothing said.
+      if (what === 'asked') return off < SCROLL_PX ? SETTLE_MS : GIVE_UP_MS;
+      return off <= ARRIVED_PX ? SETTLE_MS : undefined;
     },
     /** Whether no move is under way and nothing has been led to. */
     idle(): boolean {

@@ -35,10 +35,14 @@ function restsAt(id: string): void {
 }
 
 // The home page with its timers held: a move is over when the test says that its time has passed.
-function openHeld(options: Parameters<typeof open>[0] = {}): void {
+// With `makeNone` the page asks for its moves and stays where it is.
+function openHeld({
+  makeNone = false,
+  ...options
+}: NonNullable<Parameters<typeof open>[0]> & { makeNone?: boolean } = {}): void {
   clockActions.takeClock();
   open(options);
-  shelvesActions.watchMoves();
+  shelvesActions.watchMoves({ makeNone });
 }
 
 // The one shelf that is current. A window too low for the rail has no light to read.
@@ -306,6 +310,17 @@ describe('The shelves of the home page', () => {
     isCurrent(SIDE);
   });
 
+  // The fingers then move the window about over the enlarged page.
+  it('leave the wheel to the browser while a pinch has enlarged the page', () => {
+    open();
+    shelvesPage.root().should('have.attr', 'data-paged');
+    shelvesActions.watchMoves();
+    shelvesActions.enlargeWithAPinch();
+    shelvesActions.notch(1, 1000);
+    shelvesPage.wheelsTaken().should('equal', 0);
+    shelvesPage.movesAsked().should('equal', 0);
+  });
+
   // The page's own script alone moves it for the focus where it is paged, to the shelf's stop; where
   // it is not, the deck's script keeps the card's link clear of the bar.
   it('come to their stop for the focus on a card, and no further', () => {
@@ -425,15 +440,34 @@ describe('The shelves of the home page', () => {
       restsAt(SHELF_IDS[SIDE]);
     });
 
-    it('are over after 1400ms where the end of the scroll is never said', () => {
+    it('are over 150ms after the page is still where the end of the scroll is never said', () => {
       openHeld({ withoutScrollEnd: true });
       withOneWaiting();
       restsAt(SHELF_IDS[PRODUCTS]);
+      clockActions.passTime(150);
+      shelvesPage.movesAsked().should('equal', 2);
+      restsAt(SHELF_IDS[SIDE]);
+    });
+
+    it('are not over for as long as the page still scrolls', () => {
+      openHeld({ makeNone: true });
+      withOneWaiting();
+      for (let scrolled = 0; scrolled < 12; scrolled += 1) {
+        shelvesActions.sayItScrolled();
+        clockActions.passTime(149);
+      }
+      shelvesPage.movesAsked().should('equal', 1);
+      clockActions.passTime(1);
+      shelvesPage.movesAsked().should('equal', 2);
+    });
+
+    it('are over after 1400ms where the page never scrolls', () => {
+      openHeld({ makeNone: true });
+      withOneWaiting();
       clockActions.passTime(1399);
       shelvesPage.movesAsked().should('equal', 1);
       clockActions.passTime(1);
       shelvesPage.movesAsked().should('equal', 2);
-      restsAt(SHELF_IDS[SIDE]);
     });
 
     it('forget the wheel that waits when a light is pressed', () => {
