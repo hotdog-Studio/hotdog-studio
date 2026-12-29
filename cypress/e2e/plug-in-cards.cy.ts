@@ -179,6 +179,9 @@ describe('A click on a card', () => {
 
   it('on a polaroid leaves it where it is, straight, and sends its album’s cartridge', () => {
     open('/#latest-photos');
+    // Firefox jumps to the shelf a moment after the page has loaded.
+    shelvesPage.offStop('latest-photos').should('be.closeTo', 0, 1);
+    siteActions.letThePageComeToRest();
     homePage.latestThumbnailHrefs().then(([, second = '']) => {
       flightPage.pose(second).then((before) => {
         flightActions.clickCardWhereItIs(second);
