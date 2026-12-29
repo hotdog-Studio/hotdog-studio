@@ -313,10 +313,11 @@ html[data-paged] .site-footer {
   }
 }
 
-/* Paper leaves backgrounds out, which would leave a tag's light text on white. */
+/* Paper leaves backgrounds out, which would leave a tag's light text on white. The ground is white
+   and not nothing, because a page only shown as printed keeps its dark ground in the dark scheme. */
 @media print {
   .shelf-tag {
-    background: none;
+    background: #fff;
     box-shadow: none;
     color: #1a1a1a;
   }

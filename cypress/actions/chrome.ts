@@ -22,9 +22,9 @@ export function forgetFiles(): void {
   devtools('Network.setCacheDisabled', { cacheDisabled: true });
 }
 
-// The page as it would be printed, in the light scheme.
-export function showPrinted(): void {
-  emulateMedia('light', 'print');
+// The page as it would be printed, in the light scheme unless another is asked for.
+export function showPrinted(scheme: Scheme = 'light'): void {
+  emulateMedia(scheme, 'print');
 }
 
 // The reader's own text size: the size a browser is set to, which rem and the media queries in rem

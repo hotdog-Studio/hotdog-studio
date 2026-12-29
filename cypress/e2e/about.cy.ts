@@ -247,17 +247,20 @@ describe('About', () => {
   );
 
   // Only Chromium can be told that it is printing. Paper leaves backgrounds out, so a tag that kept
-  // its light text would print faint.
+  // its light text would print faint. Printing as emulated keeps the ground of the dark scheme, so a
+  // tag's dark text needs a ground of its own there.
   describe('on paper', { browser: { family: 'chromium' } }, () => {
     afterEach(() => chromeActions.showAsUsual());
 
-    it('prints every tag as dark text with nothing behind it', () => {
+    it('prints every tag as dark text on white, in either scheme', () => {
       aboutActions.visit();
-      chromeActions.showPrinted();
-      // Four title lines, two jobs and two certificates.
-      aboutPage
-        .tagInks()
-        .should('deep.equal', Array(8).fill('rgb(26, 26, 26) on rgba(0, 0, 0, 0)'));
+      (['dark', 'light'] as const).forEach((scheme) => {
+        chromeActions.showPrinted(scheme);
+        // Four title lines, two jobs and two certificates.
+        aboutPage
+          .tagInks()
+          .should('deep.equal', Array(8).fill('rgb(26, 26, 26) on rgb(255, 255, 255)'));
+      });
     });
   });
 });
