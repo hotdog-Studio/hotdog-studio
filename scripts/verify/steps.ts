@@ -1,6 +1,6 @@
 // What `npm run verify` runs, in order, and the environment it runs it in (spec §9, design §6.8).
 import { resolve } from 'node:path';
-import { buildIdentity, IMAGE_NAME, releaseTags } from '../image/tag';
+import { buildIdentity, movesLatest } from '../image/tag';
 
 export interface Step {
   readonly script: string; // the npm script
@@ -74,11 +74,11 @@ export function verifyEnv(
   }
   const quiet = { ...env, ...NO_TELEMETRY };
   const photosDir = env['PHOTOS_DIR']?.trim();
-  const latest = releaseTags(env, options.allowPlaceholders).includes(`${IMAGE_NAME}:latest`);
+  const latest = movesLatest(env, options.allowPlaceholders);
   if (latest && (!photosDir || namesFixturePhotos(photosDir))) {
     const photos = photosDir ? `PHOTOS_DIR is "${photosDir}"` : 'no PHOTOS_DIR is set';
     throw new Error(
-      `BUILD_NUMBER is "${version}" and ${photos}. A build with a number is tagged latest, and latest never holds the fixture photos: set PHOTOS_DIR to your own photos, or leave BUILD_NUMBER unset`,
+      `BUILD_NUMBER is "${version}" and ${photos}. A build with a number or a version is tagged latest, and latest never holds the fixture photos: set PHOTOS_DIR to your own photos, or leave BUILD_NUMBER unset`,
     );
   }
   if (photosDir) return { env: quiet, notice: [] };

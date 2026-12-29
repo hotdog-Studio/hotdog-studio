@@ -64,6 +64,19 @@ These are steps 1 to 11 of the CI contract in section 9 of the design spec, in o
 
 Step 5 serves what step 4 built, so keep that order. Step 8 tests the image that step 7 made from step 6's `dist/`, step 10 builds on that image with the summary of step 9, and step 11 tests what step 10 built. So run steps 6 to 11 in order too, on one checkout, with one `BUILD_NUMBER` and `GIT_COMMIT` for all of them. The summary reads whatever is under `reports/` and cannot tell an earlier run's report from this run's, so only this run's may be there: `npm run verify` removes the folder before its first step.
 
+## Versions
+
+Every release has a version, `MAJOR.MINOR.PATCH`. `scripts/ci-version.sh` works it out from the newest `v*` git tag that the commit can reach and the commits since that tag, and `bash scripts/ci-version.sh` prints the next one for any checkout. Their Conventional Commit prefixes are the step: a breaking change (`feat!:`, `fix(scope)!:`, or a line that starts `BREAKING CHANGE: `) is a major one, a `feat:` a minor one, and anything else a patch. One build is one step, the biggest that its commits ask for. A new build of a commit that already has the newest tag is the next patch version: the photos are not in git, so it can hold other photos, and two releases never share a number.
+
+Git tags are the source of truth, and nothing is written back to the repository. [The Jenkinsfile](#the-jenkinsfile) makes each tag as it releases, so nobody writes a version into a file or makes a tag by hand after the first one. The first is made by hand, because the script counts from a tag:
+
+```
+git tag -a v0.1.0 -m "hotdog.studio v0.1.0"
+git push origin v0.1.0
+```
+
+The number shows in the build's name, the git tag, the registry's tag, the image's `org.opencontainers.image.version` label and the footer of every page (`v0.2.0 · abc1234`).
+
 ## The Jenkinsfile
 
 The `Jenkinsfile` at the root of the repository is a draft that no Jenkins job has run. Its comment says what its stages are and where they run. It copies the checkout into its container by way of a file, so that a `tar` which fails stops the build, and it looks three times for what a stopped stage left on the build's network: the two safeguards that `npm run in-image` has in its own way.
@@ -535,7 +548,7 @@ It refuses, and builds nothing, in six cases:
 The tags:
 
 - `npm run image:release` makes `hotdog-studio:<n>-untested`, or with `-- --allow-placeholders` `hotdog-studio:<n>-placeholders-untested`, and nothing else.
-- An image that passed `npm run test:release` is `hotdog-studio:<n>`, and `hotdog-studio:latest` as well when `<n>` is digits and nothing else. `latest` is what the compose file runs when no tag is set, so a run without a build number (`hotdog-studio:local`) and a build named for its branch never move it.
+- An image that passed `npm run test:release` is `hotdog-studio:<n>`, and `hotdog-studio:latest` as well when `<n>` is a number (digits and nothing else) or a [version](#versions) `MAJOR.MINOR.PATCH`. `latest` is what the compose file runs when no tag is set, so a run without a build number (`hotdog-studio:local`) and a build named for its branch never move it.
 - With `-- --allow-placeholders` an image that passed is `hotdog-studio:<n>-placeholders` alone, whether or not there was a placeholder to let through. Never the plain number, and never `latest`.
 - Four kinds of `BUILD_NUMBER` are refused, by every command that names an image: `latest`, one that ends `-candidate`, one that ends `-placeholders` and one that ends `-untested`. Each would give one kind of image the tag of another.
 
@@ -570,7 +583,7 @@ It removes `reports/` before the first of them, so that no report of an earlier 
 
 `npm run verify -- --allow-placeholders` changes two things. The flag is handed to `test:prod`, `quality:summary`, `image:release` and `test:release`, and the run carries on past a `check:placeholders` that failed. No other step may fail. It says so loudly, first and last, and the image is tagged `-placeholders`. CI never passes the flag. While a placeholder is left on a page, a run without it stops at `npm run check:placeholders`; while `cv` names a file that is not in the build, it stops sooner, at `npm run test:prod`.
 
-With no `PHOTOS_DIR`, or a blank one, it builds the real site with the fixture photos and says so loudly, first and last: that image is not one to deploy. One build is refused instead, before any step: without the flag and with a `BUILD_NUMBER` that is a number, the image would be tagged `latest`, so set `PHOTOS_DIR` or leave `BUILD_NUMBER` unset. A `PHOTOS_DIR` that names this checkout's own `fixtures/photos` is refused for that build too. A copy of the fixture photos in another folder is not recognised, and is taken as your own photos would be.
+With no `PHOTOS_DIR`, or a blank one, it builds the real site with the fixture photos and says so loudly, first and last: that image is not one to deploy. One build is refused instead, before any step: without the flag and with a `BUILD_NUMBER` that is a number or a version, the image would be tagged `latest`, so set `PHOTOS_DIR` or leave `BUILD_NUMBER` unset. A `PHOTOS_DIR` that names this checkout's own `fixtures/photos` is refused for that build too. A copy of the fixture photos in another folder is not recognised, and is taken as your own photos would be.
 
 It also stops before any step, and before it removes `reports/`, when `TARGET_URL` is set, because the gates would then test that site and not the images it builds, and for a `BUILD_NUMBER` that [the image scripts refuse](#the-release-image).
 

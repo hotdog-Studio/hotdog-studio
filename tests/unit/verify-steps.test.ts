@@ -70,14 +70,16 @@ describe('the environment of verify', () => {
   });
 
   // latest is what a deploy runs when it names no tag.
-  it('refuses to fall back for the one build whose image would be tagged latest', () => {
-    expect(() => verifyEnv({ BUILD_NUMBER: '42' }, { allowPlaceholders: false })).toThrow(
-      'BUILD_NUMBER is "42" and no PHOTOS_DIR is set. A build with a number is tagged latest, and latest never holds the fixture photos',
-    );
-    expect(verifyEnv({ BUILD_NUMBER: '42' }, { allowPlaceholders: true }).env['PHOTOS_DIR']).toBe(
-      'fixtures/photos',
-    );
-  });
+  it.each(['42', '0.2.0'])(
+    'refuses to fall back for the build %s, whose image would be tagged latest',
+    (number) => {
+      const env = { BUILD_NUMBER: number };
+      expect(() => verifyEnv(env, { allowPlaceholders: false })).toThrow(
+        `BUILD_NUMBER is "${number}" and no PHOTOS_DIR is set. A build with a number or a version is tagged latest, and latest never holds the fixture photos`,
+      );
+      expect(verifyEnv(env, { allowPlaceholders: true }).env['PHOTOS_DIR']).toBe('fixtures/photos');
+    },
+  );
 
   it.each([
     'fixtures/photos',
@@ -95,7 +97,7 @@ describe('the environment of verify', () => {
   ])('refuses that build a PHOTOS_DIR that names the fixture photos, as "%s" does', (photos) => {
     const env = { BUILD_NUMBER: '42', PHOTOS_DIR: photos };
     expect(() => verifyEnv(env, { allowPlaceholders: false })).toThrow(
-      `BUILD_NUMBER is "42" and PHOTOS_DIR is "${photos.trim()}". A build with a number is tagged latest, and latest never holds the fixture photos`,
+      `BUILD_NUMBER is "42" and PHOTOS_DIR is "${photos.trim()}". A build with a number or a version is tagged latest, and latest never holds the fixture photos`,
     );
     // Neither of these would be tagged latest.
     expect(verifyEnv(env, { allowPlaceholders: true }).env['PHOTOS_DIR']).toBe(photos);

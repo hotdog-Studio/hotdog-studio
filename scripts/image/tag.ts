@@ -52,16 +52,27 @@ export function candidateBuildArgs(env: BuildEnv, now: Date): string[] {
   ];
 }
 
+/** A number, or a version `MAJOR.MINOR.PATCH` as a release has one. */
+const NUMBER_OR_VERSION = /^\d+(\.\d+\.\d+)?$/;
+
 /**
- * `hotdog-studio:<version>`, and `latest` when the version is a number, for a run that passed. With
+ * Whether a run that passes gives `latest` too. `latest` is what the compose file runs when no tag
+ * is set, so only a build with a number or a version moves it, and none that was given
+ * `--allow-placeholders`.
+ */
+export function movesLatest(env: BuildEnv, allowPlaceholders: boolean): boolean {
+  return !allowPlaceholders && NUMBER_OR_VERSION.test(buildIdentity(env).version);
+}
+
+/**
+ * `hotdog-studio:<version>`, and `latest` where `movesLatest` says so, for a run that passed. With
  * `--allow-placeholders`, `hotdog-studio:<version>-placeholders` alone, whether or not there was a
  * placeholder to let through.
  */
 export function releaseTags(env: BuildEnv, allowPlaceholders: boolean): [string, ...string[]] {
   const { version } = buildIdentity(env);
   if (allowPlaceholders) return [`${IMAGE_NAME}:${version}-placeholders`];
-  // `latest` is what the compose file runs when no tag is set, so only a numbered build moves it.
-  const latest = /^\d+$/.test(version) ? [`${IMAGE_NAME}:latest`] : [];
+  const latest = movesLatest(env, allowPlaceholders) ? [`${IMAGE_NAME}:latest`] : [];
   return [`${IMAGE_NAME}:${version}`, ...latest];
 }
 

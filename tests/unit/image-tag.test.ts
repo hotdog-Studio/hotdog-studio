@@ -3,6 +3,7 @@ import {
   buildIdentity,
   candidateBuildArgs,
   candidateImage,
+  movesLatest,
   releaseBuildArgs,
   releaseImage,
   releaseTags,
@@ -74,6 +75,26 @@ describe("the candidate image's name", () => {
 });
 
 describe("the release image's name", () => {
+  it.each(['42', '20261226', '0.1.0', '12.30.400'])(
+    'moves latest for the build number "%s", which is a number or a version',
+    (number) => {
+      expect(movesLatest({ BUILD_NUMBER: number }, false)).toBe(true);
+      expect(releaseTags({ BUILD_NUMBER: number }, false)).toEqual([
+        `hotdog-studio:${number}`,
+        'hotdog-studio:latest',
+      ]);
+      expect(movesLatest({ BUILD_NUMBER: number }, true)).toBe(false);
+    },
+  );
+
+  it.each(['gates-42', '1.2', '1.2.3.4', 'v1.2.3', '1.2.3-rc1', '1.2.x', 'main-0.1.0-7'])(
+    'leaves latest where it is for the build number "%s", which is neither',
+    (number) => {
+      expect(movesLatest({ BUILD_NUMBER: number }, false)).toBe(false);
+      expect(releaseTags({ BUILD_NUMBER: number }, false)).toEqual([`hotdog-studio:${number}`]);
+    },
+  );
+
   it('a run that passed makes hotdog-studio:<n>, and latest too when the build number is a number', () => {
     expect(releaseTags({ BUILD_NUMBER: '42' }, false)).toEqual([
       'hotdog-studio:42',
