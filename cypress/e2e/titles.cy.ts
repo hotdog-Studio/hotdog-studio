@@ -1,5 +1,6 @@
 // The titles of every page: one set of them for the whole site. Each role is set the same wherever
 // it stands, has room under it and stays in the window (the README, under Titles).
+import * as notFoundActions from '../actions/not-found';
 import * as siteActions from '../actions/site';
 import * as titleActions from '../actions/titles';
 import * as sitePage from '../pages/site';
@@ -65,15 +66,16 @@ const SET: Record<Role, Partial<titlesPage.Setting>> = {
 };
 
 function visit(path: string): void {
-  if (path === MISSING) siteActions.expectFailedResponse(404, MISSING);
-  siteActions.visit(path);
+  if (path === MISSING) notFoundActions.visitMissing(MISSING);
+  else siteActions.visit(path);
 }
 
-// What a role asks of `one`, as `one` has it: the two are equal where it is set as it should be.
-function asSet(one: titlesPage.Setting): Partial<titlesPage.Setting> {
-  return Object.fromEntries(
-    Object.keys(SET[one.role]).map((key) => [key, one[key as keyof titlesPage.Setting]]),
-  );
+// What of `one` is not as its role asks, a line for each.
+function notAsSet(one: titlesPage.Setting): string[] {
+  return Object.entries(SET[one.role]).flatMap(([what, asked]) => {
+    const has = one[what as keyof titlesPage.Setting];
+    return has === asked ? [] : [`${one.role} "${one.text}": ${what} ${has}, not ${asked}`];
+  });
 }
 
 describe('Titles', () => {
@@ -85,9 +87,7 @@ describe('Titles', () => {
           'site name',
           ...roles,
         ]);
-        expect(
-          found.map((one) => ({ role: one.role, text: one.text, ...asSet(one) })),
-        ).to.deep.equal(found.map((one) => ({ role: one.role, text: one.text, ...SET[one.role] })));
+        expect(found.flatMap(notAsSet).join('; ')).to.equal('');
       });
     });
   }
@@ -101,8 +101,8 @@ describe('Titles', () => {
       ['/about', 'page title', 64],
       ['/about', 'lead of a few lines', 22.5],
       ['/products/fixture-app', 'page title', 64],
-      ['/products/fixture-app', 'one-line lead', 28.13],
-      ['/products/fixture-app', 'section title in a long text', 35.16],
+      ['/products/fixture-app', 'one-line lead', 28.1],
+      ['/products/fixture-app', 'section title in a long text', 35.2],
       ['/products/fixture-app', 'section title', 40],
       ['/side-projects/fixture-public', 'lead of a few lines', 22.5],
       ['/products', 'section title', 40],
@@ -133,7 +133,8 @@ describe('Titles', () => {
     }
   });
 
-  // Half a rem under every heading, and none of it taken by the letters that hang below the line.
+  // Half a rem under every heading at the least, and the letters that hang below its line a quarter
+  // of one clear of the letters under them.
   for (const [width, height] of [
     [1280, 800],
     [320, 800],
@@ -144,7 +145,8 @@ describe('Titles', () => {
         visit(path);
         titlesPage.room().then((rooms) => {
           expect(rooms.length, 'headings with something under them').to.be.greaterThan(0);
-          expect(rooms.filter(({ gap, tails }) => gap < 7.95 || tails < 0)).to.deep.equal([]);
+          const short = rooms.filter(({ gap, tails }) => gap < 7.95 || tails < 4);
+          expect(short.map((one) => JSON.stringify(one)).join('; ')).to.equal('');
         });
       });
     }
@@ -163,7 +165,7 @@ describe('Titles', () => {
         sitePage.scrollWidth().should('be.at.most', 320);
         titlesPage.fit().then(({ titles, leaving }) => {
           expect(titles).to.be.greaterThan(0);
-          expect(leaving).to.deep.equal([]);
+          expect(leaving.join('; ')).to.equal('');
         });
       };
       stays();

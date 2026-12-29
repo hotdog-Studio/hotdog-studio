@@ -25,8 +25,9 @@ export type Setting = {
 };
 
 /**
- * The room under one heading, in pixels: `gap` from its foot to what stands next under it, and
- * `tails` what is left of that under the letters that hang below the line.
+ * The room under one heading, in pixels: `gap` from the foot of its box to where what stands next
+ * under it begins, and `tails` from the foot of its letters that hang below the line (g, j, p, q, y)
+ * to the head of the tallest letters of the first words under it.
  */
 export type Room = { title: string; gap: number; tails: number };
 
@@ -52,6 +53,8 @@ function ofPage<T>(take: (page: Window) => T): Cypress.Chainable<T> {
 
 const share = (value: number): number => Math.round(value * 1000) / 1000;
 const hundredth = (value: number): number => Math.round(value * 100) / 100;
+// A size to a tenth of a pixel: browsers differ by less than that on a fluid one.
+const tenth = (value: number): number => Math.round(value * 10) / 10;
 
 const words = (element: Element): string =>
   (element.textContent ?? '').replace(/\s+/g, ' ').trim().slice(0, 40);
@@ -66,7 +69,7 @@ export function settings(): Cypress.Chainable<Setting[]> {
       return {
         role: ROLES.find(([selector]) => element.matches(selector))?.[1] as Role,
         text: words(element),
-        size: hundredth(size),
+        size: tenth(size),
         weight: Number(style.fontWeight),
         lineHeight: share(parseFloat(style.lineHeight) / size),
         spacing: share((parseFloat(style.letterSpacing) || 0) / size),
@@ -82,20 +85,61 @@ export function textColour(): Cypress.Chainable<string> {
   return ofPage((page) => page.getComputedStyle(page.document.body).color);
 }
 
-// How far below the foot of its line box the last line of a heading hangs its tails.
-function overhang(page: Window, title: Element): number {
-  const style = page.getComputedStyle(title);
+// What the type of `element` measures on a canvas, of the letters given.
+function letters(page: Window, element: Element, sample: string): TextMetrics {
   const canvas = page.document.createElement('canvas').getContext('2d');
   if (!canvas) throw new Error('No canvas to measure letters with');
+  const style = page.getComputedStyle(element);
   canvas.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
-  const letters = canvas.measureText('gjpqy');
-  // The baseline lies half the leading, and then the font's ascent, under the top of the line.
-  const baselineToFoot =
-    (parseFloat(style.lineHeight) -
-      letters.fontBoundingBoxAscent +
-      letters.fontBoundingBoxDescent) /
-    2;
-  return letters.actualBoundingBoxDescent - baselineToFoot;
+  return canvas.measureText(sample);
+}
+
+// The rectangles of the words in a node, one for a line. Each is as tall as the font's ascent and
+// descent, so the baseline is the descent over its foot.
+function lines(page: Window, node: Node): DOMRect[] {
+  const range = page.document.createRange();
+  range.selectNodeContents(node);
+  return [...range.getClientRects()];
+}
+
+// How far down the lowest of a heading's hanging letters would reach on its last line.
+function tailFoot(page: Window, title: Element): number {
+  const measured = letters(page, title, 'gjpqy');
+  const foot = Math.max(...lines(page, title).map((line) => line.bottom));
+  return foot - measured.fontBoundingBoxDescent + measured.actualBoundingBoxDescent;
+}
+
+// Where the tallest letters of the first words in `element` would begin, if it has words.
+function wordsHead(page: Window, element: Element): number | undefined {
+  const walker = page.document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+  for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+    const [line] = node.textContent?.trim() ? lines(page, node) : [];
+    if (!line || !node.parentElement) continue;
+    const measured = letters(page, node.parentElement, 'bdfhkl');
+    return line.top + measured.fontBoundingBoxAscent - measured.actualBoundingBoxAscent;
+  }
+  return undefined;
+}
+
+function inFlow(page: Window, element: Element): boolean {
+  const { position } = page.getComputedStyle(element);
+  return position !== 'fixed' && position !== 'absolute' && drawn(element);
+}
+
+// Where what is in `element` begins: under its own border and padding and those of the first block
+// in it, and of the first in that, down to the one with words of its own.
+function contentHead(page: Window, element: Element): number {
+  const style = page.getComputedStyle(element);
+  const head =
+    element.getBoundingClientRect().top +
+    parseFloat(style.borderTopWidth) +
+    parseFloat(style.paddingTop);
+  const wordsOfItsOwn = [...element.childNodes].some(
+    (node) => node.nodeType === Node.TEXT_NODE && node.textContent?.trim(),
+  );
+  const first = [...element.children].find((child) => inFlow(page, child));
+  if (wordsOfItsOwn || !first || page.getComputedStyle(first).display === 'inline') return head;
+  return Math.max(head, contentHead(page, first));
 }
 
 // What stands next under a heading: the first thing after it, in it or in what holds it, that is
@@ -104,9 +148,7 @@ function under(page: Window, title: Element): Element | undefined {
   const foot = title.getBoundingClientRect().bottom;
   for (let held: Element | null = title; held && held !== page.document.body;) {
     for (let next = held.nextElementSibling; next; next = next.nextElementSibling) {
-      const { position } = page.getComputedStyle(next);
-      if (position === 'fixed' || position === 'absolute' || !drawn(next)) continue;
-      if (next.getBoundingClientRect().top >= foot - 1) return next;
+      if (inFlow(page, next) && next.getBoundingClientRect().top >= foot - 1) return next;
     }
     held = held.parentElement;
   }
@@ -119,23 +161,13 @@ export function room(): Cypress.Chainable<Room[]> {
     [...page.document.querySelectorAll(`main :is(${HEADINGS})`)].filter(drawn).flatMap((title) => {
       const next = under(page, title);
       if (!next) return [];
-      // From the foot of the title's words to the head of the next, their padding not counted.
-      const style = page.getComputedStyle(next);
-      const top =
-        next.getBoundingClientRect().top +
-        parseFloat(style.paddingTop) +
-        parseFloat(style.borderTopWidth);
       const bottom =
         title.getBoundingClientRect().bottom -
         parseFloat(page.getComputedStyle(title).paddingBottom);
-      const gap = top - bottom;
-      return [
-        {
-          title: words(title),
-          gap: hundredth(gap),
-          tails: hundredth(gap - overhang(page, title)),
-        },
-      ];
+      const gap = contentHead(page, next) - bottom;
+      const head = wordsHead(page, next);
+      const tails = head === undefined ? gap : head - tailFoot(page, title);
+      return [{ title: words(title), gap: hundredth(gap), tails: hundredth(tails) }];
     }),
   );
 }
