@@ -222,6 +222,15 @@ export function rail(): Cypress.Chainable<JQuery<HTMLElement>> {
   return cy.getOne<HTMLElement>('nav.shelf-rail');
 }
 
+/** How far to the right of the shelves the rail begins, in pixels: less than nothing lies over them. */
+export function railBesideTheShelves(): Cypress.Chainable<number> {
+  return reading(rail(), (lights) => {
+    const shelves = lights.ownerDocument.querySelector('[data-shelves]');
+    if (!shelves) throw new Error('The page has no shelves');
+    return lights.getBoundingClientRect().left - shelves.getBoundingClientRect().right;
+  });
+}
+
 export function lightNames(): Cypress.Chainable<string[]> {
   return read.texts(rail().find<HTMLElement>('a'));
 }

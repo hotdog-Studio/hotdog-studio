@@ -148,9 +148,11 @@ main:has([data-shelf-over]) {
 
 /*
  * Only where a script keeps the lights true and the window has room at its side, and is tall enough
- * for the longest chain of them: a list of albums has up to 18, 456px of them. Not on paper.
+ * for the longest chain of them: a list of albums has up to 18, 456px of them. The rail reaches 2.5rem
+ * from the window's edge, which is how much the page leaves free there from 56.25rem of width
+ * (--frame-gutter). Not on paper.
  */
-@media screen and (scripting: enabled) and (width >= 44rem) and (height >= 40rem) {
+@media screen and (scripting: enabled) and (width >= 56.25rem) and (height >= 40rem) {
   .shelf-rail {
     display: block;
   }

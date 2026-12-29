@@ -322,6 +322,15 @@ describe('The lists', () => {
       siteActions.resizeTo(1280, 639);
       listPage.rail().should('not.be.visible');
     });
+
+    it('shows only in a window at least 56.25rem wide, where it lies beside the shelves', () => {
+      siteActions.resizeTo(900, 800);
+      listActions.visit('/side-projects');
+      listPage.rail().should('be.visible');
+      listPage.railBesideTheShelves().should('be.at.least', -0.5);
+      siteActions.resizeTo(899, 800);
+      listPage.rail().should('not.be.visible');
+    });
   });
 
   // Tab is sent through the browser, which WebKit is not given (cy.press).
