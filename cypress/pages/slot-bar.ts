@@ -98,6 +98,21 @@ export function onTheHomePage(deck: DeckName, name: string): Cypress.Chainable<C
   return factsFrom(deckPage.card(deck, name));
 }
 
+/** The lines that stand for grounds: along the bar's upper edge, and round the slot's cartridge. */
+export function edges(): Cypress.Chainable<{ bar: string; cartridge: string }> {
+  return bar()
+    .invoke('map', (_index: number, element: HTMLElement) => {
+      const page = element.ownerDocument.defaultView;
+      const face = element.querySelector('[data-slot-cart] .cart-a');
+      if (!page || !face) throw new Error('The bar holds no cartridge');
+      return {
+        bar: page.getComputedStyle(element, '::after').borderTopStyle,
+        cartridge: page.getComputedStyle(face).outlineStyle,
+      };
+    })
+    .invoke('get', 0) as unknown as Cypress.Chainable<{ bar: string; cartridge: string }>;
+}
+
 /** How many faces the cartridge in the slot has. */
 export function slotFaces(): Cypress.Chainable<JQuery<HTMLElement>> {
   return slotCartridge().find<HTMLElement>('.cart-face');

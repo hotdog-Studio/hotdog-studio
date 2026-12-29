@@ -170,6 +170,16 @@ const { own } = Astro.props;
     }
   }
 
+  /* Forced colours give the bar the page's own ground. A line along its upper edge, over the slot. */
+  @media (forced-colors: active) {
+    .slot-bar::after {
+      content: '';
+      position: absolute;
+      inset: 0 0 auto;
+      border-block-start: 1px solid CanvasText;
+    }
+  }
+
   @media print {
     .slot-bar {
       display: none;

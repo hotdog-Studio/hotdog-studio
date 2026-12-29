@@ -314,6 +314,18 @@ describe('The bar at the bottom of the page', () => {
     slotBarPage.onTopOfTheBar().should('eq', 'dialog');
   });
 
+  // Only Chrome can be told that colours are forced. The grounds are then the page's own.
+  describe('in forced colours', { browser: { family: 'chromium' } }, () => {
+    afterEach(() => chromeActions.showAsUsual());
+
+    it('has a line along its upper edge, and its cartridge one round its face', () => {
+      open('/products/fixture-app');
+      slotBarPage.edges().should('deep.equal', { bar: 'none', cartridge: 'none' });
+      chromeActions.forceColours();
+      slotBarPage.edges().should('deep.equal', { bar: 'solid', cartridge: 'solid' });
+    });
+  });
+
   // Only Chrome can be told that it is printing.
   describe('on paper', { browser: { family: 'chromium' } }, () => {
     afterEach(() => chromeActions.showAsUsual());

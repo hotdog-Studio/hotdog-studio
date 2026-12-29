@@ -35,6 +35,17 @@
   );
 }
 
+/*
+ * Forced colours give every shell the page's own ground, and cartridges that lie over each other
+ * would run into one. An outline within the face takes no room.
+ */
+@media (forced-colors: active) {
+  .cart-face {
+    outline: 1px solid CanvasText;
+    outline-offset: -1px;
+  }
+}
+
 /* The top band: the emblem and some ridges. */
 .cart-top {
   display: flex;

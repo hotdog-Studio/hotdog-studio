@@ -38,7 +38,14 @@ export function printWithMotion(): void {
   devtools('Emulation.setEmulatedMedia', { media: 'print', features: [] });
 }
 
-// Takes back what showIn(), showPrinted() and printWithMotion() asked for.
+// Windows' contrast themes: the browser draws the page in a few colours of the system's own.
+export function forceColours(): void {
+  devtools('Emulation.setEmulatedMedia', {
+    features: [{ name: 'forced-colors', value: 'active' }],
+  });
+}
+
+// Takes back what showIn(), showPrinted(), printWithMotion() and forceColours() asked for.
 export function showAsUsual(): void {
   devtools('Emulation.setEmulatedMedia', { features: [] });
 }
