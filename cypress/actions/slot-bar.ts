@@ -52,12 +52,12 @@ export function finishWayIn(): void {
 
 /**
  * Scrolls by as much as is asked of the thing's box and the bar's top edge, then focuses it. `then`
- * sees where the scrolling left the thing, before it takes the focus.
+ * sees where the scrolling left the thing and the bar, before it takes the focus.
  */
 function scrollThenFocus(
   target: Cypress.Chainable<JQuery<HTMLElement>>,
   by: (box: DOMRect, barTop: number) => number,
-  then?: (box: DOMRect) => void,
+  then?: (box: DOMRect, barTop: number) => void,
 ): void {
   slotBarPage.bar().then(($bar) => {
     target.then(($element) => {
@@ -67,7 +67,7 @@ function scrollThenFocus(
       if (!element || !bar || !page) throw new Error('There is nothing to focus');
       (page.document.activeElement as HTMLElement | null)?.blur();
       page.scrollBy(0, by(element.getBoundingClientRect(), bar.getBoundingClientRect().top));
-      then?.(element.getBoundingClientRect());
+      then?.(element.getBoundingClientRect(), bar.getBoundingClientRect().top);
       element.focus();
     });
   });
@@ -99,9 +99,20 @@ function focusFromAbove(target: Cypress.Chainable<JQuery<HTMLElement>>): void {
   scrollThenFocus(target, (box, barTop) => Math.ceil(box.bottom - barTop));
 }
 
-/** A card's link on the home page. */
+/** A card's link on the home page, all of it in sight with its foot at the bar as it takes the focus. */
 export function focusCardFromAboveTheBar(deck: DeckName, card: string): void {
-  focusFromAbove(deckPage.link(deck, card));
+  scrollThenFocus(
+    deckPage.link(deck, card),
+    (box, barTop) => Math.ceil(box.bottom - barTop),
+    (box, barTop) => {
+      const clear = barTop - box.bottom;
+      if (box.top < 0 || clear < 0 || clear > 1) {
+        throw new Error(
+          `The link is not in sight with its foot at the bar: ${clear}px clear of it`,
+        );
+      }
+    },
+  );
 }
 
 /**

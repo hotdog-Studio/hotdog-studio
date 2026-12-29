@@ -2,12 +2,14 @@ import * as albumActions from '../actions/album';
 import * as chromeActions from '../actions/chrome';
 import * as homeActions from '../actions/home';
 import * as notFoundActions from '../actions/not-found';
+import * as shelvesActions from '../actions/shelves';
 import * as siteActions from '../actions/site';
 import * as slotBarActions from '../actions/slot-bar';
 import * as albumPage from '../pages/album';
 import * as deckPage from '../pages/deck';
 import * as lightboxPage from '../pages/lightbox';
 import * as servedPage from '../pages/served';
+import * as shelvesPage from '../pages/shelves';
 import * as sitePage from '../pages/site';
 import * as slotBarPage from '../pages/slot-bar';
 
@@ -209,10 +211,14 @@ describe('The bar at the bottom of the page', () => {
   }
 
   // The focus on a card behind turns the deck to it, and the card is still where it was when the
-  // browser scrolls, or finds that it has nothing to scroll: the move to the front comes after.
-  it('leaves a card’s link above itself after the focus has turned the deck to it, on a phone', () => {
-    siteActions.resizeTo(390, 844);
-    homeActions.visit();
+  // browser scrolls, or finds that it has nothing to scroll: the move to the front comes after. Where
+  // the page moves a shelf at a time, that is not the deck's to mend: the window here is too low for
+  // it, as a phone on its side is.
+  it('leaves a card’s link above itself after the focus has turned the deck to it, on a phone on its side', () => {
+    siteActions.resizeTo(844, 390);
+    shelvesActions.visit('/');
+    shelvesPage.lastShelfChange().should('have.property', 'whole', false);
+    shelvesPage.root().should('not.have.attr', 'data-paged');
     deckPage.deck('Built and shipped').should('have.attr', 'data-deck-live');
     deckPage.frontName('Built and shipped').should('not.eq', 'Fixture app');
     slotBarActions.focusCardFromAboveTheBar('Built and shipped', 'Fixture app');
