@@ -4,7 +4,7 @@ import { renderHtml } from '../../support/render';
 
 // Not the fixtures' values, so a component that hard-codes them can't pass.
 const cart = {
-  href: '/side-projects/tide-tracker',
+  href: '/side-quests/tide-tracker',
   title: 'Tide Tracker',
   kind: 'Command-line tool',
   badge: 'Public source',
@@ -42,7 +42,7 @@ describe('Cartridge', () => {
     const doc = await render();
     expect(
       [...doc.querySelectorAll('a')].map((link) => [link.textContent, link.getAttribute('href')]),
-    ).toEqual([['Tide Tracker', '/side-projects/tide-tracker']]);
+    ).toEqual([['Tide Tracker', '/side-quests/tide-tracker']]);
     expect(doc.querySelectorAll('.cart-a .cart-label > h3.title > a')).toHaveLength(1);
   });
 

@@ -6,8 +6,8 @@ import type { Photo } from './photos-schema';
 /** One of the five colours a cartridge can have. The stylesheet knows what each looks like. */
 export type CartHue = 1 | 2 | 3 | 4 | 5;
 /**
- * The mark in a cartridge's top band, which says what kind of thing the cartridge is: a product wears a
- * window (a program), a side project and a case study the code mark, an album of photos the camera.
+ * The mark in a cartridge's top band, which says what kind of thing the cartridge is: a project wears a
+ * window (a program), a side quest and a case study the code mark, an album of photos the camera.
  */
 export type CartEmblem = 'window' | 'code' | 'camera';
 
@@ -27,7 +27,7 @@ export const MORE_SIZES = '15rem';
 export const SHELF_SIZES =
   '(min-width: 52.5rem) 23rem, (min-width: 25.25rem) 21rem, calc(100vw - 4rem)';
 
-/** One entry of a list, as its cartridge shows it. A `SideProjectItem` is one. */
+/** One entry of a list, as its cartridge shows it. A `SideQuestItem` is one. */
 export type CartEntry = {
   name: string;
   href: string;

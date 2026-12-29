@@ -6,8 +6,8 @@ import * as shelvesActions from '../actions/shelves';
 import * as siteActions from '../actions/site';
 import * as deckPage from '../pages/deck';
 
-const PRODUCTS = 'Built and shipped';
-const SIDE = 'Side projects';
+const PROJECTS = 'Built and shipped';
+const SIDE = 'Side quests';
 
 const FIRST = 'Fixture public study';
 const SECOND = 'Fixture sanitized study';
@@ -20,7 +20,7 @@ const LAST = 'Fixture script';
 function open(): void {
   clockActions.takeClock();
   shelvesActions.visit('/');
-  deckPage.deck(PRODUCTS).should('have.attr', 'data-deck-live');
+  deckPage.deck(PROJECTS).should('have.attr', 'data-deck-live');
   deckPage.deck(SIDE).should('have.attr', 'data-deck-live');
 }
 

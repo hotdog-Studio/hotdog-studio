@@ -2,14 +2,14 @@ import { describe, expect, it } from 'vitest';
 import type { ComponentProps } from 'astro/types';
 import CartShelf from '../../../src/components/CartShelf.astro';
 import { makeAlbum, makePhoto } from '../../support/photo-manifest';
-import { fakeShot } from '../../support/product-shots';
+import { fakeShot } from '../../support/project-shots';
 import { renderHtml, textOf } from '../../support/render';
 
 // Not the fixtures' values, so a component that hard-codes them can't pass.
 const shelf = {
   no: 2,
   of: 29,
-  href: '/side-projects/tide-tracker',
+  href: '/side-quests/tide-tracker',
   name: 'Tide Tracker',
   hue: 4,
   emblem: 'code',
@@ -58,7 +58,7 @@ describe('CartShelf', () => {
     const doc = await render();
     expect(textOf(doc.querySelector('.shelf-no'))).toBe('02 / 29');
     expect([...doc.querySelectorAll('a')].map((a) => [textOf(a), a.getAttribute('href')])).toEqual([
-      ['Tide Tracker', '/side-projects/tide-tracker'],
+      ['Tide Tracker', '/side-quests/tide-tracker'],
     ]);
     expect(doc.querySelectorAll('.shelf-line > h2 > a')).toHaveLength(1);
     expect(doc.querySelectorAll('h1, h2, h3, h4, h5, h6')).toHaveLength(1);

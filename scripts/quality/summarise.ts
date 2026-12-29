@@ -33,30 +33,30 @@ export function buildOf(
 }
 
 /**
- * Case studies and side projects are built under one address, so the pages there are told apart by
- * the side projects that have a source file. No slug is in both: the build stops for one that is.
+ * Case studies and side quests are built under one address, so the pages there are told apart by
+ * the side quests that have a source file. No slug is in both: the build stops for one that is.
  */
-export function splitSideProjectPages(
+export function splitSideQuestPages(
   pages: readonly string[],
-  sideProjectIds: readonly string[],
-): { caseStudies: string[]; sideProjects: string[] } {
+  sideQuestIds: readonly string[],
+): { caseStudies: string[]; sideQuests: string[] } {
   return {
-    caseStudies: pages.filter((page) => !sideProjectIds.includes(page)),
-    sideProjects: pages.filter((page) => sideProjectIds.includes(page)),
+    caseStudies: pages.filter((page) => !sideQuestIds.includes(page)),
+    sideQuests: pages.filter((page) => sideQuestIds.includes(page)),
   };
 }
 
 export function contentOf(built: {
-  products: readonly string[];
+  projects: readonly string[];
   caseStudies: readonly string[];
-  sideProjects: readonly unknown[];
+  sideQuests: readonly unknown[];
   albums: readonly { photos: readonly { altIsFallback: boolean }[] }[];
 }): QualitySummary['content'] {
   const photos = built.albums.flatMap((album) => album.photos);
   return {
-    products: built.products.length,
+    projects: built.projects.length,
     caseStudies: built.caseStudies.length,
-    sideProjects: built.sideProjects.length,
+    sideQuests: built.sideQuests.length,
     albums: built.albums.length,
     photos: photos.length,
     photosWithAlt: photos.filter((photo) => !photo.altIsFallback).length,

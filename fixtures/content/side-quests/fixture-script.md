@@ -1,0 +1,22 @@
+---
+name: Fixture script
+tagline: Fixture tagline for a repository with no licence.
+summary: A made-up side quest with a repository, no licence, no screenshot and no button of its own.
+kind: Fixture script
+repo: https://github.com/example/fixture-script
+stack: [PowerShell]
+order: 7
+cover: ./fixture-tool/tool-shot.png
+---
+
+## What it does
+
+This fixture stands in for a side quest that can be read and has no licence.
+
+## How it's built
+
+It has a repository and the keys a side quest must have.
+
+## How it's tested
+
+The fixture renders all three sections in order.

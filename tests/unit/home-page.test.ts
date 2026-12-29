@@ -6,11 +6,11 @@ import { renderPage } from '../support/render';
 
 // The home page's content, made up: it comes from the content collections and the photo pipeline,
 // which only a build runs. A test says which of the three lists has anything in it.
-const content = vi.hoisted(() => ({ products: 0, albums: [] as unknown[] }));
-vi.mock('../../src/lib/product-entries', () => ({
-  getVisibleProducts: () =>
+const content = vi.hoisted(() => ({ projects: 0, albums: [] as unknown[] }));
+vi.mock('../../src/lib/project-entries', () => ({
+  getVisibleProjects: () =>
     Promise.resolve(
-      Array.from({ length: content.products }, (_, n) => ({
+      Array.from({ length: content.projects }, (_, n) => ({
         id: `boat-${n}`,
         data: {
           name: `Boat ${n}`,
@@ -24,13 +24,13 @@ vi.mock('../../src/lib/product-entries', () => ({
       })),
     ),
 }));
-// One side project with no picture, so that nothing asks for an image.
-vi.mock('../../src/lib/side-project-entries', () => ({
-  getSideProjectItems: () =>
+// One side quest with no picture, so that nothing asks for an image.
+vi.mock('../../src/lib/side-quest-entries', () => ({
+  getSideQuestItems: () =>
     Promise.resolve([
       {
         name: 'Tide tracker',
-        href: '/side-projects/tide-tracker',
+        href: '/side-quests/tide-tracker',
         description: 'When the water turns.',
         badge: 'Private source',
       },
@@ -40,8 +40,8 @@ vi.mock('../../src/lib/photo-manifest', () => ({
   loadPhotoManifest: () => Promise.resolve({ albums: content.albums as Album[] }),
 }));
 
-const home = async ({ products = 2, album = true } = {}) => {
-  content.products = products;
+const home = async ({ projects = 2, album = true } = {}) => {
+  content.projects = projects;
   content.albums = album ? [makeAlbum()] : [];
   return renderPage(Home);
 };
@@ -68,15 +68,15 @@ describe('the home page', () => {
         id: 'built-and-shipped',
         no: '01 / 03',
         heading: 'Built and shipped',
-        all: 'All products',
-        to: '/products',
+        all: 'All projects',
+        to: '/projects',
       },
       {
-        id: 'side-projects',
+        id: 'side-quests',
         no: '02 / 03',
-        heading: 'Side projects',
-        all: 'All side projects',
-        to: '/side-projects',
+        heading: 'Side quests',
+        all: 'All side quests',
+        to: '/side-quests',
       },
       {
         id: 'latest-photos',
@@ -89,9 +89,9 @@ describe('the home page', () => {
   });
 
   it.each([
-    ['with no album', { album: false }, ['01 / 02 Built and shipped', '02 / 02 Side projects']],
-    ['with no product', { products: 0 }, ['01 / 02 Side projects', '02 / 02 Latest photos']],
-    ['with neither', { products: 0, album: false }, ['01 / 01 Side projects']],
+    ['with no album', { album: false }, ['01 / 02 Built and shipped', '02 / 02 Side quests']],
+    ['with no project', { projects: 0 }, ['01 / 02 Side quests', '02 / 02 Latest photos']],
+    ['with neither', { projects: 0, album: false }, ['01 / 01 Side quests']],
   ])('counts the shelves it has, %s', async (_which, holding, expected) => {
     const found = shelves(await home(holding)).map(({ no, heading }) => `${no} ${heading}`);
     expect(found).toEqual(expected);
@@ -101,7 +101,7 @@ describe('the home page', () => {
     const doc = await home();
     expect(lights(doc)).toEqual([
       ['#built-and-shipped', 'Built and shipped'],
-      ['#side-projects', 'Side projects'],
+      ['#side-quests', 'Side quests'],
       ['#latest-photos', 'Latest photos'],
     ]);
     expect(doc.querySelector('main')?.lastElementChild?.matches('nav.shelf-rail')).toBe(true);
@@ -109,7 +109,7 @@ describe('the home page', () => {
 
   it('gives the rail a light for each shelf it has, and no other', async () => {
     expect(lights(await home({ album: false }))).toHaveLength(2);
-    expect(lights(await home({ products: 0, album: false }))).toEqual([]);
+    expect(lights(await home({ projects: 0, album: false }))).toEqual([]);
   });
 
   it('stands an introduction over the shelves, which is not one of them', async () => {
@@ -120,8 +120,8 @@ describe('the home page', () => {
     expect(over?.hasAttribute('data-shelf')).toBe(false);
   });
 
-  it('lays the side projects in a pile', async () => {
-    const deck = (await home()).querySelector('#side-projects');
+  it('lays the side quests in a pile', async () => {
+    const deck = (await home()).querySelector('#side-quests');
     expect(deck?.classList.contains('deck--pile')).toBe(true);
   });
 });

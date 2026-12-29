@@ -20,7 +20,7 @@ import { PAGES, pictureName, SCHEMES, SIZES, type PageName } from '../../scripts
 function homeAt(shelf?: string): void {
   siteActions.visit(shelf === undefined ? '/' : `/#${shelf}`);
   deckPage.deck('Built and shipped').should('have.attr', 'data-deck-live');
-  deckPage.deck('Side projects').should('have.attr', 'data-deck-live');
+  deckPage.deck('Side quests').should('have.attr', 'data-deck-live');
   shelvesPage.currentShelves().should('deep.equal', [shelf ?? 'built-and-shipped']);
   if (shelf !== undefined) shelvesPage.offStop(shelf).should('be.closeTo', 0, 1);
 }
@@ -36,18 +36,18 @@ function openList(path: string): void {
 const OPEN: Record<PageName, () => void> = {
   home: () => homeAt(),
   'home-built-and-shipped': () => homeAt('built-and-shipped'),
-  'home-side-projects': () => homeAt('side-projects'),
+  'home-side-quests': () => homeAt('side-quests'),
   'home-latest-photos': () => homeAt('latest-photos'),
-  products: () => openList('/products'),
-  product: () => siteActions.visit('/products/fixture-app'),
-  'side-projects': () => openList('/side-projects'),
-  'side-project': () => siteActions.visit('/side-projects/fixture-script'),
-  // Its foot, where the other side projects are cartridges.
-  'side-project-foot': () => {
-    siteActions.visit('/side-projects/fixture-script');
+  projects: () => openList('/projects'),
+  project: () => siteActions.visit('/projects/fixture-app'),
+  'side-quests': () => openList('/side-quests'),
+  'side-quest': () => siteActions.visit('/side-quests/fixture-script'),
+  // Its foot, where the other side quests are cartridges.
+  'side-quest-foot': () => {
+    siteActions.visit('/side-quests/fixture-script');
     siteActions.scrollToEnd();
   },
-  'case-study': () => siteActions.visit('/side-projects/fixture-public'),
+  'case-study': () => siteActions.visit('/side-quests/fixture-public'),
   photos: () => openList('/photos'),
   album: () => albumActions.visit('album-newer'),
   lightbox: () => {

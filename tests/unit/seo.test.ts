@@ -8,7 +8,7 @@ import {
   personJsonLd,
 } from '../../src/lib/seo';
 import { socialImage } from '../../src/lib/social-image';
-import { fakeShot, queryOf } from '../support/product-shots';
+import { fakeShot, queryOf } from '../support/project-shots';
 
 const owner = { name: 'Ada Lovelace', jobTitle: 'Analyst' };
 
@@ -71,7 +71,7 @@ describe('personJsonLd', () => {
     aim: 'https://aim.example',
   };
 
-  it("is schema.org's Person, with the address given and the two profiles in order, and no product", () => {
+  it("is schema.org's Person, with the address given and the two profiles in order, and no project", () => {
     expect(personJsonLd({ ...owner, links }, 'https://hotdog.studio/')).toStrictEqual({
       '@context': 'https://schema.org',
       '@type': 'Person',

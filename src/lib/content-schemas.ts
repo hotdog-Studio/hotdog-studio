@@ -90,19 +90,19 @@ export function caseStudySchema<C extends z.ZodType>(cover: C) {
     });
 }
 
-/** A link a product page offers: its main button, or one of the extra links. */
+/** A link a project page offers: its main button, or one of the extra links. */
 export const linkSchema = z.strictObject({
   label: nonEmpty(),
   href: z.httpUrl({ error: WEB_URL_ERROR }),
 });
-export type ProductLink = z.output<typeof linkSchema>;
+export type ProjectLink = z.output<typeof linkSchema>;
 
-/** One screenshot of a product or a side project: at least one, when there is a list of them. */
+/** One screenshot of a project or a side quest: at least one, when there is a list of them. */
 const screenshotList = <I extends z.ZodType>(image: I) =>
   z.array(z.strictObject({ src: image, alt: nonEmpty(), caption: nonEmpty().optional() })).min(1);
 
 /**
- * The keys of a product page and of a side project's page, which has the same structure. What the
+ * The keys of a project page and of a side quest's page, which has the same structure. What the
  * two differ in is given: the schema of the main button and of the list of screenshots.
  */
 function pageSchema<A extends z.ZodType, S extends z.ZodType>(action: A, screenshots: S) {
@@ -130,7 +130,7 @@ const reporter = (ctx: z.RefinementCtx) => (field: string, message: string) =>
 /** A licence and badges describe a repository, so neither goes without one. */
 function refuseWithoutRepo(
   page: { repo?: unknown; licence?: unknown; badges?: unknown },
-  noun: 'product' | 'side project',
+  noun: 'project' | 'side quest',
   report: (field: string, message: string) => void,
 ): void {
   if (page.repo !== undefined) return;
@@ -143,32 +143,32 @@ function refuseWithoutRepo(
 }
 
 /**
- * Frontmatter of a product (the product-pages design, §5). `image` is the schema of one
+ * Frontmatter of a project (the project-pages design, §5). `image` is the schema of one
  * screenshot's `src`: Astro's `image()` in the content collection, a plain string in tests.
  *
  * Strict, so a misspelt key fails the build and names the key. Zod would otherwise drop it:
- * `Draft: true` would publish the product, and `license` would lose the licence without a word.
+ * `Draft: true` would publish the project, and `license` would lose the licence without a word.
  * The cross-field rules are issues on the field that needs fixing, so a build error names it.
  */
-export function productSchema<I extends z.ZodType>(image: I) {
-  return pageSchema(linkSchema, screenshotList(image)).superRefine((product, ctx) => {
+export function projectSchema<I extends z.ZodType>(image: I) {
+  return pageSchema(linkSchema, screenshotList(image)).superRefine((project, ctx) => {
     const report = reporter(ctx);
-    if (product.repo !== undefined && product.licence === undefined) {
-      report('licence', 'licence is required when the product has a repo');
+    if (project.repo !== undefined && project.licence === undefined) {
+      report('licence', 'licence is required when the project has a repo');
     }
-    refuseWithoutRepo(product, 'product', report);
+    refuseWithoutRepo(project, 'project', report);
   });
 }
 
 /**
- * Frontmatter of a side project: a product's, except that it need not have a screenshot or a main
+ * Frontmatter of a side quest: a project's, except that it need not have a screenshot or a main
  * button, that a repository may have no licence, and that it may name a `cover`, the picture on its
- * cartridge. `image` is as for `productSchema`.
+ * cartridge. `image` is as for `projectSchema`.
  */
-export function sideProjectSchema<I extends z.ZodType>(image: I) {
+export function sideQuestSchema<I extends z.ZodType>(image: I) {
   return pageSchema(linkSchema.optional(), screenshotList(image).optional())
     .extend({ cover: image.optional() })
-    .superRefine((project, ctx) => refuseWithoutRepo(project, 'side project', reporter(ctx)));
+    .superRefine((quest, ctx) => refuseWithoutRepo(quest, 'side quest', reporter(ctx)));
 }
 
 /** One job in the work history. Strict, so that `Title` fails instead of being dropped. */

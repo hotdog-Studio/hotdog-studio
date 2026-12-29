@@ -1,4 +1,4 @@
-// The home page: the open-to-work banner, the hero, the product cards, the side projects and the
+// The home page: the open-to-work banner, the hero, the project cards, the side quests and the
 // latest photos. What the two decks of cards do is in deck.ts.
 import * as read from './read';
 import * as sitePage from './site';
@@ -26,29 +26,29 @@ function shipped(): Cypress.Chainable<JQuery<HTMLElement>> {
   return sitePage.region('Built and shipped');
 }
 
-export function shippedProductNames(): Cypress.Chainable<string[]> {
+export function shippedProjectNames(): Cypress.Chainable<string[]> {
   return read.texts(shipped().getByRole('heading').filter<HTMLElement>('h3'));
 }
 
-export function shippedProductLink(name: string): Cypress.Chainable<JQuery<HTMLElement>> {
+export function shippedProjectLink(name: string): Cypress.Chainable<JQuery<HTMLElement>> {
   return shipped().oneByRole('link', { name });
 }
 
-function sideProjects(): Cypress.Chainable<JQuery<HTMLElement>> {
-  return sitePage.region('Side projects');
+function sideQuests(): Cypress.Chainable<JQuery<HTMLElement>> {
+  return sitePage.region('Side quests');
 }
 
 // The links of the cards, and not the one in the shelf's title line.
-function sideProjectLinks(): Cypress.Chainable<JQuery<HTMLElement>> {
-  return sideProjects().oneByRole('list').getByRole('link');
+function sideQuestLinks(): Cypress.Chainable<JQuery<HTMLElement>> {
+  return sideQuests().oneByRole('list').getByRole('link');
 }
 
-export function sideProjectNames(): Cypress.Chainable<string[]> {
-  return read.texts(sideProjectLinks());
+export function sideQuestNames(): Cypress.Chainable<string[]> {
+  return read.texts(sideQuestLinks());
 }
 
-export function sideProjectTargets(): Cypress.Chainable<string[]> {
-  return read.attributes(sideProjectLinks(), 'href');
+export function sideQuestTargets(): Cypress.Chainable<string[]> {
+  return read.attributes(sideQuestLinks(), 'href');
 }
 
 /** Any paragraph under Latest photos: there is none. */

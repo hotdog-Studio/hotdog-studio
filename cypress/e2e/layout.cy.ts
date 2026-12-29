@@ -3,12 +3,12 @@ import * as chromeActions from '../actions/chrome';
 import * as homeActions from '../actions/home';
 import * as notFoundActions from '../actions/not-found';
 import * as siteActions from '../actions/site';
-import * as productPage from '../pages/product';
+import * as projectPage from '../pages/project';
 import * as servedPage from '../pages/served';
 import * as sitePage from '../pages/site';
 
 // A page longer than any window that the suite opens.
-const LONG = '/products/fixture-app';
+const LONG = '/projects/fixture-app';
 const MISSING = '/no-such-page';
 // The header's two heights (tokens.css), at the browser's own text size of 16px.
 const HEAD = 72;
@@ -123,9 +123,9 @@ describe('Layout', () => {
     });
   });
 
-  it('the header reads About, Products, Side projects, Photos', () => {
+  it('the header reads About, Projects, Side quests, Photos', () => {
     homeActions.visit();
-    sitePage.navLabels().should('deep.equal', ['About', 'Products', 'Side projects', 'Photos']);
+    sitePage.navLabels().should('deep.equal', ['About', 'Projects', 'Side quests', 'Photos']);
   });
 
   it('every header item stays on one line at 320px', () => {
@@ -197,7 +197,7 @@ describe('Layout', () => {
         siteActions.resizeTo(width, height);
         siteActions.visit(LONG);
         siteActions.scrollDownTo(1000);
-        for (const label of ['About', 'Products', 'Side projects', 'Photos'] as const) {
+        for (const label of ['About', 'Projects', 'Side quests', 'Photos'] as const) {
           siteActions.focus(sitePage.navLink(label));
           sitePage.navLink(label).should('have.focus');
           sitePage.scrolled().should('eq', 1000);
@@ -225,7 +225,7 @@ describe('Layout', () => {
     ] as const) {
       it(`brings what takes the focus ${where} to rest clear of itself`, () => {
         siteActions.visit(LONG);
-        siteActions.focusWhereItLies(productPage.sourceLink('View the repository'), at);
+        siteActions.focusWhereItLies(projectPage.sourceLink('View the repository'), at);
         sitePage.focusedUnderHeader().should(({ name, top, headerFoot }) => {
           // The header is there to be clear of.
           expect(headerFoot).to.be.greaterThan(0);

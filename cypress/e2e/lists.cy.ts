@@ -1,4 +1,4 @@
-// The three lists as pages of shelves: Products, Side projects and Photos.
+// The three lists as pages of shelves: Projects, Side quests and Photos.
 import * as homeActions from '../actions/home';
 import * as listActions from '../actions/list-shelves';
 import type { ListPath } from '../actions/list-shelves';
@@ -7,8 +7,8 @@ import * as listPage from '../pages/list-shelves';
 import * as sitePage from '../pages/site';
 import * as slotBarPage from '../pages/slot-bar';
 
-const PRODUCTS = ['Fixture private product', 'Fixture app'];
-const SIDE_PROJECTS = [
+const PROJECTS = ['Fixture private project', 'Fixture app'];
+const SIDE_QUESTS = [
   'Fixture public study',
   'Fixture sanitized study',
   'Fixture private study',
@@ -21,37 +21,37 @@ const ALBUMS = ['Fixture newer album', 'Fixture older album'];
 // Each list, its entries from the top down, what the lights of its rail are called, and whether at
 // 1280 by 800 it is too short for its second shelf to reach the lead.
 const LISTS: { path: ListPath; names: string[]; lights: string[]; short: boolean }[] = [
-  { path: '/products', names: PRODUCTS, lights: PRODUCTS, short: true },
-  { path: '/side-projects', names: SIDE_PROJECTS, lights: SIDE_PROJECTS, short: false },
+  { path: '/projects', names: PROJECTS, lights: PROJECTS, short: true },
+  { path: '/side-quests', names: SIDE_QUESTS, lights: SIDE_QUESTS, short: false },
   { path: '/photos', names: ALBUMS, lights: ['June 2025', 'September 2024'], short: true },
 ];
 
 describe('The lists', () => {
-  it('gives a shelf to every product, numbered, with its cartridge and what it is', () => {
-    listActions.visit('/products');
+  it('gives a shelf to every project, numbered, with its cartridge and what it is', () => {
+    listActions.visit('/projects');
     listPage.contents().should('deep.equal', [
       {
         id: 'row-fixture-private',
         no: '01 / 02',
-        name: 'Fixture private product',
-        to: '/products/fixture-private',
+        name: 'Fixture private project',
+        to: '/projects/fixture-private',
         cartridge: {
-          title: 'Fixture private product',
+          title: 'Fixture private project',
           kind: 'Fixture web app',
           badge: 'Private source',
           emblem: 'window',
           hue: '1',
         },
-        lead: 'Fixture tagline for a product whose source is private.',
+        lead: 'Fixture tagline for a project whose source is private.',
         summary:
-          'A made-up product with no repository, only the required keys and one tall screenshot.',
+          'A made-up project with no repository, only the required keys and one tall screenshot.',
         stack: ['PostgreSQL'],
       },
       {
         id: 'row-fixture-app',
         no: '02 / 02',
         name: 'Fixture app',
-        to: '/products/fixture-app',
+        to: '/projects/fixture-app',
         cartridge: {
           title: 'Fixture app',
           kind: 'Fixture desktop app',
@@ -59,22 +59,22 @@ describe('The lists', () => {
           emblem: 'window',
           hue: '2',
         },
-        lead: 'Fixture tagline for an open-source product.',
+        lead: 'Fixture tagline for an open-source project.',
         summary:
-          'A made-up open-source product with a repository, a licence, a badge, extra links and three screenshots.',
+          'A made-up open-source project with a repository, a licence, a badge, extra links and three screenshots.',
         stack: ['TypeScript', 'Vitest'],
       },
     ]);
   });
 
-  it('gives a shelf to every case study and side project, with a tagline where there is one', () => {
-    listActions.visit('/side-projects');
+  it('gives a shelf to every case study and side quest, with a tagline where there is one', () => {
+    listActions.visit('/side-quests');
     listPage.contents().should('deep.equal', [
       {
         id: 'row-fixture-public',
         no: '01 / 07',
         name: 'Fixture public study',
-        to: '/side-projects/fixture-public',
+        to: '/side-quests/fixture-public',
         cartridge: {
           title: 'Fixture public study',
           kind: '',
@@ -91,7 +91,7 @@ describe('The lists', () => {
         id: 'row-fixture-sanitized',
         no: '02 / 07',
         name: 'Fixture sanitized study',
-        to: '/side-projects/fixture-sanitized',
+        to: '/side-quests/fixture-sanitized',
         cartridge: {
           title: 'Fixture sanitized study',
           kind: '',
@@ -108,7 +108,7 @@ describe('The lists', () => {
         id: 'row-fixture-private',
         no: '03 / 07',
         name: 'Fixture private study',
-        to: '/side-projects/fixture-private',
+        to: '/side-quests/fixture-private',
         cartridge: {
           title: 'Fixture private study',
           kind: '',
@@ -124,7 +124,7 @@ describe('The lists', () => {
         id: 'row-fixture-tool',
         no: '04 / 07',
         name: 'Fixture tool',
-        to: '/side-projects/fixture-tool',
+        to: '/side-quests/fixture-tool',
         cartridge: {
           title: 'Fixture tool',
           kind: 'Fixture command-line tool',
@@ -132,16 +132,16 @@ describe('The lists', () => {
           emblem: 'code',
           hue: '4',
         },
-        lead: 'Fixture tagline for a side project with a licence and a screenshot.',
+        lead: 'Fixture tagline for a side quest with a licence and a screenshot.',
         summary:
-          'A made-up side project with a repository, a licence, its own button, a link and a screenshot.',
+          'A made-up side quest with a repository, a licence, its own button, a link and a screenshot.',
         stack: ['Python', 'pytest'],
       },
       {
         id: 'row-fixture-live',
         no: '05 / 07',
         name: 'Fixture live study',
-        to: '/side-projects/fixture-live',
+        to: '/side-quests/fixture-live',
         cartridge: {
           title: 'Fixture live study',
           kind: '',
@@ -150,30 +150,30 @@ describe('The lists', () => {
           hue: '5',
         },
         lead: '',
-        summary: 'A private fixture study of a product with a live site and no repository.',
+        summary: 'A private fixture study of a project with a live site and no repository.',
         stack: ['Docker'],
       },
       {
         id: 'row-fixture-gadget',
         no: '06 / 07',
         name: 'Fixture gadget',
-        to: '/side-projects/fixture-gadget',
+        to: '/side-quests/fixture-gadget',
         cartridge: {
           title: 'Fixture gadget',
-          kind: 'Fixture hardware project',
+          kind: 'Fixture hardware quest',
           badge: 'Private source',
           emblem: 'code',
           hue: '1',
         },
-        lead: 'Fixture tagline for a side project with no repository.',
-        summary: 'A made-up side project with no repository, no button, no link and no screenshot.',
+        lead: 'Fixture tagline for a side quest with no repository.',
+        summary: 'A made-up side quest with no repository, no button, no link and no screenshot.',
         stack: ['3D printing'],
       },
       {
         id: 'row-fixture-script',
         no: '07 / 07',
         name: 'Fixture script',
-        to: '/side-projects/fixture-script',
+        to: '/side-quests/fixture-script',
         cartridge: {
           title: 'Fixture script',
           kind: 'Fixture script',
@@ -183,7 +183,7 @@ describe('The lists', () => {
         },
         lead: 'Fixture tagline for a repository with no licence.',
         summary:
-          'A made-up side project with a repository, no licence, no screenshot and no button of its own.',
+          'A made-up side quest with a repository, no licence, no screenshot and no button of its own.',
         stack: ['PowerShell'],
       },
     ]);
@@ -229,15 +229,15 @@ describe('The lists', () => {
   });
 
   it('tells a screen reader the name once, the facts, the lead, the summary and the stack', () => {
-    listActions.visit('/products');
+    listActions.visit('/projects');
     listPage
       .announced('Fixture app')
       .should('deep.equal', [
         'Fixture app',
         'Fixture desktop app',
         'Open source',
-        'Fixture tagline for an open-source product.',
-        'A made-up open-source product with a repository, a licence, a badge, extra links and three screenshots.',
+        'Fixture tagline for an open-source project.',
+        'A made-up open-source project with a repository, a licence, a badge, extra links and three screenshots.',
         'TypeScript',
         'Vitest',
       ]);
@@ -246,16 +246,16 @@ describe('The lists', () => {
   describe('an entry’s colour', () => {
     for (const { list, name, path, deck } of [
       {
-        list: '/products',
+        list: '/projects',
         name: 'Fixture app',
-        path: '/products/fixture-app',
+        path: '/projects/fixture-app',
         deck: 'Built and shipped',
       },
       {
-        list: '/side-projects',
+        list: '/side-quests',
         name: 'Fixture tool',
-        path: '/side-projects/fixture-tool',
-        deck: 'Side projects',
+        path: '/side-quests/fixture-tool',
+        deck: 'Side quests',
       },
     ] as const) {
       it(`is one on the home page, on its list and in the slot of its page: ${name}`, () => {
@@ -317,7 +317,7 @@ describe('The lists', () => {
 
     it('shows only in a window at least 40rem tall', () => {
       siteActions.resizeTo(1280, 640);
-      listActions.visit('/side-projects');
+      listActions.visit('/side-quests');
       listPage.rail().should('be.visible');
       siteActions.resizeTo(1280, 639);
       listPage.rail().should('not.be.visible');
@@ -325,7 +325,7 @@ describe('The lists', () => {
 
     it('shows only in a window at least 56.25rem wide, where it lies beside the shelves', () => {
       siteActions.resizeTo(900, 800);
-      listActions.visit('/side-projects');
+      listActions.visit('/side-quests');
       listPage.rail().should('be.visible');
       listPage.railBesideTheShelves().should('be.at.least', -0.5);
       siteActions.resizeTo(899, 800);
@@ -356,7 +356,7 @@ describe('The lists', () => {
 
   // WebKit is given no Tab here, so the ring is looked for after the focus that a script gives.
   it('draws the ring round the whole shelf whose link has the focus', () => {
-    listActions.visit('/products');
+    listActions.visit('/projects');
     listActions.focusEntry('Fixture app');
     listPage.outlines('Fixture app').should('deep.equal', { shelf: 'solid', link: 'none' });
   });
@@ -365,9 +365,9 @@ describe('The lists', () => {
     for (const part of ['title line', 'cartridge', 'text'] as const) {
       it(`opens the entry's page from its ${part}`, () => {
         siteActions.resizeTo(1280, 800);
-        listActions.visit('/side-projects');
+        listActions.visit('/side-quests');
         listActions.clickShelf('Fixture public study', part);
-        sitePage.address().should('eq', '/side-projects/fixture-public');
+        sitePage.address().should('eq', '/side-quests/fixture-public');
       });
     }
 
@@ -375,14 +375,14 @@ describe('The lists', () => {
     for (const part of ['title line', 'text'] as const) {
       it(`opens it from the ${part} of a shelf that is only partly in view`, () => {
         siteActions.resizeTo(1280, 880);
-        listActions.visit('/side-projects');
+        listActions.visit('/side-quests');
         listPage.wholeShelf('Fixture sanitized study').should('eq', false);
         // Its stage is then drawn smaller, which paints it above an ordinary cover of the link.
         if (listPage.inChrome()) {
           listPage.stageScale('Fixture sanitized study').should('be.lessThan', 1);
         }
         listActions.clickShelf('Fixture sanitized study', part);
-        sitePage.address().should('eq', '/side-projects/fixture-sanitized');
+        sitePage.address().should('eq', '/side-quests/fixture-sanitized');
       });
     }
   });

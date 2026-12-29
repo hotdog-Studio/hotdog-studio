@@ -2,8 +2,8 @@ import { existsSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { ask, built, CONTAINER, firstAddress, get, isHashed, isPhoto } from './site';
 
-// The first product page of the build, such as /products/aim.
-const product = firstAddress('product page', (address) => /^\/products\/[^/]+$/.test(address));
+// The first project page of the build, such as /projects/aim.
+const project = firstAddress('project page', (address) => /^\/projects\/[^/]+$/.test(address));
 const photo = firstAddress('photo', isPhoto);
 const album = photo.replace(/\/[^/]+$/, '');
 const bytes = async (response: Response): Promise<Buffer> =>
@@ -17,7 +17,7 @@ describe('routing', () => {
   it.each([
     ['/', 'index.html'],
     ['/about', 'about/index.html'],
-    [product, `${product.slice(1)}/index.html`],
+    [project, `${project.slice(1)}/index.html`],
   ])('%s answers 200 with its own page and no redirect', async (path, file) => {
     const response = await get(path);
     expect([
@@ -30,7 +30,7 @@ describe('routing', () => {
 
   it.each([
     ['/about/', '/about'],
-    [`${product}/`, product],
+    [`${project}/`, project],
     [`${album}/`, album],
     ['/about/?from=a%20link&x=1', '/about?from=a%20link&x=1'],
     ['/about//', '/about'],

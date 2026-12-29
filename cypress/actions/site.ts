@@ -39,7 +39,7 @@ export function refuseBadges(): void {
   cy.answerBadges({ statusCode: 504, body: '' });
 }
 
-export function followNavLink(label: 'Products' | 'Side projects' | 'Photos' | 'About'): void {
+export function followNavLink(label: 'Projects' | 'Side quests' | 'Photos' | 'About'): void {
   sitePage.navLink(label).click();
 }
 

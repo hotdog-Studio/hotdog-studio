@@ -23,9 +23,9 @@ export interface QualitySummary {
   build: { number: string; commit: string; commitUrl: string; builtAt: string; ci: string };
   gates: Gate[];
   content: {
-    products: number;
+    projects: number;
     caseStudies: number;
-    sideProjects: number;
+    sideQuests: number;
     albums: number;
     photos: number;
     photosWithAlt: number;
@@ -114,10 +114,10 @@ function parseGate(value: unknown): Gate | undefined {
 
 function parseContent(value: unknown): QualitySummary['content'] | undefined {
   if (!isRecord(value)) return undefined;
-  const { products, caseStudies, sideProjects, albums, photos, photosWithAlt } = value;
-  if (!isCount(products) || !isCount(caseStudies) || !isCount(sideProjects)) return undefined;
+  const { projects, caseStudies, sideQuests, albums, photos, photosWithAlt } = value;
+  if (!isCount(projects) || !isCount(caseStudies) || !isCount(sideQuests)) return undefined;
   if (!isCount(albums) || !isCount(photos) || !isCount(photosWithAlt)) return undefined;
-  return { products, caseStudies, sideProjects, albums, photos, photosWithAlt };
+  return { projects, caseStudies, sideQuests, albums, photos, photosWithAlt };
 }
 
 /** The summary, rebuilt with only the keys above, or `undefined` for anything that is not one. */

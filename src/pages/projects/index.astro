@@ -1,0 +1,35 @@
+---
+import CartShelf from '../../components/CartShelf.astro';
+import ShelfList from '../../components/ShelfList.astro';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { rowId, withHues } from '../../lib/cartridge';
+import { getVisibleProjects } from '../../lib/project-entries';
+import { projectEntry } from '../../lib/projects';
+
+const projects = withHues(await getVisibleProjects()).map(({ item, hue }) => ({
+  ...projectEntry(item),
+  hue,
+  lead: item.data.tagline,
+  summary: item.data.summary,
+  stack: item.data.stack,
+}));
+---
+
+<BaseLayout
+  title="Projects"
+  description="Things I built and shipped. Each page has screenshots and says how the project is built and tested."
+>
+  <ShelfList
+    title="Projects"
+    count={projects.length}
+    lights={projects.map(({ href, name }) => ({ id: rowId(href), name }))}
+  >
+    <Fragment slot="line">
+      Things I built and shipped. Each page has screenshots and says how the project is built and
+      tested.
+    </Fragment>
+    {projects.map((project, index) => (
+      <CartShelf {...project} no={index + 1} of={projects.length} emblem="window" />
+    ))}
+  </ShelfList>
+</BaseLayout>

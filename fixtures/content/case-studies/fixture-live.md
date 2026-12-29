@@ -1,6 +1,6 @@
 ---
 title: Fixture live study
-summary: A private fixture study of a product with a live site and no repository.
+summary: A private fixture study of a project with a live site and no repository.
 source: private
 liveUrl: https://example.com/fixture-live
 stack: [Docker]
@@ -9,7 +9,7 @@ order: 5
 
 ## Context
 
-This fixture stands in for a product that has a live site.
+This fixture stands in for a project that has a live site.
 
 ## Problem
 

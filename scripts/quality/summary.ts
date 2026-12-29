@@ -24,7 +24,7 @@ import {
   type MeasuredPage,
 } from './gates';
 import { countJUnit, sum, type Counts } from './junit';
-import { buildOf, contentOf, gatesOf, splitSideProjectPages, verdict } from './summarise';
+import { buildOf, contentOf, gatesOf, splitSideQuestPages, verdict } from './summarise';
 
 const JUNIT = 'reports/junit';
 const LIGHTHOUSE = 'reports/lighthouse';
@@ -34,8 +34,8 @@ const LIGHTHOUSE = 'reports/lighthouse';
  */
 const OUT = 'reports/quality';
 const SUMMARY = `${OUT}/summary.json`;
-/** The side projects' sources, which tell their pages from the case studies'. */
-const SIDE_PROJECTS = 'src/content/side-projects';
+/** The side quests' sources, which tell their pages from the case studies'. */
+const SIDE_QUESTS = 'src/content/side-quests';
 
 /** A JSON file parsed, or `undefined` when it is not there. One that does not parse is named. */
 function json<T>(file: string): T | undefined {
@@ -117,15 +117,15 @@ function gateResults(): Record<string, GateResult> {
 function content(): QualitySummary['content'] {
   const manifest = json<PhotoManifest>(PHOTO_MANIFEST);
   // `builtPages` reads the manifest itself, and throws where there is none.
-  const { products, sideProjectPages } = manifest
+  const { projects, sideQuestPages } = manifest
     ? builtPages('dist')
-    : { products: [], sideProjectPages: [] };
-  const sideProjectIds = readdirSync(SIDE_PROJECTS)
+    : { projects: [], sideQuestPages: [] };
+  const sideQuestIds = readdirSync(SIDE_QUESTS)
     .filter((file) => file.endsWith('.md'))
     .map((file) => file.slice(0, -'.md'.length));
   return contentOf({
-    products,
-    ...splitSideProjectPages(sideProjectPages, sideProjectIds),
+    projects,
+    ...splitSideQuestPages(sideQuestPages, sideQuestIds),
     albums: manifest?.albums ?? [],
   });
 }

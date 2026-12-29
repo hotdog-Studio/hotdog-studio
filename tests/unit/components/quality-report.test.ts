@@ -33,9 +33,9 @@ const summary = (gates: Gate[]): QualitySummary => ({
   },
   gates,
   content: {
-    products: 3,
+    projects: 3,
     caseStudies: 1,
-    sideProjects: 4,
+    sideQuests: 4,
     albums: 2,
     photos: 30,
     photosWithAlt: 28,
@@ -79,9 +79,9 @@ describe('QualityReport', () => {
       true,
     ]);
     expect(texts(root, '[data-quality-content] dt')).toEqual([
-      'Products',
+      'Projects',
       'Case studies',
-      'Side projects',
+      'Side quests',
       'Albums',
       'Photos',
       'Photos with alt text',
@@ -106,9 +106,9 @@ describe('QualityReport', () => {
       ['In this build'],
     ]);
     expect(attributes(root, '[data-quality-content] dd', 'data-count')).toEqual([
-      'products',
+      'projects',
       'caseStudies',
-      'sideProjects',
+      'sideQuests',
       'albums',
       'photos',
       'photosWithAlt',

@@ -7,8 +7,8 @@ import * as deckPage from '../pages/deck';
 import * as shelvesPage from '../pages/shelves';
 import * as sitePage from '../pages/site';
 
-const PRODUCTS = 'Built and shipped';
-const SIDE = 'Side projects';
+const PROJECTS = 'Built and shipped';
+const SIDE = 'Side quests';
 
 const FIRST = 'Fixture public study';
 const SECOND = 'Fixture sanitized study';
@@ -27,20 +27,20 @@ const AT_TWO = ['-2', '-1', '0', '1', '2', 'out', 'out'];
 function open(): void {
   clockActions.takeClock();
   shelvesActions.visit('/');
-  deckPage.deck(PRODUCTS).should('have.attr', 'data-deck-live');
+  deckPage.deck(PROJECTS).should('have.attr', 'data-deck-live');
   deckPage.deck(SIDE).should('have.attr', 'data-deck-live');
 }
 
 // Waits for the page to say that all of a deck's shelf is in view, and that it is the one the page
 // is on.
-function seen(deck: typeof PRODUCTS | typeof SIDE): void {
+function seen(deck: typeof PROJECTS | typeof SIDE): void {
   shelvesPage
     .lastShelfChange()
     .should('deep.equal', { id: shelvesPage.SHELF_IDS[deck], whole: true });
 }
 
 // Brings the page to a deck's shelf, as a link to it does: a phone has no rail.
-function bring(deck: typeof PRODUCTS | typeof SIDE): void {
+function bring(deck: typeof PROJECTS | typeof SIDE): void {
   siteActions.jumpTo(shelvesPage.SHELF_IDS[deck]);
   seen(deck);
 }
@@ -56,34 +56,34 @@ function expectOneSize(apart: Record<'title' | 'facts' | 'height' | 'width', num
 describe('Card decks', () => {
   it('start with the first card in front, with no button, and nothing said', () => {
     open();
-    for (const deck of [PRODUCTS, SIDE] as const) {
+    for (const deck of [PROJECTS, SIDE] as const) {
       deckPage.controls(deck).should('have.length', 0);
       deckPage.status(deck).should('eq', '');
     }
-    deckPage.positions(PRODUCTS).should('deep.equal', ['0', '1']);
+    deckPage.positions(PROJECTS).should('deep.equal', ['0', '1']);
     deckPage.positions(SIDE).should('deep.equal', AT_THE_START);
   });
 
   it('bring a card behind to the front for a click on it, staying on the page, and open the front one', () => {
     open();
-    deckActions.clickCardBehind(PRODUCTS, 'Fixture app');
-    deckPage.frontName(PRODUCTS).should('eq', 'Fixture app');
-    deckPage.status(PRODUCTS).should('eq', 'Card 2 of 2: Fixture app');
+    deckActions.clickCardBehind(PROJECTS, 'Fixture app');
+    deckPage.frontName(PROJECTS).should('eq', 'Fixture app');
+    deckPage.status(PROJECTS).should('eq', 'Card 2 of 2: Fixture app');
     deckActions.clickCardBehind(SIDE, LAST);
     deckPage.frontName(SIDE).should('eq', LAST);
     deckPage.status(SIDE).should('eq', 'Card 7 of 7: Fixture script');
     sitePage.address().should('eq', '/');
-    deckActions.clickCard(PRODUCTS, 'Fixture app');
+    deckActions.clickCard(PROJECTS, 'Fixture app');
     // The cartridge goes to the slot first, and the link is followed from a timer, which is the test's.
     clockActions.passTime(10_000);
-    sitePage.address().should('eq', '/products/fixture-app');
+    sitePage.address().should('eq', '/projects/fixture-app');
   });
 
   it('leave a click that no pointer made to the link it is on, on a card behind too', () => {
     open();
     deckActions.activateLink(SIDE, LAST);
     clockActions.passTime(10_000);
-    sitePage.address().should('eq', '/side-projects/fixture-script');
+    sitePage.address().should('eq', '/side-quests/fixture-script');
   });
 
   it(
@@ -119,11 +119,11 @@ describe('Card decks', () => {
     deckActions.drag(SIDE, LAST, { x: -120 }, { pointerType: 'pen' });
     deckPage.positions(SIDE).should('deep.equal', AT_THE_START);
     deckPage.status(SIDE).should('eq', 'Card 1 of 7: Fixture public study');
-    deckActions.swipeOn(PRODUCTS);
-    deckPage.frontName(PRODUCTS).should('eq', 'Fixture app');
-    deckPage.status(PRODUCTS).should('eq', 'Card 2 of 2: Fixture app');
-    deckActions.swipeOn(PRODUCTS);
-    deckPage.frontName(PRODUCTS).should('eq', 'Fixture private product');
+    deckActions.swipeOn(PROJECTS);
+    deckPage.frontName(PROJECTS).should('eq', 'Fixture app');
+    deckPage.status(PROJECTS).should('eq', 'Card 2 of 2: Fixture app');
+    deckActions.swipeOn(PROJECTS);
+    deckPage.frontName(PROJECTS).should('eq', 'Fixture private project');
     // Each deck turns by itself alone, and a turn moves no card in the page.
     deckPage.status(SIDE).should('eq', 'Card 1 of 7: Fixture public study');
     deckPage.cardNames(SIDE).should('deep.equal', NAMES);
@@ -173,7 +173,7 @@ describe('Card decks', () => {
       deckPage.status(SIDE).should('eq', '');
       clockActions.passTime(60_000);
       deckPage.positions(SIDE).should('deep.equal', ONE_ON);
-      deckPage.positions(PRODUCTS).should('deep.equal', ['0', '1']);
+      deckPage.positions(PROJECTS).should('deep.equal', ['0', '1']);
     });
 
     // The shelf after it shares the end of the page with it in a window as tall as this.
@@ -188,7 +188,7 @@ describe('Card decks', () => {
       deckPage.positions(SIDE).should('deep.equal', AT_THE_START);
       clockActions.passTime(1);
       deckPage.positions(SIDE).should('deep.equal', ONE_ON);
-      deckPage.positions(PRODUCTS).should('deep.equal', ['0', '1']);
+      deckPage.positions(PROJECTS).should('deep.equal', ['0', '1']);
     });
 
     it('turns once more when the page has been on another shelf and come back', () => {
@@ -196,9 +196,9 @@ describe('Card decks', () => {
       bring(SIDE);
       clockActions.passTime(900);
       deckPage.positions(SIDE).should('deep.equal', ONE_ON);
-      bring(PRODUCTS);
+      bring(PROJECTS);
       clockActions.passTime(900);
-      deckPage.positions(PRODUCTS).should('deep.equal', ['1', '0']);
+      deckPage.positions(PROJECTS).should('deep.equal', ['1', '0']);
       bring(SIDE);
       clockActions.passTime(900);
       deckPage.positions(SIDE).should('deep.equal', AT_TWO);
@@ -210,7 +210,7 @@ describe('Card decks', () => {
       open();
       shelvesPage.lastShelfChange().should('deep.equal', { id: 'built-and-shipped', whole: false });
       clockActions.passTime(60_000);
-      deckPage.positions(PRODUCTS).should('deep.equal', ['0', '1']);
+      deckPage.positions(PROJECTS).should('deep.equal', ['0', '1']);
       deckPage.positions(SIDE).should('deep.equal', AT_THE_START);
     });
 
@@ -241,7 +241,7 @@ describe('Card decks', () => {
         clockActions.passTime(900);
         deckPage.positions(SIDE).should('deep.equal', AT_THE_START);
         shelvesActions.moveThePointerAway();
-        bring(PRODUCTS);
+        bring(PROJECTS);
         bring(SIDE);
         clockActions.passTime(900);
         deckPage.positions(SIDE).should('deep.equal', ONE_ON);
@@ -265,7 +265,7 @@ describe('Card decks', () => {
         deckPage.positions(SIDE).should('deep.equal', positions);
       }
       deckPage.status(SIDE).should('eq', '');
-      deckPage.positions(PRODUCTS).should('deep.equal', ['0', '1']);
+      deckPage.positions(PROJECTS).should('deep.equal', ['0', '1']);
     });
 
     // cy.press() sends the key through the browser itself, which Cypress cannot do in WebKit.
@@ -298,7 +298,7 @@ describe('Card decks', () => {
       siteActions.focus(sitePage.navLink('About'));
       deckActions.pressArrow(sitePage.navLink('About'), 'ArrowRight');
       deckPage.keyWasLeftToTheBrowser().should('eq', true);
-      deckPage.positions(PRODUCTS).should('deep.equal', ['0', '1']);
+      deckPage.positions(PROJECTS).should('deep.equal', ['0', '1']);
       deckPage.positions(SIDE).should('deep.equal', AT_THE_START);
       sitePage.navLink('About').should('have.focus');
     });
@@ -307,9 +307,9 @@ describe('Card decks', () => {
   describe('with cartridges of two faces', () => {
     it('show the B side of the front one and the A side of the others, and again after a turn', () => {
       open();
-      deckPage.faces(PRODUCTS).should('deep.equal', ['B', 'A']);
-      deckActions.swipeOn(PRODUCTS);
-      deckPage.faces(PRODUCTS).should('deep.equal', ['A', 'B']);
+      deckPage.faces(PROJECTS).should('deep.equal', ['B', 'A']);
+      deckActions.swipeOn(PROJECTS);
+      deckPage.faces(PROJECTS).should('deep.equal', ['A', 'B']);
       deckPage.faces(SIDE).should('deep.equal', ['B', 'A', 'A', 'A', 'A', 'A', 'A']);
       // The next one has no picture, so one face.
       deckActions.swipeOn(SIDE);
@@ -337,11 +337,11 @@ describe('Card decks', () => {
 
     it('bring the front picture up behind them, and draw none for a card without one', () => {
       open();
-      deckPage.frontPicture(PRODUCTS).then((first) => {
-        deckPage.pictureBehind(PRODUCTS).should('eq', first);
-        deckActions.swipeOn(PRODUCTS);
-        deckPage.frontName(PRODUCTS).should('eq', 'Fixture app');
-        deckPage.pictureBehind(PRODUCTS).should('not.eq', first).and('not.eq', '');
+      deckPage.frontPicture(PROJECTS).then((first) => {
+        deckPage.pictureBehind(PROJECTS).should('eq', first);
+        deckActions.swipeOn(PROJECTS);
+        deckPage.frontName(PROJECTS).should('eq', 'Fixture app');
+        deckPage.pictureBehind(PROJECTS).should('not.eq', first).and('not.eq', '');
       });
       deckPage.pictureBehind(SIDE).should('not.eq', '');
       deckActions.swipeOn(SIDE);
@@ -356,22 +356,22 @@ describe('Card decks', () => {
 
     it('keep each backdrop where its card is', () => {
       open();
-      deckPage.backdropPositions(PRODUCTS).should('deep.equal', ['0', '1']);
+      deckPage.backdropPositions(PROJECTS).should('deep.equal', ['0', '1']);
       deckPage.backdropPositions(SIDE).should('deep.equal', AT_THE_START);
       deckActions.swipeBack(SIDE);
       deckPage.backdropPositions(SIDE).should('deep.equal', ONE_BACK);
       deckActions.swipeOn(SIDE);
       deckActions.swipeOn(SIDE);
       deckPage.backdropPositions(SIDE).should('deep.equal', ONE_ON);
-      deckActions.swipeOn(PRODUCTS);
-      deckPage.backdropPositions(PRODUCTS).should('deep.equal', ['1', '0']);
+      deckActions.swipeOn(PROJECTS);
+      deckPage.backdropPositions(PROJECTS).should('deep.equal', ['1', '0']);
     });
 
     for (const width of [1280, 390, 320]) {
       it(`fill the whole stage with the front picture, cut to it, at ${width} wide`, () => {
         siteActions.resizeTo(width, 800);
         open();
-        for (const deck of [PRODUCTS, SIDE] as const) {
+        for (const deck of [PROJECTS, SIDE] as const) {
           deckPage.leftFreeBehind(deck).should(({ across, down, fit }) => {
             // The stage's own line, on either side.
             expect(across, 'free beside the picture').to.be.closeTo(0, 2.5);
@@ -385,7 +385,7 @@ describe('Card decks', () => {
     // The browser then draws the file it already has, larger: a backdrop costs no download.
     it('ask for the same files behind the cartridges as on them', () => {
       open();
-      for (const name of [PRODUCTS, SIDE] as const) {
+      for (const name of [PROJECTS, SIDE] as const) {
         deckPage.cardPictureRequests(name).then((requests) => {
           expect(requests.some((request) => request !== '')).to.equal(true);
           deckPage.backdropPictureRequests(name).should('deep.equal', requests);
@@ -396,7 +396,7 @@ describe('Card decks', () => {
     // The link covers the whole cartridge, whichever face is showing.
     it('open the front one for a click anywhere on it', () => {
       open();
-      for (const name of [PRODUCTS, SIDE] as const) {
+      for (const name of [PROJECTS, SIDE] as const) {
         deckActions.scrollTo(name);
         deckPage.frontShareOnItsLink(name).should('eq', 1);
         deckActions.swipeOn(name);
@@ -407,11 +407,11 @@ describe('Card decks', () => {
 
     it('turn over the card of a deck of one too, which the arrow keys leave as it is', () => {
       clockActions.takeClock();
-      deckActions.visitWithOneProduct();
-      deckPage.positions(PRODUCTS).should('deep.equal', ['0']);
-      deckPage.faces(PRODUCTS).should('deep.equal', ['B']);
-      deckActions.focusCard(PRODUCTS, 'Fixture private product');
-      deckActions.pressArrow(deckPage.link(PRODUCTS, 'Fixture private product'), 'ArrowRight');
+      deckActions.visitWithOneProject();
+      deckPage.positions(PROJECTS).should('deep.equal', ['0']);
+      deckPage.faces(PROJECTS).should('deep.equal', ['B']);
+      deckActions.focusCard(PROJECTS, 'Fixture private project');
+      deckActions.pressArrow(deckPage.link(PROJECTS, 'Fixture private project'), 'ArrowRight');
       deckPage.keyWasLeftToTheBrowser().should('eq', true);
     });
 
@@ -419,7 +419,7 @@ describe('Card decks', () => {
       it(`have the title, and the box over it, at one height on both faces, at ${width} wide`, () => {
         siteActions.resizeTo(width, 800);
         open();
-        for (const deck of [PRODUCTS, SIDE] as const) {
+        for (const deck of [PROJECTS, SIDE] as const) {
           deckPage.betweenTheFaces(deck).should((cards) => {
             expect(cards).to.have.length.greaterThan(1);
             for (const apart of cards) expectOneSize(apart);
@@ -444,12 +444,12 @@ describe('Card decks', () => {
   });
 
   describe('in their two layouts', () => {
-    // The fixture has two products, too few to stand two to a side: the side projects' seven are laid
+    // The fixture has two projects, too few to stand two to a side: the side quests' seven are laid
     // out as a fan for these.
     it('stand in a fan where there is room, two to each side in view', () => {
       siteActions.resizeTo(1280, 800);
       clockActions.takeClock();
-      deckActions.visitWithTheSideProjectsAsAFan();
+      deckActions.visitWithTheSideQuestsAsAFan();
       deckPage.deck(SIDE).should('have.attr', 'data-deck-live');
       deckActions.scrollTo(SIDE);
       deckPage.standing(SIDE).should((cards) => {
@@ -466,19 +466,19 @@ describe('Card decks', () => {
     it('stand as they did where the fan has no room', () => {
       siteActions.resizeTo(390, 844);
       clockActions.takeClock();
-      deckActions.visitWithTheSideProjectsAsAFan();
+      deckActions.visitWithTheSideQuestsAsAFan();
       deckPage.deck(SIDE).should('have.attr', 'data-deck-live');
       deckPage.veils(SIDE).should('deep.equal', ['0', '0.16', '0.42', '0', '0', '0.42', '0.16']);
     });
 
     for (const width of [1280, 390]) {
-      it(`lie in a pile, the side projects, each askew, higher or lower, and the front one straight, at ${width} wide`, () => {
+      it(`lie in a pile, the side quests, each askew, higher or lower, and the front one straight, at ${width} wide`, () => {
         siteActions.resizeTo(width, 800);
         open();
         deckPage.tilts(SIDE).should('deep.equal', [0, 6, -5, 0, 0, 9, -7.5]);
         deckPage.drops(SIDE).should('deep.equal', [0, 16, -20, 0, 0, 22, -12]);
         deckPage.veils(SIDE).should('deep.equal', ['0', '0.1', '0.28', '0', '0', '0.28', '0.1']);
-        deckPage.tilts(PRODUCTS).should('deep.equal', [0, 0]);
+        deckPage.tilts(PROJECTS).should('deep.equal', [0, 0]);
         deckActions.swipeOn(SIDE);
         deckPage.tilts(SIDE).should('deep.equal', [-7.5, 0, 6, -5, 0, 0, 9]);
       });
@@ -497,9 +497,9 @@ describe('Card decks', () => {
     }
   });
 
-  it('wear the emblem of their kind, a window for a product and the code mark for the rest', () => {
+  it('wear the emblem of their kind, a window for a project and the code mark for the rest', () => {
     open();
-    deckPage.emblems(PRODUCTS).should('deep.equal', ['window window', 'window window']);
+    deckPage.emblems(PROJECTS).should('deep.equal', ['window window', 'window window']);
     // Two faces for a card with a picture, one for a card without.
     deckPage
       .emblems(SIDE)
@@ -518,7 +518,7 @@ describe('Card decks', () => {
   it('show each card’s backdrop in the colour of its cartridge', () => {
     open();
     for (const [deck, hues] of [
-      [PRODUCTS, ['1', '2']],
+      [PROJECTS, ['1', '2']],
       [SIDE, ['1', '2', '3', '4', '5', '1', '2']],
     ] as const) {
       deckPage.cartridgeHues(deck).should('deep.equal', hues);
@@ -533,7 +533,7 @@ describe('Card decks', () => {
     it(`lay the B side out as the A side, with the description on a panel, at ${width} wide`, () => {
       siteActions.resizeTo(width, height);
       open();
-      for (const deck of [PRODUCTS, SIDE] as const) {
+      for (const deck of [PROJECTS, SIDE] as const) {
         deckPage.frontSides(deck).should((sides) => {
           const { emblem, title, facts, panel, words, pageWords, inset } = sides;
           expect(emblem[1], 'emblem from its edge').to.be.closeTo(emblem[0], 0.5);
@@ -550,7 +550,7 @@ describe('Card decks', () => {
 
   it('show the front one from behind, with no pins and its emblem mirrored, and its words not', () => {
     open();
-    for (const deck of [PRODUCTS, SIDE] as const) {
+    for (const deck of [PROJECTS, SIDE] as const) {
       deckPage.frontSides(deck).should(({ pins, emblemWay, wordsMirrored }) => {
         expect(pins, 'strips of pins on the A side and the B side').to.deep.equal([1, 0]);
         expect(emblemWay, 'the emblem of each, -1 for mirrored').to.deep.equal([1, -1]);
@@ -570,12 +570,12 @@ describe('Card decks', () => {
       chromeActions.showPrinted();
       deckPage.backdrops(SIDE).should('have.length', NAMES.length).and('not.be.visible');
       // One title, one facts line and one description, and of the cartridge one top band and pins.
-      deckPage.partsDrawn(PRODUCTS).should('deep.equal', Array(2).fill('1 1 1 2'));
+      deckPage.partsDrawn(PROJECTS).should('deep.equal', Array(2).fill('1 1 1 2'));
       deckPage.partsDrawn(SIDE).should('deep.equal', Array(NAMES.length).fill('1 1 1 2'));
       // With a picture, the description is under the cartridge; without one, on it.
       const pictured = 'band wide picture under link';
       const bare = 'band wide - on link';
-      deckPage.lyingFlat(PRODUCTS).should('deep.equal', [pictured, pictured]);
+      deckPage.lyingFlat(PROJECTS).should('deep.equal', [pictured, pictured]);
       deckPage
         .lyingFlat(SIDE)
         .should('deep.equal', [pictured, bare, bare, pictured, bare, bare, pictured]);
@@ -590,9 +590,9 @@ describe('Card decks', () => {
     it('still end with the B side of the front one showing, and the A side of the others', () => {
       chromeActions.showIn('light');
       open();
-      deckPage.faces(PRODUCTS).should('deep.equal', ['B', 'A']);
-      deckActions.swipeOn(PRODUCTS);
-      deckPage.faces(PRODUCTS).should('deep.equal', ['A', 'B']);
+      deckPage.faces(PROJECTS).should('deep.equal', ['B', 'A']);
+      deckActions.swipeOn(PROJECTS);
+      deckPage.faces(PROJECTS).should('deep.equal', ['A', 'B']);
     });
 
     it('make no turn by themselves', () => {

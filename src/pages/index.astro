@@ -12,24 +12,24 @@ import ShelfRail from '../components/ShelfRail.astro';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import { withHues } from '../lib/cartridge';
 import { loadPhotoManifest } from '../lib/photo-manifest';
-import { getVisibleProducts } from '../lib/product-entries';
-import { productEntry } from '../lib/products';
+import { getVisibleProjects } from '../lib/project-entries';
+import { projectEntry } from '../lib/projects';
 import { canonicalUrl, personJsonLd } from '../lib/seo';
-import { getSideProjectItems } from '../lib/side-project-entries';
+import { getSideQuestItems } from '../lib/side-quest-entries';
 import '../generated/photo-placeholders.css';
 
-const products = withHues(await getVisibleProducts()).map(({ item, hue }) => ({
-  ...productEntry(item),
+const projects = withHues(await getVisibleProjects()).map(({ item, hue }) => ({
+  ...projectEntry(item),
   summary: item.data.summary,
   hue,
 }));
-const sideProjects = withHues(await getSideProjectItems());
+const sideQuests = withHues(await getSideQuestItems());
 const newest = withHues((await loadPhotoManifest({ dev: import.meta.env.DEV })).albums)[0];
 
 // The shelves the page has, from the top down: a list with nothing in it has none.
 const shelves = [
-  { id: 'built-and-shipped', name: 'Built and shipped', holds: products.length > 0 },
-  { id: 'side-projects', name: 'Side projects', holds: sideProjects.length > 0 },
+  { id: 'built-and-shipped', name: 'Built and shipped', holds: projects.length > 0 },
+  { id: 'side-quests', name: 'Side quests', holds: sideQuests.length > 0 },
   { id: 'latest-photos', name: 'Latest photos', holds: newest !== undefined },
 ].filter(({ holds }) => holds);
 const numberOf = (id: string): number => shelves.findIndex((shelf) => shelf.id === id) + 1;
@@ -49,20 +49,20 @@ const numberOf = (id: string): number => shelves.findIndex((shelf) => shelf.id =
       heading="Built and shipped"
       no={numberOf('built-and-shipped')}
       of={shelves.length}
-      count={products.length}
+      count={projects.length}
     >
-      <a slot="end" class="shelf-all" href="/products">
-        All products
+      <a slot="end" class="shelf-all" href="/projects">
+        All projects
       </a>
       <Fragment slot="backdrops">
-        {products.map(({ cover, hue }, index) => (
-          <DeckBackdrop index={index} count={products.length} hue={hue}>
+        {projects.map(({ cover, hue }, index) => (
+          <DeckBackdrop index={index} count={projects.length} hue={hue}>
             <CartPicture src={cover} />
           </DeckBackdrop>
         ))}
       </Fragment>
-      {products.map(({ name, href, kind, badge, cover, summary, hue }, index) => (
-        <DeckCard index={index} count={products.length}>
+      {projects.map(({ name, href, kind, badge, cover, summary, hue }, index) => (
+        <DeckCard index={index} count={projects.length}>
           <Cartridge href={href} hue={hue} emblem="window" title={name} kind={kind} badge={badge}>
             <CartPicture slot="picture" src={cover} />
             <p class="summary">{summary}</p>
@@ -71,25 +71,25 @@ const numberOf = (id: string): number => shelves.findIndex((shelf) => shelf.id =
       ))}
     </CardDeck>
     <CardDeck
-      id="side-projects"
-      heading="Side projects"
-      no={numberOf('side-projects')}
+      id="side-quests"
+      heading="Side quests"
+      no={numberOf('side-quests')}
       of={shelves.length}
-      count={sideProjects.length}
+      count={sideQuests.length}
       layout="pile"
     >
-      <a slot="end" class="shelf-all" href="/side-projects">
-        All side projects
+      <a slot="end" class="shelf-all" href="/side-quests">
+        All side quests
       </a>
       <Fragment slot="backdrops">
-        {sideProjects.map(({ item: { cover, coverIsShot }, hue }, index) => (
-          <DeckBackdrop index={index} count={sideProjects.length} hue={hue}>
+        {sideQuests.map(({ item: { cover, coverIsShot }, hue }, index) => (
+          <DeckBackdrop index={index} count={sideQuests.length} hue={hue}>
             {cover && <CartPicture src={cover} centred={coverIsShot} />}
           </DeckBackdrop>
         ))}
       </Fragment>
-      {sideProjects.map(({ item, hue }, index) => (
-        <DeckCard index={index} count={sideProjects.length}>
+      {sideQuests.map(({ item, hue }, index) => (
+        <DeckCard index={index} count={sideQuests.length}>
           <Cartridge
             href={item.href}
             hue={hue}

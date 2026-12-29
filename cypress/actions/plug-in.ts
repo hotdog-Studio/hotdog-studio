@@ -1,7 +1,7 @@
 // What a visitor does that takes a cartridge out of the slot, and the animations of it held where a
 // test wants them.
 import { scripted } from '../pages/plug-in';
-import * as productPage from '../pages/product';
+import * as projectPage from '../pages/project';
 import * as sitePage from '../pages/site';
 import * as slotBarPage from '../pages/slot-bar';
 import * as click from '../support/default-action';
@@ -112,7 +112,7 @@ export function followSkipLink(): void {
 }
 
 export function followRepositoryLink(): void {
-  productPage.headerLink('Repository').click();
+  projectPage.headerLink('Repository').click();
 }
 
 /**
@@ -120,10 +120,10 @@ export function followRepositoryLink(): void {
  * of the picture viewer's listeners.
  */
 export function followFileLink(): void {
-  productPage.leadScreenshotLink().then(($link) => {
+  projectPage.leadScreenshotLink().then(($link) => {
     $link[0]?.replaceWith($link[0].cloneNode(true));
   });
-  productPage.leadScreenshotLink().click();
+  projectPage.leadScreenshotLink().click();
 }
 
 export function followNavLinkWithControl(label: 'Photos'): void {

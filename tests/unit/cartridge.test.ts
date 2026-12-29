@@ -53,8 +53,8 @@ describe('withHues', () => {
 
 describe('rowId', () => {
   it.each([
-    ['/products/aim', 'row-aim'],
-    ['/side-projects/import-photos', 'row-import-photos'],
+    ['/projects/aim', 'row-aim'],
+    ['/side-quests/import-photos', 'row-import-photos'],
     ['/photos/towpath-in-december', 'row-towpath-in-december'],
   ])('names the shelf of %s by its slug: %s', (href, id) => {
     expect(rowId(href)).toBe(id);

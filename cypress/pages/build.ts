@@ -6,12 +6,12 @@ export function routes(): string[] {
   return (Cypress.expose('routes') as string[] | undefined) ?? [];
 }
 
-// The address of the first product's page by name, as Lighthouse takes it.
-export function firstProduct(): string {
+// The address of the first project's page by name, as Lighthouse takes it.
+export function firstProject(): string {
   const first = routes()
-    .filter((route) => /^\/products\/[^/]+$/.test(route))
+    .filter((route) => /^\/projects\/[^/]+$/.test(route))
     .sort()[0];
-  if (first === undefined) throw new Error('The build has no product page');
+  if (first === undefined) throw new Error('The build has no project page');
   return first;
 }
 

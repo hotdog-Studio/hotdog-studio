@@ -8,7 +8,7 @@ import { settled } from '../support/settled';
 import * as read from './read';
 import * as sitePage from './site';
 
-export type DeckName = 'Built and shipped' | 'Side projects';
+export type DeckName = 'Built and shipped' | 'Side quests';
 
 /** The deck's section, which carries `data-deck-live` once its script has run. */
 export function deck(name: DeckName): Cypress.Chainable<JQuery<HTMLElement>> {

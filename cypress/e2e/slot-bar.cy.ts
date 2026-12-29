@@ -28,12 +28,12 @@ const ON_AN_ALBUM = '(max-width: 487px) 69vw, 21rem';
 const bandAt = (width: number): number => 46 * (width < 704 ? 0.6 : 0.4565);
 
 // The pages with no cartridge of their own.
-const EMPTY = ['/', '/products', '/side-projects', '/photos', '/about', '/quality', MISSING];
+const EMPTY = ['/', '/projects', '/side-quests', '/photos', '/about', '/quality', MISSING];
 
-// One item of each kind, none of them the first of its list, and a side project with no picture.
+// One item of each kind, none of them the first of its list, and a side quest with no picture.
 const ITEMS = [
   {
-    path: '/products/fixture-app',
+    path: '/projects/fixture-app',
     title: 'Fixture app',
     kind: 'Fixture desktop app',
     badge: 'Open source',
@@ -42,7 +42,7 @@ const ITEMS = [
     sizes: [IN_THE_SLOT],
   },
   {
-    path: '/side-projects/fixture-script',
+    path: '/side-quests/fixture-script',
     title: 'Fixture script',
     kind: 'Fixture script',
     badge: 'Public source',
@@ -51,7 +51,7 @@ const ITEMS = [
     sizes: [IN_THE_SLOT],
   },
   {
-    path: '/side-projects/fixture-private',
+    path: '/side-quests/fixture-private',
     title: 'Fixture private study',
     kind: '',
     badge: 'Private source',
@@ -60,9 +60,9 @@ const ITEMS = [
     sizes: [],
   },
   {
-    path: '/side-projects/fixture-gadget',
+    path: '/side-quests/fixture-gadget',
     title: 'Fixture gadget',
-    kind: 'Fixture hardware project',
+    kind: 'Fixture hardware quest',
     badge: 'Private source',
     emblem: 'code',
     hue: '1',
@@ -119,10 +119,10 @@ describe('The bar at the bottom of the page', () => {
     });
   }
 
-  it('draws a product and a side project as their cards on the home page do', () => {
+  it('draws a project and a side quest as their cards on the home page do', () => {
     for (const [deck, name, path] of [
-      ['Built and shipped', 'Fixture app', '/products/fixture-app'],
-      ['Side projects', 'Fixture script', '/side-projects/fixture-script'],
+      ['Built and shipped', 'Fixture app', '/projects/fixture-app'],
+      ['Side quests', 'Fixture script', '/side-quests/fixture-script'],
     ] as const) {
       homeActions.visit();
       deckPage.deck(deck).should('have.attr', 'data-deck-live');
@@ -154,7 +154,7 @@ describe('The bar at the bottom of the page', () => {
 
   // The stylesheet's own animations, held at each end in turn: nothing here waits for them.
   it('lets the cartridge into the slot as the page loads, and lights the light as it arrives', () => {
-    siteActions.visit('/products/fixture-app');
+    siteActions.visit('/projects/fixture-app');
     slotBarPage.animationNames().should('deep.equal', ['slot-bar-light', 'slot-bar-seat']);
     slotBarActions.holdWayInAtItsStart();
     slotBarPage.wayIn().should(({ barTop, cartFoot, light }) => {
@@ -178,7 +178,7 @@ describe('The bar at the bottom of the page', () => {
 
     it('has the cartridge in and the light on from the start, with no animation', () => {
       chromeActions.showIn('light');
-      siteActions.visit('/products/fixture-app');
+      siteActions.visit('/projects/fixture-app');
       slotBarPage.animationNames().should('deep.equal', []);
       sitePage.viewportSize().then(({ width }) => {
         slotBarPage.wayIn().should(({ barTop, cartTop, cartFoot, light }) => {
@@ -193,11 +193,11 @@ describe('The bar at the bottom of the page', () => {
     });
   });
 
-  for (const path of ['/', '/products/fixture-app']) {
+  for (const path of ['/', '/projects/fixture-app']) {
     it(`leaves nothing on ${path} under itself once it has the focus, on a phone`, () => {
       siteActions.resizeTo(390, 844);
       siteActions.visit(path);
-      if (path === '/') deckPage.deck('Side projects').should('have.attr', 'data-deck-live');
+      if (path === '/') deckPage.deck('Side quests').should('have.attr', 'data-deck-live');
       slotBarPage.focusableCount().then((count) => {
         expect(count).to.be.greaterThan(10);
         for (let index = 0; index < count; index += 1) {
@@ -245,8 +245,8 @@ describe('The bar at the bottom of the page', () => {
     [390, 844],
   ] as const) {
     for (const [path, name] of [
-      ['/products/fixture-app', 'Fixture private product'],
-      ['/side-projects/fixture-script', 'Fixture tool'],
+      ['/projects/fixture-app', 'Fixture private project'],
+      ['/side-quests/fixture-script', 'Fixture tool'],
     ] as const) {
       it(`brings all of a cartridge at the foot of ${path} clear of itself, ring and all, when its link in sight takes the focus, at ${width} wide`, () => {
         siteActions.resizeTo(width, height);
@@ -263,7 +263,7 @@ describe('The bar at the bottom of the page', () => {
   // The browser would bring in the link alone, which leaves the picture above it behind the header.
   it('brings all of a cartridge out from under the header, ring and all, when the focus comes back up to it', () => {
     siteActions.resizeTo(390, 500);
-    open('/side-projects/fixture-script');
+    open('/side-quests/fixture-script');
     slotBarActions.focusCartridgeFromAboveTheWindow('Fixture tool');
     slotBarPage.focusedCartridge().should((found) => {
       expect(found.tallerThanRoom, 'the cartridge is taller than the room').to.equal(false);
@@ -281,7 +281,7 @@ describe('The bar at the bottom of the page', () => {
       [1280, 260, slotBarActions.focusCartridgeCutByTheBar],
     ] as const) {
       siteActions.resizeTo(width, height);
-      open('/side-projects/fixture-script');
+      open('/side-quests/fixture-script');
       focus('Fixture tool');
       slotBarPage.focusedCartridge().should((found) => {
         expect(found.tallerThanRoom, 'the cartridge is taller than the room').to.equal(true);
@@ -293,7 +293,7 @@ describe('The bar at the bottom of the page', () => {
 
   it('leaves the page where it is when the focus is given back on a return to the window', () => {
     siteActions.resizeTo(390, 500);
-    open('/side-projects/fixture-script');
+    open('/side-quests/fixture-script');
     slotBarActions.focusCartridgeFromAboveTheBar('Fixture tool');
     slotBarActions.scrollToStart();
     sitePage.scrolled().should('equal', 0);
@@ -302,7 +302,7 @@ describe('The bar at the bottom of the page', () => {
   });
 
   it('leaves the whole footer above itself on a page scrolled to its end', () => {
-    for (const path of ['/', '/products/fixture-app', '/about', MISSING]) {
+    for (const path of ['/', '/projects/fixture-app', '/about', MISSING]) {
       open(path);
       siteActions.scrollToEnd();
       slotBarPage.footerUnderBar().should('be.at.most', 0.5);
@@ -322,7 +322,7 @@ describe('The bar at the bottom of the page', () => {
     afterEach(() => chromeActions.showAsUsual());
 
     it('has a line along its upper edge, and its cartridge one round its face', () => {
-      open('/products/fixture-app');
+      open('/projects/fixture-app');
       slotBarPage.edges().should('deep.equal', { bar: 'none', cartridge: 'none' });
       chromeActions.forceColours();
       slotBarPage.edges().should('deep.equal', { bar: 'solid', cartridge: 'solid' });
@@ -334,7 +334,7 @@ describe('The bar at the bottom of the page', () => {
     afterEach(() => chromeActions.showAsUsual());
 
     it('is not drawn, and no room is kept for it', () => {
-      siteActions.visit('/products/fixture-app');
+      siteActions.visit('/projects/fixture-app');
       slotBarPage.roomAtFoot().should('eq', '48px');
       chromeActions.showPrinted();
       slotBarPage.bar().should('not.be.visible');

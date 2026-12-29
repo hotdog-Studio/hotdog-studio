@@ -1,18 +1,18 @@
 /**
  * The main navigation (the About design, §4.1), in display order: About first, then the rest, as the
- * home page has its introduction, its products, its side projects and its photos.
+ * home page has its introduction, its projects, its side quests and its photos.
  */
 export const NAV_ITEMS = [
   { label: 'About', href: '/about' },
-  { label: 'Products', href: '/products' },
-  { label: 'Side projects', href: '/side-projects' },
+  { label: 'Projects', href: '/projects' },
+  { label: 'Side quests', href: '/side-quests' },
   { label: 'Photos', href: '/photos' },
 ] as const;
 
 /**
  * Whether `href` is the section `pathname` is in, which the header marks with
  * `aria-current="page"`. `/` matches only the home page. Any other `href` matches its own page and
- * every page under it, so Side projects stays current on a case study. One trailing slash is
+ * every page under it, so Side quests stays current on a case study. One trailing slash is
  * ignored.
  */
 export function isCurrent(pathname: string, href: string): boolean {

@@ -3,8 +3,8 @@ import { describe, expect, it } from 'vitest';
 import {
   aboutSchema,
   caseStudySchema,
-  sideProjectSchema,
-  productSchema,
+  sideQuestSchema,
+  projectSchema,
   SOURCES,
 } from '../../src/lib/content-schemas';
 
@@ -367,9 +367,9 @@ describe('aboutSchema', () => {
   });
 });
 
-const product = productSchema(z.string());
+const project = projectSchema(z.string());
 // Not the fixtures' values, so a schema that hard-codes them can't pass.
-const validProduct = {
+const validProject = {
   name: 'Tide Tracker',
   tagline: 'Tide tables in your terminal.',
   summary: 'A command-line tide table for the east coast.',
@@ -379,11 +379,11 @@ const validProduct = {
   screenshots: [{ src: './tide-tracker/main.png', alt: 'The tide table for Whitby.' }],
   order: 1,
 };
-const productIssues = (input: object) =>
-  product.safeParse({ ...validProduct, ...input }).error?.issues ?? [];
-const productPaths = (input: object) => productIssues(input).map((i) => i.path.join('.'));
+const projectIssues = (input: object) =>
+  project.safeParse({ ...validProject, ...input }).error?.issues ?? [];
+const projectPaths = (input: object) => projectIssues(input).map((i) => i.path.join('.'));
 const withoutKey = (key: string) =>
-  Object.fromEntries(Object.entries(validProduct).filter(([name]) => name !== key));
+  Object.fromEntries(Object.entries(validProject).filter(([name]) => name !== key));
 const OPEN = { repo: REPO, licence: 'MIT' };
 const releaseBadge = {
   label: 'release',
@@ -392,9 +392,9 @@ const releaseBadge = {
   width: 90,
 };
 
-describe('productSchema: required keys', () => {
-  it('accepts a product with only the required keys, and defaults draft to false', () => {
-    const parsed = product.parse(validProduct);
+describe('projectSchema: required keys', () => {
+  it('accepts a project with only the required keys, and defaults draft to false', () => {
+    const parsed = project.parse(validProject);
     expect(parsed.draft).toBe(false);
     expect([parsed.repo, parsed.licence, parsed.links, parsed.badges]).toEqual([
       undefined,
@@ -406,7 +406,7 @@ describe('productSchema: required keys', () => {
   it.each(['name', 'tagline', 'summary', 'kind', 'action', 'stack', 'screenshots', 'order'])(
     'requires %s',
     (key) => {
-      const issues = product.safeParse(withoutKey(key)).error?.issues ?? [];
+      const issues = project.safeParse(withoutKey(key)).error?.issues ?? [];
       expect(issues.map((i) => i.path.join('.'))).toEqual([key]);
     },
   );
@@ -415,111 +415,111 @@ describe('productSchema: required keys', () => {
     ['summary', 160],
     ['kind', 40],
   ] as const)('%s takes %i characters and not one more', (key, max) => {
-    expect(productPaths({ [key]: 'x'.repeat(max) })).toEqual([]);
-    expect(productPaths({ [key]: 'x'.repeat(max + 1) })).toEqual([key]);
+    expect(projectPaths({ [key]: 'x'.repeat(max) })).toEqual([]);
+    expect(projectPaths({ [key]: 'x'.repeat(max + 1) })).toEqual([key]);
   });
   it.each(['name', 'tagline', 'summary', 'kind'])('rejects an empty %s', (key) => {
-    expect(productPaths({ [key]: '' })).toEqual([key]);
+    expect(projectPaths({ [key]: '' })).toEqual([key]);
   });
   it('requires at least one stack entry and one screenshot, and no empty stack entry', () => {
-    expect(productPaths({ stack: [] })).toEqual(['stack']);
-    expect(productPaths({ stack: [''] })).toEqual(['stack.0']);
-    expect(productPaths({ screenshots: [] })).toEqual(['screenshots']);
+    expect(projectPaths({ stack: [] })).toEqual(['stack']);
+    expect(projectPaths({ stack: [''] })).toEqual(['stack.0']);
+    expect(projectPaths({ screenshots: [] })).toEqual(['screenshots']);
   });
   it('requires order to be a whole number', () => {
-    expect(productPaths({ order: 1.5 })).toEqual(['order']);
-    expect(productPaths({ order: '2' })).toEqual(['order']);
+    expect(projectPaths({ order: 1.5 })).toEqual(['order']);
+    expect(projectPaths({ order: '2' })).toEqual(['order']);
   });
 });
 
-describe('productSchema: repo, licence and badges', () => {
+describe('projectSchema: repo, licence and badges', () => {
   it.each([
     [undefined, undefined, true],
     [REPO, 'MIT', true],
     [REPO, undefined, false],
     [undefined, 'MIT', false],
   ])('repo=%s with licence=%s is valid: %s', (repo, licence, valid) => {
-    expect(product.safeParse({ ...validProduct, repo, licence }).success).toBe(valid);
+    expect(project.safeParse({ ...validProject, repo, licence }).success).toBe(valid);
   });
   it('reports a missing licence, and one with no repo, on the licence key, and says why', () => {
-    expect(productIssues({ repo: REPO }).map((i) => [i.path.join('.'), i.message])).toEqual([
-      ['licence', 'licence is required when the product has a repo'],
+    expect(projectIssues({ repo: REPO }).map((i) => [i.path.join('.'), i.message])).toEqual([
+      ['licence', 'licence is required when the project has a repo'],
     ]);
-    expect(productIssues({ licence: 'MIT' }).map((i) => [i.path.join('.'), i.message])).toEqual([
-      ['licence', 'licence is only allowed when the product has a repo'],
+    expect(projectIssues({ licence: 'MIT' }).map((i) => [i.path.join('.'), i.message])).toEqual([
+      ['licence', 'licence is only allowed when the project has a repo'],
     ]);
   });
   it('rejects an empty licence', () => {
-    expect(productPaths({ repo: REPO, licence: '' })).toEqual(['licence']);
+    expect(projectPaths({ repo: REPO, licence: '' })).toEqual(['licence']);
   });
   it('rejects the American spelling instead of dropping it, and names the key', () => {
-    expect(productIssues({ repo: REPO, license: 'MIT' })).toContainEqual(
+    expect(projectIssues({ repo: REPO, license: 'MIT' })).toContainEqual(
       unknownKeyIssue('license'),
     );
   });
   it.each(['javascript:alert(1)', 'mailto:me@example.com', 'github.com/example/tide-tracker'])(
     'rejects the non-web repo %s',
-    (repo) => expect(productPaths({ repo, licence: 'MIT' })).toEqual(['repo']),
+    (repo) => expect(projectPaths({ repo, licence: 'MIT' })).toEqual(['repo']),
   );
   it('allows badges only with a repo, and reports them on the badges key', () => {
-    expect(productPaths({ ...OPEN, badges: [releaseBadge] })).toEqual([]);
-    expect(productPaths({ badges: [releaseBadge] })).toEqual(['badges']);
-    expect(productPaths({ badges: [] })).toEqual(['badges']);
-    expect(productIssues({ badges: [] }).map((i) => i.message)).toEqual([
-      'badges are only allowed when the product has a repo',
+    expect(projectPaths({ ...OPEN, badges: [releaseBadge] })).toEqual([]);
+    expect(projectPaths({ badges: [releaseBadge] })).toEqual(['badges']);
+    expect(projectPaths({ badges: [] })).toEqual(['badges']);
+    expect(projectIssues({ badges: [] }).map((i) => i.message)).toEqual([
+      'badges are only allowed when the project has a repo',
     ]);
   });
   it('holds a badge to the badge hosts, and names the badge that is wrong', () => {
     const elsewhere = { ...releaseBadge, src: 'https://example.com/badge.svg' };
-    expect(productPaths({ ...OPEN, badges: [releaseBadge, elsewhere] })).toEqual(['badges.1.src']);
+    expect(projectPaths({ ...OPEN, badges: [releaseBadge, elsewhere] })).toEqual(['badges.1.src']);
   });
 });
 
-describe('productSchema: action and links', () => {
+describe('projectSchema: action and links', () => {
   it('requires a label and a web link for the action', () => {
-    expect(productPaths({ action: { label: 'Get it' } })).toEqual(['action.href']);
-    expect(productPaths({ action: { label: '', href: 'https://example.com' } })).toEqual([
+    expect(projectPaths({ action: { label: 'Get it' } })).toEqual(['action.href']);
+    expect(projectPaths({ action: { label: '', href: 'https://example.com' } })).toEqual([
       'action.label',
     ]);
-    expect(productPaths({ action: { label: 'Get it', href: 'javascript:alert(1)' } })).toEqual([
+    expect(projectPaths({ action: { label: 'Get it', href: 'javascript:alert(1)' } })).toEqual([
       'action.href',
     ]);
   });
   it('rejects a key it does not know inside a link', () => {
     const action = { label: 'Get it', href: 'https://example.com', title: 'x' };
-    expect(productIssues({ action })).toEqual([
+    expect(projectIssues({ action })).toEqual([
       expect.objectContaining({ code: 'unrecognized_keys', keys: ['title'], path: ['action'] }),
     ]);
   });
   it('accepts extra links, an empty list included, and names the link that is wrong', () => {
     const wiki = { label: 'Wiki', href: 'https://example.com/wiki' };
-    expect(productPaths({ links: [wiki] })).toEqual([]);
-    expect(productPaths({ links: [] })).toEqual([]);
-    expect(productPaths({ links: [wiki, { label: 'Docs', href: 'docs.example.com' }] })).toEqual([
+    expect(projectPaths({ links: [wiki] })).toEqual([]);
+    expect(projectPaths({ links: [] })).toEqual([]);
+    expect(projectPaths({ links: [wiki, { label: 'Docs', href: 'docs.example.com' }] })).toEqual([
       'links.1.href',
     ]);
   });
 });
 
-describe('productSchema: screenshots', () => {
+describe('projectSchema: screenshots', () => {
   it('requires alt text, and lets a caption be left out but not left empty', () => {
-    expect(productPaths({ screenshots: [{ src: './a.png' }] })).toEqual(['screenshots.0.alt']);
-    expect(productPaths({ screenshots: [{ src: './a.png', alt: '' }] })).toEqual([
+    expect(projectPaths({ screenshots: [{ src: './a.png' }] })).toEqual(['screenshots.0.alt']);
+    expect(projectPaths({ screenshots: [{ src: './a.png', alt: '' }] })).toEqual([
       'screenshots.0.alt',
     ]);
-    expect(productPaths({ screenshots: [{ src: './a.png', alt: 'A.', caption: 'One.' }] })).toEqual(
+    expect(projectPaths({ screenshots: [{ src: './a.png', alt: 'A.', caption: 'One.' }] })).toEqual(
       [],
     );
-    expect(productPaths({ screenshots: [{ src: './a.png', alt: 'A.', caption: '' }] })).toEqual([
+    expect(projectPaths({ screenshots: [{ src: './a.png', alt: 'A.', caption: '' }] })).toEqual([
       'screenshots.0.caption',
     ]);
   });
   it('validates each src with the schema it is given', () => {
-    const issues = productSchema(z.number()).safeParse(validProduct).error?.issues ?? [];
+    const issues = projectSchema(z.number()).safeParse(validProject).error?.issues ?? [];
     expect(issues.map((i) => i.path.join('.'))).toEqual(['screenshots.0.src']);
   });
   it('rejects a misspelt key in a screenshot, such as Alt, and names it', () => {
-    expect(productIssues({ screenshots: [{ src: './a.png', Alt: 'A.' }] })).toContainEqual(
+    expect(projectIssues({ screenshots: [{ src: './a.png', Alt: 'A.' }] })).toContainEqual(
       expect.objectContaining({
         code: 'unrecognized_keys',
         keys: ['Alt'],
@@ -529,15 +529,15 @@ describe('productSchema: screenshots', () => {
   });
 });
 
-describe('productSchema: unknown keys', () => {
-  it('rejects Draft: true, which would otherwise publish the product', () => {
-    expect(productIssues({ Draft: true })).toEqual([unknownKeyIssue('Draft')]);
+describe('projectSchema: unknown keys', () => {
+  it('rejects Draft: true, which would otherwise publish the project', () => {
+    expect(projectIssues({ Draft: true })).toEqual([unknownKeyIssue('Draft')]);
   });
 });
 
-const sideProject = sideProjectSchema(z.string());
-// Only what a side project must have: a product must have a button and a screenshot as well.
-const validSideProject = {
+const sideQuest = sideQuestSchema(z.string());
+// Only what a side quest must have: a project must have a button and a screenshot as well.
+const validSideQuest = {
   name: 'Tide Tracker',
   tagline: 'Tide tables in your terminal.',
   summary: 'A command-line tide table for the east coast.',
@@ -546,21 +546,21 @@ const validSideProject = {
   order: 1,
 };
 const sideIssues = (input: object) =>
-  sideProject.safeParse({ ...validSideProject, ...input }).error?.issues ?? [];
+  sideQuest.safeParse({ ...validSideQuest, ...input }).error?.issues ?? [];
 const sidePaths = (input: object) => sideIssues(input).map((i) => i.path.join('.'));
 const sideMessages = (input: object) => sideIssues(input).map((i) => [i.path.join('.'), i.message]);
 const shot = { src: './tide-tracker/main.png', alt: 'The tide table for Whitby.' };
 
-describe('sideProjectSchema: what it shares with a product', () => {
-  it('accepts a side project with no repo, no screenshot and no action, and defaults draft to false', () => {
-    const parsed = sideProject.parse(validSideProject);
-    expect(parsed).toEqual({ ...validSideProject, draft: false });
+describe('sideQuestSchema: what it shares with a project', () => {
+  it('accepts a side quest with no repo, no screenshot and no action, and defaults draft to false', () => {
+    const parsed = sideQuest.parse(validSideQuest);
+    expect(parsed).toEqual({ ...validSideQuest, draft: false });
   });
   it.each(['name', 'tagline', 'summary', 'kind', 'stack', 'order'])('requires %s', (key) => {
     const input = Object.fromEntries(
-      Object.entries(validSideProject).filter(([name]) => name !== key),
+      Object.entries(validSideQuest).filter(([name]) => name !== key),
     );
-    const issues = sideProject.safeParse(input).error?.issues ?? [];
+    const issues = sideQuest.safeParse(input).error?.issues ?? [];
     expect(issues.map((i) => i.path.join('.'))).toEqual([key]);
   });
   it.each([
@@ -587,30 +587,30 @@ describe('sideProjectSchema: what it shares with a product', () => {
       'links.0.href',
     ]);
   });
-  it('allows badges only with a repo, and says it of a side project', () => {
+  it('allows badges only with a repo, and says it of a side quest', () => {
     expect(sidePaths({ repo: REPO, badges: [releaseBadge] })).toEqual([]);
     expect(sideMessages({ badges: [releaseBadge] })).toEqual([
-      ['badges', 'badges are only allowed when the side project has a repo'],
+      ['badges', 'badges are only allowed when the side quest has a repo'],
     ]);
   });
 });
 
-describe('sideProjectSchema: where it differs from a product', () => {
+describe('sideQuestSchema: where it differs from a project', () => {
   // The picture on its cartridge, declared as a case study's is.
   it('takes a cover of its own, or none, checked with the schema it is given', () => {
-    const parsed = sideProject.parse({ ...validSideProject, cover: './tide-tracker/cover.png' });
+    const parsed = sideQuest.parse({ ...validSideQuest, cover: './tide-tracker/cover.png' });
     expect(parsed.cover).toBe('./tide-tracker/cover.png');
     expect(sidePaths({ cover: 42 })).toEqual(['cover']);
-    expect(sideProject.parse(validSideProject).cover).toBeUndefined();
+    expect(sideQuest.parse(validSideQuest).cover).toBeUndefined();
   });
   it.each(['Cover', 'covers'])('rejects the misspelt cover key %s, and names it', (key) => {
     expect(sideIssues({ [key]: './tide-tracker/cover.png' })).toEqual([unknownKeyIssue(key)]);
   });
-  it('gives a product no cover', () => {
-    const issues = productSchema(z.string()).safeParse({ cover: './cover.png' }).error?.issues;
+  it('gives a project no cover', () => {
+    const issues = projectSchema(z.string()).safeParse({ cover: './cover.png' }).error?.issues;
     expect(issues).toContainEqual(unknownKeyIssue('cover'));
   });
-  it('takes screenshots of the shape a product has, at least one when it takes any', () => {
+  it('takes screenshots of the shape a project has, at least one when it takes any', () => {
     expect(sidePaths({ screenshots: [shot, { ...shot, caption: 'A caption.' }] })).toEqual([]);
     expect(sidePaths({ screenshots: [] })).toEqual(['screenshots']);
     expect(sidePaths({ screenshots: [{ src: shot.src }] })).toEqual(['screenshots.0.alt']);
@@ -624,11 +624,11 @@ describe('sideProjectSchema: where it differs from a product', () => {
     [REPO, undefined, true],
     [undefined, 'MIT', false],
   ])('repo=%s with licence=%s is valid: %s', (repo, licence, valid) => {
-    expect(sideProject.safeParse({ ...validSideProject, repo, licence }).success).toBe(valid);
+    expect(sideQuest.safeParse({ ...validSideQuest, repo, licence }).success).toBe(valid);
   });
   it('refuses a licence with no repo, on the licence key, and says why', () => {
     expect(sideMessages({ licence: 'MIT' })).toEqual([
-      ['licence', 'licence is only allowed when the side project has a repo'],
+      ['licence', 'licence is only allowed when the side quest has a repo'],
     ]);
   });
   it('takes an action, and holds it to a label and a web link', () => {

@@ -26,9 +26,9 @@ describe('Without scripting', () => {
   });
 
   for (const [shelf, names] of [
-    ['built-and-shipped', ['Fixture private product', 'Fixture app']],
+    ['built-and-shipped', ['Fixture private project', 'Fixture app']],
     [
-      'side-projects',
+      'side-quests',
       [
         'Fixture public study',
         'Fixture sanitized study',
@@ -77,24 +77,24 @@ describe('Without scripting', () => {
     withoutScriptingActions.scrollTo(313);
     withoutScriptingPage.scrolled().should('eq', 313);
     withoutScriptingActions.follow('Fixture app');
-    withoutScriptingPage.address().should('eq', '/products/fixture-app');
+    withoutScriptingPage.address().should('eq', '/projects/fixture-app');
   });
 
   for (const { width, text } of [
     { width: 1280, text: 'beside' },
     { width: 390, text: 'under' },
   ]) {
-    it(`every product of the list has its text ${text} its cartridge at ${width} wide, and nothing is faint`, () => {
-      withoutScriptingActions.open('/products', { width });
+    it(`every project of the list has its text ${text} its cartridge at ${width} wide, and nothing is faint`, () => {
+      withoutScriptingActions.open('/projects', { width });
       withoutScriptingPage.rows().should('deep.equal', [
-        { name: 'Fixture private product', text, faint: false },
+        { name: 'Fixture private project', text, faint: false },
         { name: 'Fixture app', text, faint: false },
       ]);
     });
   }
 
   it("on an entry's page the cartridge goes in, the light comes on and the content is there", () => {
-    withoutScriptingActions.open('/products/fixture-app');
+    withoutScriptingActions.open('/projects/fixture-app');
     withoutScriptingPage.arrival().should('deep.equal', {
       content: 1,
       cartridgeInSlot: true,
@@ -108,26 +108,26 @@ describe('Without scripting', () => {
   // Firefox just inside it.
   describe("a cartridge at the foot of an entry's page is clear of the bar once its link has the focus", () => {
     it('from the top of the page', () => {
-      withoutScriptingActions.open('/products/fixture-app');
-      withoutScriptingPage.underBar('Fixture private product').should(({ link }) => {
+      withoutScriptingActions.open('/projects/fixture-app');
+      withoutScriptingPage.underBar('Fixture private project').should(({ link }) => {
         expect(link, 'the link, out of view').to.be.greaterThan(0);
       });
-      withoutScriptingActions.focus('Fixture private product');
-      withoutScriptingPage.underBar('Fixture private product').should(({ cartridge }) => {
+      withoutScriptingActions.focus('Fixture private project');
+      withoutScriptingPage.underBar('Fixture private project').should(({ cartridge }) => {
         expect(cartridge).to.be.at.most(0);
       });
     });
 
     // Firefox does not scroll to a link that is in view already.
     it('from where the link alone is in view', { browser: '!firefox' }, () => {
-      withoutScriptingActions.open('/products/fixture-app');
-      withoutScriptingActions.scrollUntilAboveBar('Fixture private product', 4);
-      withoutScriptingPage.underBar('Fixture private product').should(({ link, cartridge }) => {
+      withoutScriptingActions.open('/projects/fixture-app');
+      withoutScriptingActions.scrollUntilAboveBar('Fixture private project', 4);
+      withoutScriptingPage.underBar('Fixture private project').should(({ link, cartridge }) => {
         expect(link, 'the link').to.be.closeTo(-4, 1);
         expect(cartridge, 'the cartridge, under the bar').to.be.greaterThan(20);
       });
-      withoutScriptingActions.focus('Fixture private product');
-      withoutScriptingPage.underBar('Fixture private product').should(({ cartridge }) => {
+      withoutScriptingActions.focus('Fixture private project');
+      withoutScriptingPage.underBar('Fixture private project').should(({ cartridge }) => {
         expect(cartridge).to.be.at.most(0);
       });
     });

@@ -6,11 +6,11 @@ const renderHeader = (pathname: string) =>
   renderHtml(SiteHeader, { name: 'Thomas Southcott', pathname });
 
 describe('SiteHeader', () => {
-  it('marks only the Side projects link as the current page inside a case study', async () => {
-    const doc = await renderHeader('/side-projects/fixture-public');
+  it('marks only the Side quests link as the current page inside a case study', async () => {
+    const doc = await renderHeader('/side-quests/fixture-public');
     const current = [...doc.querySelectorAll('[aria-current="page"]')];
     expect(current.map((element) => [element.localName, element.textContent])).toEqual([
-      ['a', 'Side projects'],
+      ['a', 'Side quests'],
     ]);
   });
 
@@ -26,13 +26,13 @@ describe('SiteHeader', () => {
     expect(firstLink?.getAttribute('href')).toBe('#main');
   });
 
-  it('lists About, Products, Side projects and Photos in the Main navigation', async () => {
+  it('lists About, Projects, Side quests and Photos in the Main navigation', async () => {
     const doc = await renderHeader('/');
     const links = [...doc.querySelectorAll('nav[aria-label="Main"] a')];
     expect(links.map((link) => [link.textContent, link.getAttribute('href')])).toEqual([
       ['About', '/about'],
-      ['Products', '/products'],
-      ['Side projects', '/side-projects'],
+      ['Projects', '/projects'],
+      ['Side quests', '/side-quests'],
       ['Photos', '/photos'],
     ]);
   });
@@ -50,11 +50,11 @@ describe('SiteHeader', () => {
     ).toEqual(['a', 'nav']);
   });
 
-  it('marks only Products as current on the index and on a product page', async () => {
-    for (const pathname of ['/products', '/products/fixture-app']) {
+  it('marks only Projects as current on the index and on a project page', async () => {
+    for (const pathname of ['/projects', '/projects/fixture-app']) {
       const doc = await renderHeader(pathname);
       const current = [...doc.querySelectorAll('[aria-current="page"]')];
-      expect(current.map((element) => element.textContent)).toEqual(['Products']);
+      expect(current.map((element) => element.textContent)).toEqual(['Projects']);
     }
   });
 

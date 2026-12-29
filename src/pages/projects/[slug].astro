@@ -1,0 +1,86 @@
+---
+import { render, type CollectionEntry } from 'astro:content';
+import CartMore from '../../components/CartMore.astro';
+import CartPicture from '../../components/CartPicture.astro';
+import Cartridge from '../../components/Cartridge.astro';
+import ProjectHeader from '../../components/ProjectHeader.astro';
+import ProjectShots from '../../components/ProjectShots.astro';
+import SourceBlock from '../../components/SourceBlock.astro';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { SLOT_SIZES, withHues, type CartEntry, type CartHue } from '../../lib/cartridge';
+import { getVisibleProjects } from '../../lib/project-entries';
+import { leadScreenshot, projectEntry, projectSource } from '../../lib/projects';
+import { socialImage } from '../../lib/social-image';
+import '../../styles/prism.css';
+
+/** One page per project this build shows, so a draft gets no page outside `astro dev`. */
+export async function getStaticPaths() {
+  const projects = await getVisibleProjects();
+  // Every project as its cartridge shows it, for the list at the foot of each page.
+  const entries = projects.map(projectEntry);
+  return withHues(projects).map(({ item: entry, hue }) => ({
+    params: { slug: entry.id },
+    props: { entry, hue, entries },
+  }));
+}
+
+interface Props {
+  entry: CollectionEntry<'projects'>;
+  /** The colour of the project's place among the projects. */
+  hue: CartHue;
+  entries: CartEntry[];
+}
+
+const { entry, hue, entries } = Astro.props;
+const { data } = entry;
+const { Content } = await render(entry);
+const lead = leadScreenshot(data.screenshots);
+const own = projectEntry(entry);
+---
+
+<BaseLayout
+  title={data.name}
+  description={data.summary}
+  image={await socialImage(lead.src, lead.alt)}
+>
+  <Cartridge
+    slot="cartridge"
+    front
+    hue={hue}
+    emblem="window"
+    title={own.name}
+    kind={own.kind}
+    badge={own.badge}
+  >
+    <CartPicture slot="picture" src={own.cover} sizes={SLOT_SIZES} />
+  </Cartridge>
+  <div class="detail-column">
+    <ProjectHeader
+      name={data.name}
+      tagline={data.tagline}
+      summary={data.summary}
+      kind={data.kind}
+      action={data.action}
+      repo={data.repo}
+      links={data.links}
+      stack={data.stack}
+    />
+    <ProjectShots screenshots={data.screenshots} />
+    <article class="prose">
+      <Content />
+    </article>
+    <SourceBlock
+      source={projectSource(data.repo)}
+      repo={data.repo}
+      licence={data.licence}
+      badges={data.badges}
+    />
+    <CartMore
+      id="more-projects"
+      heading="More projects"
+      emblem="window"
+      entries={entries}
+      own={own.href}
+    />
+  </div>
+</BaseLayout>

@@ -13,14 +13,14 @@ import * as shelvesPage from '../pages/shelves';
 import type { ShelfName } from '../pages/shelves';
 import * as sitePage from '../pages/site';
 
-const PRODUCTS = 'Built and shipped';
-const SIDE = 'Side projects';
+const PROJECTS = 'Built and shipped';
+const SIDE = 'Side quests';
 const PHOTOS = 'Latest photos';
 const { SHELF_IDS } = shelvesPage;
 // What stands over the first shelf, which is where the top of the page rests.
 const TOP = 'introduction';
 
-const LAST_PRODUCT = 'Fixture app';
+const LAST_PROJECT = 'Fixture app';
 const FIRST_SIDE = 'Fixture public study';
 // Behind the first, with two faces: it turns over as it comes to the front.
 const LAST_SIDE = 'Fixture script';
@@ -29,7 +29,7 @@ const LAST_SIDE = 'Fixture script';
 function open({ width = 1280, height = 800, path = '/', withoutScrollEnd = false } = {}): void {
   siteActions.resizeTo(width, height);
   shelvesActions.visit(path, { withoutScrollEnd });
-  deckPage.deck(PRODUCTS).should('have.attr', 'data-deck-live');
+  deckPage.deck(PROJECTS).should('have.attr', 'data-deck-live');
   shelvesPage.currentShelves().should('have.length', 1);
 }
 
@@ -75,7 +75,7 @@ describe('The shelves of the home page', () => {
     open();
     shelvesPage.root().should('have.attr', 'data-paged');
     sitePage.scrolled().should('equal', 0);
-    isOn(PRODUCTS);
+    isOn(PROJECTS);
     shelvesPage.rail().should('be.visible');
     shelvesPage.overNumbers().should('have.length', 0);
     shelvesPage.shelfNumbers().should('deep.equal', ['01 / 03', '02 / 03', '03 / 03']);
@@ -84,9 +84,9 @@ describe('The shelves of the home page', () => {
   it('come to rest one at a time for the notches of a wheel, down to the end and back to the top', () => {
     open();
     shelvesActions.notch(1, 1000);
-    restsAt(SHELF_IDS[PRODUCTS]);
-    shelvesPage.underTheLead(SHELF_IDS[PRODUCTS]).should('be.closeTo', 0, 1);
-    isOn(PRODUCTS);
+    restsAt(SHELF_IDS[PROJECTS]);
+    shelvesPage.underTheLead(SHELF_IDS[PROJECTS]).should('be.closeTo', 0, 1);
+    isOn(PROJECTS);
     shelvesActions.notch(1, 2000);
     restsAt(SHELF_IDS[SIDE]);
     shelvesPage.underTheLead(SHELF_IDS[SIDE]).should('be.closeTo', 0, 1);
@@ -99,11 +99,11 @@ describe('The shelves of the home page', () => {
     restsAt(SHELF_IDS[SIDE]);
     isOn(SIDE);
     shelvesActions.notch(-1, 5000);
-    restsAt(SHELF_IDS[PRODUCTS]);
-    isOn(PRODUCTS);
+    restsAt(SHELF_IDS[PROJECTS]);
+    isOn(PROJECTS);
     shelvesActions.notch(-1, 6000);
     sitePage.scrolled().should('equal', 0);
-    isOn(PRODUCTS);
+    isOn(PROJECTS);
   });
 
   // With the timers held, the move is over when the test says so: a gesture left waiting would then
@@ -112,7 +112,7 @@ describe('The shelves of the home page', () => {
     openHeld();
     shelvesActions.wheel(Array.from({ length: 6 }, (_, n) => [n * 25, 100] as const));
     shelvesPage.movesAsked().should('equal', 1);
-    restsAt(SHELF_IDS[PRODUCTS]);
+    restsAt(SHELF_IDS[PROJECTS]);
     letTheMoveBeOver();
     shelvesPage.movesAsked().should('equal', 1);
   });
@@ -156,14 +156,14 @@ describe('The shelves of the home page', () => {
     () => {
       open();
       shelvesActions.notch(1, 1000);
-      restsAt(SHELF_IDS[PRODUCTS]);
+      restsAt(SHELF_IDS[PROJECTS]);
       shelvesPage.underTheBar(shelvesPage.shelf(SIDE)).should('be.greaterThan', 8);
       // A card that is still turning over is edge on, and a press can go past it.
       deckPage.faces(SIDE).its(0).should('equal', 'B');
-      shelvesPage.stop(SHELF_IDS[PRODUCTS]).then((stop) => {
+      shelvesPage.stop(SHELF_IDS[PROJECTS]).then((stop) => {
         shelvesActions.noteWhereThePageIsLeft();
         shelvesActions.clickWithTheMouse(deckPage.card(SIDE, FIRST_SIDE));
-        sitePage.address().should('eq', '/side-projects/fixture-public');
+        sitePage.address().should('eq', '/side-quests/fixture-public');
         shelvesPage.leftAt().should('be.closeTo', stop, 1);
       });
     },
@@ -175,9 +175,9 @@ describe('The shelves of the home page', () => {
     restsAt(SHELF_IDS[PHOTOS]);
     isOn(PHOTOS);
     shelvesPage.shelf(PHOTOS).should('have.focus');
-    shelvesActions.pressLight(PRODUCTS);
-    restsAt(SHELF_IDS[PRODUCTS]);
-    isOn(PRODUCTS);
+    shelvesActions.pressLight(PROJECTS);
+    restsAt(SHELF_IDS[PROJECTS]);
+    isOn(PROJECTS);
   });
 
   // A tall window shows the last two whole at the end of the page, where the last would be the
@@ -196,7 +196,7 @@ describe('The shelves of the home page', () => {
   // notch is made with the page at rest and the move before it over.
   it('light one shelf after another for the notches of a wheel in a tall window, the page moving where it can', () => {
     openHeld({ height: 1300 });
-    isOn(PRODUCTS);
+    isOn(PROJECTS);
     shelvesActions.notch(1, 1000);
     letTheMoveBeOver();
     shelvesPage.offEnd().should('be.closeTo', 0, 1);
@@ -212,7 +212,7 @@ describe('The shelves of the home page', () => {
     shelvesPage.movesAsked().should('equal', 1);
     shelvesActions.notch(-1, 4000);
     sitePage.scrolled().should('equal', 0);
-    isOn(PRODUCTS);
+    isOn(PROJECTS);
   });
 
   // From the last card of the first shelf into the second: at the top of the page the first may be
@@ -220,9 +220,9 @@ describe('The shelves of the home page', () => {
   // itself, which Cypress cannot do in WebKit.
   it('come to the stop of a shelf that Tab goes into', { browser: '!webkit' }, () => {
     open();
-    siteActions.focus(deckPage.link(PRODUCTS, LAST_PRODUCT));
+    siteActions.focus(deckPage.link(PROJECTS, LAST_PROJECT));
     siteActions.pressTab();
-    shelvesPage.shelfLink(SIDE, 'All side projects').should('have.focus');
+    shelvesPage.shelfLink(SIDE, 'All side quests').should('have.focus');
     restsAt(SHELF_IDS[SIDE]);
     isOn(SIDE);
   });
@@ -235,24 +235,24 @@ describe('The shelves of the home page', () => {
     isOn(PHOTOS);
     shelvesActions.pressHome();
     sitePage.scrolled().should('equal', 0);
-    isOn(PRODUCTS);
+    isOn(PROJECTS);
   });
 
   it('open at the shelf that the address names', () => {
-    open({ path: '/#side-projects' });
+    open({ path: '/#side-quests' });
     restsAt(SHELF_IDS[SIDE]);
     isOn(SIDE);
   });
 
   it('open at the shelf that the address names, not paged', () => {
-    open({ height: 450, path: '/#side-projects' });
+    open({ height: 450, path: '/#side-quests' });
     shelvesPage.root().should('not.have.attr', 'data-paged');
     shelvesActions.letFramesPass();
     isCurrent(SIDE);
   });
 
   it('open at the shelf that the address names, where it shares the end of the page', () => {
-    open({ height: 1300, path: '/#side-projects' });
+    open({ height: 1300, path: '/#side-quests' });
     shelvesActions.letFramesPass();
     isOn(SIDE);
   });
@@ -277,13 +277,13 @@ describe('The shelves of the home page', () => {
   });
 
   // Of the room between header and bar, where the stage is drawn between its two limits. In a wide
-  // font the facts of a side project take a second line, and its deck is that much taller.
+  // font the facts of a side quest take a second line, and its deck is that much taller.
   it('are each, with the gap under it, the share of the room that a window is to hold them by', () => {
     open({ width: 1920, height: 950 });
-    for (const shelf of [PRODUCTS, SIDE] as const) {
+    for (const shelf of [PROJECTS, SIDE] as const) {
       shelvesPage.stageZoom(shelf).should('be.within', 0.71, 0.99);
     }
-    shelvesPage.shareWithItsGap(PRODUCTS).should('be.closeTo', 1 / 1.8, 0.02 / 1.8);
+    shelvesPage.shareWithItsGap(PROJECTS).should('be.closeTo', 1 / 1.8, 0.02 / 1.8);
     shelvesPage.shareWithItsGap(SIDE).should('be.within', 0.98 / 1.8, 1 / 1.65);
   });
 
@@ -299,7 +299,7 @@ describe('The shelves of the home page', () => {
     it(`cut off no card of a deck and lay none over a title line, at ${width} by ${height}`, () => {
       clockActions.takeClock();
       open({ width, height });
-      for (const shelf of [PRODUCTS, SIDE] as const) {
+      for (const shelf of [PROJECTS, SIDE] as const) {
         siteActions.jumpTo(SHELF_IDS[shelf]);
         restsAt(SHELF_IDS[shelf]);
         shelvesPage.roomRoundTheCards(shelf).should(({ underTheLine, aboveTheNext, cutBelow }) => {
@@ -314,12 +314,12 @@ describe('The shelves of the home page', () => {
   // All the suite's browsers have view timelines. The build's minifier can lose them.
   it('have a stage faint on its way up, and again once it has gone under the header', () => {
     open();
-    siteActions.jumpTo(SHELF_IDS[PRODUCTS]);
-    restsAt(SHELF_IDS[PRODUCTS]);
+    siteActions.jumpTo(SHELF_IDS[PROJECTS]);
+    restsAt(SHELF_IDS[PROJECTS]);
     shelvesPage.stageOpacity(SIDE).should('be.lessThan', 1);
     siteActions.jumpTo(SHELF_IDS[PHOTOS]);
     restsAt(SHELF_IDS[PHOTOS]);
-    shelvesPage.stageOpacity(PRODUCTS).should('be.lessThan', 1);
+    shelvesPage.stageOpacity(PROJECTS).should('be.lessThan', 1);
   });
 
   // Nobody sees such a stage, but what reads the page without scrolling it, as Lighthouse does,
@@ -327,7 +327,7 @@ describe('The shelves of the home page', () => {
   it('hold no stage faint that is still to come up, in a phone’s window with the page at its top', () => {
     open({ width: 390, height: 844 });
     shelvesPage.root().should('have.attr', 'data-paged');
-    shelvesPage.stageOpacity(PRODUCTS).should('be.lessThan', 1);
+    shelvesPage.stageOpacity(PROJECTS).should('be.lessThan', 1);
     for (const shelf of [SIDE, PHOTOS] as const) {
       shelvesPage.stageBelowTheBar(shelf).should('be.at.least', 0);
       shelvesPage.stageOpacity(shelf).should('equal', 1);
@@ -344,7 +344,7 @@ describe('The shelves of the home page', () => {
 
   it('are a little over half of the room tall at 1280 by 800, a deck’s stage drawn smaller', () => {
     open();
-    for (const shelf of [PRODUCTS, SIDE] as const) {
+    for (const shelf of [PROJECTS, SIDE] as const) {
       shelvesPage.shareOfTheRoom(shelf).should('be.within', 1 / 2, 1 / 1.6);
       shelvesPage.stageZoom(shelf).should('be.lessThan', 1);
     }
@@ -352,7 +352,7 @@ describe('The shelves of the home page', () => {
 
   it('have their stages at full size in a window with room for them', () => {
     open({ width: 1920, height: 1300 });
-    for (const shelf of [PRODUCTS, SIDE] as const) {
+    for (const shelf of [PROJECTS, SIDE] as const) {
       shelvesPage.stageZoom(shelf).should('equal', 1);
     }
   });
@@ -409,21 +409,21 @@ describe('The shelves of the home page', () => {
     siteActions.focus(shelvesPage.shelfLink(PHOTOS, 'All photos'));
     shelvesActions.letFramesPass();
     shelvesPage.movesAsked().should('equal', 0);
-    siteActions.focus(shelvesPage.shelfLink(SIDE, 'All side projects'));
+    siteActions.focus(shelvesPage.shelfLink(SIDE, 'All side quests'));
     shelvesActions.pinchBackToItsOwnSize();
     shelvesPage.root().should('have.attr', 'data-paged');
     shelvesActions.notch(-1, 2000);
     shelvesPage.wheelsTaken().should('equal', 1);
     shelvesPage.movesAsked().should('equal', 1);
-    restsAt(SHELF_IDS[PRODUCTS]);
+    restsAt(SHELF_IDS[PROJECTS]);
   });
 
   // The page's own script alone moves it for the focus where it is paged, to the shelf's stop; where
   // it is not, the deck's script keeps the card's link clear of the bar.
   it('come to their stop for the focus on a card, and no further', () => {
     // From where the card shows already, and the browser has nothing to scroll.
-    open({ path: `/#${SHELF_IDS[PRODUCTS]}` });
-    restsAt(SHELF_IDS[PRODUCTS]);
+    open({ path: `/#${SHELF_IDS[PROJECTS]}` });
+    restsAt(SHELF_IDS[PROJECTS]);
     deckActions.focusCard(SIDE, LAST_SIDE);
     restsAt(SHELF_IDS[SIDE]);
     // Once the card has come to the front, and turned over, the page is where it was.
@@ -445,25 +445,25 @@ describe('The shelves of the home page', () => {
     deckPage.frontName(SIDE).should('equal', LAST_SIDE);
     deckPage.faces(SIDE).its(6).should('equal', 'B');
     siteActions.letThePageComeToRest();
-    restsAt(SHELF_IDS[PRODUCTS]);
+    restsAt(SHELF_IDS[PROJECTS]);
   });
 
   it('leave a focused card clear of the bar where the page is not paged', () => {
     open({ width: 1280, height: 450 });
     shelvesPage.root().should('not.have.attr', 'data-paged');
     // All of the link in sight, so that only the card's coming to the front can take it under the bar.
-    slotBarActions.focusCardFromAboveTheBar(PRODUCTS, LAST_PRODUCT);
-    deckPage.frontName(PRODUCTS).should('equal', LAST_PRODUCT);
-    deckPage.faces(PRODUCTS).its(1).should('equal', 'B');
+    slotBarActions.focusCardFromAboveTheBar(PROJECTS, LAST_PROJECT);
+    deckPage.frontName(PROJECTS).should('equal', LAST_PROJECT);
+    deckPage.faces(PROJECTS).its(1).should('equal', 'B');
     siteActions.letThePageComeToRest();
-    shelvesPage.underTheBar(deckPage.link(PRODUCTS, LAST_PRODUCT)).should('be.at.most', 0.5);
+    shelvesPage.underTheBar(deckPage.link(PROJECTS, LAST_PROJECT)).should('be.at.most', 0.5);
   });
 
   // The browser's own scroll to what takes the focus ends a move under way.
   it('come to the stop of a shelf that the focus moves on within while the page is on its way', () => {
     open();
     shelvesActions.focusOneAndAsThePageMovesAnother(
-      shelvesPage.shelfLink(SIDE, 'All side projects'),
+      shelvesPage.shelfLink(SIDE, 'All side quests'),
       deckPage.link(SIDE, FIRST_SIDE),
     );
     restsAt(SHELF_IDS[SIDE]);
@@ -475,7 +475,7 @@ describe('The shelves of the home page', () => {
   it('go on to the stop they were on their way to when the focus moves to a link in the header', () => {
     open();
     shelvesActions.focusOneAndAsThePageMovesAnother(
-      shelvesPage.shelfLink(SIDE, 'All side projects'),
+      shelvesPage.shelfLink(SIDE, 'All side quests'),
       sitePage.navLink('About'),
     );
     restsAt(SHELF_IDS[SIDE]);
@@ -500,7 +500,7 @@ describe('The shelves of the home page', () => {
     siteActions.letThePageComeToRest();
     sitePage.skipLink().should('have.focus');
     sitePage.skipLinkInWindow().should('equal', true);
-    restsAt(SHELF_IDS[PRODUCTS]);
+    restsAt(SHELF_IDS[PROJECTS]);
   });
 
   // It gives the focus to what holds the shelves, and the browser jumps to the top of that.
@@ -521,7 +521,7 @@ describe('The shelves of the home page', () => {
     { browser: '!webkit' },
     () => {
       open();
-      siteActions.focus(deckPage.link(PRODUCTS, LAST_PRODUCT));
+      siteActions.focus(deckPage.link(PROJECTS, LAST_PROJECT));
       siteActions.pressTab();
       shelvesActions.letFramesPass();
       siteActions.pressTab();
@@ -538,12 +538,12 @@ describe('The shelves of the home page', () => {
   ] as const) {
     it(`show in full what takes the focus back in the introduction and on in the footer, at ${width} by ${height}`, () => {
       open({ width, height });
-      siteActions.focus(shelvesPage.shelfLink(SIDE, 'All side projects'));
+      siteActions.focus(shelvesPage.shelfLink(SIDE, 'All side quests'));
       restsAt(SHELF_IDS[SIDE]);
       siteActions.focus(homePage.heroLink('Email me'));
       restsAt(TOP);
       shelvesPage.showsInFull(homePage.heroLink('Email me')).should('equal', true);
-      siteActions.focus(shelvesPage.shelfLink(SIDE, 'All side projects'));
+      siteActions.focus(shelvesPage.shelfLink(SIDE, 'All side quests'));
       restsAt(SHELF_IDS[SIDE]);
       siteActions.focus(sitePage.footerLink('GitHub'));
       shelvesPage.offEnd().should('be.closeTo', 0, 1);
@@ -554,11 +554,11 @@ describe('The shelves of the home page', () => {
   // A browser says that a window has the focus again with a `focusin` like any other.
   it('stay where they are when the window has the focus back', () => {
     open();
-    const link = () => shelvesPage.shelfLink(SIDE, 'All side projects');
+    const link = () => shelvesPage.shelfLink(SIDE, 'All side quests');
     siteActions.focus(link());
     restsAt(SHELF_IDS[SIDE]);
     shelvesActions.notch(-1, 1000);
-    restsAt(SHELF_IDS[PRODUCTS]);
+    restsAt(SHELF_IDS[PROJECTS]);
     shelvesActions.watchMoves();
     shelvesActions.sayFocusIsBack(link());
     shelvesActions.letFramesPass();
@@ -572,11 +572,11 @@ describe('The shelves of the home page', () => {
   // Browsers give the focus back on a page they bring back from their cache, too.
   it('make no move of their own for the focus given back on a return from the cache', () => {
     open();
-    const link = () => shelvesPage.shelfLink(SIDE, 'All side projects');
+    const link = () => shelvesPage.shelfLink(SIDE, 'All side quests');
     siteActions.focus(link());
     restsAt(SHELF_IDS[SIDE]);
     shelvesActions.notch(-1, 1000);
-    restsAt(SHELF_IDS[PRODUCTS]);
+    restsAt(SHELF_IDS[PROJECTS]);
     shelvesActions.watchMoves();
     shelvesActions.leaveAndReturnFromTheCache();
     shelvesActions.sayFocusIsBack(link(), { windowLeft: false });
@@ -618,7 +618,7 @@ describe('The shelves of the home page', () => {
     it('are over 150ms after the page is still where the end of the scroll is never said', () => {
       openHeld({ withoutScrollEnd: true });
       withOneWaiting();
-      restsAt(SHELF_IDS[PRODUCTS]);
+      restsAt(SHELF_IDS[PROJECTS]);
       siteActions.letThePageComeToRest();
       clockActions.passTime(150);
       shelvesPage.movesAsked().should('equal', 2);
@@ -718,31 +718,31 @@ describe('The shelves of the home page', () => {
 
     it('go back to a shelf that the focus returns to as the page is leaving it', () => {
       openHeld();
-      shelvesActions.pressLight(PRODUCTS);
-      restsAt(SHELF_IDS[PRODUCTS]);
+      shelvesActions.pressLight(PROJECTS);
+      restsAt(SHELF_IDS[PROJECTS]);
       letTheMoveBeOver();
-      siteActions.focus(shelvesPage.shelfLink(PRODUCTS, 'All products'));
+      siteActions.focus(shelvesPage.shelfLink(PROJECTS, 'All projects'));
       shelvesActions.focusOneAndAsThePageMovesAnother(
-        shelvesPage.shelfLink(SIDE, 'All side projects'),
-        shelvesPage.shelfLink(PRODUCTS, 'All products'),
+        shelvesPage.shelfLink(SIDE, 'All side quests'),
+        shelvesPage.shelfLink(PROJECTS, 'All projects'),
       );
-      shelvesPage.stop(SHELF_IDS[PRODUCTS]).then((stop) => {
+      shelvesPage.stop(SHELF_IDS[PROJECTS]).then((stop) => {
         shelvesPage.lastMove().its('top').should('be.closeTo', stop, 1);
       });
-      restsAt(SHELF_IDS[PRODUCTS]);
-      isOn(PRODUCTS);
+      restsAt(SHELF_IDS[PROJECTS]);
+      isOn(PROJECTS);
     });
 
     // As `Home` does: the browser takes the page away while the move is still taken to be under way.
     it('move again to where a move was bound once the browser has scrolled elsewhere', () => {
       openHeld();
       shelvesActions.notch(1, 0);
-      restsAt(SHELF_IDS[PRODUCTS]);
+      restsAt(SHELF_IDS[PROJECTS]);
       siteActions.scrollDownTo(0);
       sitePage.scrolled().should('equal', 0);
-      shelvesActions.pressLight(PRODUCTS);
+      shelvesActions.pressLight(PROJECTS);
       // Without a scroll asked for, the page would stay where the browser's took it.
-      restsAt(SHELF_IDS[PRODUCTS]);
+      restsAt(SHELF_IDS[PROJECTS]);
     });
   });
 
@@ -759,7 +759,7 @@ describe('The shelves of the home page', () => {
       shelvesActions.watchMoves();
       shelvesActions.notch(1, 1000);
       shelvesPage.lastMove().its('behavior').should('equal', 'auto');
-      restsAt(SHELF_IDS[PRODUCTS]);
+      restsAt(SHELF_IDS[PROJECTS]);
       shelvesPage.looks().should('deep.equal', plain);
     });
   });
@@ -772,7 +772,7 @@ describe('The shelves of the home page', () => {
       it(`let nothing stick out sideways at ${width} wide, a title taking a second line`, () => {
         chromeActions.setTextSize(32);
         open({ width, height: 844 });
-        shelvesPage.titleLines(PRODUCTS).should('be.greaterThan', 1);
+        shelvesPage.titleLines(PROJECTS).should('be.greaterThan', 1);
         sitePage.scrollWidth().should('be.at.most', width);
       });
     }
@@ -821,8 +821,8 @@ describe('The shelves of the home page', () => {
     it('control: the words of a faint stage are reported, those on its cards too', () => {
       open();
       shelvesActions.fadeTheStages();
-      siteActions.jumpTo(SHELF_IDS[PRODUCTS]);
-      restsAt(SHELF_IDS[PRODUCTS]);
+      siteActions.jumpTo(SHELF_IDS[PROJECTS]);
+      restsAt(SHELF_IDS[PROJECTS]);
       a11yPage.faintWordsInView().should((found) => {
         expect(
           found.some((line) => / not (3|4\.5)$/.test(line)),

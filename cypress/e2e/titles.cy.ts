@@ -14,11 +14,11 @@ const MISSING = '/no-such-page';
 const PAGES: readonly [path: string, roles: Role[]][] = [
   ['/', ['page title', 'section title', 'cartridge title']],
   ['/about', ['page title', 'section title', 'smaller title', 'lead of a few lines']],
-  ['/products', ['page title', 'section title', 'cartridge title']],
-  ['/side-projects', ['page title', 'section title', 'cartridge title']],
+  ['/projects', ['page title', 'section title', 'cartridge title']],
+  ['/side-quests', ['page title', 'section title', 'cartridge title']],
   ['/photos', ['page title', 'section title', 'cartridge title']],
   [
-    '/products/fixture-app',
+    '/projects/fixture-app',
     [
       'page title',
       'one-line lead',
@@ -29,11 +29,11 @@ const PAGES: readonly [path: string, roles: Role[]][] = [
     ],
   ],
   [
-    '/side-projects/fixture-tool',
+    '/side-quests/fixture-tool',
     ['page title', 'one-line lead', 'section title in a long text', 'cartridge title'],
   ],
   [
-    '/side-projects/fixture-public',
+    '/side-quests/fixture-public',
     [
       'page title',
       'lead of a few lines',
@@ -109,12 +109,12 @@ describe('Titles', () => {
       ['/', 'page title', 76],
       ['/about', 'page title', 64],
       ['/about', 'lead of a few lines', 22.5],
-      ['/products/fixture-app', 'page title', 64],
-      ['/products/fixture-app', 'one-line lead', 28.1],
-      ['/products/fixture-app', 'section title in a long text', 35.2],
-      ['/products/fixture-app', 'section title', 40],
-      ['/side-projects/fixture-public', 'lead of a few lines', 22.5],
-      ['/products', 'section title', 40],
+      ['/projects/fixture-app', 'page title', 64],
+      ['/projects/fixture-app', 'one-line lead', 28.1],
+      ['/projects/fixture-app', 'section title in a long text', 35.2],
+      ['/projects/fixture-app', 'section title', 40],
+      ['/side-quests/fixture-public', 'lead of a few lines', 22.5],
+      ['/projects', 'section title', 40],
       ['/quality', 'section title', 22.5],
     ] as const) {
       visit(path);
@@ -127,9 +127,9 @@ describe('Titles', () => {
 
   it('writes a lead in the colour of the text', () => {
     for (const [path, role] of [
-      ['/products/fixture-app', 'one-line lead'],
-      ['/side-projects/fixture-tool', 'one-line lead'],
-      ['/side-projects/fixture-public', 'lead of a few lines'],
+      ['/projects/fixture-app', 'one-line lead'],
+      ['/side-quests/fixture-tool', 'one-line lead'],
+      ['/side-quests/fixture-public', 'lead of a few lines'],
       ['/about', 'lead of a few lines'],
     ] as const) {
       visit(path);

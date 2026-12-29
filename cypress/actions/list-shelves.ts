@@ -3,7 +3,7 @@ import * as listPage from '../pages/list-shelves';
 import type { ShelfPart } from '../pages/list-shelves';
 import * as siteActions from './site';
 
-export type ListPath = '/products' | '/side-projects' | '/photos';
+export type ListPath = '/projects' | '/side-quests' | '/photos';
 
 export function visit(list: ListPath): void {
   siteActions.visit(list);

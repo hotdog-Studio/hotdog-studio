@@ -40,7 +40,7 @@ const ROLES: readonly [selector: string, role: Role][] = [
   ['h1', 'page title'],
   ['h2', 'section title'],
   ['h3, h4', 'smaller title'],
-  ['.product-header .tagline', 'one-line lead'],
+  ['.project-header .tagline', 'one-line lead'],
   ['.study-header .summary, .bio > p:first-child', 'lead of a few lines'],
 ];
 const EVERY = ROLES.map(([selector]) => selector).join(', ');

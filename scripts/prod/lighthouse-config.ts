@@ -6,9 +6,9 @@ import { join } from 'node:path';
 import { PHOTO_MANIFEST } from '../../src/lib/photo-manifest';
 
 export interface BuiltPages {
-  readonly products: readonly string[];
-  /** The pages under /side-projects: case studies and side projects alike. */
-  readonly sideProjectPages: readonly string[];
+  readonly projects: readonly string[];
+  /** The pages under /side-quests: case studies and side quests alike. */
+  readonly sideQuestPages: readonly string[];
   readonly albums: readonly { readonly slug: string; readonly date: string }[];
 }
 
@@ -26,8 +26,8 @@ export const EVERY_PAGE: { accessibility: 1; bestPractices: 0.95; seo: 0.95; lay
   layoutShift: 0.05,
 };
 
-/** The spec's "15 KB compressed", for the kinds of page that load a script: a product's and a side
- * project's page, for the slot, an album, /quality and, for its decks of cards, the home page. */
+/** The spec's "15 KB compressed", for the kinds of page that load a script: a project's and a side
+ * quest's page, for the slot, an album, /quality and, for its decks of cards, the home page. */
 const SCRIPT_BYTES = 15_000;
 
 /** One budget: an assertion of Lighthouse CI, judged by the median of a page's runs. */
@@ -62,24 +62,22 @@ const page = (path: string, performance = 0.95, scriptBytes = 0): Measured => ({
 });
 
 /**
- * The home page, the first product page by name, the first page under /side-projects by name if
- * there is one, the newest album, About and /quality. Throws for a build with no product page or no
+ * The home page, the first project page by name, the first page under /side-quests by name if
+ * there is one, the newest album, About and /quality. Throws for a build with no project page or no
  * album.
  */
 export function measuredPages(built: BuiltPages): Measured[] {
-  const product = [...built.products].sort()[0];
-  if (product === undefined) {
-    throw new Error('The build has no product page for Lighthouse to measure');
+  const project = [...built.projects].sort()[0];
+  if (project === undefined) {
+    throw new Error('The build has no project page for Lighthouse to measure');
   }
-  const sideProject = [...built.sideProjectPages].sort()[0];
+  const sideQuest = [...built.sideQuestPages].sort()[0];
   const album = [...built.albums].sort((a, b) => b.date.localeCompare(a.date))[0];
   if (album === undefined) throw new Error('The build has no album for Lighthouse to measure');
   return [
     page('/', 0.95, SCRIPT_BYTES),
-    page(`/products/${product}`, 0.95, SCRIPT_BYTES),
-    ...(sideProject === undefined
-      ? []
-      : [page(`/side-projects/${sideProject}`, 0.95, SCRIPT_BYTES)]),
+    page(`/projects/${project}`, 0.95, SCRIPT_BYTES),
+    ...(sideQuest === undefined ? [] : [page(`/side-quests/${sideQuest}`, 0.95, SCRIPT_BYTES)]),
     page(`/photos/${album.slug}`, 0.9, SCRIPT_BYTES),
     page('/about'),
     page('/quality', 0.95, SCRIPT_BYTES),
@@ -145,12 +143,12 @@ function pagesUnder(folder: string): string[] {
     .map((entry) => entry.name);
 }
 
-/** The folders with a page under `<build>/products` and `<build>/side-projects`, and the manifest's albums. */
+/** The folders with a page under `<build>/projects` and `<build>/side-quests`, and the manifest's albums. */
 export function builtPages(build: string, manifest: string = PHOTO_MANIFEST): BuiltPages {
   const { albums } = JSON.parse(readFileSync(manifest, 'utf8')) as Pick<BuiltPages, 'albums'>;
   return {
-    products: pagesUnder(join(build, 'products')),
-    sideProjectPages: pagesUnder(join(build, 'side-projects')),
+    projects: pagesUnder(join(build, 'projects')),
+    sideQuestPages: pagesUnder(join(build, 'side-quests')),
     albums,
   };
 }

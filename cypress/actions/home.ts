@@ -37,10 +37,10 @@ function openCard(deck: DeckName, name: string): void {
   deckActions.clickCard(deck, name);
 }
 
-export function openShippedProduct(name: string): void {
+export function openShippedProject(name: string): void {
   openCard('Built and shipped', name);
 }
 
-export function openSideProject(name: string): void {
-  openCard('Side projects', name);
+export function openSideQuest(name: string): void {
+  openCard('Side quests', name);
 }

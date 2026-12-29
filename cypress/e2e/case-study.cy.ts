@@ -48,17 +48,17 @@ describe('Case study', () => {
   it("highlights code at build time, declares en-GB and ships no script but the slot's, a file", () => {
     caseStudyActions.visit('fixture-public');
     caseStudyPage.firstHighlightedToken().should('be.visible');
-    servedPage.lang('/side-projects/fixture-public').should('eq', 'en-GB');
-    servedPage.moduleScripts('/side-projects/fixture-public').should('have.length', 1);
-    servedPage.scripts('/side-projects/fixture-public').should('have.length', 1);
+    servedPage.lang('/side-quests/fixture-public').should('eq', 'en-GB');
+    servedPage.moduleScripts('/side-quests/fixture-public').should('have.length', 1);
+    servedPage.scripts('/side-quests/fixture-public').should('have.length', 1);
     // Prism, unlike Shiki, writes classes only, so the token colours need no inline styles.
-    servedPage.styleAttributes('/side-projects/fixture-public').should('have.length', 0);
-    servedPage.styleElements('/side-projects/fixture-public').should('have.length', 0);
+    servedPage.styleAttributes('/side-quests/fixture-public').should('have.length', 0);
+    servedPage.styleElements('/side-quests/fixture-public').should('have.length', 0);
   });
 
-  it('Side projects stays the current page in the header on a case study', () => {
+  it('Side quests stays the current page in the header on a case study', () => {
     caseStudyActions.visit('fixture-public');
-    sitePage.navLink('Side projects').should('have.attr', 'aria-current', 'page');
+    sitePage.navLink('Side quests').should('have.attr', 'aria-current', 'page');
     sitePage.currentNavItems().should('have.length', 1);
   });
 
@@ -78,21 +78,21 @@ describe('Case study', () => {
 
   it('does not build draft case studies', () => {
     // A published study is served, so the draft's 404 means it was left out, not that none was built.
-    servedPage.status('/side-projects/fixture-public').should('eq', 200);
-    servedPage.status('/side-projects/fixture-draft').should('eq', 404);
+    servedPage.status('/side-quests/fixture-public').should('eq', 200);
+    servedPage.status('/side-quests/fixture-draft').should('eq', 404);
   });
 
   it('no page scrolls sideways at 320px', () => {
     siteActions.resizeTo(320, 640);
     for (const path of [
       '/',
-      '/side-projects',
-      '/side-projects/fixture-public',
-      '/side-projects/fixture-tool',
-      '/side-projects/fixture-script',
-      '/products',
-      '/products/fixture-app',
-      '/products/fixture-private',
+      '/side-quests',
+      '/side-quests/fixture-public',
+      '/side-quests/fixture-tool',
+      '/side-quests/fixture-script',
+      '/projects',
+      '/projects/fixture-app',
+      '/projects/fixture-private',
       '/about',
     ]) {
       siteActions.visit(path);

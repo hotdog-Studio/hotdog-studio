@@ -1,4 +1,4 @@
-// The other entries at the foot of a product's or a side project's page (CartMore.astro), read from
+// The other entries at the foot of a project's or a side quest's page (CartMore.astro), read from
 // the region that holds them.
 import * as read from './read';
 import * as slotBarPage from './slot-bar';

@@ -7,8 +7,8 @@ import { afterAll, describe, expect, it } from 'vitest';
 import { builtPages, lighthouseConfig, measuredPages } from '../../scripts/prod/lighthouse-config';
 
 const BUILT = {
-  products: ['open-macro-builder', 'aim'],
-  sideProjectPages: ['zeta', 'alpha'],
+  projects: ['open-macro-builder', 'aim'],
+  sideQuestPages: ['zeta', 'alpha'],
   albums: [
     { slug: 'older', date: '2024-09-01' },
     { slug: 'newer', date: '2025-06-14' },
@@ -18,27 +18,27 @@ const ORIGIN = 'http://127.0.0.1:8088';
 const median = (limit: object) => ['error', { ...limit, aggregationMethod: 'median' }];
 
 describe('measuredPages', () => {
-  it('measures home, the first product page, the first page under /side-projects, the newest album, About and /quality, each to the budgets of spec §8.7', () => {
+  it('measures home, the first project page, the first page under /side-quests, the newest album, About and /quality, each to the budgets of spec §8.7', () => {
     expect(measuredPages(BUILT)).toEqual([
       { path: '/', performance: 0.95, scriptBytes: 15_000 },
-      { path: '/products/aim', performance: 0.95, scriptBytes: 15_000 },
-      { path: '/side-projects/alpha', performance: 0.95, scriptBytes: 15_000 },
+      { path: '/projects/aim', performance: 0.95, scriptBytes: 15_000 },
+      { path: '/side-quests/alpha', performance: 0.95, scriptBytes: 15_000 },
       { path: '/photos/newer', performance: 0.9, scriptBytes: 15_000 },
       { path: '/about', performance: 0.95, scriptBytes: 0 },
       { path: '/quality', performance: 0.95, scriptBytes: 15_000 },
     ]);
   });
 
-  it('measures a build with no page under /side-projects without one, and refuses a build with no product page or no album', () => {
-    expect(measuredPages({ ...BUILT, sideProjectPages: [] }).map(({ path }) => path)).toEqual([
+  it('measures a build with no page under /side-quests without one, and refuses a build with no project page or no album', () => {
+    expect(measuredPages({ ...BUILT, sideQuestPages: [] }).map(({ path }) => path)).toEqual([
       '/',
-      '/products/aim',
+      '/projects/aim',
       '/photos/newer',
       '/about',
       '/quality',
     ]);
-    expect(() => measuredPages({ ...BUILT, products: [] })).toThrow(
-      'The build has no product page for Lighthouse to measure',
+    expect(() => measuredPages({ ...BUILT, projects: [] })).toThrow(
+      'The build has no project page for Lighthouse to measure',
     );
     expect(() => measuredPages({ ...BUILT, albums: [] })).toThrow(
       'The build has no album for Lighthouse to measure',
@@ -51,14 +51,9 @@ describe('lighthouseConfig', () => {
 
   it('runs each page three times on the candidate, reports errors to nobody, and writes its reports to a folder and nowhere else', () => {
     expect(collect).toEqual({
-      url: [
-        '/',
-        '/products/aim',
-        '/side-projects/alpha',
-        '/photos/newer',
-        '/about',
-        '/quality',
-      ].map((path) => `${ORIGIN}${path}`),
+      url: ['/', '/projects/aim', '/side-quests/alpha', '/photos/newer', '/about', '/quality'].map(
+        (path) => `${ORIGIN}${path}`,
+      ),
       numberOfRuns: 3,
       settings: {
         chromeFlags: '--no-sandbox',
@@ -127,28 +122,28 @@ describe('builtPages', () => {
   };
   const albums = [{ slug: 'newer', date: '2025-06-14' }];
   write('photos.json', JSON.stringify({ albums }));
-  write('dist/products/index.html');
-  write('dist/products/aim/index.html');
-  write('dist/products/pictures/shot.webp');
-  write('built/products/aim/index.html');
-  write('built/side-projects/index.html');
-  write('built/side-projects/keybrook/index.html');
-  write('built/side-projects/cypress-framework/index.html');
-  write('built/side-projects/pictures/shot.webp');
+  write('dist/projects/index.html');
+  write('dist/projects/aim/index.html');
+  write('dist/projects/pictures/shot.webp');
+  write('built/projects/aim/index.html');
+  write('built/side-quests/index.html');
+  write('built/side-quests/keybrook/index.html');
+  write('built/side-quests/cypress-framework/index.html');
+  write('built/side-quests/pictures/shot.webp');
 
-  it('takes the product pages from the folders of the build that hold a page, the albums from the manifest, and no side-project page where there is no folder of them', () => {
+  it('takes the project pages from the folders of the build that hold a page, the albums from the manifest, and no side-quest page where there is no folder of them', () => {
     expect(builtPages(join(root, 'dist'), join(root, 'photos.json'))).toEqual({
-      products: ['aim'],
-      sideProjectPages: [],
+      projects: ['aim'],
+      sideQuestPages: [],
       albums,
     });
   });
 
-  it('takes every page under side-projects, case study or side project, and measures the first by name', () => {
+  it('takes every page under side-quests, case study or side quest, and measures the first by name', () => {
     const built = builtPages(join(root, 'built'), join(root, 'photos.json'));
-    expect([...built.sideProjectPages].sort()).toEqual(['cypress-framework', 'keybrook']);
+    expect([...built.sideQuestPages].sort()).toEqual(['cypress-framework', 'keybrook']);
     expect(measuredPages(built).map(({ path }) => path)).toContain(
-      '/side-projects/cypress-framework',
+      '/side-quests/cypress-framework',
     );
   });
 });

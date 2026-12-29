@@ -19,7 +19,7 @@ import {
   buildOf,
   contentOf,
   gatesOf,
-  splitSideProjectPages,
+  splitSideQuestPages,
   verdict,
 } from '../../scripts/quality/summarise';
 import { QUALITY_GATES } from '../../src/lib/quality-gates';
@@ -213,11 +213,12 @@ describe('the summary', () => {
     );
   });
 
-  it('tells the case studies from the side projects among the pages under side-projects', () => {
-    // A side project with no page, as a draft has none, is not counted.
-    expect(splitSideProjectPages(['study', 'tool', 'gadget'], ['tool', 'gadget', 'draft'])).toEqual(
-      { caseStudies: ['study'], sideProjects: ['tool', 'gadget'] },
-    );
+  it('tells the case studies from the side quests among the pages under side-quests', () => {
+    // A side quest with no page, as a draft has none, is not counted.
+    expect(splitSideQuestPages(['study', 'tool', 'gadget'], ['tool', 'gadget', 'draft'])).toEqual({
+      caseStudies: ['study'],
+      sideQuests: ['tool', 'gadget'],
+    });
   });
 
   it('is one that the page can read, with the build time in the one form the parser takes', () => {
@@ -234,15 +235,15 @@ describe('the summary', () => {
       ci: 'Jenkins',
     });
     const content = contentOf({
-      products: ['a', 'b'],
+      projects: ['a', 'b'],
       caseStudies: ['c'],
-      sideProjects: [{}, {}, {}],
+      sideQuests: [{}, {}, {}],
       albums: [{ photos: [{ altIsFallback: false }, { altIsFallback: true }] }, { photos: [] }],
     });
     expect(content).toEqual({
-      products: 2,
+      projects: 2,
       caseStudies: 1,
-      sideProjects: 3,
+      sideQuests: 3,
       albums: 2,
       photos: 2,
       photosWithAlt: 1,

@@ -1,0 +1,113 @@
+---
+import { render, type CollectionEntry } from 'astro:content';
+import CartPicture from '../../components/CartPicture.astro';
+import Cartridge from '../../components/Cartridge.astro';
+import CaseStudyHeader from '../../components/CaseStudyHeader.astro';
+import SideQuestDetail from '../../components/SideQuestDetail.astro';
+import SourceBlock from '../../components/SourceBlock.astro';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { SLOT_SIZES, withHues, type CartHue } from '../../lib/cartridge';
+import { getVisibleCaseStudies } from '../../lib/case-study-entries';
+import { leadScreenshot } from '../../lib/projects';
+import { getSideQuestItems, getVisibleSideQuests } from '../../lib/side-quest-entries';
+import { sideQuestHref, type SideQuestItem } from '../../lib/side-quests';
+import { socialImage } from '../../lib/social-image';
+import '../../styles/prism.css';
+
+/**
+ * One page per case study and per side quest this build shows, so a draft gets no page outside
+ * `astro dev`.
+ */
+export async function getStaticPaths() {
+  const [studies, quests, items] = await Promise.all([
+    getVisibleCaseStudies(),
+    getVisibleSideQuests(),
+    getSideQuestItems(),
+  ]);
+  // The page's line of the Side quests list, with the colour of its place in that list.
+  const lines = withHues(items);
+  const lineOf = (id: string) => {
+    const line = lines.find(({ item }) => item.href === sideQuestHref(id));
+    if (!line) throw new Error(`"${id}" has a page and no line in the Side quests list`);
+    return line;
+  };
+  return [
+    ...studies.map((entry) => ({
+      params: { slug: entry.id },
+      props: { entry, line: lineOf(entry.id) },
+    })),
+    ...quests.map((entry) => ({
+      params: { slug: entry.id },
+      props: { entry, line: lineOf(entry.id), entries: items },
+    })),
+  ];
+}
+
+type Props = { line: { item: SideQuestItem; hue: CartHue } } & (
+  | { entry: CollectionEntry<'caseStudies'> }
+  | { entry: CollectionEntry<'sideQuests'>; entries: SideQuestItem[] }
+);
+
+const props = Astro.props;
+const { item, hue } = props.line;
+const { Content } = await render(props.entry);
+// Only a side quest has other entries to offer. `data` is the case study's, or the side quest's.
+const quest = 'entries' in props ? { data: props.entry.data, entries: props.entries } : undefined;
+const study = 'entries' in props ? undefined : props.entry.data;
+
+// The picture a link preview shows. Without a cover or a screenshot, the site's own.
+const lead = quest?.data.screenshots && leadScreenshot(quest.data.screenshots);
+const image = study?.cover
+  ? await socialImage(study.cover, study.title)
+  : lead && (await socialImage(lead.src, lead.alt));
+---
+
+{/* A line's name and description are the page's title and description. */}
+<BaseLayout
+  title={item.name}
+  description={item.description}
+  type={study ? 'article' : 'website'}
+  image={image}
+>
+  <Cartridge
+    slot="cartridge"
+    front
+    hue={hue}
+    emblem="code"
+    title={item.name}
+    kind={item.kind}
+    badge={item.badge}
+  >
+    {item.cover && (
+      <CartPicture slot="picture" src={item.cover} centred={item.coverIsShot} sizes={SLOT_SIZES} />
+    )}
+  </Cartridge>
+  {study && (
+    <div class="detail-column">
+      <CaseStudyHeader
+        title={study.title}
+        summary={study.summary}
+        role={study.role}
+        period={study.period}
+        stack={study.stack}
+        source={study.source}
+        repo={study.repo}
+        liveUrl={study.liveUrl}
+      />
+      <SourceBlock
+        source={study.source}
+        repo={study.repo}
+        privateNote={study.privateNote}
+        badges={study.badges}
+      />
+      <article class="prose">
+        <Content />
+      </article>
+    </div>
+  )}
+  {quest && (
+    <SideQuestDetail data={quest.data} entries={quest.entries} own={item.href}>
+      <Content />
+    </SideQuestDetail>
+  )}
+</BaseLayout>

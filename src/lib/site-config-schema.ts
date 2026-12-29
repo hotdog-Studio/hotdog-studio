@@ -12,7 +12,7 @@ export const siteConfigSchema = z.object({
     github: z.httpUrl({ error: WEB_URL_ERROR }),
     linkedin: z.httpUrl({ error: WEB_URL_ERROR }),
     reelRaffle: z.httpUrl({ error: WEB_URL_ERROR }),
-    // Two more of the owner's products. The footer lists them; they are not profiles of the owner.
+    // Two more of the owner's projects. The footer lists them; they are not profiles of the owner.
     openMacroBuilder: z.httpUrl({ error: WEB_URL_ERROR }),
     aim: z.httpUrl({ error: WEB_URL_ERROR }),
   }),

@@ -13,13 +13,13 @@ import * as sitePage from '../pages/site';
 const { SHELF_IDS } = shelvesPage;
 const [BUILT, SIDE, PHOTOS] = Object.values(SHELF_IDS) as [string, string, string];
 const [FIRST, SECOND] = ['row-fixture-private', 'row-fixture-app'];
-const FIRST_NAME = 'Fixture private product';
+const FIRST_NAME = 'Fixture private project';
 const SECOND_NAME = 'Fixture app';
 
 // As tall as the real pages' are at 390 by 663, which leaves a room of 555px: the introduction, and the
-// tallest shelves of the products.
+// tallest shelves of the projects.
 const HOME: Made = { over: 642 };
-const PRODUCTS: Made = { shelves: [650, 600] };
+const PROJECTS: Made = { shelves: [650, 600] };
 // With the home page's decks as tall as this, the bar lies across the link in the title line of the
 // next, where the snapping takes back a scroll by no more than the link needs.
 const CUT: Made = { ...HOME, shelves: [480, 480] };
@@ -72,7 +72,7 @@ describe('A page of shelves under a finger', () => {
     });
 
     it('goes a row for each flick on a list whose shelves are a little too tall', () => {
-      open('/products', 390, 663, PRODUCTS);
+      open('/projects', 390, 663, PROJECTS);
       shelvesPage.root().should('not.have.attr', 'data-paged');
       // The end of the introduction and the two titles, not the foot of a shelf.
       shelvesPage.stopsNoFlickPasses().should('equal', 3);
@@ -95,7 +95,7 @@ describe('A page of shelves under a finger', () => {
     });
 
     it('stays where a slow drag leaves it in a shelf a little too tall, down to the foot of that', () => {
-      open('/products', 390, 663, PRODUCTS);
+      open('/projects', 390, 663, PROJECTS);
       fingerActions.flick(1);
       isAtTheTitleOf(FIRST);
       fingerActions.drag(60);
@@ -107,7 +107,7 @@ describe('A page of shelves under a finger', () => {
     });
 
     it('goes from the title of a shelf far too tall to its end, and on to the next title', () => {
-      open('/products', 375, 553, PRODUCTS);
+      open('/projects', 375, 553, PROJECTS);
       shelvesPage.stopsNoFlickPasses().should('equal', 5);
       fingerActions.flick(1);
       isAtTheTitleOf(FIRST);
@@ -146,7 +146,7 @@ describe('A page of shelves under a finger', () => {
     });
 
     it('moves as any page while a pinch has enlarged it, and by rows again at its own size', () => {
-      open('/products', 390, 663, PRODUCTS);
+      open('/projects', 390, 663, PROJECTS);
       shelvesPage.swiped().should('equal', 'each');
       shelvesActions.enlargeWithAPinch();
       shelvesPage.swiped().should('equal', undefined);
@@ -157,7 +157,7 @@ describe('A page of shelves under a finger', () => {
     });
 
     it('moves as any page once the main pointer is a mouse', () => {
-      open('/products', 390, 663, PRODUCTS);
+      open('/projects', 390, 663, PROJECTS);
       shelvesPage.swiped().should('equal', 'each');
       chromeActions.useTheMouse();
       shelvesPage.swiped().should('equal', undefined);
@@ -173,8 +173,8 @@ describe('A page of shelves under a finger', () => {
     for (const [path, width, height, made] of [
       ['/', 390, 663, CUT],
       ['/', 375, 553, HOME],
-      ['/products', 390, 663, PRODUCTS],
-      ['/products', 375, 553, PRODUCTS],
+      ['/projects', 390, 663, PROJECTS],
+      ['/projects', 375, 553, PROJECTS],
     ] as const) {
       it(`has all that Tab and Shift+Tab go to in sight on ${path} at ${width} by ${height}`, () => {
         open(path, width, height, made);
@@ -224,14 +224,14 @@ describe('A page of shelves under a finger', () => {
     // WebKit lets the page rest nowhere between the two, so without a stop there none of the last 95px
     // could be read at rest.
     it('comes to rest at the foot of a shelf a little too tall', () => {
-      open('/products', 390, 663, told(PRODUCTS));
+      open('/projects', 390, 663, told(PROJECTS));
       shelvesPage.stop(FIRST).then((stop) => scrollTo(stop + 95));
       shelvesPage.offStop(FIRST).should('be.closeTo', 95, 1.5);
       shelvesPage.underTheBar(listPage.shelf(FIRST_NAME)).should('be.closeTo', 0, 1.5);
     });
 
     it('comes to rest at the title and at the end of a shelf far too tall', () => {
-      open('/products', 375, 553, told(PRODUCTS));
+      open('/projects', 375, 553, told(PROJECTS));
       shelvesPage.stop(FIRST).then((stop) => scrollTo(stop - 30));
       isAtTheTitleOf(FIRST);
       shelvesPage.stop(FIRST).then((stop) => scrollTo(stop + 290));
@@ -240,7 +240,7 @@ describe('A page of shelves under a finger', () => {
 
     // 830px where the room is 445: about as tall as a shelf may be on a page that a finger moves so.
     it('shows all of the tallest shelf at its two ends, wherever in it a script leaves the page', () => {
-      open('/products', 375, 553, told({ shelves: [830, 600] }));
+      open('/projects', 375, 553, told({ shelves: [830, 600] }));
       shelvesPage.swiped().should('equal', 'each');
       shelvesPage.stop(FIRST).then(scrollTo);
       isAtTheTitleOf(FIRST);
@@ -264,10 +264,10 @@ describe('A page of shelves under a finger', () => {
       });
     });
 
-    // As tall as the real pages' introduction and first product are there.
+    // As tall as the real pages' introduction and first project are there.
     for (const [path, made] of [
       ['/', { over: 424 }],
-      ['/products', { shelves: [523] }],
+      ['/projects', { shelves: [523] }],
     ] as const) {
       it(`moves ${path} as any page on a phone held sideways, two rooms being too short for it`, () => {
         open(path, 750, 342, told(made));
@@ -283,7 +283,7 @@ describe('A page of shelves under a finger', () => {
     // taken back by its own snapping.
     it('goes on to a shelf whose link takes the focus with the bar across it', () => {
       const height = 798;
-      open('/products', 390, height, told({ shelves: [640, 860] }));
+      open('/projects', 390, height, told({ shelves: [640, 860] }));
       shelvesPage.stop(FIRST).then(scrollTo);
       // How far down in its shelf the link is depends on the fonts, so the window is made to suit it.
       shelvesPage.underTheBar(listPage.entryLink(SECOND_NAME)).then((under) => {
@@ -301,7 +301,7 @@ describe('A page of shelves under a finger', () => {
     // Not every browser can be sent a Tab: the focus is given by a script.
     for (const [path, width, height, made] of [
       ['/', 390, 663, CUT],
-      ['/products', 375, 553, PRODUCTS],
+      ['/projects', 375, 553, PROJECTS],
     ] as const) {
       it(`has all that takes the focus in sight, down and back up ${path} at ${width} by ${height}`, () => {
         open(path, width, height, told(made));

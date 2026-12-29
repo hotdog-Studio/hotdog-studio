@@ -27,8 +27,8 @@ describe('routesOf', () => {
   });
 
   it('takes the paths of Windows, and leaves out what is not a page', () => {
-    const files = ['products\\aim\\index.html', 'quality\\summary.json', '_astro/site.css'];
-    expect(routesOf(files)).toEqual(['/products/aim']);
+    const files = ['projects\\aim\\index.html', 'quality\\summary.json', '_astro/site.css'];
+    expect(routesOf(files)).toEqual(['/projects/aim']);
   });
 });
 

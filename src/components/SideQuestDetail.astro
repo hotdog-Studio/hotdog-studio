@@ -1,0 +1,54 @@
+---
+import type { CollectionEntry } from 'astro:content';
+import { sideQuestSourceLabel, type SideQuestItem } from '../lib/side-quests';
+import { projectSource } from '../lib/projects';
+import CartMore from './CartMore.astro';
+import ProjectHeader from './ProjectHeader.astro';
+import ProjectShots from './ProjectShots.astro';
+import SourceBlock from './SourceBlock.astro';
+
+/**
+ * A side quest's page between the site's header and footer: the parts of a project page, in the
+ * order of one. The slot is the body.
+ */
+interface Props {
+  data: CollectionEntry<'sideQuests'>['data'];
+  /** The whole Side quests list, this page's own entry too. */
+  entries: readonly SideQuestItem[];
+  /** The address of this page. */
+  own: string;
+}
+
+const { data, entries, own } = Astro.props;
+---
+
+<div class="detail-column">
+  <ProjectHeader
+    name={data.name}
+    tagline={data.tagline}
+    summary={data.summary}
+    kind={data.kind}
+    action={data.action}
+    repo={data.repo}
+    links={data.links}
+    stack={data.stack}
+    sourceLabel={sideQuestSourceLabel(data.repo, data.licence)}
+  />
+  {data.screenshots && <ProjectShots screenshots={data.screenshots} />}
+  <article class="prose">
+    <slot />
+  </article>
+  <SourceBlock
+    source={projectSource(data.repo)}
+    repo={data.repo}
+    licence={data.licence}
+    badges={data.badges}
+  />
+  <CartMore
+    id="more-side-quests"
+    heading="More side quests"
+    emblem="code"
+    entries={entries}
+    own={own}
+  />
+</div>

@@ -28,12 +28,12 @@ describe('Page not found', () => {
     sitePage.h1Texts().should('deep.equal', ['Page not found']);
     notFoundPage
       .linkNames()
-      .should('deep.equal', ['Home', 'About', 'Products', 'Side projects', 'Photos']);
+      .should('deep.equal', ['Home', 'About', 'Projects', 'Side quests', 'Photos']);
     notFoundPage
       .linkAddresses()
-      .should('deep.equal', ['/', '/about', '/products', '/side-projects', '/photos']);
-    notFoundActions.followLink('Products');
-    sitePage.address().should('eq', '/products');
+      .should('deep.equal', ['/', '/about', '/projects', '/side-quests', '/photos']);
+    notFoundActions.followLink('Projects');
+    sitePage.address().should('eq', '/projects');
   });
 
   it('asks search engines to leave it out, as an ordinary page does not', () => {

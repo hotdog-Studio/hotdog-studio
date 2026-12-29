@@ -120,7 +120,7 @@ describe('SourceBlock', () => {
     expect(doc.querySelectorAll('img').length).toBe(0);
   });
 
-  it('names the licence of an open-source product, ahead of its repository link', async () => {
+  it('names the licence of an open-source project, ahead of its repository link', async () => {
     const source = await renderSource({
       source: 'public',
       repo,

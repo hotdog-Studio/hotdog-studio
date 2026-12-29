@@ -66,4 +66,4 @@ I'm a software engineer in test. I have built test automation since 2019: at Cub
 
 What I'm good at is the structure of software: working out where the boundaries go, defining each interface fully, and keeping hold of the details. Most of that has gone into test frameworks, and it is also how I build my own software.
 
-Outside work I build and ship that software as hotdog.studio. The finished things are under [Products](/products), and the smaller ones are under [Side projects](/side-projects). I also take photographs on hikes, and the albums are under [Photos](/photos).
+Outside work I build and ship that software as hotdog.studio. The finished things are under [Projects](/projects), and the smaller ones are under [Side quests](/side-quests). I also take photographs on hikes, and the albums are under [Photos](/photos).

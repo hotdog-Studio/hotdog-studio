@@ -29,7 +29,7 @@ describe('the site icons', () => {
     }
   });
 
-  it('the SVG is labelled with the site, not with the product it was first drawn for', () => {
+  it('the SVG is labelled with the site, not with the project it was first drawn for', () => {
     expect(svg.toString('utf8')).toContain('role="img" aria-label="hotdog.studio"');
   });
 

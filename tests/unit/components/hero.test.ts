@@ -76,9 +76,9 @@ describe('Hero', () => {
   it.each([
     ['open to work', openToWork],
     ['not open to work', notOpenToWork],
-  ])('links to the products and the email address while %s', async (_state, site) => {
+  ])('links to the projects and the email address while %s', async (_state, site) => {
     const doc = await renderHtml(Hero, { site });
-    expect(linkWithText(doc, "See what I've built")?.getAttribute('href')).toBe('/products');
+    expect(linkWithText(doc, "See what I've built")?.getAttribute('href')).toBe('/projects');
     expect(linkWithText(doc, 'Email me')?.getAttribute('href')).toBe('mailto:hello@example.com');
   });
 

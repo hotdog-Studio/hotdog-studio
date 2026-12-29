@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import CartMore from '../../../src/components/CartMore.astro';
-import { fakeShot, qualitiesIn, widthsIn } from '../../support/product-shots';
+import { fakeShot, qualitiesIn, widthsIn } from '../../support/project-shots';
 import { renderHtml, textOf } from '../../support/render';
 
 // Not the fixtures' values, so a component that hard-codes them can't pass.
 const entry = (name: string, slug: string, extra: object = {}) => ({
   name,
-  href: `/products/${slug}`,
+  href: `/projects/${slug}`,
   kind: `${name} kind`,
   badge: 'Open source',
   cover: fakeShot(slug, 2560, 1600),
@@ -22,7 +22,7 @@ const props = {
   heading: 'Things I made',
   emblem: 'code',
   entries: [tide, plant, kite, moss],
-  own: '/products/plant',
+  own: '/projects/plant',
 };
 const render = (extra: object = {}) => renderHtml(CartMore, { ...props, ...extra });
 const items = (doc: Document) => [...doc.querySelectorAll('section ul > li')];
@@ -64,19 +64,19 @@ describe('CartMore', () => {
 
   // The cartridge as the home page draws it, its A side alone.
   it('gives each the front of its cartridge, with its one link, its facts and its emblem', async () => {
-    const doc = await render({ own: '/products/tide' });
+    const doc = await render({ own: '/projects/tide' });
     const [first] = items(doc);
     expect(first?.querySelectorAll('.cart-face')).toHaveLength(1);
     expect(first?.querySelectorAll('.cart-body, .summary, p')).toHaveLength(0);
     expect(
       [...(first?.querySelectorAll('a') ?? [])].map((a) => [textOf(a), a.getAttribute('href')]),
-    ).toEqual([['Plant Pal', '/products/plant']]);
+    ).toEqual([['Plant Pal', '/projects/plant']]);
     expect(textOf(first?.querySelector('.facts'))).toBe('Private source');
     expect(first?.querySelector('.cart-emblem')?.getAttribute('data-emblem')).toBe('code');
   });
 
   it('pictures each with its cover, cut as the cover asks, and lazily', async () => {
-    const doc = await render({ own: '/products/plant' });
+    const doc = await render({ own: '/projects/plant' });
     const pictures = items(doc).map((item) => item.querySelector('img'));
     expect(pictures.map((img) => img?.getAttribute('class') ?? null)).toEqual([
       'shot',

@@ -50,14 +50,14 @@ describe('the Lighthouse gate, where the candidate is reached through its forwar
   it.each<[string, Record<string, string>, string]>([
     ['no build at all', {}, 'photos.json'],
     [
-      'a build with no product page',
+      'a build with no project page',
       { 'src/generated/photos.json': MANIFEST },
-      'The build has no product page for Lighthouse to measure',
+      'The build has no project page for Lighthouse to measure',
     ],
     [
       // A file stands where the folder of the reports is to be made.
       'a report that cannot be written',
-      { 'src/generated/photos.json': MANIFEST, 'dist/products/aim/index.html': '', reports: '' },
+      { 'src/generated/photos.json': MANIFEST, 'dist/projects/aim/index.html': '', reports: '' },
       'mkdir',
     ],
   ])(
@@ -77,7 +77,7 @@ describe('the Lighthouse gate, where the candidate is reached through its forwar
       // A report that cannot be written, so that Lighthouse CI itself is never started.
       const folder = folderWith({
         'src/generated/photos.json': MANIFEST,
-        'dist/products/aim/index.html': '',
+        'dist/projects/aim/index.html': '',
         reports: '',
       });
       const run = gateIn(folder, { LHCI_UPLOAD__TOKEN: 'not-to-be-printed' });

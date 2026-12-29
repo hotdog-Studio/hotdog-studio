@@ -14,30 +14,30 @@ describe('Home', () => {
     homePage.bannerText().should('eq', 'Fixture: open to QA automation roles.');
   });
 
-  it('the hero links to the products, the CV and email', () => {
+  it('the hero links to the projects, the CV and email', () => {
     homeActions.visit();
-    homePage.heroLink("See what I've built").should('have.attr', 'href', '/products');
+    homePage.heroLink("See what I've built").should('have.attr', 'href', '/projects');
     homePage.heroLink('Download CV').should('have.attr', 'href', '/cv/thomas-southcott-cv.pdf');
     homePage.heroLink('Email me').should('have.attr', 'href', 'mailto:hello@example.com');
   });
 
-  it('shows a card for every published product under Built and shipped, in their order', () => {
+  it('shows a card for every published project under Built and shipped, in their order', () => {
     homeActions.visit();
-    homePage.shippedProductNames().should('deep.equal', ['Fixture private product', 'Fixture app']);
-    homePage.shippedProductLink('Fixture app').should('have.attr', 'href', '/products/fixture-app');
+    homePage.shippedProjectNames().should('deep.equal', ['Fixture private project', 'Fixture app']);
+    homePage.shippedProjectLink('Fixture app').should('have.attr', 'href', '/projects/fixture-app');
   });
 
-  it('a product card opens its product page', () => {
+  it('a project card opens its project page', () => {
     homeActions.visit();
-    homeActions.openShippedProduct('Fixture private product');
-    sitePage.address().should('eq', '/products/fixture-private');
-    sitePage.h1Texts().should('deep.equal', ['Fixture private product']);
+    homeActions.openShippedProject('Fixture private project');
+    sitePage.address().should('eq', '/projects/fixture-private');
+    sitePage.h1Texts().should('deep.equal', ['Fixture private project']);
   });
 
-  it('lists the case studies and side projects under their heading as one, by their order', () => {
+  it('lists the case studies and side quests under their heading as one, by their order', () => {
     homeActions.visit();
     homePage
-      .sideProjectNames()
+      .sideQuestNames()
       .should('deep.equal', [
         'Fixture public study',
         'Fixture sanitized study',
@@ -49,58 +49,58 @@ describe('Home', () => {
       ]);
   });
 
-  it('links every side project to its page on this site', () => {
+  it('links every side quest to its page on this site', () => {
     homeActions.visit();
     homePage
-      .sideProjectTargets()
+      .sideQuestTargets()
       .should('deep.equal', [
-        '/side-projects/fixture-public',
-        '/side-projects/fixture-sanitized',
-        '/side-projects/fixture-private',
-        '/side-projects/fixture-tool',
-        '/side-projects/fixture-live',
-        '/side-projects/fixture-gadget',
-        '/side-projects/fixture-script',
+        '/side-quests/fixture-public',
+        '/side-quests/fixture-sanitized',
+        '/side-quests/fixture-private',
+        '/side-quests/fixture-tool',
+        '/side-quests/fixture-live',
+        '/side-quests/fixture-gadget',
+        '/side-quests/fixture-script',
       ]);
   });
 
-  it('shows Built and shipped, then Side projects, then Latest photos, and no Featured work', () => {
+  it('shows Built and shipped, then Side quests, then Latest photos, and no Featured work', () => {
     homeActions.visit();
     sitePage
       .sectionHeadings()
-      .should('deep.equal', ['Built and shipped', 'Side projects', 'Latest photos']);
+      .should('deep.equal', ['Built and shipped', 'Side quests', 'Latest photos']);
   });
 
-  it('a side project with a write-up opens it', () => {
+  it('a side quest with a write-up opens it', () => {
     homeActions.visit();
-    homeActions.openSideProject('Fixture public study');
-    sitePage.address().should('eq', '/side-projects/fixture-public');
+    homeActions.openSideQuest('Fixture public study');
+    sitePage.address().should('eq', '/side-quests/fixture-public');
     sitePage.h1Texts().should('deep.equal', ['Fixture public study']);
   });
 
-  it('a side project with a short page opens it', () => {
+  it('a side quest with a short page opens it', () => {
     homeActions.visit();
-    homeActions.openSideProject('Fixture gadget');
-    sitePage.address().should('eq', '/side-projects/fixture-gadget');
+    homeActions.openSideQuest('Fixture gadget');
+    sitePage.address().should('eq', '/side-quests/fixture-gadget');
     sitePage.h1Texts().should('deep.equal', ['Fixture gadget']);
   });
 
-  it('the front side project is centred on one line with the front product card', () => {
+  it('the front side quest is centred on one line with the front project card', () => {
     siteActions.resizeTo(1280, 800);
     // A deck whose shelf is all in view soon turns by itself, and its front card is then on its way.
     // The first shelf is all in view as the page opens at 1280 by 900, though not at this size.
     clockActions.takeClock();
     homeActions.visit();
-    deckPage.frontCentre('Built and shipped').then((product) => {
-      deckPage.frontCentre('Side projects').should('be.closeTo', product, 0.5);
+    deckPage.frontCentre('Built and shipped').then((project) => {
+      deckPage.frontCentre('Side quests').should('be.closeTo', project, 0.5);
     });
   });
 
   it('leads from each shelf to its whole list', () => {
     homeActions.visit();
     for (const [shelf, link, to] of [
-      ['Built and shipped', 'All products', '/products'],
-      ['Side projects', 'All side projects', '/side-projects'],
+      ['Built and shipped', 'All projects', '/projects'],
+      ['Side quests', 'All side quests', '/side-quests'],
       ['Latest photos', 'All photos', '/photos'],
     ] as const) {
       shelvesPage.shelfLink(shelf, link).should('have.attr', 'href', to);

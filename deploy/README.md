@@ -30,7 +30,7 @@ The real build must not ship placeholders, and it stops without some of what it 
 
 - the job title, tagline, pitch and open-to-work message in `src/site.config.ts`;
 - the bio, work history, skills, education and certificates of the About page, in `src/content/about.md`;
-- the product pages, the side-project pages and the write-ups in `src/content/`: one that is not a draft and still holds a `TODO(thomas)` or a scaffold's prompt comment fails the content check;
+- the project pages, the side-quest pages and the write-ups in `src/content/`: one that is not a draft and still holds a `TODO(thomas)` or a scaffold's prompt comment fails the content check;
 - at least one photo album in `PHOTOS_DIR`, because the real build refuses to run with none;
 - a CV only if the site is to offer one: a PDF that is safe to publish, in `public/cv/`, with `cv` in `src/site.config.ts` set to its path, `/cv/<name>.pdf`. Without one "Download CV" is shown switched off, and `npm run check:placeholders` notes that no CV is set and passes. Switching `openToWork.enabled` off hides only the hero's button: the About page shows its "Download CV" button whatever that says (the [About design](../docs/superpowers/specs/2026-12-25-about-and-side-projects-design.md), §4.5). With `cv` set and the file missing, `npm run check:placeholders` fails, and so does the link gate of `npm run test:prod`, on the link to it.
 

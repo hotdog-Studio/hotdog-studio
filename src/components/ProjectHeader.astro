@@ -1,0 +1,125 @@
+---
+import type { ProjectLink } from '../lib/content-schemas';
+import { projectSourceLabel } from '../lib/projects';
+import SourceBadge from './SourceBadge.astro';
+import StackTags from './StackTags.astro';
+
+interface Props {
+  name: string;
+  tagline: string;
+  summary: string;
+  kind: string;
+  /** The main button's link. A project has one; a side quest may have none. */
+  action?: ProjectLink | undefined;
+  repo?: string | undefined;
+  links?: readonly ProjectLink[] | undefined;
+  stack: readonly string[];
+  /** The badge's text. Without one, what `repo` makes a project. */
+  sourceLabel?: string | undefined;
+}
+
+const {
+  name,
+  tagline,
+  summary,
+  kind,
+  action,
+  repo,
+  links = [],
+  stack,
+  sourceLabel = projectSourceLabel(repo),
+} = Astro.props;
+
+// With no action of its own, the button offers the repository, which then needs no second link.
+const button = action ?? (repo === undefined ? undefined : { label: 'View the code', href: repo });
+const repository = action === undefined ? undefined : repo;
+---
+
+<header class="project-header">
+  <p class="kind">{kind}</p>
+  <h1>{name}</h1>
+  <p class="tagline lead-line">{tagline}</p>
+  <p class="summary">{summary}</p>
+  {(button || links.length > 0) && (
+    <div class="actions">
+      {button && (
+        <a class="button primary" href={button.href}>
+          {button.label}
+        </a>
+      )}
+      {repository && ' '}
+      {repository && <a href={repository}>Repository</a>}
+      {links.map((link) => (
+        <Fragment>
+          {' '}
+          <a href={link.href}>{link.label}</a>
+        </Fragment>
+      ))}
+    </div>
+  )}
+  <div class="facts">
+    <StackTags stack={stack} />
+    <SourceBadge label={sourceLabel} />
+  </div>
+</header>
+
+<style>
+  /* One reading column, on the same left axis and at the same width as the body below. */
+  .project-header {
+    max-inline-size: var(--measure);
+  }
+
+  .project-header > * {
+    margin-block: 0;
+  }
+
+  .project-header > * + * {
+    margin-block-start: 1.25rem;
+  }
+
+  /*
+   * Scoped to `.project-header >` like the gap rule above, so it outranks that rule: the kind, the
+   * name and the tagline sit close together. Under the name there is room for the letters that hang
+   * below its line, and more.
+   */
+  .project-header > .kind + h1 {
+    margin-block-start: 0.5rem;
+  }
+
+  .project-header > h1 + .tagline {
+    margin-block-start: 0.75rem;
+  }
+
+  .kind {
+    color: var(--color-text-muted);
+    font-size: var(--step--1);
+  }
+
+  .summary {
+    color: var(--color-text-muted);
+  }
+
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 1.5rem;
+  }
+
+  /*
+   * Not the button: a scoped rule beats the shared stylesheet's base layer, so this one would
+   * undo the button's own size. Each link is at least 24px tall.
+   */
+  .actions a:not(.button) {
+    display: inline-block;
+    padding-block: 0.125rem;
+    font-weight: 600;
+  }
+
+  .facts {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem;
+  }
+</style>

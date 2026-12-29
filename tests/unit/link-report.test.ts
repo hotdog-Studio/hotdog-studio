@@ -18,7 +18,7 @@ const link = (
 const FOUND = [
   link(`${CANDIDATE}/`, 'OK', 200),
   link(`${CANDIDATE}/about`, 'OK', 200, `${CANDIDATE}/`),
-  link(`${CANDIDATE}/about`, 'OK', 200, `${CANDIDATE}/products`),
+  link(`${CANDIDATE}/about`, 'OK', 200, `${CANDIDATE}/projects`),
   link('https://github.com/hotdog-Studio', 'OK', 200, `${CANDIDATE}/`),
   link('https://www.linkedin.com/in/someone', 'SKIPPED', 0, `${CANDIDATE}/`),
   link(CV, 'BROKEN', 404, `${CANDIDATE}/`),

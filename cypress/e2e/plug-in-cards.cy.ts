@@ -20,13 +20,13 @@ import * as shelvesPage from '../pages/shelves';
 import * as sitePage from '../pages/site';
 import * as slotBarPage from '../pages/slot-bar';
 
-const PRODUCTS = 'Built and shipped';
+const PROJECTS = 'Built and shipped';
 const APP = 'Fixture app';
-const PRIVATE = 'Fixture private product';
-const APP_PAGE = '/products/fixture-app';
-const PRIVATE_PAGE = '/products/fixture-private';
-const STUDY_PAGE = '/side-projects/fixture-public';
-const SCRIPT_PAGE = '/side-projects/fixture-script';
+const PRIVATE = 'Fixture private project';
+const APP_PAGE = '/projects/fixture-app';
+const PRIVATE_PAGE = '/projects/fixture-private';
+const STUDY_PAGE = '/side-quests/fixture-public';
+const SCRIPT_PAGE = '/side-quests/fixture-script';
 
 // The first half of a flight, which a click plays, and the whole of one, which Back plays.
 const HALF = { of: 'flyer', frames: 3, duration: 592.8, direction: 'normal' };
@@ -86,23 +86,23 @@ function landsInTheSlot(href: string): void {
 describe('A click on a card', () => {
   for (const [what, from, click] of [
     [
-      'the front cartridge of the products’ deck',
+      'the front cartridge of the projects’ deck',
       { page: '/#built-and-shipped', href: PRIVATE_PAGE, stage: 'built-and-shipped' },
       flightActions.clickCard,
     ],
     [
-      'the front cartridge of the side projects’ pile',
-      { page: '/#side-projects', href: STUDY_PAGE, stage: 'side-projects' },
+      'the front cartridge of the side quests’ pile',
+      { page: '/#side-quests', href: STUDY_PAGE, stage: 'side-quests' },
       flightActions.clickCard,
     ],
     [
-      'the text of a shelf of the products',
-      { page: '/products', href: APP_PAGE, stage: 'cart-shelves' },
+      'the text of a shelf of the projects',
+      { page: '/projects', href: APP_PAGE, stage: 'cart-shelves' },
       flightActions.clickShelfText,
     ],
     [
-      'the text of a shelf of the side projects',
-      { page: '/side-projects', href: SCRIPT_PAGE, stage: 'cart-shelves' },
+      'the text of a shelf of the side quests',
+      { page: '/side-quests', href: SCRIPT_PAGE, stage: 'cart-shelves' },
       flightActions.clickShelfText,
     ],
     [
@@ -127,8 +127,8 @@ describe('A click on a card', () => {
 
   it('sends a card that was not in front, once it is', () => {
     open('/#built-and-shipped');
-    deckActions.clickCardBehind(PRODUCTS, APP);
-    deckPage.faces(PRODUCTS).should('deep.equal', ['A', 'B']);
+    deckActions.clickCardBehind(PROJECTS, APP);
+    deckPage.faces(PROJECTS).should('deep.equal', ['A', 'B']);
     flightActions.clickCard(APP_PAGE);
     flightPage
       .marks()
@@ -140,9 +140,9 @@ describe('A click on a card', () => {
   // Its shelf is drawn smaller as it comes in: the flight is measured by what the eye sees. At this
   // size the second shelf is, at the first stop, still coming up from under the bar.
   it('sends a cartridge from a shelf that is only partly in view', () => {
-    const [name, href] = ['Fixture sanitized study', '/side-projects/fixture-sanitized'];
+    const [name, href] = ['Fixture sanitized study', '/side-quests/fixture-sanitized'];
     siteActions.resizeTo(1280, 880);
-    open('/side-projects');
+    open('/side-quests');
     listPage.wholeShelf(name).should('eq', false);
     if (listPage.inChrome()) listPage.stageScale(name).should('be.lessThan', 1);
     flightActions.clickCardWhereItIs(href);
@@ -172,7 +172,7 @@ describe('A click on a card', () => {
     slotBarPage.plugged().should('eq', false);
     flightPage
       .marks()
-      .should('deep.equal', marked({ stage: 'more-products-heading', href: PRIVATE_PAGE }, 'out'));
+      .should('deep.equal', marked({ stage: 'more-projects-heading', href: PRIVATE_PAGE }, 'out'));
     flightPage.plays().should('deep.equal', [COMES_OUT, HALF]);
     waitsAboveTheSlot();
     landsInTheSlot(PRIVATE_PAGE);
@@ -227,7 +227,7 @@ describe('A click on a card', () => {
 
   it('puts a list that is still here 5 seconds after asking for an entry back as it was', () => {
     const from = { href: SCRIPT_PAGE, stage: 'cart-shelves' };
-    open('/side-projects');
+    open('/side-quests');
     flightActions.clickCardThatGoesNowhere(SCRIPT_PAGE);
     flightPage.plays().should('deep.equal', [HALF]);
     flightActions.finishFlights();
@@ -296,13 +296,13 @@ describe('A click on a card', () => {
     flightActions.clickCard(PRIVATE_PAGE);
     shelvesActions.watchMoves();
     flightPage.position().then(({ scrollY }) => {
-      deckActions.pressArrow(deckPage.link(PRODUCTS, PRIVATE), 'ArrowRight');
-      deckActions.focusCard(PRODUCTS, APP);
-      deckActions.tapCard(PRODUCTS, APP);
+      deckActions.pressArrow(deckPage.link(PROJECTS, PRIVATE), 'ArrowRight');
+      deckActions.focusCard(PROJECTS, APP);
+      deckActions.tapCard(PROJECTS, APP);
       clockActions.passTime(900);
-      deckPage.positions(PRODUCTS).should('deep.equal', ['0', '1']);
+      deckPage.positions(PROJECTS).should('deep.equal', ['0', '1']);
       shelvesActions.notch(1, 1000);
-      flightActions.activateLight('side-projects');
+      flightActions.activateLight('side-quests');
       shelvesPage.wheelsTaken().should('eq', 1);
       shelvesPage.movesAsked().should('eq', 0);
       flightPage.position().its('scrollY').should('eq', scrollY);
@@ -404,20 +404,20 @@ describe('Back to a list', () => {
   it('brings the cartridge home to the card of its deck, in front again, and Forward puts it in', () => {
     const from = { page: '/#built-and-shipped', href: APP_PAGE, stage: 'built-and-shipped' };
     open(from.page);
-    deckActions.clickCardBehind(PRODUCTS, APP);
-    deckPage.faces(PRODUCTS).should('deep.equal', ['A', 'B']);
+    deckActions.clickCardBehind(PROJECTS, APP);
+    deckPage.faces(PROJECTS).should('deep.equal', ['A', 'B']);
     goThereAndBack(from, flightActions.clickCard, (kept) => {
-      deckPage.frontName(PRODUCTS).should('eq', APP);
+      deckPage.frontName(PROJECTS).should('eq', APP);
       comesHome(from, kept);
       // The visitor came back to this card: the deck does not turn until the page has been away.
       clockActions.passTime(60_000);
-      deckPage.positions(PRODUCTS).should('deep.equal', ['1', '0']);
-      siteActions.jumpTo('side-projects');
-      shelvesPage.currentShelves().should('deep.equal', ['side-projects']);
+      deckPage.positions(PROJECTS).should('deep.equal', ['1', '0']);
+      siteActions.jumpTo('side-quests');
+      shelvesPage.currentShelves().should('deep.equal', ['side-quests']);
       siteActions.jumpTo('built-and-shipped');
       shelvesPage.currentShelves().should('deep.equal', ['built-and-shipped']);
       clockActions.passTime(900);
-      deckPage.positions(PRODUCTS).should('deep.equal', ['0', '1']);
+      deckPage.positions(PROJECTS).should('deep.equal', ['0', '1']);
     });
   });
 
@@ -439,7 +439,7 @@ describe('Back to a list', () => {
   });
 
   it('gives the entry back to the browser when the page is left in the middle of the flight', () => {
-    const from = { page: '/side-projects', href: STUDY_PAGE, stage: 'cart-shelves' };
+    const from = { page: '/side-quests', href: STUDY_PAGE, stage: 'cart-shelves' };
     open(from.page);
     goThereAndBack(from, flightActions.clickShelfText, () => {
       flightPage.scrollRestoration().should('eq', 'manual');
@@ -450,12 +450,12 @@ describe('Back to a list', () => {
   });
 
   it('gives the entry back to the browser where the flight home cannot be started', () => {
-    open('/side-projects');
+    open('/side-quests');
     flightActions.clickShelfText(STUDY_PAGE);
     opensTheEntry(STUDY_PAGE);
     plugInActions.breakAnimateFromTheNextPageOn();
     flightActions.goBack();
-    sitePage.address().should('eq', '/side-projects');
+    sitePage.address().should('eq', '/side-quests');
     flightPage.scrollRestoration().should('eq', 'auto');
     flightPage.historyState().should('not.exist');
   });
@@ -480,8 +480,8 @@ describe('Back to a list', () => {
 
     // From the second shelf: at the foot of a list on a phone, Chrome may put the page a stop too high.
     it('is the browser’s to put where it was, with no place of the script’s kept', () => {
-      const href = '/side-projects/fixture-sanitized';
-      open('/side-projects');
+      const href = '/side-quests/fixture-sanitized';
+      open('/side-quests');
       flightActions.clickShelfText(href);
       flightPage.historyState().should('exist');
       flightPage.position().then(({ scrollY }) => {
@@ -489,7 +489,7 @@ describe('Back to a list', () => {
         opensTheEntry(href);
         chromeActions.showIn('light');
         flightActions.goBack();
-        sitePage.address().should('eq', '/side-projects');
+        sitePage.address().should('eq', '/side-quests');
         flightPage.historyState().should('not.exist');
         sitePage.scrolled().should('be.closeTo', scrollY, 1);
         flightPage.plays().should('deep.equal', []);
@@ -498,7 +498,7 @@ describe('Back to a list', () => {
   });
 
   it('comes back to where a list was scrolled to since, not to where its card was clicked', () => {
-    const from = { page: '/side-projects', href: STUDY_PAGE, stage: 'cart-shelves' };
+    const from = { page: '/side-quests', href: STUDY_PAGE, stage: 'cart-shelves' };
     open(from.page);
     goThereAndBack(from, flightActions.clickShelfText, () => {
       flightActions.finishFlights();
@@ -516,13 +516,13 @@ describe('Back to a list', () => {
   });
 
   // Only Chrome can be given a finger. The page rests between the title and the foot of a shelf that is
-  // a little too tall for the window, as a phone's browser leaves the products.
+  // a little too tall for the window, as a phone's browser leaves the projects.
   describe('with a finger', { browser: { family: 'chromium' } }, () => {
     beforeEach(() => chromeActions.useAFinger());
     afterEach(() => chromeActions.useTheMouse());
 
     it('sends the cartridge that is tapped and brings it home, the page staying where it was', () => {
-      const from = { page: '/products', href: PRIVATE_PAGE, stage: 'cart-shelves' };
+      const from = { page: '/projects', href: PRIVATE_PAGE, stage: 'cart-shelves' };
       const id = 'row-fixture-private';
       clockActions.takeClock();
       flightActions.holdTheFlights();
@@ -549,7 +549,7 @@ describe('Back to a list', () => {
   });
 
   it('brings a cartridge home to the last shelf of a list, again when shown again, and Forward puts it in', () => {
-    const from = { page: '/side-projects', href: SCRIPT_PAGE, stage: 'cart-shelves' };
+    const from = { page: '/side-quests', href: SCRIPT_PAGE, stage: 'cart-shelves' };
     open(from.page);
     goThereAndBack(from, flightActions.clickShelfText, (kept) => {
       // A click on a card while the cartridge is on its way home is the browser's.
@@ -576,8 +576,8 @@ describe('The script that loads a cartridge', () => {
   it('is on the home page, on each list and on an entry’s page, and not on About', () => {
     for (const [path, has] of [
       ['/', true],
-      ['/products', true],
-      ['/side-projects', true],
+      ['/projects', true],
+      ['/side-quests', true],
       ['/photos', true],
       [APP_PAGE, true],
       ['/about', false],

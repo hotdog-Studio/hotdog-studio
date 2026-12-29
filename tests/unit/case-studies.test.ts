@@ -12,7 +12,7 @@ describe('sourceLabel', () => {
 });
 
 describe('caseStudyHref', () => {
-  it('links to the study under /side-projects', () => {
-    expect(caseStudyHref('fixture-public')).toBe('/side-projects/fixture-public');
+  it('links to the study under /side-quests', () => {
+    expect(caseStudyHref('fixture-public')).toBe('/side-quests/fixture-public');
   });
 });

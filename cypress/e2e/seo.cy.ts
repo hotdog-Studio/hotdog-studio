@@ -9,25 +9,25 @@ const PAGES = [
   '/photos',
   '/photos/album-newer',
   '/photos/album-older',
-  '/products',
-  '/products/fixture-app',
-  '/products/fixture-private',
+  '/projects',
+  '/projects/fixture-app',
+  '/projects/fixture-private',
   '/quality',
-  '/side-projects',
-  '/side-projects/fixture-gadget',
-  '/side-projects/fixture-live',
-  '/side-projects/fixture-private',
-  '/side-projects/fixture-public',
-  '/side-projects/fixture-sanitized',
-  '/side-projects/fixture-script',
-  '/side-projects/fixture-tool',
+  '/side-quests',
+  '/side-quests/fixture-gadget',
+  '/side-quests/fixture-live',
+  '/side-quests/fixture-private',
+  '/side-quests/fixture-public',
+  '/side-quests/fixture-sanitized',
+  '/side-quests/fixture-script',
+  '/side-quests/fixture-tool',
 ];
-// The pages that are write-ups. A side project's short page is not one.
+// The pages that are write-ups. A side quest's short page is not one.
 const CASE_STUDIES = [
-  '/side-projects/fixture-live',
-  '/side-projects/fixture-private',
-  '/side-projects/fixture-public',
-  '/side-projects/fixture-sanitized',
+  '/side-quests/fixture-live',
+  '/side-quests/fixture-private',
+  '/side-quests/fixture-public',
+  '/side-quests/fixture-sanitized',
 ];
 // The path of an address on the site, which is where the test server has the same file.
 const pathOf = (address: string): string => new URL(address).pathname;
@@ -50,11 +50,11 @@ describe('Search engines and link previews', () => {
       '/',
       '/about',
       '/photos',
-      '/products',
+      '/projects',
       '/quality',
-      '/side-projects',
-      '/side-projects/fixture-live',
-      '/side-projects/fixture-script',
+      '/side-quests',
+      '/side-quests/fixture-live',
+      '/side-quests/fixture-script',
     ]) {
       servedPage.metas(path, 'og:image').should('deep.equal', [`${SITE}/og-default.png`]);
     }
@@ -70,28 +70,28 @@ describe('Search engines and link previews', () => {
   // 780.
   for (const [path, alt, address, type, width] of [
     [
-      '/products/fixture-app',
+      '/projects/fixture-app',
       'Fixture: the wide lead screenshot',
       /^\/_astro\/wide\.[\w-]+\.png$/,
       'image/png',
       1200,
     ],
     [
-      '/products/fixture-private',
+      '/projects/fixture-private',
       'Fixture: a tall screenshot that is the only one',
       /^\/_astro\/tall-only\.[\w-]+\.png$/,
       'image/png',
       780,
     ],
     [
-      '/side-projects/fixture-public',
+      '/side-quests/fixture-public',
       'Fixture public study',
       /^\/_astro\/wide\.[\w-]+\.png$/,
       'image/png',
       1200,
     ],
     [
-      '/side-projects/fixture-tool',
+      '/side-quests/fixture-tool',
       'Fixture: a screenshot of the fixture tool',
       /^\/_astro\/tool-shot\.[\w-]+\.png$/,
       'image/png',
@@ -126,10 +126,10 @@ describe('Search engines and link previews', () => {
     });
   });
 
-  it("/side-projects/fixture-public is described by its study's summary", () => {
+  it("/side-quests/fixture-public is described by its study's summary", () => {
     const summary =
       'A public fixture study with a repository link, status badges and a highlighted code sample.';
-    const path = '/side-projects/fixture-public';
+    const path = '/side-quests/fixture-public';
     servedPage.metas(path, 'description').should('deep.equal', [summary]);
     servedPage.metas(path, 'og:description').should('deep.equal', [summary]);
   });

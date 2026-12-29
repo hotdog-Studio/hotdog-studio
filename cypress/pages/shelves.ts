@@ -5,11 +5,11 @@ import type { Noted } from '../support/shelf-notes';
 import * as read from './read';
 import * as sitePage from './site';
 
-export type ShelfName = 'Built and shipped' | 'Side projects' | 'Latest photos';
+export type ShelfName = 'Built and shipped' | 'Side quests' | 'Latest photos';
 
 export const SHELF_IDS: Record<ShelfName, string> = {
   'Built and shipped': 'built-and-shipped',
-  'Side projects': 'side-projects',
+  'Side quests': 'side-quests',
   'Latest photos': 'latest-photos',
 };
 

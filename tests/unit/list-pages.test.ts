@@ -1,31 +1,31 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Album } from '../../src/lib/photos-schema';
-import type { SideProjectItem } from '../../src/lib/side-projects';
+import type { SideQuestItem } from '../../src/lib/side-quests';
 import Photos from '../../src/pages/photos/index.astro';
-import Products from '../../src/pages/products/index.astro';
-import SideProjects from '../../src/pages/side-projects/index.astro';
+import Projects from '../../src/pages/projects/index.astro';
+import SideQuests from '../../src/pages/side-quests/index.astro';
 import { makeAlbum, makePhoto } from '../support/photo-manifest';
-import { fakeShot } from '../support/product-shots';
+import { fakeShot } from '../support/project-shots';
 import { renderPage, textOf } from '../support/render';
 
 // The three lists' content, made up: it comes from the content collections and the photo pipeline,
 // which only a build runs. A test says what each list has in it.
 const content = vi.hoisted(() => ({
-  products: [] as unknown[],
+  projects: [] as unknown[],
   items: [] as unknown[],
   albums: [] as unknown[],
 }));
-vi.mock('../../src/lib/product-entries', () => ({
-  getVisibleProducts: () => Promise.resolve(content.products),
+vi.mock('../../src/lib/project-entries', () => ({
+  getVisibleProjects: () => Promise.resolve(content.projects),
 }));
-vi.mock('../../src/lib/side-project-entries', () => ({
-  getSideProjectItems: () => Promise.resolve(content.items as SideProjectItem[]),
+vi.mock('../../src/lib/side-quest-entries', () => ({
+  getSideQuestItems: () => Promise.resolve(content.items as SideQuestItem[]),
 }));
 vi.mock('../../src/lib/photo-manifest', () => ({
   loadPhotoManifest: () => Promise.resolve({ albums: content.albums as Album[] }),
 }));
 
-const product = (n: number, repo?: string) => ({
+const project = (n: number, repo?: string) => ({
   id: `boat-${n}`,
   data: {
     name: `Boat ${n}`,
@@ -38,11 +38,11 @@ const product = (n: number, repo?: string) => ({
   },
 });
 
-const items: SideProjectItem[] = [
+const items: SideQuestItem[] = [
   {
     name: 'Tide study',
     description: 'How the water was measured.',
-    href: '/side-projects/tide-study',
+    href: '/side-quests/tide-study',
     stack: ['R'],
     badge: 'Private source',
     coverIsShot: false,
@@ -50,7 +50,7 @@ const items: SideProjectItem[] = [
   {
     name: 'Tide tracker',
     description: 'When the water turns.',
-    href: '/side-projects/tide-tracker',
+    href: '/side-quests/tide-tracker',
     kind: 'Command-line tool',
     tagline: 'Tides in your terminal.',
     stack: ['Go', 'Make'],
@@ -99,7 +99,7 @@ const albums: Album[] = MONTHS.flatMap((month, m) =>
 );
 
 beforeEach(() => {
-  content.products = [product(0, 'https://example.com/boat'), product(1), product(2)];
+  content.projects = [project(0, 'https://example.com/boat'), project(1), project(2)];
   content.items = items;
   content.albums = albums;
 });
@@ -134,26 +134,26 @@ const head = (doc: Document) => [...doc.querySelectorAll('[data-shelf-over] > *'
 const description = (doc: Document) =>
   doc.querySelector('meta[name="description"]')?.getAttribute('content');
 
-describe('the Products page', () => {
+describe('the Projects page', () => {
   it('keeps its title, its line and its description', async () => {
-    const doc = await renderPage(Products, { path: '/products' });
+    const doc = await renderPage(Projects, { path: '/projects' });
     expect(head(doc)).toEqual([
-      'Products',
-      'Things I built and shipped. Each page has screenshots and says how the product is built and tested.',
+      'Projects',
+      'Things I built and shipped. Each page has screenshots and says how the project is built and tested.',
     ]);
     expect(description(doc)).toBe(
-      'Things I built and shipped. Each page has screenshots and says how the product is built and tested.',
+      'Things I built and shipped. Each page has screenshots and says how the project is built and tested.',
     );
   });
 
-  it('has a shelf for each product, numbered, in its own colour, with what it is', async () => {
-    const found = shelves(await renderPage(Products, { path: '/products' }));
+  it('has a shelf for each project, numbered, in its own colour, with what it is', async () => {
+    const found = shelves(await renderPage(Projects, { path: '/projects' }));
     expect(found).toHaveLength(3);
     expect(found[1]).toEqual({
       id: 'row-boat-1',
       no: '02 / 03',
       name: 'Boat 1',
-      to: '/products/boat-1',
+      to: '/projects/boat-1',
       hue: '2',
       emblem: 'window',
       kind: 'Desktop app',
@@ -165,8 +165,8 @@ describe('the Products page', () => {
     expect(found[0]?.badge).toBe('Open source');
   });
 
-  it('has a light for each shelf, named by its product', async () => {
-    const doc = await renderPage(Products, { path: '/products' });
+  it('has a light for each shelf, named by its project', async () => {
+    const doc = await renderPage(Projects, { path: '/projects' });
     expect(lights(doc)).toEqual([
       ['#row-boat-0', 'Boat 0'],
       ['#row-boat-1', 'Boat 1'],
@@ -174,9 +174,9 @@ describe('the Products page', () => {
     ]);
   });
 
-  it('with no product says what it says, with no shelves and no rail', async () => {
-    content.products = [];
-    const doc = await renderPage(Products, { path: '/products' });
+  it('with no project says what it says, with no shelves and no rail', async () => {
+    content.projects = [];
+    const doc = await renderPage(Projects, { path: '/projects' });
     expect(head(doc)).toHaveLength(2);
     expect(shelves(doc)).toEqual([]);
     expect(lights(doc)).toEqual([]);
@@ -184,11 +184,11 @@ describe('the Products page', () => {
   });
 });
 
-describe('the Side projects page', () => {
+describe('the Side quests page', () => {
   it('keeps its title, its line and its description', async () => {
-    const doc = await renderPage(SideProjects, { path: '/side-projects' });
+    const doc = await renderPage(SideQuests, { path: '/side-quests' });
     expect(head(doc)).toEqual([
-      'Side projects',
+      'Side quests',
       'Smaller projects, one piece of coursework, and a long write-up of how I test Reel Raffle in the browser.',
     ]);
     expect(description(doc)).toBe(
@@ -197,13 +197,13 @@ describe('the Side projects page', () => {
   });
 
   it('has a shelf for each entry, with a tagline where there is one', async () => {
-    const found = shelves(await renderPage(SideProjects, { path: '/side-projects' }));
+    const found = shelves(await renderPage(SideQuests, { path: '/side-quests' }));
     expect(found).toEqual([
       {
         id: 'row-tide-study',
         no: '01 / 02',
         name: 'Tide study',
-        to: '/side-projects/tide-study',
+        to: '/side-quests/tide-study',
         hue: '1',
         emblem: 'code',
         kind: undefined,
@@ -216,7 +216,7 @@ describe('the Side projects page', () => {
         id: 'row-tide-tracker',
         no: '02 / 02',
         name: 'Tide tracker',
-        to: '/side-projects/tide-tracker',
+        to: '/side-quests/tide-tracker',
         hue: '2',
         emblem: 'code',
         kind: 'Command-line tool',
@@ -229,7 +229,7 @@ describe('the Side projects page', () => {
   });
 
   it('cuts a lead screenshot on a cartridge from its middle', async () => {
-    const doc = await renderPage(SideProjects, { path: '/side-projects' });
+    const doc = await renderPage(SideQuests, { path: '/side-quests' });
     expect(doc.querySelector('#row-tide-tracker img')?.getAttribute('class')).toBe(
       'shot cover-photo',
     );
@@ -237,7 +237,7 @@ describe('the Side projects page', () => {
   });
 
   it('has a light for each shelf, named by its entry', async () => {
-    const doc = await renderPage(SideProjects, { path: '/side-projects' });
+    const doc = await renderPage(SideQuests, { path: '/side-quests' });
     expect(lights(doc)).toEqual([
       ['#row-tide-study', 'Tide study'],
       ['#row-tide-tracker', 'Tide tracker'],
@@ -246,7 +246,7 @@ describe('the Side projects page', () => {
 
   it('with no entry says what it says, with no shelves and no rail', async () => {
     content.items = [];
-    const doc = await renderPage(SideProjects, { path: '/side-projects' });
+    const doc = await renderPage(SideQuests, { path: '/side-quests' });
     expect(head(doc)).toHaveLength(2);
     expect(shelves(doc)).toEqual([]);
     expect(lights(doc)).toEqual([]);

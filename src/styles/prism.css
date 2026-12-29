@@ -1,5 +1,5 @@
 /*
- * Code samples in case studies and product pages. Prism highlights them at build time and marks
+ * Code samples in case studies and project pages. Prism highlights them at build time and marks
  * each token with classes only, never inline styles, so the CSP holds (spec §10.2). The colours
  * are the --code-* tokens in tokens.css.
  */

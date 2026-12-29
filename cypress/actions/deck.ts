@@ -7,7 +7,7 @@ import { watchNextClick, watchNextKey } from '../support/default-action';
  * The home page as it would be sent with one card in its first deck. The others, their backdrops and
  * the status are taken out once the page is read, which is before its script runs.
  */
-export function visitWithOneProduct(): void {
+export function visitWithOneProject(): void {
   cy.visit('/', {
     onBeforeLoad: (page) => {
       const cut = (): void => {
@@ -18,8 +18,8 @@ export function visitWithOneProduct(): void {
   });
 }
 
-/** The home page with the side projects' seven cards laid out as a fan, and not as a pile. */
-export function visitWithTheSideProjectsAsAFan(): void {
+/** The home page with the side quests' seven cards laid out as a fan, and not as a pile. */
+export function visitWithTheSideQuestsAsAFan(): void {
   cy.visit('/', {
     onBeforeLoad: (page) => {
       const unpile = (): void => {

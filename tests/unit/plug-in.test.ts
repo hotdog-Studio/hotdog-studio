@@ -175,8 +175,8 @@ describe('barePath', () => {
     [`${SITE}/`, '/'],
     [`${SITE}//`, '/'],
     [`${SITE}/?from=a#main`, '/'],
-    [`${SITE}/products`, '/products'],
-    [`${SITE}/products/`, '/products'],
+    [`${SITE}/projects`, '/projects'],
+    [`${SITE}/projects/`, '/projects'],
     [`${SITE}/photos/spain/?x=1#0a1b2c3d4e`, '/photos/spain'],
   ])('reads %s as %s', (url, path) => {
     expect(barePath(url)).toBe(path);
@@ -203,7 +203,7 @@ describe('leavesForAnotherPage', () => {
   it.each([
     ['the home page', `${SITE}/`],
     ['the list above this page', `${SITE}/photos/`],
-    ['another page, with no slash at its end', `${SITE}/products/aim`],
+    ['another page, with no slash at its end', `${SITE}/projects/aim`],
     ['a part of another page', `${SITE}/photos/wales#0a1b2c3d4e`],
     ['another page, asked with a query', `${SITE}/about?from=here`],
     ['another page, given from the root', '/about/'],

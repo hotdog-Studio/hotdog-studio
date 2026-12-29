@@ -1,7 +1,7 @@
 import type { Source } from './content-schemas';
 
 /**
- * What the side-projects list (side-projects.ts) reads from a case study. A
+ * What the side-quests list (side-quests.ts) reads from a case study. A
  * `CollectionEntry<'caseStudies'>` fits.
  */
 export type StudyLike = {
@@ -25,5 +25,5 @@ export function sourceLabel(source: Source): 'Public source' | 'Public edition' 
 
 /** The path of a case study's page. */
 export function caseStudyHref(id: string): string {
-  return `/side-projects/${id}`;
+  return `/side-quests/${id}`;
 }

@@ -81,7 +81,7 @@ export function navLinks(): Cypress.Chainable<JQuery<HTMLElement>> {
 }
 
 export function navLink(
-  label: 'Products' | 'Side projects' | 'Photos' | 'About',
+  label: 'Projects' | 'Side quests' | 'Photos' | 'About',
 ): Cypress.Chainable<JQuery<HTMLElement>> {
   return nav().oneByRole('link', { name: label });
 }

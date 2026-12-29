@@ -7,7 +7,7 @@ stack: [Playwright, TypeScript]
 role: QA engineer
 period: 2024–2025
 order: 1
-cover: ../products/fixture-app/wide.png
+cover: ../projects/fixture-app/wide.png
 badges:
   - label: tests
     src: https://img.shields.io/badge/tests-passing-brightgreen

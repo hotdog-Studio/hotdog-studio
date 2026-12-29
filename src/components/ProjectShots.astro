@@ -1,0 +1,170 @@
+---
+import type { ImageMetadata } from 'astro';
+import { getImage, Picture } from 'astro:assets';
+import { leadScreenshot, SHOT_QUALITY, TILE_SIZES, TILE_WIDTHS } from '../lib/projects';
+import Lightbox from './Lightbox.astro';
+
+interface Props {
+  screenshots: readonly { src: ImageMetadata; alt: string; caption?: string | undefined }[];
+}
+
+const { screenshots } = Astro.props;
+
+// Each screenshot links to its picture at full size, as a PNG, which every browser shows. A plain
+// click opens the picture in the site's viewer instead (src/scripts/lightbox.ts).
+const fullSize = async (src: ImageMetadata) => (await getImage({ src, format: 'png' })).src;
+
+// The lead's widest file on the page. A tile's own are too small for a whole window, so the viewer
+// is offered one of this width for a tile too.
+const LARGE_WIDTH = 1920;
+const LEAD_WIDTHS = [640, 1280, LARGE_WIDTH];
+const TILE_VIEWER_WIDTHS = [...TILE_WIDTHS, LARGE_WIDTH];
+
+// What the viewer reads from a link: the files to show the picture from, its size and its caption.
+// It is never drawn wider than its own pixels. A screenshot wider than LARGE_WIDTH is offered at
+// its own width as well: a large window has room for more, and a smaller file, stretched, softens
+// its text.
+const viewerItem = async (
+  { src, caption }: Props['screenshots'][number],
+  place: number,
+  widths: readonly number[],
+) => {
+  // A width past the source's is brought down to it, and one named twice is offered once.
+  const offered = [...widths, src.width];
+  const files = async (format: 'avif' | 'webp') =>
+    (await getImage({ src, format, widths: offered, quality: SHOT_QUALITY })).srcSet.attribute;
+  return {
+    id: `shot-${place}`,
+    'data-lightbox-item': '',
+    'data-avif': await files('avif'),
+    'data-webp': await files('webp'),
+    'data-width': src.width,
+    'data-height': src.height,
+    'data-sizes': `min(100vw, ${src.width}px)`,
+    'data-caption': caption,
+  };
+};
+
+const lead = leadScreenshot(screenshots);
+const tall = lead.src.height > lead.src.width;
+// A wide lead fills the column. A tall one is drawn narrower, and never wider than its own pixels.
+const leadSizes = tall
+  ? `min(100vw, 60rem, ${lead.src.width}px)`
+  : '(min-width: 64rem) 60rem, 100vw';
+// The class is global.css's: a tall lead takes its size from its height.
+const leadClass = tall ? 'shot sized-by-height' : 'shot';
+const leadHref = await fullSize(lead.src);
+const leadItem = await viewerItem(lead, 1, LEAD_WIDTHS);
+const rest = await Promise.all(
+  screenshots.slice(1).map(async (shot, index) => ({
+    ...shot,
+    href: await fullSize(shot.src),
+    item: await viewerItem(shot, index + 2, TILE_VIEWER_WIDTHS),
+  })),
+);
+---
+
+<section class="shots" aria-label="Screenshots">
+  <figure class:list={['lead', { tall }]}>
+    <a class="panel" href={leadHref} {...leadItem}>
+      <Picture
+        src={lead.src}
+        alt={lead.alt}
+        formats={['avif', 'webp']}
+        fallbackFormat="webp"
+        widths={LEAD_WIDTHS}
+        sizes={leadSizes}
+        quality={SHOT_QUALITY}
+        loading="eager"
+        class={leadClass}
+      />
+    </a>
+    {lead.caption && <figcaption>{lead.caption}</figcaption>}
+  </figure>
+  {rest.length > 0 && (
+    <ul class="gallery card-grid bare-list" role="list">
+      {rest.map((shot) => (
+        <li>
+          <figure>
+            <a class="panel" href={shot.href} {...shot.item}>
+              <Picture
+                src={shot.src}
+                alt={shot.alt}
+                formats={['avif', 'webp']}
+                fallbackFormat="webp"
+                widths={TILE_WIDTHS}
+                sizes={TILE_SIZES}
+                quality={SHOT_QUALITY}
+                loading="lazy"
+                class="shot"
+              />
+            </a>
+            {shot.caption && <figcaption>{shot.caption}</figcaption>}
+          </figure>
+        </li>
+      ))}
+    </ul>
+  )}
+</section>
+<Lightbox count={screenshots.length} name="Picture viewer" />
+
+<style>
+  .shots {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-grid);
+  }
+
+  figure {
+    margin: 0;
+  }
+
+  .lead {
+    max-inline-size: 60rem;
+  }
+
+  /* Each link is its picture's box, on a panel, so the focus ring goes round the picture. */
+  a {
+    display: inline-block;
+    max-inline-size: 100%;
+    vertical-align: top;
+  }
+
+  .shot {
+    display: block;
+    border-radius: calc(var(--radius) - 1px);
+  }
+
+  /*
+   * A phone capture stays inside the window: its height is capped, and its width follows because
+   * the picture is `sized-by-height` (global.css), so the box has the picture's shape, and has it
+   * before the picture arrives. Where the window is too narrow for that width, the same class fits
+   * the picture inside the box. A wide picture capped the same way would be boxed in on a short
+   * window.
+   */
+  .lead.tall .shot {
+    max-block-size: 80vh;
+  }
+
+  /* Every tile is one shape, so a phone capture and a desktop one line up. */
+  .gallery a {
+    position: relative;
+    inline-size: 100%;
+    aspect-ratio: 16 / 10;
+  }
+
+  /* Placed absolutely, so its size does not hang on a percentage of an aspect-ratio height. */
+  .gallery .shot {
+    position: absolute;
+    inset: 0;
+    inline-size: 100%;
+    block-size: 100%;
+    object-fit: contain;
+  }
+
+  figcaption {
+    margin-block-start: 0.5rem;
+    color: var(--color-text-muted);
+    font-size: var(--step--1);
+  }
+</style>

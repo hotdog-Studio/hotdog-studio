@@ -21,9 +21,9 @@ const valid: QualitySummary = {
   },
   gates: [gate],
   content: {
-    products: 3,
+    projects: 3,
     caseStudies: 1,
-    sideProjects: 4,
+    sideQuests: 4,
     albums: 2,
     photos: 30,
     photosWithAlt: 28,
