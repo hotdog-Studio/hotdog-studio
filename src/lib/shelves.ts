@@ -78,16 +78,19 @@ export function nextStop(stops: readonly number[], here: number, way: Way): numb
  * What a gesture of the wheel asks for with the page at `here` and on the shelf `current`: the stop
  * to go `to`, and the `shelf` that leads to. On the way down that is the first one after the current
  * one that rests where the page then does. In a tall window several rest at the page's end, and so
- * each has its turn, the page staying where it is for all but the first. The way up only ever moves
- * the page, and a page that does not scroll has nothing to lead to.
+ * each has its turn, the page staying where it is for all but the first. For those it takes a gesture
+ * that began with the page at rest (`fromRest`): a hand that has not let go, or was quick, would
+ * otherwise be past a shelf as soon as the page is there. The way up only ever moves the page, and a
+ * page that does not scroll has nothing to lead to.
  */
 export function stepFrom(
   layout: Layout,
-  { here, current }: { here: number; current: number },
+  { here, current, fromRest }: { here: number; current: number; fromRest: boolean },
   way: Way,
 ): { to: number | undefined; shelf: number | undefined } {
   const to = nextStop(pageStops(layout), here, way);
-  if (way < 0 || layout.end < SCROLL_PX) return { to, shelf: undefined };
+  const leads = way > 0 && layout.end >= SCROLL_PX && (to !== undefined || fromRest);
+  if (!leads) return { to, shelf: undefined };
   const rests = to ?? here;
   const next = layout.shelves.findIndex(
     (_, index) => index > current && Math.abs(shelfStop(layout, index) - rests) <= HERE_PX,
@@ -267,6 +270,7 @@ const SCROLL_KEYS = ['Home', 'End', 'PageUp', 'PageDown', 'ArrowUp', 'ArrowDown'
  */
 export function pager() {
   let read = hand();
+  let fromRest = false; // whether the wheel's last event began a gesture with no move under way
   let waiting: Way | 0 = 0;
   let target: number | undefined; // where the move under way will end
   let taken = false; // whether the visitor has scrolled the page elsewhere with a key since it began
@@ -277,10 +281,18 @@ export function pager() {
     /** The way to move a stop now, or 0. */
     wheel(time: number, delta: number): Way | 0 {
       const { starts, holds } = read(time, delta);
+      fromRest = starts && target === undefined;
       const way: Way = delta < 0 ? -1 : 1;
       if (target === undefined) return starts || holds ? way : 0;
       if (starts) waiting = way;
       return 0;
+    },
+    /**
+     * Whether the wheel's last event began a gesture with the page at rest. It did not where a hand
+     * holds on, or where the gesture had to wait for the end of a move.
+     */
+    fromRest(): boolean {
+      return fromRest;
     },
     /** Where the move under way is bound, if one is. */
     bound(): number | undefined {

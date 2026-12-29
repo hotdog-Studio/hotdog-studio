@@ -160,7 +160,11 @@ function enhance(holder: Element): void {
   };
   const step = (way: Way): void => {
     if (plugging()) return;
-    const from = { here: Math.round(scrollY), current: current().index };
+    const from = {
+      here: Math.round(scrollY),
+      current: current().index,
+      fromRest: pages.fromRest(),
+    };
     const { to, shelf } = stepFrom(layout(), from, way);
     if (to !== undefined) go(to);
     if (shelf === undefined) return;

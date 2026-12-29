@@ -247,12 +247,25 @@ describe('stepFrom', () => {
       { to: none, shelf: none },
     ],
   ])('%s', (_what, layout, [here, current, way], expected) => {
-    expect(stepFrom(layout, { here, current }, way)).toEqual(expected);
+    expect(stepFrom(layout, { here, current, fromRest: true }, way)).toEqual(expected);
+  });
+
+  // A hand that holds on, or a gesture that waited for the end of a move.
+  it.each<[string, Step, { to: number | undefined; shelf: number | undefined }]>([
+    ['moves the page, and leads to where that goes', [0, 0, 1], { to: 600, shelf: 1 }],
+    ['leads to no other shelf where the page stays', [600, 1, 1], { to: none, shelf: none }],
+    ['moves the page back up', [600, 2, -1], { to: 0, shelf: none }],
+  ])('for a gesture that did not begin at rest, %s', (_what, [here, current, way], expected) => {
+    const from = { here, current, fromRest: false };
+    expect(stepFrom(page([0, 700, 1200], 600), from, way)).toEqual(expected);
   });
 
   // The first shelf has a stop of its own below what stands over it, and is the current one at both.
   it('leads to no shelf where the current one comes to its own stop', () => {
-    expect(stepFrom(unshared, { here: 0, current: 0 }, 1)).toEqual({ to: 453, shelf: undefined });
+    expect(stepFrom(unshared, { here: 0, current: 0, fromRest: true }, 1)).toEqual({
+      to: 453,
+      shelf: undefined,
+    });
   });
 });
 
@@ -576,6 +589,28 @@ describe('pager', () => {
     ],
   ])('makes of %s its stops', (_what, run, made) => {
     expect(play(run)).toEqual(made);
+  });
+});
+
+describe('whether a gesture began with the page at rest', () => {
+  const spin = every(12, times(20, 18));
+  const turn = (pages: ReturnType<typeof pager>, run: Run) =>
+    run.map(([time, delta]) => pages.wheel(time, delta)).at(-1);
+
+  it('is so of its first event, and not of a hand that holds on', () => {
+    const pages = pager();
+    expect([turn(pages, spin.slice(0, 1)), pages.fromRest()]).toEqual([1, true]);
+    expect([turn(pages, spin.slice(1)), pages.fromRest()]).toEqual([1, false]);
+    expect([turn(pages, [[1000, 100]]), pages.fromRest()]).toEqual([1, true]);
+  });
+
+  it('is not so of one that waited for the end of a move, but is of the next', () => {
+    const pages = pager();
+    turn(pages, [[0, 100]]);
+    pages.go(836, 453);
+    expect(turn(pages, [[300, 100]])).toBe(0);
+    expect([pages.ended(true), pages.fromRest()]).toEqual([1, false]);
+    expect([turn(pages, [[1000, 100]]), pages.fromRest()]).toEqual([1, true]);
   });
 });
 

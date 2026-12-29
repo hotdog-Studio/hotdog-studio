@@ -121,6 +121,25 @@ describe('The shelves of the home page', () => {
     isOn(PHOTOS);
   });
 
+  // A wheel is one gesture for as long as its events come close together, by the time each was made.
+  // With the timers held, the move is over when the test says so, and the same gesture goes on.
+  it('light the first shelf that rests at the end for a wheel that keeps turning, and the next for a new gesture', () => {
+    const turning = (from: number) =>
+      Array.from({ length: 40 }, (_, n) => [from + n * 12, 18] as const);
+    openHeld({ height: 1300 });
+    shelvesActions.wheel(turning(0));
+    letTheMoveBeOver();
+    shelvesPage.offEnd().should('be.closeTo', 0, 1);
+    isOn(SIDE);
+    shelvesActions.wheel(turning(480));
+    shelvesActions.letFramesPass();
+    isOn(SIDE);
+    shelvesPage.movesAsked().should('equal', 1);
+    shelvesActions.notch(1, 2000);
+    isOn(PHOTOS);
+    shelvesPage.movesAsked().should('equal', 1);
+  });
+
   // Only Chrome can be given a real mouse.
   it(
     'do not move under a press of the mouse on a card of a shelf that is only partly in view',
@@ -164,13 +183,13 @@ describe('The shelves of the home page', () => {
     isOn(SIDE);
   });
 
-  // There the last two share the end of the page, and each has its turn.
+  // There the last two share the end of the page, and each has its turn. With the timers held, each
+  // notch is made with the page at rest and the move before it over.
   it('light one shelf after another for the notches of a wheel in a tall window, the page moving where it can', () => {
-    open({ width: 1280, height: 1300 });
+    openHeld({ height: 1300 });
     isOn(PRODUCTS);
-    shelvesActions.watchMoves();
     shelvesActions.notch(1, 1000);
-    siteActions.letThePageComeToRest();
+    letTheMoveBeOver();
     shelvesPage.offEnd().should('be.closeTo', 0, 1);
     isOn(SIDE);
     // The second leads to the last, and the third to nothing.
@@ -573,6 +592,18 @@ describe('The shelves of the home page', () => {
       clockActions.passTime(1);
       shelvesPage.movesAsked().should('equal', 2);
       restsAt(SHELF_IDS[SIDE]);
+    });
+
+    // Two shelves rest at the end of a page in a window as tall as this.
+    it('leave the first shelf at the end lit for a gesture that waited, and light the next for one made at rest', () => {
+      openHeld({ height: 1300 });
+      withOneWaiting();
+      letTheMoveBeOver();
+      shelvesPage.offEnd().should('be.closeTo', 0, 1);
+      isOn(SIDE);
+      shelvesActions.notch(1, 2000);
+      isOn(PHOTOS);
+      shelvesPage.movesAsked().should('equal', 1);
     });
 
     it('are over 150ms after the page is still where the end of the scroll is never said', () => {
