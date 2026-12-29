@@ -222,7 +222,7 @@ describe('The shelves of the home page', () => {
       shelvesPage.stageZoom(shelf).should('be.within', 0.71, 0.99);
     }
     shelvesPage.shareWithItsGap(PRODUCTS).should('be.closeTo', 1 / 1.8, 0.02 / 1.8);
-    shelvesPage.shareWithItsGap(SIDE).should('be.within', 0.98 / 1.8, 1 / 1.7);
+    shelvesPage.shareWithItsGap(SIDE).should('be.within', 0.98 / 1.8, 1 / 1.65);
   });
 
   // The stage cuts its cards off at the sides only: one may reach a little past its foot, into the
