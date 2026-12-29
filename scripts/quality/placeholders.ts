@@ -1,5 +1,5 @@
 // `npm run check:placeholders` (spec §6.6): the real build holds nothing that was left for the owner.
-// It fails until his content is in, and that is what it is for.
+// What it only notes, such as a site with no CV, it says and passes.
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 import site from '../../src/site.config';
@@ -7,6 +7,7 @@ import { pageFiles } from '../prod/routes';
 import {
   missingFiles,
   placeholderCount,
+  placeholderNotes,
   placeholderProblems,
   placeholdersIn,
   type PlaceholderReport,
@@ -30,6 +31,7 @@ function run(): number {
 
   const problems = placeholderProblems(report);
   for (const problem of problems) console.error(`placeholders: ${problem}`);
+  for (const note of placeholderNotes(report)) console.log(`placeholders: note: ${note}`);
   console.log(
     `${'placeholders'.padEnd(14)}${report.pagesRead} pages read, ${placeholderCount(report)} placeholders`,
   );

@@ -164,11 +164,12 @@ describe('each gate, read from its report', () => {
         noCv: false,
       }),
     ],
-    [
-      'a site with no CV',
-      placeholdersGate({ pagesRead: 15, findings: [], missingFiles: [], noCv: true }),
-    ],
   ])('fails for %s', (_what, gate) => expect(gate.status).toBe('failed'));
+
+  it('passes a site with no CV, which the owner may release without one', () => {
+    const gate = placeholdersGate({ pagesRead: 15, findings: [], missingFiles: [], noCv: true });
+    expect([gate.status, gate.detail]).toEqual(['passed', { pagesRead: 15, placeholders: 0 }]);
+  });
 
   it('names a link that was let through as a placeholder, in a figure of its own, and only then', () => {
     const allowed = linksGate({ linksChecked: 132, broken: [], placeholders: [{}] });

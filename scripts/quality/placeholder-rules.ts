@@ -1,6 +1,6 @@
 // What the placeholder gate looks for (spec §6.6): the texts and the files that were left for the
-// owner, and a CV that the site has none of. The link gate asks the same rule which files are
-// missing.
+// owner. A site with no CV is noted and is no placeholder: the owner may release the site before
+// he has one. The link gate asks the same rule which files are missing.
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { PROMPT_MARKER, TODO_MARKER } from '../content/markdown-file';
@@ -8,7 +8,7 @@ import { PROMPT_MARKER, TODO_MARKER } from '../content/markdown-file';
 export const MARKERS = [TODO_MARKER, 'linkedin.com/in/TODO', PROMPT_MARKER] as const;
 
 const NO_CV =
-  'no CV is set, so "Download CV" is not a link: put the PDF in public/cv/ and set cv in src/site.config.ts';
+  'no CV is set, so "Download CV" is not a link. When there is one, put the PDF in public/cv/ and set cv in src/site.config.ts';
 
 export interface Finding {
   readonly page: string;
@@ -34,12 +34,12 @@ export function missingFiles(build: string, site: { cv?: string | undefined }): 
   return site.cv === undefined || existsSync(join(build, site.cv)) ? [] : [site.cv];
 }
 
-export function placeholderCount({ findings, missingFiles, noCv }: PlaceholderReport): number {
-  return findings.reduce((total, { count }) => total + count, missingFiles.length + (noCv ? 1 : 0));
+export function placeholderCount({ findings, missingFiles }: PlaceholderReport): number {
+  return findings.reduce((total, { count }) => total + count, missingFiles.length);
 }
 
 export function placeholderProblems(report: PlaceholderReport): string[] {
-  const { pagesRead, findings, missingFiles, noCv } = report;
+  const { pagesRead, findings, missingFiles } = report;
   if (pagesRead === 0) return ['read no page'];
   return [
     ...findings.map(
@@ -47,6 +47,10 @@ export function placeholderProblems(report: PlaceholderReport): string[] {
         `${page}: "${marker}" ${count === 1 ? 'once' : `${count} times`}`,
     ),
     ...missingFiles.map((path) => `${path} is linked from the site and is not in the build`),
-    ...(noCv ? [NO_CV] : []),
   ];
+}
+
+/** What the gate says of the build without failing for it. */
+export function placeholderNotes({ noCv }: PlaceholderReport): string[] {
+  return noCv ? [NO_CV] : [];
 }

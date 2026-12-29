@@ -6,6 +6,7 @@ import { pageFiles } from '../../scripts/prod/routes';
 import {
   missingFiles,
   placeholderCount,
+  placeholderNotes,
   placeholderProblems,
   placeholdersIn,
 } from '../../scripts/quality/placeholder-rules';
@@ -39,14 +40,14 @@ describe('the placeholder gate', () => {
     expect(missingFiles(build, {})).toEqual([]);
   });
 
-  it('counts a site with no CV as one more placeholder, and says what that leaves', () => {
+  // The site goes out before the CV does: "Download CV" is switched off meanwhile.
+  it('takes a site with no CV for a choice: no problem and no placeholder, and one note that says what it leaves', () => {
     const report = { pagesRead: 3, findings: [], missingFiles: [], noCv: true };
-    expect([placeholderCount(report), placeholderProblems(report)]).toEqual([
-      1,
-      [
-        'no CV is set, so "Download CV" is not a link: put the PDF in public/cv/ and set cv in src/site.config.ts',
-      ],
+    expect([placeholderCount(report), placeholderProblems(report)]).toEqual([0, []]);
+    expect(placeholderNotes(report)).toEqual([
+      'no CV is set, so "Download CV" is not a link. When there is one, put the PDF in public/cv/ and set cv in src/site.config.ts',
     ]);
+    expect(placeholderNotes({ ...report, noCv: false })).toEqual([]);
   });
 
   it('fails for a placeholder, for a missing file, and for a build with no page in it, and passes a clean build', () => {
