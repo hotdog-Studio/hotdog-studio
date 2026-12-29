@@ -2,6 +2,7 @@
 // are held as they start (flightActions.holdTheFlights) and moved where each test looks at them; the
 // page's timers are the test's, so that no page is left, and no deck turns, until it says.
 import * as chromeActions from '../actions/chrome';
+import * as clockActions from '../actions/clock';
 import * as deckActions from '../actions/deck';
 import * as flightActions from '../actions/flight';
 import * as plugInActions from '../actions/plug-in';
@@ -42,7 +43,7 @@ type From = {
 
 /** A page with the card to be clicked, its flights to be held. */
 function open(page: string): void {
-  deckActions.takeClock();
+  clockActions.takeClock();
   flightActions.holdTheFlights();
   siteActions.visit(page);
 }
@@ -69,7 +70,7 @@ function waitsAboveTheSlot(): void {
 function landsInTheSlot(href: string): void {
   flightPage.flying().then(({ title, hue }) => {
     flightActions.finishFlights();
-    deckActions.passTime(1);
+    clockActions.passTime(1);
     sitePage.address().should('eq', href);
     slotBarPage.inTheSlot().should((inSlot) => {
       expect([inSlot.title, inSlot.hue]).to.deep.equal([title, hue]);
@@ -209,7 +210,7 @@ describe('A click on a card', () => {
     deckActions.pressArrow(deckPage.link(PRODUCTS, PRIVATE), 'ArrowRight');
     deckActions.focusCard(PRODUCTS, APP);
     deckActions.tapCard(PRODUCTS, APP);
-    deckActions.passTime(900);
+    clockActions.passTime(900);
     deckPage.positions(PRODUCTS).should('deep.equal', ['0', '1']);
     shelvesActions.notch(1, 1000);
     flightActions.activateLight('Side projects');
@@ -226,7 +227,7 @@ describe('A click on a card', () => {
       flightPage.carrierIsInACard().should('eq', false);
       flightPage.playing().should('eq', 0);
       // The give-up time of the flight that was called off comes and goes.
-      deckActions.passTime(2500);
+      clockActions.passTime(2500);
       sitePage.address().should('eq', '/#latest-photos');
       flightActions.clickCard(first);
       flightPage.plays().should('have.length', 4);
@@ -248,7 +249,7 @@ function goThereAndBack(
   click(from.href);
   flightPage.position().then(({ scrollY }) => {
     flightActions.finishFlights();
-    deckActions.passTime(1);
+    clockActions.passTime(1);
     sitePage.address().should('eq', from.href);
     slotBarActions.finishWayIn();
     flightActions.goBack();
@@ -298,13 +299,13 @@ describe('Back to a list', () => {
       deckPage.frontName(PRODUCTS).should('eq', APP);
       comesHome(from, kept);
       // The visitor came back to this card: the deck does not turn until the page has been away.
-      deckActions.passTime(60_000);
+      clockActions.passTime(60_000);
       deckPage.positions(PRODUCTS).should('deep.equal', ['-1', '0']);
       siteActions.jumpTo('side-projects');
       shelvesPage.currentShelves().should('deep.equal', ['side-projects']);
       siteActions.jumpTo('built-and-shipped');
       shelvesPage.currentShelves().should('deep.equal', ['built-and-shipped']);
-      deckActions.passTime(900);
+      clockActions.passTime(900);
       deckPage.positions(PRODUCTS).should('deep.equal', ['0', '1']);
     });
   });
