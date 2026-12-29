@@ -722,6 +722,8 @@ agent.
   Lighthouse HTML reports, and archive `reports/`.
 - Deploy step: `IMAGE_TAG=<n> docker compose -f deploy/docker-compose.yml up -d`.
 
+**Remark, 2026-12-29: what was built instead.** The job is a multibranch pipeline that scans the repository itself, so there is no SCM polling. A weekly run of `main` stands in for the nightly one: it checks, and releases nothing, and new photos go out with a build started by hand. The browser tests are Cypress's, so there is no Playwright report. There is no deploy step: a build of `main` that passes pushes a git tag `v<version>` and then the image to a private registry, as that version and as `latest`, and the server follows `latest` by itself. The [Jenkinsfile](../../../Jenkinsfile) and the README say the rest.
+
 ---
 
 ## 10. Deployment

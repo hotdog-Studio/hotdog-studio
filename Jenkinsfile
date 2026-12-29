@@ -1,56 +1,69 @@
-// hotdog.studio: every step of the CI contract (design spec, section 9), in order, and, only when a build
-// parameter says so, a push of the release image and a deploy.
+// hotdog.studio: every step of the CI contract (design spec, section 9), in order, and for a build of main a
+// release: a git tag, and the image in a private registry.
 //
-// A DRAFT, NOT YET RUN. No Jenkins job has run this file. The docker commands that make the build's network
-// and container, copy the checkout in, run a command inside and remove them again were tried by hand, in the
-// form `npm run in-image` gives them (scripts/ci/in-image.ts) or close to it. The Groovy around them, the
-// volume for the processed photos, the push and the deploy were tried by nobody. Read it, and run it first on
-// a branch, where both parameters do nothing.
+// STAGES: Checkout -> Version -> CI image -> Install -> Lint -> Unit tests -> Fixture build -> Browser tests
+// -> Visual regression -> Real build -> Candidate image -> Gates against the candidate -> Placeholders ->
+// Quality summary -> Release image -> Release test -> Release (main only) -> Reports and clean-up. A stage that
+// fails stops the build, and the last one runs whatever happened. CI never passes --allow-placeholders, so no
+// release image is built while a placeholder is left on the site, or while it links to a file that is not in
+// the build. A site with no CV passes.
 //
-// STAGES: Checkout -> CI image -> Install -> Lint -> Unit tests -> Fixture build -> Browser tests -> Visual
-// regression -> Real build -> Candidate image -> Gates against the candidate -> Placeholders -> Quality summary
-// -> Release image -> Release test -> Push (main, and only when PUSH is ticked) -> Deploy (main, and only when
-// DEPLOY is ticked). A stage that fails stops the build. CI never passes --allow-placeholders, so no release
-// image is built while a placeholder is left on the site, or there is no CV: until then a build stops at
-// Placeholders, or, while the site links to a CV that is not in the build, at the gates against the candidate,
-// where the link gate fails on it.
+// VERSIONS: scripts/ci-version.sh gives the commit MAJOR.MINOR.PATCH, from the newest v* git tag and the
+// Conventional Commit prefixes since it (README, "Versions"). Git tags are the source of truth, and nothing is
+// written back to the repository. The script needs one tag to count from, which is made by hand once. A build
+// is named #<Jenkins' number> v<version>.
 //
-// WHERE THE STAGES RUN: on the default node, which needs the Docker command line, with its Compose plugin for
-// Deploy, and nothing else: no Node and no browser. Every npm stage runs inside one container of the CI image
-// (docker/ci/Dockerfile: Cypress's own image with WebKit's libraries and a Docker command line), on a copy of
-// the checkout. No folder of the workspace is mounted, because the node is itself a container and a mount's
-// source is a path of the host. The container is given the host's Docker socket, so the image scripts and the
-// harness inside it drive the host's engine, and CANDIDATE_NETWORK names a network of the build's own on which
-// the harness starts the candidate and reaches it by name.
+// RELEASE: for main, once the release image has passed its test, and never in the weekly run. The git tag
+// v<version> is pushed first, because a number is used up only once its tag exists, and then the image, as
+// <registry>/<repository>:<version> and then as :latest. A failure after the tag leaves a gap in the numbers,
+// and never two builds with one. With no registry named, nothing is tagged and nothing is pushed. The server
+// that runs the site follows :latest with a timer of its own: this file tells it nothing and starts nothing.
+//
+// WHERE THE STAGES RUN: on the default node, which needs the Docker command line, git, bash and curl, and no
+// Node and no browser. Every npm stage runs inside one container of the CI image (docker/ci/Dockerfile:
+// Cypress's own image with WebKit's libraries and a Docker command line), on a copy of the checkout. No folder
+// of the workspace is mounted, because the node is itself a container and a mount's source is a path of the
+// host. The container is given the host's Docker socket, so the image scripts and the harness inside it drive
+// the host's engine, and CANDIDATE_NETWORK names a network of the build's own on which the harness starts the
+// candidate and reaches it by name.
 //
 // DOCKER ENGINE 25 OR NEWER, on the host: the candidate's health check uses --start-interval.
 //
 // NAMES: the build's container and network are hotdog-studio-ci-<job and build>. The harness names its
 // candidate hotdog-studio-candidate-<random> and starts it on that network. After every build this file
-// removes, by id, the containers on the build's own network, and nothing else: never a container by a name,
-// and never `hotdog-studio`, which is the deployed one. It prunes nothing.
+// removes, by id, the containers on the build's own network, and nothing else: never a container by a name.
+// It prunes nothing.
 //
-// BUILD NUMBERS: a build of main is BUILD_NUMBER as Jenkins gives it, so its release image is
-// hotdog-studio:<n> and hotdog-studio:latest, names that it is given once the Release test has passed and not
-// before. A build of another branch is <branch>-<n>, so it never makes a tag of main's, and
-// scripts/image/tag.ts gives `latest` only to a build number that is a number. Two branches whose names differ
-// only in a character that Docker does not take in a tag (feature/a and feature-a) can make the same one. A
-// branch's images are removed when its build ends. A build of main that passes, the nightly one too, leaves its
-// hotdog-studio:<n>, and nothing here removes that: remove the old ones by hand, as deploy/README.md says,
-// which keeps the last five.
+// IMAGES: a build of main numbers its images by the version, and a build of another branch by
+// <branch>-<Jenkins' number>, so that it never takes a name of main's. Two branches whose names differ only in
+// a character that Docker does not take in a tag (feature/a and feature-a) can make the same one.
 //
-// THE JOB: a multibranch pipeline that polls the repository (no webhook: Jenkins is not exposed for one).
-// The repository is public, so never build a pull request from a fork: in GitHub Branch Source, set the trust
-// for pull requests from forks to Nobody, or discover branches only. This file refuses one as well, but a
-// pull request can change this file, so the job's setting is the one that counts. A build of main runs every
-// night too: adding photos does not touch git, and the nightly run also finds links that have rotted.
+// WHAT A BUILD OF MAIN LEAVES: the tag v<version> in the repository; <registry>/<repository>:<version> and
+// :latest in the registry; on the engine hotdog-studio:latest, so that the next build finds its layers, and
+// neither of the registry's two names; and in Jenkins the results of the last thirty builds and the reports of
+// the last five. hotdog-studio:<version> stays on the engine only where there is no registry to have it, after
+// a build of main that is not the weekly one with HOTDOG_STUDIO_REGISTRY unset, and nothing here removes it.
+//
+// THE JOB: a multibranch pipeline that scans the repository itself, and checks it out over SSH. The repository
+// is public, so never build a pull request from a fork: in GitHub Branch Source, set the trust for pull
+// requests from forks to Nobody, or discover branches only. This file refuses one as well, but a pull request
+// can change this file, so the job's setting is the one that counts. Once a week main is built to find links
+// that have rotted: that run checks and releases nothing. Adding photos does not touch git, so new ones go out
+// with a build that is started by hand, which releases like any other.
 //
 // Jenkins globals:
-//   HOTDOG_STUDIO_PHOTOS_DIR   the folder of photo originals, as a path on the Docker host. Required: the real
-//                              build is never made from the fixture photos here.
-//   HOTDOG_STUDIO_REGISTRY     where Push sends the release image. Optional, 127.0.0.1:5000 when unset.
-//   PROXY_NETWORK              read by deploy/docker-compose.yml. Optional.
-// Parameters: PUSH and DEPLOY, both off unless ticked for one build.
+//   HOTDOG_STUDIO_PHOTOS_DIR          the folder of photo originals, as a path on the Docker host. Required:
+//                                     the real build is never made from the fixture photos here.
+//   HOTDOG_STUDIO_REGISTRY            optional: the registry that a release goes to, as host[:port]. It is on a
+//                                     private network and asks for no login.
+//   HOTDOG_STUDIO_REGISTRY_REPO       optional: the repository there, hotdogstudio/hotdog-studio when unset.
+//   HOTDOG_STUDIO_NTFY_URL            optional: the ntfy topic that is told of a build that did not pass, and
+//                                     of the first that passes after one.
+//   HOTDOG_STUDIO_GIT_CREDENTIALS_ID  optional: the checkout's credential, where this file may not read it from
+//                                     the job.
+// Credentials:
+//   the job's own SSH checkout credential, which must be allowed to push a tag;
+//   ntfy-ci-token, a secret text: the token for the ntfy topic.
 // One Docker volume, hotdog-studio-photo-cache, keeps the processed photos between builds. Nothing here
 // removes it.
 
@@ -60,15 +73,10 @@ if (env.CHANGE_FORK) {
 
 properties([
     disableConcurrentBuilds(),
-    parameters([
-        booleanParam(name: 'PUSH', defaultValue: false,
-            description: 'Push the release image of this build to the registry (main only)'),
-        booleanParam(name: 'DEPLOY', defaultValue: false,
-            description: 'Run the release image of this build with deploy/docker-compose.yml (main only)'),
-    ]),
-    pipelineTriggers(
-        [pollSCM('H/15 * * * *')] + (env.BRANCH_NAME == 'main' ? [cron('H 3 * * *')] : [])
-    ),
+    // A build's reports are large.
+    buildDiscarder(logRotator(numToKeepStr: '30', artifactNumToKeepStr: '5')),
+    // Weekly, because links rot. That run checks and releases nothing.
+    pipelineTriggers(env.BRANCH_NAME == 'main' ? [cron('H 4 * * 1')] : []),
 ])
 
 // One npm script inside the build's container, with a timeout of its own.
@@ -78,15 +86,55 @@ def inCi(String container, int minutes, String command) {
     }
 }
 
+// What a build that an exception leaves has come to: stopped, or failed.
+def resultOf(e) {
+    return e instanceof org.jenkinsci.plugins.workflow.steps.FlowInterruptedException ? 'ABORTED' : 'FAILURE'
+}
+
+// Tells the ntfy topic of a build that fails, is stopped or is unstable, and of the first that passes after
+// one. Whatever goes wrong here is a line in the log and never a failed build.
+def notifyNtfy() {
+    if (!env.HOTDOG_STUDIO_NTFY_URL) {
+        echo 'the Jenkins global HOTDOG_STUDIO_NTFY_URL is not set: nobody is told how this build went'
+        return
+    }
+    def result = currentBuild.currentResult ?: 'SUCCESS'
+    def previous = currentBuild.previousBuild?.result
+    def fixed = (result == 'SUCCESS' && previous != null && previous != 'SUCCESS')
+    if (result == 'SUCCESS' && !fixed) { return }
+    def title = "${env.JOB_NAME} ${currentBuild.displayName} ${fixed ? 'fixed' : result}"
+    def priority = fixed ? '1' : (result == 'UNSTABLE' ? '3' : '4')
+    try {
+        withCredentials([string(credentialsId: 'ntfy-ci-token', variable: 'NTFY_TOKEN')]) {
+            withEnv(["TITLE=${title}", "PRIORITY=${priority}", "TAGS=${fixed ? 'white_check_mark' : 'x'}"]) {
+                // set +x: the token is on the command line, and the shell would print the line.
+                sh '''
+                    set +x
+                    curl -fsS -m 15 -H "Authorization: Bearer $NTFY_TOKEN" -H "Title: $TITLE" \
+                      -H "Priority: $PRIORITY" -H "Tags: $TAGS" -H "Click: $BUILD_URL" \
+                      -d "${BUILD_URL}console" "$HOTDOG_STUDIO_NTFY_URL" >/dev/null || echo "the message was not delivered"
+                '''
+            }
+        }
+    } catch (ignored) {
+        echo 'the credential ntfy-ci-token is not there: nobody is told how this build went'
+    }
+}
+
 node {
     def main = (env.BRANCH_NAME == 'main')
+    def weekly = !currentBuild.getBuildCauses('hudson.triggers.TimerTrigger$TimerTriggerCause').isEmpty()
     // Docker's own characters for a name and for a tag.
     def safe = { String text -> text.replaceAll(/[^A-Za-z0-9_.-]/, '-') }
-    def number = main ? env.BUILD_NUMBER : "${safe(env.BRANCH_NAME ?: 'branch')}-${env.BUILD_NUMBER}"
+    // What the images are numbered by. On main the stage "Version" makes it the version.
+    def number = "${safe(env.BRANCH_NAME ?: 'branch')}-${env.BUILD_NUMBER}"
     def ci = "hotdog-studio-ci-${safe(env.BUILD_TAG)}".toLowerCase()
-    def registry = env.HOTDOG_STUDIO_REGISTRY ?: '127.0.0.1:5000'
+    // The release image as the registry names it, or nothing where no registry is named.
+    def remote = env.HOTDOG_STUDIO_REGISTRY ? "${env.HOTDOG_STUDIO_REGISTRY}/${env.HOTDOG_STUDIO_REGISTRY_REPO ?: 'hotdogstudio/hotdog-studio'}" : ''
     def ciImage = null
     def commit = null
+    def version = null
+    def gitCred = null
     def started = false
 
     try {
@@ -94,6 +142,30 @@ node {
             timeout(time: 5, unit: 'MINUTES') {
                 deleteDir()
                 commit = checkout(scm).GIT_COMMIT
+            }
+        }
+
+        stage('Version') {
+            timeout(time: 5, unit: 'MINUTES') {
+                // The checkout does not promise tags, so they are fetched with the job's own credential.
+                try { gitCred = scm.userRemoteConfigs[0].credentialsId } catch (ignored) { gitCred = env.HOTDOG_STUDIO_GIT_CREDENTIALS_ID }
+                if (gitCred) {
+                    withCredentials([sshUserPrivateKey(credentialsId: gitCred, keyFileVariable: 'TAG_KEY')]) {
+                        withEnv(['GIT_SSH_COMMAND=ssh -i "$TAG_KEY" -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new']) {
+                            sh 'git fetch --no-tags origin "+refs/tags/v*:refs/tags/v*"'
+                        }
+                    }
+                } else {
+                    echo 'no checkout credential is visible to the pipeline: the version is counted from the tags that the checkout brought'
+                }
+                version = sh(returnStdout: true, script: 'bash scripts/ci-version.sh').trim()
+                if (!(version ==~ /\d+\.\d+\.\d+/)) {
+                    error "scripts/ci-version.sh did not print a version: '${version}'"
+                }
+                currentBuild.displayName = "#${env.BUILD_NUMBER} v${version}"
+                if (main) {
+                    number = version
+                }
             }
         }
 
@@ -119,7 +191,7 @@ node {
         }
 
         stage('Install') {
-            timeout(time: 20, unit: 'MINUTES') {
+            timeout(time: 30, unit: 'MINUTES') {
                 if (!env.HOTDOG_STUDIO_PHOTOS_DIR) {
                     error 'the Jenkins global HOTDOG_STUDIO_PHOTOS_DIR is not set: the real build needs the photo originals'
                 }
@@ -151,77 +223,103 @@ node {
             }
         }
 
-        stage('Lint') { inCi(ci, 10, 'npm run lint') }
-        stage('Unit tests') { inCi(ci, 10, 'npm run test:unit') }
-        stage('Fixture build') { inCi(ci, 10, 'npm run build:fixtures') }
-        stage('Browser tests') { inCi(ci, 30, 'npm run test:e2e') }
-        stage('Visual regression') { inCi(ci, 15, 'npm run test:visual') }
+        stage('Lint') { inCi(ci, 20, 'npm run lint') }
+        stage('Unit tests') { inCi(ci, 20, 'npm run test:unit') }
+        stage('Fixture build') { inCi(ci, 20, 'npm run build:fixtures') }
+        stage('Browser tests') { inCi(ci, 75, 'npm run test:e2e') }
+        stage('Visual regression') { inCi(ci, 45, 'npm run test:visual') }
         // Through `npm run build`, never `astro build` on its own: it processes the photos first. And
         // NODE_ENV is set nowhere in this file: `development` switches off the refusal of a dev run's manifest.
-        stage('Real build') { inCi(ci, 45, 'npm run build') }
+        // The first build may have to encode every photo.
+        stage('Real build') { inCi(ci, 120, 'npm run build') }
         // Needs Docker Engine 25 or newer on the host, which the stage "CI image" has checked.
-        stage('Candidate image') { inCi(ci, 10, 'npm run image:candidate') }
-        stage('Gates against the candidate') { inCi(ci, 30, 'npm run test:prod') }
+        stage('Candidate image') { inCi(ci, 20, 'npm run image:candidate') }
+        stage('Gates against the candidate') { inCi(ci, 60, 'npm run test:prod') }
         stage('Placeholders') { inCi(ci, 5, 'npm run check:placeholders') }
         stage('Quality summary') { inCi(ci, 5, 'npm run quality:summary') }
-        stage('Release image') { inCi(ci, 10, 'npm run image:release') }
-        stage('Release test') { inCi(ci, 10, 'npm run test:release') }
+        stage('Release image') { inCi(ci, 15, 'npm run image:release') }
+        stage('Release test') { inCi(ci, 15, 'npm run test:release') }
 
-        stage('Push') {
-            if (!params.PUSH) {
-                echo 'PUSH is not ticked: the release image stays on this engine'
-            } else if (!main) {
-                echo "branch '${env.BRANCH_NAME}' pushes nothing, only main does"
-            } else {
-                timeout(time: 10, unit: 'MINUTES') {
-                    withEnv(["RELEASE=hotdog-studio:${number}", "REMOTE=${registry}/hotdog-studio:${number}"]) {
-                        sh 'docker tag "$RELEASE" "$REMOTE" && docker push "$REMOTE" && docker image rm "$REMOTE"'
+        stage('Release') {
+            timeout(time: 30, unit: 'MINUTES') {
+                if (!main) {
+                    echo "branch '${env.BRANCH_NAME}' releases nothing, only main does"
+                } else if (weekly) {
+                    echo 'this is the weekly run, which checks the site and releases nothing'
+                } else if (!env.HOTDOG_STUDIO_REGISTRY) {
+                    echo 'the Jenkins global HOTDOG_STUDIO_REGISTRY is not set: nothing is tagged and nothing is released'
+                } else if (!gitCred) {
+                    error 'no checkout credential is visible to the pipeline, so the tag cannot be pushed and nothing is released: the job needs an SSH checkout credential, and where the pipeline may not read it from the job, approve scm.userRemoteConfigs or set HOTDOG_STUDIO_GIT_CREDENTIALS_ID'
+                } else {
+                    // The tag first: a number is used up only once its tag exists.
+                    withCredentials([sshUserPrivateKey(credentialsId: gitCred, keyFileVariable: 'TAG_KEY')]) {
+                        withEnv(['GIT_SSH_COMMAND=ssh -i "$TAG_KEY" -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new', "VERSION=${version}"]) {
+                            sh '''
+                                set -e
+                                base=$(bash scripts/ci-version.sh --base)
+                                { echo "hotdog.studio v$VERSION"; echo; git log --no-merges --format='- %s' "$base..HEAD"; } > "$WORKSPACE/.tagmsg"
+                                git -c user.name=Jenkins -c user.email=jenkins@ci.invalid tag -a "v$VERSION" -F "$WORKSPACE/.tagmsg"
+                                rm -f "$WORKSPACE/.tagmsg"
+                                git push origin "refs/tags/v$VERSION"
+                            '''
+                        }
+                    }
+                    // Then the image, and latest last: it is the name that the server follows.
+                    withEnv(["BUILT=hotdog-studio:${number}", "REMOTE=${remote}", "VERSION=${version}"]) {
+                        sh '''
+                            set -e
+                            docker tag "$BUILT" "$REMOTE:$VERSION"
+                            docker push "$REMOTE:$VERSION"
+                            docker tag "$BUILT" "$REMOTE:latest"
+                            docker push "$REMOTE:latest"
+                        '''
                     }
                 }
             }
         }
-
-        stage('Deploy') {
-            if (!params.DEPLOY) {
-                echo 'DEPLOY is not ticked: nothing is deployed'
-            } else if (!main) {
-                echo "branch '${env.BRANCH_NAME}' deploys nothing, only main does"
-            } else {
-                timeout(time: 10, unit: 'MINUTES') {
-                    withEnv(["IMAGE_TAG=${number}"]) {
-                        sh 'docker compose -f deploy/docker-compose.yml up -d'
-                    }
-                }
-            }
-        }
+    } catch (e) {
+        // In a scripted pipeline the result is still empty while an exception is on its way, so it is set
+        // here, for the message below.
+        currentBuild.result = resultOf(e)
+        throw e
     } finally {
-        stage('Reports and clean-up') {
-            timeout(time: 10, unit: 'MINUTES') {
-                withEnv(["CI_RUN=${ci}", "NUMBER=${number}", "KEEP=${main ? 'yes' : 'no'}"]) {
-                    if (started) {
-                        // Lighthouse's HTML reports and Cypress's screenshots are in the archive.
-                        sh 'docker cp "$CI_RUN":/work/reports reports || echo "the build left no reports"'
-                        junit testResults: 'reports/junit/*.xml', skipPublishingChecks: true, allowEmptyResults: true
-                        archiveArtifacts artifacts: 'reports/**', allowEmptyArchive: true
+        try {
+            stage('Reports and clean-up') {
+                timeout(time: 10, unit: 'MINUTES') {
+                    def keep = (main && !weekly && !env.HOTDOG_STUDIO_REGISTRY)
+                    withEnv(["CI_RUN=${ci}", "NUMBER=${number}", "KEEP=${keep ? 'yes' : 'no'}", "REMOTE=${remote}", "VERSION=${version ?: ''}"]) {
+                        if (started) {
+                            // Lighthouse's HTML reports and Cypress's screenshots are in the archive.
+                            sh 'docker cp "$CI_RUN":/work/reports reports || echo "the build left no reports"'
+                            junit testResults: 'reports/junit/*.xml', skipPublishingChecks: true, allowEmptyResults: true
+                            archiveArtifacts artifacts: 'reports/**', allowEmptyArchive: true
+                        }
+                        // By id, what is on the build's own network: its container, and a candidate that a
+                        // stage which was stopped has left. Then the network, and the names that only this
+                        // build gives: the candidate's and the untested one always, the release image's own
+                        // unless there is no registry to have it, and the registry's two.
+                        sh '''
+                            # Three times: a stage that was stopped may have left the engine making a candidate
+                            # still. A removal that fails must not end the clean-up: the next pass looks again.
+                            for pass in 1 2 3; do
+                                docker ps --all --quiet --filter network="$CI_RUN" | xargs -r docker rm --force --volumes || true
+                                sleep 1
+                            done
+                            docker network rm "$CI_RUN" || true
+                            docker image rm "hotdog-studio:$NUMBER-candidate" || true
+                            docker image rm "hotdog-studio:$NUMBER-untested" || true
+                            [ "$KEEP" = yes ] || docker image rm "hotdog-studio:$NUMBER" || true
+                            [ -z "$REMOTE" ] || docker image rm "$REMOTE:$VERSION" || true
+                            [ -z "$REMOTE" ] || docker image rm "$REMOTE:latest" || true
+                        '''
                     }
-                    // By id, what is on the build's own network: its container, and a candidate that a stage
-                    // which was stopped has left. Then the network, and the images that only this build
-                    // names: the candidate always, a release image that did not pass its test (one that
-                    // did has lost that name), and a branch's release image.
-                    sh '''
-                        # Three times: a stage that was stopped may have left the engine making a candidate
-                        # still. A removal that fails must not end the clean-up: the next pass looks again.
-                        for pass in 1 2 3; do
-                            docker ps --all --quiet --filter network="$CI_RUN" | xargs -r docker rm --force --volumes || true
-                            sleep 1
-                        done
-                        docker network rm "$CI_RUN" || true
-                        docker image rm "hotdog-studio:$NUMBER-candidate" || true
-                        docker image rm "hotdog-studio:$NUMBER-untested" || true
-                        [ "$KEEP" = yes ] || docker image rm "hotdog-studio:$NUMBER" || true
-                    '''
                 }
             }
+        } catch (e) {
+            currentBuild.result = resultOf(e)
+            throw e
+        } finally {
+            notifyNtfy()
         }
     }
 }

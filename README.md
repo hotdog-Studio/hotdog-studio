@@ -48,7 +48,7 @@ Run one file of the unit tests through `npm run test:unit`, as above, and not wi
 
 ## CI order
 
-These are steps 1 to 11 of the CI contract in section 9 of the design spec, in order, and each exits non-zero on failure. Every step is built. [`npm run verify`](#verify) runs steps 2 to 11 on a developer's machine. CI is to run each step inside [the CI image](#the-ci-image), as the draft of [the Jenkinsfile](#the-jenkinsfile) does.
+These are steps 1 to 11 of the CI contract in section 9 of the design spec, in order, and each exits non-zero on failure. Every step is built. [`npm run verify`](#verify) runs steps 2 to 11 on a developer's machine. [The Jenkinsfile](#the-jenkinsfile) runs each of them inside [the CI image](#the-ci-image).
 
 1. `npm ci` installs the locked dependencies.
 2. `npm run lint` runs the static checks.
@@ -79,21 +79,27 @@ The number shows in the build's name, the git tag, the registry's tag, the image
 
 ## The Jenkinsfile
 
-The `Jenkinsfile` at the root of the repository is a draft that no Jenkins job has run. Its comment says what its stages are and where they run. It copies the checkout into its container by way of a file, so that a `tar` which fails stops the build, and it looks three times for what a stopped stage left on the build's network: the two safeguards that `npm run in-image` has in its own way.
+The `Jenkinsfile` at the root of the repository runs every step of the [CI order](#ci-order) inside [the CI image](#the-ci-image) and, for a build of `main`, releases what passed. Its comment says what its stages are and where they run. It copies the checkout into its container by way of a file, so that a `tar` which fails stops the build, and it looks three times for what a stopped stage left on the build's network: the two safeguards that `npm run in-image` has in its own way.
 
-The job must be a multibranch pipeline that polls the repository, and it must never build a pull request from a fork: the repository is public, and a pull request can change the file that refuses one.
+The job is a multibranch pipeline that scans the repository itself and checks it out over SSH. It must never build a pull request from a fork: the repository is public, and a pull request can change the file that refuses one.
 
-It reads three Jenkins globals:
+**A release.** Once the release image has passed its test, a build of `main` pushes the git tag `v<version>` (see [Versions](#versions)) and then the image to a private registry, as `<registry>/<repository>:<version>` and then as `:latest`. The tag goes first, because a number is used up only once its tag exists. Nothing is started on the build machine: the server that runs the site follows `:latest` by itself. A build of another branch releases nothing. A release that fails part of the way fails the build, and can leave a gap in the numbers.
 
-- `HOTDOG_STUDIO_PHOTOS_DIR`, the folder of photo originals, as a path on the Docker host. It is required.
-- `HOTDOG_STUDIO_REGISTRY`, where a push sends the release image. It is `127.0.0.1:5000` when unset.
-- `PROXY_NETWORK`, read by `deploy/docker-compose.yml`. It is optional.
+**The weekly run.** Once a week `main` is built to find links that have rotted. It checks and releases nothing. New photos do not touch git, so they go out with a build that is started by hand, which releases like any other.
 
-It has two parameters, `PUSH` and `DEPLOY`, both off unless ticked for one build, and both for `main` alone.
+The job has no parameters. Its settings are Jenkins globals, of which only the first is required. Where an optional one is missing, the step that needs it is skipped with a line in the log, or its default is used:
 
-Lighthouse's HTML reports are in the `reports/` folder that the job archives. No plugin publishes them.
+- `HOTDOG_STUDIO_PHOTOS_DIR`, the folder of photo originals, as a path on the Docker host.
+- `HOTDOG_STUDIO_REGISTRY`, the registry that a release goes to, as `host[:port]`. Without it nothing is tagged and nothing is pushed. No login is made: the registry is on a private network.
+- `HOTDOG_STUDIO_REGISTRY_REPO`, the repository there, `hotdogstudio/hotdog-studio` when unset.
+- `HOTDOG_STUDIO_NTFY_URL`, an ntfy topic that is told of a build that fails, is stopped or is unstable, and of the first that passes after one.
+- `HOTDOG_STUDIO_GIT_CREDENTIALS_ID`, the checkout's credential, for where the pipeline may not read it from the job.
 
-`tests/unit/jenkinsfile.test.ts` holds the file's npm stages to the steps of [`verify`](#verify).
+It uses two credentials: the job's own SSH checkout credential, which must be allowed to push a tag, and `ntfy-ci-token`, a secret text with the token for the topic.
+
+The job keeps the results of its last thirty builds and the reports of the last five. Lighthouse's HTML reports are in the `reports/` folder that it archives. No plugin publishes them.
+
+`tests/unit/jenkinsfile.test.ts` holds the file's npm stages to the steps of [`verify`](#verify), and the release to the rules above.
 
 ## Viewing the site
 

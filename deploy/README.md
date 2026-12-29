@@ -4,7 +4,12 @@
 
 `npm run test:prod` starts the candidate with the confinement it reads from this file (`read_only`, `tmpfs`, `cap_drop` and `security_opt`), so a change to those changes what is tested. It passes over `image`, `container_name`, `restart` and `networks`, and any other key on the service stops it until it is taught what to do with it.
 
-Nothing has been deployed yet, so none of the steps for a deploy has been run. The order of what is left to do is in the [roadmap](../docs/superpowers/notes/2026-12-24-roadmap.md), and what was put off is in the [follow-ups note](../docs/superpowers/notes/2026-10-17-m1-followups.md).
+There are two ways to get an image onto a server:
+
+1. **From a registry.** [The Jenkinsfile](../README.md#the-jenkinsfile) releases each build of `main` that passes and is not the weekly one: it pushes the image to a private registry as `<repository>:<version>` and then as `:latest`. The server follows `:latest` with a timer of its own, which pulls, starts the image under its version and waits until it is healthy. That timer and the compose file it uses are the server's, and are not in this repository.
+2. **Built where it runs.** `npm run verify` builds a release image on the Docker engine that runs the compose file in this folder, and `IMAGE_TAG` names it. [Which image](#which-image) and [Deploying](#deploying) are about this way.
+
+What is said below of the proxy and of Cloudflare holds for both, and comes from their documentation: none of it has been tried here. The order of what is left to do is in the [roadmap](../docs/superpowers/notes/2026-12-24-roadmap.md), and what was put off is in the [follow-ups note](../docs/superpowers/notes/2026-10-17-m1-followups.md).
 
 The commands here are written for a POSIX shell, run from the root of the repository. In PowerShell a variable is set on a line of its own first, as the README shows under [Photos](../README.md#photos). For example:
 
@@ -29,13 +34,13 @@ The real build must not ship placeholders. The roadmap lists what it needs under
 - at least one photo album in `PHOTOS_DIR`, because the real build refuses to run with none;
 - the four side-project pages in `src/content/side-projects/`, read: Claude wrote each from its repository;
 - Reel Raffle's product page and the write-up of its Cypress framework, read: Claude wrote both from the private repository, so they are the two texts to check for anything that should stay private;
-- the `PROXY_NETWORK` name and the Jenkinsfile (design spec §9 and §15).
+- the `PROXY_NETWORK` name (design spec §15) and, for a release from Jenkins, the job's globals and a first version tag (the README, under [The Jenkinsfile](../README.md#the-jenkinsfile) and [Versions](../README.md#versions)).
 
 The deploy can go without Reel Raffle's product page and the Cypress write-up: without them the site shows three products and four side projects.
 
 ## Which image
 
-`IMAGE_TAG` names a tag of `hotdog-studio` that the Docker engine which runs the compose file already has: nothing in this repository pushes or pulls one.
+`IMAGE_TAG` names a tag of `hotdog-studio` that the Docker engine which runs the compose file already has: that file pulls nothing.
 
 The image to run is a release image, `IMAGE_TAG=<n>`: a candidate that passed every gate, with the results of that run. It is given that tag once it has passed a test of its own as well. [`npm run verify`](../README.md#verify) makes one. It needs Node, the dependencies that `npm ci` installs, Docker, Chrome and Firefox (see the [prerequisites](../README.md#prerequisites)). Run it on one checkout, with `BUILD_NUMBER`, `GIT_COMMIT` and `PHOTOS_DIR` in the environment:
 
@@ -109,7 +114,9 @@ It needs Node and the dependencies that `npm ci` installs (see the [prerequisite
 
 ## Rolling back
 
-To list the tags the machine has:
+Where the image came from a registry, going back is starting the version that ran before, from the registry.
+
+Where it was built on the server, to list the tags the machine has:
 
 ```
 docker image ls hotdog-studio

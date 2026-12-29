@@ -8,8 +8,19 @@ const code = readFileSync('Jenkinsfile', 'utf8')
   .filter((line) => !line.trim().startsWith('//'))
   .join('\n');
 const stages = code.split(/\bstage\('/).slice(1);
+const nameOf = (text: string): string => text.split("'")[0] ?? '';
+/** One stage, from its name to the next stage. */
+const stage = (name: string): string => stages.find((text) => nameOf(text) === name) ?? '';
+const notify = code.slice(code.indexOf('def notifyNtfy()'), code.indexOf('\nnode {'));
 
-describe('the Jenkinsfile draft', () => {
+/** That each part is there, and each after the one before it. */
+function inOrder(text: string, ...parts: string[]): void {
+  const places = parts.map((part) => text.indexOf(part));
+  expect(places.filter((place) => place < 0)).toEqual([]);
+  expect(places).toEqual([...places].sort((a, b) => a - b));
+}
+
+describe('the Jenkinsfile', () => {
   it('runs the steps of verify, in order, each inside the container of its build', () => {
     const scripts = [...code.matchAll(/inCi\(ci, \d+, 'npm run ([\w:]+)'\)/g)].map(
       (found) => found[1],
@@ -28,11 +39,35 @@ describe('the Jenkinsfile draft', () => {
   it('gives every stage a timeout', () => {
     expect(code).toMatch(/def inCi\([^)]*\) \{\s*timeout\(/);
     expect(stages.length).toBeGreaterThan(15);
-    expect(
-      stages
-        .filter((stage) => !/\b(inCi|timeout)\(/.test(stage))
-        .map((stage) => stage.split("'")[0]),
-    ).toEqual([]);
+    expect(stages.filter((text) => !/\b(inCi|timeout)\(/.test(text)).map(nameOf)).toEqual([]);
+  });
+
+  // The machine has four slow cores and does other things too.
+  it('gives each stage the minutes that it may need', () => {
+    const minutes = stages.map((text) => [
+      nameOf(text),
+      Number(/\b(?:inCi\(ci, |timeout\(time: )(\d+)/.exec(text)?.[1]),
+    ]);
+    expect(Object.fromEntries(minutes)).toEqual({
+      Checkout: 5,
+      Version: 5,
+      'CI image': 45,
+      Install: 30,
+      Lint: 20,
+      'Unit tests': 20,
+      'Fixture build': 20,
+      'Browser tests': 75,
+      'Visual regression': 45,
+      'Real build': 120,
+      'Candidate image': 20,
+      'Gates against the candidate': 60,
+      Placeholders: 5,
+      'Quality summary': 5,
+      'Release image': 15,
+      'Release test': 15,
+      Release: 30,
+      'Reports and clean-up': 10,
+    });
   });
 
   it('builds from a clean workspace, and never a pull request from a fork', () => {
@@ -41,27 +76,89 @@ describe('the Jenkinsfile draft', () => {
     expect(code).toMatch(/if \(env\.CHANGE_FORK\) \{\s*error /);
   });
 
-  it('polls, runs main every night, and pushes or deploys only when a parameter that is off by default says so', () => {
-    expect(code).toMatch(/pollSCM\('[^']+'\)/);
-    expect(code).toMatch(/env\.BRANCH_NAME == 'main' \? \[cron\('[^']+'\)\] : \[\]/);
-    expect(
-      [...code.matchAll(/booleanParam\(name: '(\w+)', defaultValue: (\w+)/g)].map(
-        ([, name, value]) => [name, value],
-      ),
-    ).toEqual([
-      ['PUSH', 'false'],
-      ['DEPLOY', 'false'],
-    ]);
-    expect(code).toMatch(/if \(!params\.PUSH\)[\s\S]+else if \(!main\)[\s\S]+docker push/);
-    expect(code).toMatch(
-      /if \(!params\.DEPLOY\)[\s\S]+else if \(!main\)[\s\S]+docker compose -f deploy\/docker-compose\.yml up -d/,
+  it('has no parameter, and starts nothing on the build machine', () => {
+    expect(code).not.toMatch(/\bparameters\(|booleanParam|\bparams\./);
+    expect(code).not.toMatch(/docker compose|PROXY_NETWORK|stage\('(Push|Deploy)'\)/);
+  });
+
+  it('polls nothing, and runs main alone once a week', () => {
+    expect(code).not.toContain('pollSCM');
+    expect(code).toContain(
+      "pipelineTriggers(env.BRANCH_NAME == 'main' ? [cron('H 4 * * 1')] : [])",
+    );
+    expect(code.match(/\bcron\(/g)).toHaveLength(1);
+    expect(code).toContain(
+      "def weekly = !currentBuild.getBuildCauses('hudson.triggers.TimerTrigger$TimerTriggerCause').isEmpty()",
     );
   });
 
-  it('names no address but the registry on the machine itself, which the environment can replace', () => {
-    expect(code.match(/\d+\.\d+\.\d+\.\d+(:\d+)?/g)).toEqual(['127.0.0.1:5000']);
-    expect(code).toContain("env.HOTDOG_STUDIO_REGISTRY ?: '127.0.0.1:5000'");
-    expect(code).not.toContain('://');
+  it("works out the version straight after the checkout, from tags that it fetches with the job's own credential", () => {
+    expect(stages.slice(0, 3).map(nameOf)).toEqual(['Checkout', 'Version', 'CI image']);
+    const version = stage('Version');
+    expect(version).toContain(
+      'try { gitCred = scm.userRemoteConfigs[0].credentialsId } catch (ignored) { gitCred = env.HOTDOG_STUDIO_GIT_CREDENTIALS_ID }',
+    );
+    inOrder(
+      version,
+      "sshUserPrivateKey(credentialsId: gitCred, keyFileVariable: 'TAG_KEY')",
+      'git fetch --no-tags origin "+refs/tags/v*:refs/tags/v*"',
+      "script: 'bash scripts/ci-version.sh'",
+      'if (!(version ==~ /\\d+\\.\\d+\\.\\d+/))',
+      'error ',
+      'currentBuild.displayName = "#${env.BUILD_NUMBER} v${version}"',
+    );
+  });
+
+  it('numbers the images of main by the version, and those of another branch by the branch', () => {
+    expect(code).toContain(
+      'def number = "${safe(env.BRANCH_NAME ?: \'branch\')}-${env.BUILD_NUMBER}"',
+    );
+    expect(stage('Version')).toMatch(/if \(main\) \{\s*number = version\s*\}/);
+    expect(code.match(/\bnumber = /g)).toHaveLength(2);
+  });
+
+  it('releases main alone, never in the weekly run, only to a registry that is named, and not without a credential', () => {
+    const release = stage('Release');
+    expect(release).toMatch(
+      /if \(!main\) \{\s*echo [^\n]+\s*\} else if \(weekly\) \{\s*echo [^\n]+\s*\} else if \(!env\.HOTDOG_STUDIO_REGISTRY\) \{\s*echo [^\n]+\s*\} else if \(!gitCred\) \{\s*error [^\n]+\s*\} else \{/,
+    );
+    // Nothing is tagged in git or pushed anywhere outside that last branch.
+    const writes = /docker push|git push|git [^\n]*\btag -a\b/;
+    expect(code.replace(release, '')).not.toMatch(writes);
+    expect(release.slice(0, release.indexOf('} else {'))).not.toMatch(writes);
+  });
+
+  // A number is used up only once its tag exists, and latest is what the server follows.
+  it('pushes the git tag before the image, and the version before latest', () => {
+    const release = stage('Release');
+    inOrder(
+      release,
+      'base=$(bash scripts/ci-version.sh --base)',
+      'git log --no-merges --format=\'- %s\' "$base..HEAD"',
+      'git -c user.name=Jenkins -c user.email=jenkins@ci.invalid tag -a "v$VERSION" -F "$WORKSPACE/.tagmsg"',
+      'git push origin "refs/tags/v$VERSION"',
+      'docker tag "$BUILT" "$REMOTE:$VERSION"',
+      'docker push "$REMOTE:$VERSION"',
+      'docker tag "$BUILT" "$REMOTE:latest"',
+      'docker push "$REMOTE:latest"',
+    );
+    expect(code.match(/docker push/g)).toHaveLength(2);
+    // Each of the two shells stops at the first command that fails.
+    expect(release.match(/sh '''\s+set -e\n/g)).toHaveLength(2);
+    expect(release).toContain('"BUILT=hotdog-studio:${number}"');
+  });
+
+  it('takes the registry from the globals alone, and logs in to none', () => {
+    expect(code).toContain(
+      "def remote = env.HOTDOG_STUDIO_REGISTRY ? \"${env.HOTDOG_STUDIO_REGISTRY}/${env.HOTDOG_STUDIO_REGISTRY_REPO ?: 'hotdogstudio/hotdog-studio'}\" : ''",
+    );
+    expect(code).not.toMatch(/HOTDOG_STUDIO_REGISTRY \?:|docker login/);
+  });
+
+  // The repository is public, and every address of the owner's comes from a Jenkins global.
+  it('names no address', () => {
+    expect(code.match(/\d+\.\d+\.\d+\.\d+/g)).toBeNull();
+    expect(code).not.toMatch(/:\/\/|localhost/);
   });
 
   it('publishes the JUnit files, archives the reports, and removes only what is on the network of its own build', () => {
@@ -87,12 +184,61 @@ describe('the Jenkinsfile draft', () => {
     );
   });
 
-  it("takes the names that only this build gives off its images: the candidate's and the untested one always, and a branch's release name", () => {
-    const removed = [...code.matchAll(/^\s*(.*docker image rm "hotdog-studio:.*)$/gm)];
+  it("takes off its images the names that only this build gives, and the registry's two, and never latest of its own", () => {
+    const removed = [...code.matchAll(/^\s*(.*docker image rm .*)$/gm)];
     expect(removed.map(([, line]) => line)).toEqual([
       'docker image rm "hotdog-studio:$NUMBER-candidate" || true',
       'docker image rm "hotdog-studio:$NUMBER-untested" || true',
       '[ "$KEEP" = yes ] || docker image rm "hotdog-studio:$NUMBER" || true',
+      '[ -z "$REMOTE" ] || docker image rm "$REMOTE:$VERSION" || true',
+      '[ -z "$REMOTE" ] || docker image rm "$REMOTE:latest" || true',
     ]);
+  });
+
+  it('keeps hotdog-studio:<version> only where there is no registry to have it', () => {
+    const cleanUp = stage('Reports and clean-up');
+    expect(cleanUp).toContain('def keep = (main && !weekly && !env.HOTDOG_STUDIO_REGISTRY)');
+    expect(cleanUp).toContain("\"KEEP=${keep ? 'yes' : 'no'}\"");
+    expect(cleanUp).toContain('"REMOTE=${remote}"');
+  });
+
+  it('keeps thirty builds, and the reports of the last five', () => {
+    expect(code).toContain(
+      "buildDiscarder(logRotator(numToKeepStr: '30', artifactNumToKeepStr: '5'))",
+    );
+  });
+
+  // In a scripted pipeline the result is still empty while an exception is on its way.
+  it('sets the result of a build that an exception leaves, and throws the same exception on', () => {
+    expect(code).toMatch(
+      /def resultOf\(e\) \{\s*return e instanceof org\.jenkinsci\.plugins\.workflow\.steps\.FlowInterruptedException \? 'ABORTED' : 'FAILURE'\s*\}/,
+    );
+    expect(
+      code.match(/catch \(e\) \{\s*currentBuild\.result = resultOf\(e\)\s*throw e\s*\}/g),
+    ).toHaveLength(2);
+  });
+
+  it('sends the message after the clean-up, whatever became of that', () => {
+    expect(code).toMatch(/\} finally \{\s*notifyNtfy\(\)\s*\}/);
+    inOrder(code, "stage('Reports and clean-up')", 'finally {\n            notifyNtfy()');
+  });
+
+  it('says nothing of a build that passes after one that passed', () => {
+    inOrder(
+      notify,
+      'if (!env.HOTDOG_STUDIO_NTFY_URL) {',
+      "def fixed = (result == 'SUCCESS' && previous != null && previous != 'SUCCESS')",
+      "if (result == 'SUCCESS' && !fixed) { return }",
+      'curl ',
+    );
+  });
+
+  it('never puts the token on a line that Jenkins prints, and fails no build over a message', () => {
+    expect(notify).toMatch(/sh '''\s+set \+x\s+curl /);
+    expect(notify).toContain('|| echo "the message was not delivered"');
+    expect(notify).toMatch(
+      /try \{\s*withCredentials\(\[string\(credentialsId: 'ntfy-ci-token', variable: 'NTFY_TOKEN'\)\]\)/,
+    );
+    expect(code.match(/NTFY_TOKEN\b/g)).toHaveLength(2);
   });
 });
