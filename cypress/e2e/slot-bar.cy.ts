@@ -232,7 +232,8 @@ describe('The bar at the bottom of the page', () => {
     }
   });
 
-  // The focus lands on the title's link, and the cartridge goes on below it.
+  // The focus lands on the title's link, and the cartridge goes on below it. The link is in sight
+  // as it takes the focus, so that the page has to be moved for the rest of the cartridge alone.
   for (const [width, height] of [
     [1280, 800],
     [390, 844],
@@ -241,10 +242,10 @@ describe('The bar at the bottom of the page', () => {
       ['/products/fixture-app', 'Fixture private product'],
       ['/side-projects/fixture-script', 'Fixture tool'],
     ] as const) {
-      it(`brings a cartridge at the foot of ${path} that takes the focus from behind it clear, ring and all, at ${width} wide`, () => {
+      it(`brings all of a cartridge at the foot of ${path} clear of itself, ring and all, when its link in sight takes the focus, at ${width} wide`, () => {
         siteActions.resizeTo(width, height);
         open(path);
-        slotBarActions.focusCartridgeFromBehindTheBar(name);
+        slotBarActions.focusCartridgeFromAboveTheBar(name);
         slotBarPage.focusedCartridgeUnderBar().should((found) => {
           expect(found.ring, 'the ring').to.equal('solid');
           expect(found.below, 'how far the ring reaches under the bar').to.be.at.most(0.5);

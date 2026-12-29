@@ -35,8 +35,9 @@ const list = [
 ];
 const render = (data: object, entries: readonly object[] = list) =>
   renderHtml(SideProjectDetail, { data, entries, own: OWN }, { default: '<p>The body.</p>' });
+// What is seen of the column: the list of others brings its script with it.
 const parts = (doc: Document) =>
-  [...doc.querySelectorAll('.detail-column > *')].map(
+  [...doc.querySelectorAll('.detail-column > :not(script)')].map(
     (part) => part.getAttribute('aria-label') ?? textOf(part.querySelector('h2')) ?? part.localName,
   );
 

@@ -65,17 +65,25 @@ export function focusPhotoFromBehindTheBar(position: number): void {
   focusFromBehind(albumPage.thumbnail(position));
 }
 
-/** The same of an entry's cartridge in the list at the foot of another entry's page. */
-export function focusCartridgeFromBehindTheBar(name: string): void {
-  focusFromBehind(sitePage.mainLink(name));
+/**
+ * Gives the focus to a link that is all in sight, its foot at the top of the bar or just above it:
+ * of the link itself the browser has nothing to scroll.
+ */
+function focusFromAbove(target: Cypress.Chainable<JQuery<HTMLElement>>): void {
+  scrollThenFocus(target, (box, barTop) => Math.ceil(box.bottom - barTop));
+}
+
+/** A card's link on the home page. */
+export function focusCardFromAboveTheBar(deck: DeckName, card: string): void {
+  focusFromAbove(deckPage.link(deck, card));
 }
 
 /**
- * Gives the focus to a card's link that is all in sight, its foot at the top of the bar or just
- * above it: the browser has nothing to scroll.
+ * The name of an entry's cartridge in the list at the foot of another entry's page: the cartridge
+ * goes on below it, under the bar.
  */
-export function focusCardFromAboveTheBar(deck: DeckName, card: string): void {
-  scrollThenFocus(deckPage.link(deck, card), (box, barTop) => Math.ceil(box.bottom - barTop));
+export function focusCartridgeFromAboveTheBar(name: string): void {
+  focusFromAbove(sitePage.mainLink(name));
 }
 
 export function scrollToEnd(): void {

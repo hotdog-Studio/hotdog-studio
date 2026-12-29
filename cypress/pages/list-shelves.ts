@@ -164,6 +164,11 @@ export function room(): Cypress.Chainable<{ paged: boolean; tallest: number; roo
   });
 }
 
+/** Whether this is Chrome, which draws a stage smaller while its shelf is coming into view. */
+export function inChrome(): boolean {
+  return Cypress.isBrowser('chrome');
+}
+
 /** How large a shelf's stage is drawn now: 1 where it is its own size. */
 export function stageScale(name: string): Cypress.Chainable<number> {
   return reading(shelf(name).findOne<HTMLElement>('.shelf-stage'), (stage) => {
