@@ -118,7 +118,8 @@ function inFlow(page: Window, element: Element): boolean {
 const STAGE = '.deck-stage';
 
 // Where what is in `element` begins: under its own border and padding and those of the first block
-// in it, and of the first in that, down to the one with words of its own.
+// in it, and of the first in that, down to the one with words of its own. One that is pulled up out of
+// what holds it begins where it is drawn.
 function contentHead(page: Window, element: Element): number {
   const style = page.getComputedStyle(element);
   const head =
@@ -131,7 +132,7 @@ function contentHead(page: Window, element: Element): number {
   const first = [...element.children].find((child) => inFlow(page, child));
   if (element.matches(STAGE) || wordsOfItsOwn || !first) return head;
   if (page.getComputedStyle(first).display === 'inline') return head;
-  return Math.max(head, contentHead(page, first));
+  return contentHead(page, first);
 }
 
 // What stands next under a heading: the first thing after it, in it or in what holds it, that is
