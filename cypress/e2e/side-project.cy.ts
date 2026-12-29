@@ -1,4 +1,5 @@
 import * as sideProjectActions from '../actions/side-project';
+import * as siteActions from '../actions/site';
 import * as servedPage from '../pages/served';
 import * as sideProjectPage from '../pages/side-project';
 import * as sitePage from '../pages/site';
@@ -134,6 +135,59 @@ describe('Side project', () => {
         '/side-projects/fixture-live',
         '/side-projects/fixture-script',
       ]);
+  });
+
+  // The page's own entry is sixth of seven, so the one after it keeps the second colour, not the
+  // first: colours go by the whole list.
+  it('each other entry is a cartridge in the colour of its place in the whole list', () => {
+    sideProjectActions.visit('fixture-gadget');
+    sideProjectPage.otherProjectCartridges().should((cartridges) => {
+      expect(
+        cartridges.map(({ title, kind, badge, emblem, hue }) => [title, kind, badge, emblem, hue]),
+      ).to.deep.equal([
+        ['Fixture public study', '', 'Public', 'code', '1'],
+        ['Fixture sanitized study', '', 'Public edition', 'code', '2'],
+        ['Fixture private study', '', 'Private', 'code', '3'],
+        ['Fixture tool', 'Fixture command-line tool', 'Open source', 'code', '4'],
+        ['Fixture live study', '', 'Private', 'code', '5'],
+        ['Fixture script', 'Fixture script', 'Public source', 'code', '2'],
+      ]);
+      // A cartridge with no picture is one with none, and not one with a broken one.
+      expect(cartridges.map(({ picture }) => picture !== '')).to.deep.equal([
+        true,
+        false,
+        false,
+        true,
+        false,
+        true,
+      ]);
+    });
+  });
+
+  // Four of 15rem and their gaps fit a page 1280 wide, and five do not.
+  it('the other entries stand four to a row, those of a row as tall as each other', () => {
+    siteActions.resizeTo(1280, 800);
+    sideProjectActions.visit('fixture-gadget');
+    sideProjectPage.otherProjectShells().should((shells) => {
+      expect(shells).to.have.length(6);
+      for (const { width } of shells) expect(width).to.be.closeTo(240, 0.5);
+      const rows = [...new Set(shells.map(({ y }) => Math.round(y)))];
+      expect(rows, 'two rows').to.have.length(2);
+      for (const row of rows) {
+        const inRow = shells.filter(({ y }) => Math.round(y) === row);
+        expect(inRow).to.have.length(row === rows[0] ? 4 : 2);
+        for (const { height } of inRow) expect(height).to.be.closeTo(inRow[0]?.height ?? 0, 0.5);
+      }
+    });
+  });
+
+  it('keeps inside the window on a phone, down to 320px', () => {
+    for (const width of [390, 320]) {
+      siteActions.resizeTo(width, 800);
+      sideProjectActions.visit('fixture-gadget');
+      sitePage.layoutWidth().should('eq', width);
+      sitePage.scrollWidth().should('be.at.most', width);
+    }
   });
 
   it('is titled with the project name and the site name, and described by its summary', () => {

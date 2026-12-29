@@ -97,14 +97,6 @@ export function sideProjectItems(
     .map(({ item }) => item);
 }
 
-/** Every entry of the list but the one whose page this is, in the order given. */
-export function otherSideProjects(
-  items: readonly SideProjectItem[],
-  id: string,
-): SideProjectItem[] {
-  return items.filter((item) => item.href !== sideProjectHref(id));
-}
-
 /**
  * Throws when a case study and a side project have one slug. Both would be the page at that address,
  * and only one of them would be built.

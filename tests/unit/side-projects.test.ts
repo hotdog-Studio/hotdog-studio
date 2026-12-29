@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
   assertNoSlugClash,
-  otherSideProjects,
   sideProjectHref,
   sideProjectItems,
   sideProjectSourceLabel,
@@ -154,14 +153,6 @@ describe('sideProjectItems: what a cartridge of the list shows', () => {
     expect(only(sideProjectItems([covered], [])).cover).toEqual(own);
     expect(only(sideProjectItems([covered], [])).coverIsShot).toBe(false);
     expect(only(sideProjectItems([plain], [])).cover).toBeUndefined();
-  });
-});
-
-describe('otherSideProjects', () => {
-  it('is every entry but the page\u2019s own, in the order of the list', () => {
-    const items = sideProjectItems([study('s', 'Study', 'S.', 1)], [tide, plant]);
-    expect(names(otherSideProjects(items, 'tide'))).toEqual(['Study', 'Plant Pal']);
-    expect(names(otherSideProjects(items, 's'))).toEqual(['Tide Tracker', 'Plant Pal']);
   });
 });
 

@@ -57,7 +57,8 @@ function slotCartridge(): Cypress.Chainable<JQuery<HTMLElement>> {
   return bar().findOne<HTMLElement>('[data-slot-cart] .cart');
 }
 
-function factsOf(cartridge: Element): CartridgeFacts {
+/** What one cartridge shows, wherever it is on the page. */
+export function cartridgeFacts(cartridge: Element): CartridgeFacts {
   const words = (selector: string): string =>
     read.collapse(cartridge.querySelector(`.cart-a ${selector}`)?.textContent ?? '');
   const picture = cartridge.querySelector('.cart-a picture');
@@ -84,7 +85,7 @@ const factsFrom = (
   cartridge: Cypress.Chainable<JQuery<HTMLElement>>,
 ): Cypress.Chainable<CartridgeFacts> =>
   cartridge
-    .invoke('map', (_index: number, element: HTMLElement) => factsOf(element))
+    .invoke('map', (_index: number, element: HTMLElement) => cartridgeFacts(element))
     .invoke('get', 0) as unknown as Cypress.Chainable<CartridgeFacts>;
 
 export function inTheSlot(): Cypress.Chainable<CartridgeFacts> {

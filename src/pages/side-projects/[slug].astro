@@ -10,7 +10,7 @@ import { SLOT_SIZES, withHues, type CartHue } from '../../lib/cartridge';
 import { getVisibleCaseStudies } from '../../lib/case-study-entries';
 import { leadScreenshot } from '../../lib/products';
 import { getSideProjectItems, getVisibleSideProjects } from '../../lib/side-project-entries';
-import { otherSideProjects, sideProjectHref, type SideProjectItem } from '../../lib/side-projects';
+import { sideProjectHref, type SideProjectItem } from '../../lib/side-projects';
 import { socialImage } from '../../lib/social-image';
 import '../../styles/prism.css';
 
@@ -38,22 +38,22 @@ export async function getStaticPaths() {
     })),
     ...projects.map((entry) => ({
       params: { slug: entry.id },
-      props: { entry, line: lineOf(entry.id), others: otherSideProjects(items, entry.id) },
+      props: { entry, line: lineOf(entry.id), entries: items },
     })),
   ];
 }
 
 type Props = { line: { item: SideProjectItem; hue: CartHue } } & (
   | { entry: CollectionEntry<'caseStudies'> }
-  | { entry: CollectionEntry<'sideProjects'>; others: SideProjectItem[] }
+  | { entry: CollectionEntry<'sideProjects'>; entries: SideProjectItem[] }
 );
 
 const props = Astro.props;
 const { item, hue } = props.line;
 const { Content } = await render(props.entry);
 // Only a side project has other entries to offer. `data` is the case study's, or the project's.
-const project = 'others' in props ? { data: props.entry.data, others: props.others } : undefined;
-const study = 'others' in props ? undefined : props.entry.data;
+const project = 'entries' in props ? { data: props.entry.data, entries: props.entries } : undefined;
+const study = 'entries' in props ? undefined : props.entry.data;
 
 // The picture a link preview shows. Without a cover or a screenshot, the site's own.
 const lead = project?.data.screenshots && leadScreenshot(project.data.screenshots);
@@ -106,7 +106,7 @@ const image = study?.cover
     </div>
   )}
   {project && (
-    <SideProjectDetail data={project.data} others={project.others}>
+    <SideProjectDetail data={project.data} entries={project.entries} own={item.href}>
       <Content />
     </SideProjectDetail>
   )}

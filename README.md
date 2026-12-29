@@ -209,6 +209,8 @@ The page of one item has that item's cartridge in the slot, all of it but the to
 
 A cartridge's colour is one of five hues, taken in turn down its item's own list: the products in page order, the side projects and write-ups in theirs, the albums newest first. So a card and the page it leads to have the same colour. The content policy blocks inline styles, so the server writes the choice as `data-hue="1"` to `"5"` (`src/lib/cartridge.ts`), and `src/styles/global.css` says which colour each is.
 
+At the foot of a product's page and of a side project's page (a write-up's has no such list) the other entries of the page's list are cartridges too (`src/components/CartMore.astro`): the A side of each, with its link, in columns 13rem to 15rem wide. The page's own entry is left out, and the others keep the colours of their places in the whole list. A cartridge there rises a little under the pointer or with the keyboard's focus on it. A list with no other entry has no section.
+
 The cartridge in the slot is the one a deck draws (`src/components/Cartridge.astro`, its A side alone), made small as a whole with `zoom`: 0.4565 of its size, or 0.6 in a window narrower than 44rem. Its picture is asked for at that width, so it is a small file; an album's cover is asked for as [its own polaroid](#photos-as-polaroids) on the page asks for it, so it is a file the page fetches anyway.
 
 As the page loads, the cartridge starts just clear of the bar, waits 100ms and goes down into the slot in 190ms, and the light comes on as it arrives. The stylesheet does this alone. With reduced motion asked for there is no way in: the cartridge is in the slot and the light on from the start. On paper the bar is not drawn and no room is kept for it.

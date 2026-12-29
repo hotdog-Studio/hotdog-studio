@@ -1,4 +1,5 @@
-// A side project's page: the parts of a product page, and the More side projects strip.
+// A side project's page: the parts of a product page, and the More side projects cartridges.
+import * as cartMorePage from './cart-more';
 import * as read from './read';
 import * as sitePage from './site';
 
@@ -70,3 +71,7 @@ export function otherProjectNames(): Cypress.Chainable<string[]> {
 export function otherProjectTargets(): Cypress.Chainable<string[]> {
   return read.attributes(moreSideProjects().getByRole('link'), 'href');
 }
+
+export const otherProjectCartridges = () => cartMorePage.cartridges(moreSideProjects());
+
+export const otherProjectShells = () => cartMorePage.shells(moreSideProjects());

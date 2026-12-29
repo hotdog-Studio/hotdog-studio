@@ -2,7 +2,7 @@
 import type { CollectionEntry } from 'astro:content';
 import { sideProjectSourceLabel, type SideProjectItem } from '../lib/side-projects';
 import { productSource } from '../lib/products';
-import LinkStrip from './LinkStrip.astro';
+import CartMore from './CartMore.astro';
 import ProductHeader from './ProductHeader.astro';
 import ProductShots from './ProductShots.astro';
 import SourceBlock from './SourceBlock.astro';
@@ -13,10 +13,13 @@ import SourceBlock from './SourceBlock.astro';
  */
 interface Props {
   data: CollectionEntry<'sideProjects'>['data'];
-  others: readonly SideProjectItem[];
+  /** The whole Side projects list, this page's own entry too. */
+  entries: readonly SideProjectItem[];
+  /** The address of this page. */
+  own: string;
 }
 
-const { data, others } = Astro.props;
+const { data, entries, own } = Astro.props;
 ---
 
 <div class="detail-column">
@@ -41,5 +44,11 @@ const { data, others } = Astro.props;
     licence={data.licence}
     badges={data.badges}
   />
-  <LinkStrip id="more-side-projects" heading="More side projects" items={others} />
+  <CartMore
+    id="more-side-projects"
+    heading="More side projects"
+    emblem="code"
+    entries={entries}
+    own={own}
+  />
 </div>

@@ -196,6 +196,63 @@ describe('Product', () => {
     productPage.moreProductNames().should('deep.equal', ['Fixture app']);
   });
 
+  // The private product is first of the two in the list, so it has the first colour wherever it is.
+  it('each other product is a cartridge in the colour of its place among the products', () => {
+    for (const [slug, other] of [
+      [
+        'fixture-app',
+        {
+          title: 'Fixture private product',
+          kind: 'Fixture web app',
+          badge: 'Private source',
+          emblem: 'window',
+          hue: '1',
+        },
+      ],
+      [
+        'fixture-private',
+        {
+          title: 'Fixture app',
+          kind: 'Fixture desktop app',
+          badge: 'Open source',
+          emblem: 'window',
+          hue: '2',
+        },
+      ],
+    ] as const) {
+      productActions.visit(slug);
+      productPage.moreProductCartridges().should((cartridges) => {
+        // Which files it offers is the build's to name, so only that it offers some.
+        expect(cartridges).to.deep.equal([
+          { ...other, sizes: ['15rem'], picture: cartridges[0]?.picture },
+        ]);
+        expect(cartridges[0]?.picture, 'has a picture').not.to.equal('');
+      });
+    }
+  });
+
+  it('a click on another product’s cartridge, away from its title, opens its page', () => {
+    productActions.visit('fixture-app');
+    productActions.openMoreProductByItsCartridge('Fixture private product');
+    sitePage.address().should('eq', '/products/fixture-private');
+  });
+
+  it('another product’s cartridge rises while its link has the focus', () => {
+    productActions.visit('fixture-app');
+    productPage.moreProductLift('Fixture private product').should('eq', 'none');
+    productActions.focusMoreProduct('Fixture private product');
+    productPage.moreProductLift('Fixture private product').should('eq', '0px -4px');
+  });
+
+  it('keeps inside the window on a phone, down to 320px', () => {
+    for (const width of [390, 320]) {
+      siteActions.resizeTo(width, 800);
+      productActions.visit('fixture-app');
+      sitePage.layoutWidth().should('eq', width);
+      sitePage.scrollWidth().should('be.at.most', width);
+    }
+  });
+
   it('Products stays the current page in the header on a product page', () => {
     productActions.visit('fixture-app');
     sitePage.navLink('Products').should('have.attr', 'aria-current', 'page');

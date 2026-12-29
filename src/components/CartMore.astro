@@ -1,0 +1,90 @@
+---
+// The other entries of a list at the foot of one entry's page: the front of each one's cartridge, as
+// the home page draws it, in the colour of its place in the whole list. With no other entry there is
+// no section.
+import { MORE_SIZES, withHues, type CartEmblem, type CartEntry } from '../lib/cartridge';
+import CartPicture from './CartPicture.astro';
+import Cartridge from './Cartridge.astro';
+
+interface Props {
+  id: string;
+  heading: string;
+  emblem: CartEmblem;
+  /** The whole list, the page's own entry too, so that each keeps the colour of its place. */
+  entries: readonly CartEntry[];
+  /** The address of the page's own entry, which is left out. */
+  own: string;
+}
+
+const { id, heading, emblem, entries, own } = Astro.props;
+const headingId = `${id}-heading`;
+const others = withHues(entries).filter(({ item }) => item.href !== own);
+
+// role="list" keeps the list a list in Safari, which drops the role from a list with no bullets.
+---
+
+{others.length > 0 && (
+  <section aria-labelledby={headingId}>
+    <h2 id={headingId}>{heading}</h2>
+    <ul class="cart-more bare-list" role="list">
+      {others.map(({ item, hue }) => (
+        <li class="cart-more-item">
+          <Cartridge
+            href={item.href}
+            front
+            hue={hue}
+            emblem={emblem}
+            title={item.name}
+            kind={item.kind}
+            badge={item.badge}
+          >
+            {item.cover && (
+              <CartPicture
+                slot="picture"
+                src={item.cover}
+                centred={item.coverIsShot}
+                sizes={MORE_SIZES}
+              />
+            )}
+          </Cartridge>
+        </li>
+      ))}
+    </ul>
+  </section>
+)}
+
+<style>
+  .cart-more {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 13rem), 15rem));
+    gap: 1.5rem;
+    padding-block-start: 0.5rem;
+  }
+
+  .cart-more-item {
+    display: grid;
+  }
+
+  .cart-more-item :global(.cart) {
+    filter: drop-shadow(0 0.5rem 0.5rem rgb(0 0 0 / 0.2));
+    transition: translate 200ms ease;
+  }
+
+  /* As tall as the tallest of its row, so that the pins line up. */
+  .cart-more-item :global(.cart-face) {
+    flex: 1;
+  }
+
+  .cart-more-item :global(.cart .title) {
+    font-size: var(--step-0);
+  }
+
+  /* Two rules: a browser without :has() would drop a list of selectors that had it. */
+  .cart-more-item:hover :global(.cart) {
+    translate: 0 -0.25rem;
+  }
+
+  .cart-more-item:has(:global(a:focus-visible)) :global(.cart) {
+    translate: 0 -0.25rem;
+  }
+</style>

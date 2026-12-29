@@ -6,9 +6,10 @@ function source(): Cypress.Chainable<JQuery<HTMLElement>> {
   return cy.oneByRole('region', { name: 'Source' });
 }
 
-// The body is the page's one article. A "## line" inside a code sample is text, not a heading.
+// The body is the article of prose: each cartridge at a page's foot is an article too. A "## line"
+// inside a code sample is text, not a heading.
 function body(): Cypress.Chainable<JQuery<HTMLElement>> {
-  return cy.oneByRole('article');
+  return cy.getOne<HTMLElement>('article.prose');
 }
 
 export function sourceText(): Cypress.Chainable<string> {

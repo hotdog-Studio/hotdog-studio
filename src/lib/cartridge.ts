@@ -1,5 +1,6 @@
-// What a cartridge is given that is not a fact of its item: a colour of its own, and the mark in its
-// top band.
+// What a cartridge is given that is not a fact of its item: a colour of its own, the mark in its top
+// band, and how wide its picture is drawn where it is.
+import type { ImageMetadata } from 'astro';
 
 /** One of the five colours a cartridge can have. The stylesheet knows what each looks like. */
 export type CartHue = 1 | 2 | 3 | 4 | 5;
@@ -14,6 +15,20 @@ export type CartEmblem = 'window' | 'code' | 'camera';
  * cartridge `--slot * 0.84` wide, and `--slot` is 12.5rem at the most.
  */
 export const SLOT_SIZES = '10.5rem';
+
+/** The same at the foot of an entry's page: CartMore.astro's columns are 15rem at the widest. */
+export const MORE_SIZES = '15rem';
+
+/** One entry of a list, as its cartridge shows it. A `SideProjectItem` is one. */
+export type CartEntry = {
+  name: string;
+  href: string;
+  kind?: string | undefined;
+  badge: string;
+  cover?: ImageMetadata | undefined;
+  /** The cover is cut from its middle, and not from its top left corner. */
+  coverIsShot: boolean;
+};
 
 const HUES: readonly CartHue[] = [1, 2, 3, 4, 5];
 

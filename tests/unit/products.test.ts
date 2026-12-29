@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
   leadScreenshot,
-  otherProducts,
   productHref,
   productSource,
   productSourceLabel,
@@ -47,19 +46,6 @@ describe('sortProducts', () => {
   it('hands back the entries it was given, with every other field', () => {
     const entry = { ...p('a', 1), body: 'kept' };
     expect(sortProducts([entry])[0]).toBe(entry);
-  });
-});
-
-describe('otherProducts', () => {
-  it('leaves out the product with the given id and keeps the order of the rest', () => {
-    expect(ids(otherProducts([p('a', 1), p('b', 2), p('c', 3)], 'b'))).toEqual(['a', 'c']);
-  });
-  it('matches the id exactly, not part of it', () => {
-    expect(ids(otherProducts([p('aim', 1), p('aim-two', 2)], 'aim'))).toEqual(['aim-two']);
-  });
-  it('gives every product when none has the id, and none when it is the only one', () => {
-    expect(ids(otherProducts([p('a', 1)], 'z'))).toEqual(['a']);
-    expect(otherProducts([p('a', 1)], 'a')).toEqual([]);
   });
 });
 

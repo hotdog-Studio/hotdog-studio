@@ -18,11 +18,6 @@ export function sortProducts<T extends ProductLike>(products: readonly T[]): T[]
   );
 }
 
-/** Every product but the one with this id, in the order given. */
-export function otherProducts<T extends ProductLike>(products: readonly T[], id: string): T[] {
-  return products.filter((product) => product.id !== id);
-}
-
 /** The text that says whether a product's source can be read. A repo is what makes it open. */
 export function productSourceLabel(repo: string | undefined): 'Open source' | 'Private source' {
   return repo === undefined ? 'Private source' : 'Open source';

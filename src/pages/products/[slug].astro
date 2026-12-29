@@ -1,30 +1,33 @@
 ---
 import { render, type CollectionEntry } from 'astro:content';
+import CartMore from '../../components/CartMore.astro';
 import CartPicture from '../../components/CartPicture.astro';
 import Cartridge from '../../components/Cartridge.astro';
-import LinkStrip from '../../components/LinkStrip.astro';
 import ProductHeader from '../../components/ProductHeader.astro';
 import ProductShots from '../../components/ProductShots.astro';
 import SourceBlock from '../../components/SourceBlock.astro';
 import BaseLayout from '../../layouts/BaseLayout.astro';
-import { SLOT_SIZES, withHues, type CartHue } from '../../lib/cartridge';
+import { SLOT_SIZES, withHues, type CartEntry, type CartHue } from '../../lib/cartridge';
 import { getVisibleProducts } from '../../lib/product-entries';
-import {
-  leadScreenshot,
-  otherProducts,
-  productHref,
-  productSource,
-  productSourceLabel,
-} from '../../lib/products';
+import { leadScreenshot, productHref, productSource, productSourceLabel } from '../../lib/products';
 import { socialImage } from '../../lib/social-image';
 import '../../styles/prism.css';
 
 /** One page per product this build shows, so a draft gets no page outside `astro dev`. */
 export async function getStaticPaths() {
   const products = await getVisibleProducts();
+  // Every product as its cartridge shows it, for the list at the foot of each page.
+  const entries = products.map(({ id, data }) => ({
+    name: data.name,
+    href: productHref(id),
+    kind: data.kind,
+    badge: productSourceLabel(data.repo),
+    cover: leadScreenshot(data.screenshots).src,
+    coverIsShot: false,
+  }));
   return withHues(products).map(({ item: entry, hue }) => ({
     params: { slug: entry.id },
-    props: { entry, hue, others: otherProducts(products, entry.id) },
+    props: { entry, hue, entries },
   }));
 }
 
@@ -32,10 +35,10 @@ interface Props {
   entry: CollectionEntry<'products'>;
   /** The colour of the product's place among the products. */
   hue: CartHue;
-  others: CollectionEntry<'products'>[];
+  entries: CartEntry[];
 }
 
-const { entry, hue, others } = Astro.props;
+const { entry, hue, entries } = Astro.props;
 const { data } = entry;
 const { Content } = await render(entry);
 const lead = leadScreenshot(data.screenshots);
@@ -78,14 +81,12 @@ const lead = leadScreenshot(data.screenshots);
       licence={data.licence}
       badges={data.badges}
     />
-    <LinkStrip
+    <CartMore
       id="more-products"
       heading="More products"
-      items={others.map(({ id, data: other }) => ({
-        name: other.name,
-        description: other.summary,
-        href: productHref(id),
-      }))}
+      emblem="window"
+      entries={entries}
+      own={productHref(entry.id)}
     />
   </div>
 </BaseLayout>

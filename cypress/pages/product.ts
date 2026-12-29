@@ -1,5 +1,6 @@
 // A product page: the header with its button and links, the screenshots, the body, the source
-// panel and the More products strip.
+// panel and the More products cartridges.
+import * as cartMorePage from './cart-more';
 import * as read from './read';
 import * as sitePage from './site';
 
@@ -100,3 +101,9 @@ export function moreProductNames(): Cypress.Chainable<string[]> {
 export function moreProductLink(name: string): Cypress.Chainable<JQuery<HTMLElement>> {
   return moreProducts().oneByRole('link', { name });
 }
+
+export const moreProductCartridges = () => cartMorePage.cartridges(moreProducts());
+
+export const moreProductCartridge = (name: string) => cartMorePage.cartridge(moreProducts(), name);
+
+export const moreProductLift = (name: string) => cartMorePage.lift(moreProducts(), name);

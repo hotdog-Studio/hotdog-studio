@@ -20,12 +20,21 @@ const full = {
   licence: 'EUPL-1.2',
   screenshots: [{ src: fakeShot('tide', 1600, 1000), alt: 'The tide table for Whitby.' }],
 };
-const others = [
-  { name: 'Plant Pal', description: 'Waters the ferns.', href: '/side-projects/plant-pal' },
-  { name: 'A study', description: 'Written up.', href: '/side-projects/a-study' },
+const OWN = '/side-projects/tide-tracker';
+const entry = (name: string, slug: string) => ({
+  name,
+  href: `/side-projects/${slug}`,
+  badge: 'Private',
+  coverIsShot: false,
+});
+// The whole list, with the page's own entry between the two others.
+const list = [
+  entry('Plant Pal', 'plant-pal'),
+  entry('Tide Tracker', 'tide-tracker'),
+  entry('A study', 'a-study'),
 ];
-const render = (data: object, items: readonly object[] = others) =>
-  renderHtml(SideProjectDetail, { data, others: items }, { default: '<p>The body.</p>' });
+const render = (data: object, entries: readonly object[] = list) =>
+  renderHtml(SideProjectDetail, { data, entries, own: OWN }, { default: '<p>The body.</p>' });
 const parts = (doc: Document) =>
   [...doc.querySelectorAll('.detail-column > *')].map(
     (part) => part.getAttribute('aria-label') ?? textOf(part.querySelector('h2')) ?? part.localName,
@@ -75,18 +84,28 @@ describe('SideProjectDetail', () => {
 
   it('ends with the other side projects, each linking to its page', async () => {
     const doc = await render(bare);
-    const strip = doc.querySelector('section[aria-labelledby="more-side-projects-heading"]');
-    expect(textOf(strip?.querySelector('h2'))).toBe('More side projects');
+    const more = doc.querySelector('section[aria-labelledby="more-side-projects-heading"]');
+    expect(textOf(more?.querySelector('h2'))).toBe('More side projects');
     expect(
-      [...(strip?.querySelectorAll('a') ?? [])].map((a) => [textOf(a), a.getAttribute('href')]),
+      [...(more?.querySelectorAll('a') ?? [])].map((a) => [textOf(a), a.getAttribute('href')]),
     ).toEqual([
       ['Plant Pal', '/side-projects/plant-pal'],
       ['A study', '/side-projects/a-study'],
     ]);
+    // Cartridges, with the code mark, each in the colour of its place in the whole list.
+    expect(
+      [...(more?.querySelectorAll('.cart') ?? [])].map((cart) => [
+        cart.getAttribute('data-hue'),
+        cart.querySelector('.cart-emblem')?.getAttribute('data-emblem'),
+      ]),
+    ).toEqual([
+      ['1', 'code'],
+      ['3', 'code'],
+    ]);
   });
 
-  it('has no strip when there is no other side project', async () => {
-    const doc = await render(bare, []);
+  it('has no list of others when there is no other side project', async () => {
+    const doc = await render(bare, [entry('Tide Tracker', 'tide-tracker')]);
     expect(parts(doc)).toEqual(['header', 'article', 'Source']);
   });
 });
