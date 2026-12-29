@@ -95,21 +95,61 @@ export function overTheSlot(): Cypress.Chainable<{ above: number; off: number; w
   });
 }
 
+/** The boxes about what flies, from its own parent up to the body, which is the page's. */
+function around(flyer: Element): HTMLElement[] {
+  const boxes: HTMLElement[] = [];
+  for (let box = flyer.parentElement; box && box.localName !== 'body'; box = box.parentElement) {
+    boxes.push(box);
+  }
+  return boxes;
+}
+
+/**
+ * The boxes about what flies that cut something off and have rounded corners. There should be none:
+ * WebKit cuts at such a box in every direction, also where it clips its sides alone, and a hit test
+ * does not show it.
+ */
+export function roundedCuts(): Cypress.Chainable<string[]> {
+  return cy.document().then((page) =>
+    around(flyerIn(page))
+      .filter((box) => {
+        const style = box.ownerDocument.defaultView?.getComputedStyle(box);
+        return (
+          style !== undefined &&
+          (style.overflowX !== 'visible' || style.overflowY !== 'visible') &&
+          style.borderRadius !== '0px'
+        );
+      })
+      .map((box) => box.classList[0] ?? box.localName),
+  );
+}
+
 /**
  * Whether what flies is there to be seen near its top, in its middle and near its foot: a pointer
  * there finds it, so nothing cuts it off, with nothing over it but the link of its own card, which
- * on a shelf lies over the whole of it and cannot be seen.
+ * on a shelf lies over the whole of it and cannot be seen. Chrome's hit test cuts in every direction
+ * at a box that clips its sides alone, though it paints past it: such a box is let be while the page
+ * is asked. One that cuts up or down is left as it is, and found.
  */
 export function uncovered(): Cypress.Chainable<boolean[]> {
   return cy.document().then((page) => {
     const flyer = flyerIn(page);
     const link = page.querySelector('[data-plug-active] a[href]');
     const box = flyer.getBoundingClientRect();
-    return [0.08, 0.5, 0.92].map((down) => {
-      const found = page.elementsFromPoint(box.left + box.width / 2, box.top + box.height * down);
-      const at = found.findIndex((element) => flyer.contains(element));
-      return at >= 0 && found.slice(0, at).every((element) => element === link);
+    const sideways = around(flyer).filter((element) => {
+      const style = element.ownerDocument.defaultView?.getComputedStyle(element);
+      return style?.overflowX === 'clip' && style.overflowY === 'visible';
     });
+    for (const element of sideways) element.style.overflowX = 'visible';
+    try {
+      return [0.08, 0.5, 0.92].map((down) => {
+        const found = page.elementsFromPoint(box.left + box.width / 2, box.top + box.height * down);
+        const at = found.findIndex((element) => flyer.contains(element));
+        return at >= 0 && found.slice(0, at).every((element) => element === link);
+      });
+    } finally {
+      for (const element of sideways) element.style.removeProperty('overflow-x');
+    }
   });
 }
 

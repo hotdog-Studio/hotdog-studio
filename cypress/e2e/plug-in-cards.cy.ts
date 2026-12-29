@@ -65,6 +65,7 @@ function waitsAboveTheSlot(): void {
     expect(wide, 'of the slot’s width').to.be.closeTo(0.84, 0.005);
   });
   flightPage.uncovered().should('deep.equal', [true, true, true]);
+  flightPage.roundedCuts().should('deep.equal', []);
 }
 
 /** The flight ends, the page is left, and the next page's slot holds what flew. */

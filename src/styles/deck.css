@@ -501,13 +501,28 @@
 /*
  * While one of its cartridges is on its way to the slot, or home from it (scripts/plug-in.ts): the
  * deck lies above the page and under the bar, the others are gone, and that one shows its picture
- * side, stands on no floor and shrinks towards its foot. The stage cuts off at its sides alone, and
- * the cartridge flies down the middle of it.
+ * side, stands on no floor and shrinks towards its foot. The stage goes on cutting off at its sides,
+ * so that the hidden cards make the page no wider, and the cartridge flies down the middle of it.
  */
 @media screen and (scripting: enabled) {
   .deck[data-plugging] {
     position: relative;
     z-index: 30;
+  }
+
+  /*
+   * WebKit cuts at a box with rounded corners in every direction, also one that clips its sides
+   * alone, and the cartridge leaves the stage downwards. For the flight the corners are the
+   * backdrops', which look the same, and the stage has none.
+   */
+  .deck[data-plugging] .deck-stage {
+    border-radius: 0;
+    background: none;
+  }
+
+  .deck[data-plugging] .deck-backdrops {
+    border-radius: 1rem;
+    background: var(--color-surface);
   }
 
   .deck[data-plugging] .deck-card:not([data-plug-active]) {
