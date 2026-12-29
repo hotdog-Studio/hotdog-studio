@@ -335,6 +335,8 @@ describe('The lists', () => {
         for (const [index, name] of names.entries()) {
           if (index > 0) siteActions.pressTab();
           listPage.focusedShelf().should('eq', name);
+          // The next press waits for the page to be still, as a visitor who reads the shelf does.
+          listPage.still();
           listPage.wholeShelf(name).should('eq', true);
           listPage.outlines(name).should('deep.equal', { shelf: 'solid', link: 'none' });
         }
@@ -395,7 +397,8 @@ describe('The lists', () => {
       siteActions.resizeTo(1280, 800);
       listActions.visit(path);
       listPage.room().should('include', { paged: true });
-      siteActions.resizeTo(390, 560);
+      // Low enough in any font: a shelf of photos is 418px tall in one and 471px in another.
+      siteActions.resizeTo(390, 500);
       listPage.room().should((found) => {
         expect(found.tallest).to.be.greaterThan(found.room);
         expect(found.paged).to.equal(false);
