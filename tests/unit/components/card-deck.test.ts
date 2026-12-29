@@ -51,47 +51,31 @@ describe('CardDeck', () => {
     ]);
   });
 
-  it('has Previous, Pause and Next, which submit nothing, and an empty status', async () => {
+  it('has no button and no control, and an empty status', async () => {
     const doc = await render();
-    const buttons = [...doc.querySelectorAll('.deck-controls > button')];
-    expect(
-      buttons.map((button) => button.getAttribute('aria-label') ?? button.textContent.trim()),
-    ).toEqual(['Previous', 'Pause', 'Next']);
-    expect(
-      buttons.map((button) =>
-        ['data-deck-prev', 'data-deck-toggle', 'data-deck-next'].find((name) =>
-          button.hasAttribute(name),
-        ),
-      ),
-    ).toEqual(['data-deck-prev', 'data-deck-toggle', 'data-deck-next']);
-    expect(buttons.map((button) => button.getAttribute('type'))).toEqual([
-      'button',
-      'button',
-      'button',
-    ]);
+    expect(doc.querySelectorAll('button, input, svg, [data-deck-controls]')).toHaveLength(0);
     const status = doc.querySelector('p[data-deck-status]');
     expect([status?.getAttribute('role'), status?.textContent]).toEqual(['status', '']);
   });
 
-  // The script writes the text, and the stylesheet picks the icon.
-  it('names the toggle by a text element of its own, with both icons beside it', async () => {
-    const doc = await render();
-    const toggle = doc.querySelector('[data-deck-toggle]');
-    expect(toggle?.querySelector('[data-deck-toggle-text]')?.textContent).toBe('Pause');
-    expect(toggle?.hasAttribute('aria-label')).toBe(false);
-    expect([...(toggle?.querySelectorAll('.when-playing, .when-paused') ?? [])]).toHaveLength(2);
-    const icons = [...doc.querySelectorAll('.deck-controls svg')];
-    expect(icons).toHaveLength(4);
-    expect(icons.every((icon) => icon.getAttribute('aria-hidden') === 'true')).toBe(true);
-  });
-
-  it('gives a deck of one card no controls and no status', async () => {
+  it('gives a deck of one card no status, there being nothing to turn to', async () => {
     const doc = await render({ count: 1 });
     expect(doc.querySelector('section h2')).not.toBeNull();
     expect(doc.querySelector('.deck-stage ul[data-deck-cards]')).not.toBeNull();
-    expect(doc.querySelectorAll('button, [data-deck-controls], [data-deck-status]')).toHaveLength(
-      0,
-    );
+    expect(doc.querySelectorAll('[data-deck-status]')).toHaveLength(0);
+  });
+
+  it('lies in a pile when it is told to', async () => {
+    const section = (await render({ layout: 'pile' })).querySelector('section');
+    expect([...(section?.classList ?? [])]).toEqual(['deck', 'deck--pile']);
+  });
+
+  it.each([
+    ['by default', {}],
+    ['as a fan', { layout: 'fan' }],
+  ])('adds nothing to the deck %s', async (_how, props) => {
+    const section = (await render(props)).querySelector('section');
+    expect([...(section?.classList ?? [])]).toEqual(['deck']);
   });
 
   it('renders nothing for a deck of no cards', async () => {
@@ -100,8 +84,7 @@ describe('CardDeck', () => {
     expect(doc.body.textContent.trim()).toBe('');
   });
 
-  // The stylesheet decides whether the controls show, so that their room is kept from the first
-  // paint. And the content policy blocks a style attribute.
+  // The content policy blocks a style attribute.
   it.each([1, 3])('of %i cards hides nothing and sets no style attribute', async (count) => {
     const doc = await render({ count });
     expect(doc.querySelectorAll('[hidden], [style]')).toHaveLength(0);

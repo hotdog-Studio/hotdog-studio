@@ -1,13 +1,13 @@
-// A card deck of the home page: its cards, where each sits, which face a cartridge shows, what stands
-// behind them, its controls and what it says.
-import { nextClickWasLeftToTheBrowser } from '../support/click-default';
+// A card deck of the home page: its cards, where each sits and how it lies, which face a cartridge
+// shows, what stands behind them and what it says.
+import { nextClickWasLeftToTheBrowser, nextKeyWasLeftToTheBrowser } from '../support/click-default';
 import { settled } from '../support/settled';
 import * as read from './read';
 import * as sitePage from './site';
 
 export type DeckName = 'Built and shipped' | 'Side projects';
 
-/** The deck's section, which carries `data-deck-turning` while it turns by itself. */
+/** The deck's section, which carries `data-deck-live` once its script has run. */
 export function deck(name: DeckName): Cypress.Chainable<JQuery<HTMLElement>> {
   return sitePage.region(name);
 }
@@ -162,9 +162,8 @@ export type FrontSides = {
   /** From the top of the face to the top of the title, and to the top of the facts. */
   title: [number, number];
   facts: [number, number];
-  /** The background of the B side's description, and that of the label it lies on. */
+  /** The background of the B side's description. */
   panel: string;
-  label: string;
   /** The colour of the description's words, and that of the page's. */
   words: string;
   pageWords: string;
@@ -202,7 +201,6 @@ export function frontSides(name: DeckName): Cypress.Chainable<FrontSides> {
           title: both(fromTheTop('.title')),
           facts: both(fromTheTop('.facts')),
           panel: styleOf(one('.cart-b .cart-body')).backgroundColor,
-          label: styleOf(one('.cart-b .cart-label')).backgroundColor,
           words: styleOf(one('.cart-b .summary')).color,
           pageWords: styleOf(page.document.body).color,
           inset: styleOf(one('.cart-b .summary')).padding,
@@ -339,76 +337,14 @@ export function showingPoint(
   });
 }
 
+/** What in the deck is pressed as a button is: nothing should be. */
 export function controls(name: DeckName): Cypress.Chainable<JQuery<HTMLElement>> {
-  return deck(name).findOne('[data-deck-controls]');
-}
-
-export function previousButton(name: DeckName): Cypress.Chainable<JQuery<HTMLElement>> {
-  return deck(name).oneByRole('button', { name: 'Previous' });
-}
-
-export function nextButton(name: DeckName): Cypress.Chainable<JQuery<HTMLElement>> {
-  return deck(name).oneByRole('button', { name: 'Next' });
-}
-
-/** Pause or Play. Not by its name, which changes, and under reduced motion it is not shown at all. */
-export function toggleButton(name: DeckName): Cypress.Chainable<JQuery<HTMLElement>> {
-  return deck(name).findOne('[data-deck-toggle]');
-}
-
-/** What the toggle reads. */
-export function toggleText(name: DeckName): Cypress.Chainable<string> {
-  return read.text(toggleButton(name));
-}
-
-/** Which of the toggle's two icons are drawn, by the class of each. */
-export function toggleIcons(name: DeckName): Cypress.Chainable<string[]> {
-  return toggleButton(name)
-    .find<HTMLElement>('svg:visible')
-    .invoke(
-      'map',
-      (_index: number, icon: HTMLElement) => icon.parentElement?.getAttribute('class') ?? '',
-    )
-    .invoke('toArray') as Cypress.Chainable<string[]>;
-}
-
-/** What has the focus inside the deck. */
-export function focused(name: DeckName): Cypress.Chainable<JQuery<HTMLElement>> {
-  return deck(name).findOne(':focus');
+  return deck(name).find<HTMLElement>('button, input, [role="button"]');
 }
 
 /** What the deck's status says. Not a role query: the paragraph has its role from an attribute. */
 export function status(name: DeckName): Cypress.Chainable<string> {
   return read.text(deck(name).findOne('[data-deck-status]'));
-}
-
-/** How many presses of Next bring the card to the front. */
-export function turnsTo(name: DeckName, cardName: string): Cypress.Chainable<number> {
-  return cards(name).then(($cards) => {
-    const all = $cards.toArray();
-    const front = all.findIndex((item) => item.dataset['pos'] === '0');
-    const wanted = all.findIndex(
-      (item) => read.collapse(item.querySelector('a')?.textContent ?? '') === cardName,
-    );
-    if (front < 0 || wanted < 0) throw new Error(`The deck ${name} has no card ${cardName}`);
-    return (wanted - front + all.length) % all.length;
-  });
-}
-
-/** How much of the list of cards is in the window, from 0 to 1, as an IntersectionObserver says. */
-export function shareInView(name: DeckName): Cypress.Chainable<number> {
-  return list(name).then(($list) => {
-    const element = $list[0];
-    const page = element?.ownerDocument.defaultView;
-    if (!element || !page) throw new Error(`The deck ${name} has no list of cards`);
-    return new Cypress.Promise<number>((resolve) => {
-      const observer = new page.IntersectionObserver(([entry]) => {
-        observer.disconnect();
-        resolve(entry?.intersectionRatio ?? 0);
-      });
-      observer.observe(element);
-    });
-  });
 }
 
 /** The middle of the front card, across the page. */
@@ -424,4 +360,154 @@ export function frontCentre(name: DeckName): Cypress.Chainable<number> {
 /** True if the click watched last was left to the browser. */
 export function tapWasLeftToTheBrowser(): Cypress.Chainable<boolean> {
   return nextClickWasLeftToTheBrowser();
+}
+
+/** True if the key pressed last was left to the browser. */
+export function keyWasLeftToTheBrowser(): Cypress.Chainable<boolean> {
+  return nextKeyWasLeftToTheBrowser();
+}
+
+// What `read` says of each card, in the order of the page.
+function eachCard<T>(name: DeckName, read: (item: HTMLElement) => T): Cypress.Chainable<T[]> {
+  return cards(name)
+    .invoke('map', (_index: number, item: HTMLElement) => read(item))
+    .invoke('toArray') as Cypress.Chainable<T[]>;
+}
+
+// Where the stylesheet has put a card, as the matrix the browser made of it.
+const placed = (item: Element): DOMMatrixReadOnly => {
+  const page = item.ownerDocument.defaultView;
+  if (!page) throw new Error('The card is in no window');
+  const { transform } = page.getComputedStyle(item);
+  return new page.DOMMatrixReadOnly(transform === 'none' ? undefined : transform);
+};
+
+const tenths = (value: number): number => Math.round(value * 10) / 10 || 0;
+
+/** How far each card is turned in the plane of the page, in degrees, clockwise from upright. */
+export function tilts(name: DeckName): Cypress.Chainable<number[]> {
+  return eachCard(name, (item) => {
+    const { m11, m12, m13 } = placed(item);
+    return tenths((Math.atan2(m12, Math.hypot(m11, m13)) * 180) / Math.PI);
+  });
+}
+
+/** How far down each card is moved from its place, in pixels: less than nothing for up. */
+export function drops(name: DeckName): Cypress.Chainable<number[]> {
+  return eachCard(name, (item) => tenths(placed(item).m42));
+}
+
+/** How strong the shade over each card's A side is, as computed. */
+export function veils(name: DeckName): Cypress.Chainable<string[]> {
+  return eachCard(name, (item) => {
+    const face = item.querySelector('.cart-a');
+    const page = item.ownerDocument.defaultView;
+    if (!face || !page) throw new Error(`A card of the deck ${name} has no face`);
+    return page.getComputedStyle(face, '::after').opacity;
+  });
+}
+
+export type Standing = {
+  pos: string;
+  /** At how many of the points asked over the card it is what a pointer would be on. */
+  showing: number;
+  /** Whether its box reaches over that of the front card. */
+  overFront: boolean;
+};
+
+/**
+ * How the cards at the sides stand, once the deck has come to rest, in the order of the page: what of
+ * each is in view inside the stage and under no nearer card, asked at points all over it.
+ */
+export function standing(name: DeckName): Cypress.Chainable<Standing[]> {
+  return deck(name).then(($deck) => {
+    const section = $deck[0];
+    const page = section?.ownerDocument.defaultView;
+    if (!section || !page) throw new Error(`There is no deck ${name}`);
+    return settled(page).then((): Standing[] => {
+      const front = section.querySelector('[data-pos="0"] article')?.getBoundingClientRect();
+      if (!front) throw new Error(`The deck ${name} has no front card`);
+      const sides = [...section.querySelectorAll<HTMLElement>('[data-deck-card]')].filter(
+        (item) => item.dataset['pos'] !== '0' && item.dataset['pos'] !== 'out',
+      );
+      return sides.map((item) => {
+        const cartridge = item.querySelector('article');
+        if (!cartridge) throw new Error(`A card of the deck ${name} has no cartridge`);
+        const { left, right, top, width, height } = cartridge.getBoundingClientRect();
+        const at = Array.from({ length: 24 }, (_, step) => (step + 0.5) / 24);
+        const showing = at.flatMap((across) =>
+          at.filter((down) =>
+            cartridge.contains(
+              page.document.elementFromPoint(left + across * width, top + down * height),
+            ),
+          ),
+        ).length;
+        return {
+          pos: item.dataset['pos'] ?? '',
+          showing,
+          overFront: left < front.right && right > front.left,
+        };
+      });
+    });
+  });
+}
+
+/**
+ * What each card's turn-over is doing: 'turning' while the stylesheet has it on its way, and
+ * 'not turning' otherwise, with 'jump, ' before it on a card that the script has told not to.
+ */
+export function turnOvers(name: DeckName): Cypress.Chainable<string[]> {
+  return eachCard(name, (item) => {
+    const turning = item
+      .querySelector('article')
+      ?.getAnimations()
+      .some(
+        (animation) =>
+          'transitionProperty' in animation &&
+          (animation as CSSTransition).transitionProperty === 'rotate',
+      );
+    const words = turning ? 'turning' : 'not turning';
+    return item.hasAttribute('data-deck-jump') ? `jump, ${words}` : words;
+  });
+}
+
+// A part of one face of a card, placed as it is laid out, whatever the face is turned to.
+const onFace = (item: Element, selector: string): HTMLElement => {
+  const found = item.querySelector<HTMLElement>(selector);
+  if (!found) throw new Error(`A card has no ${selector}`);
+  return found;
+};
+
+/**
+ * How far apart the two faces of each cartridge that has two have their titles, and the heights of
+ * their boxes, the picture's on the A side and the description's on the B side, in pixels.
+ */
+export function betweenTheFaces(
+  name: DeckName,
+): Cypress.Chainable<{ title: number; box: number }[]> {
+  return cards(name).then(($cards) =>
+    $cards
+      .toArray()
+      .filter((item) => item.querySelector('.cart-b') !== null)
+      .map((item) => ({
+        title: Math.abs(
+          onFace(item, '.cart-a .title').offsetTop - onFace(item, '.cart-b .title').offsetTop,
+        ),
+        box: Math.abs(
+          onFace(item, '.cart-a picture').offsetHeight -
+            onFace(item, '.cart-b .cart-body').offsetHeight,
+        ),
+      })),
+  );
+}
+
+/** How tall the box of a card's picture is, and how tall the picture's own shape of 16 by 10 makes it. */
+export function boxShape(
+  name: DeckName,
+  cardName: string,
+): Cypress.Chainable<{ picture: number; shape: number }> {
+  return card(name, cardName).then(($card) => {
+    const picture = onFace($card[0] as Element, '.cart-a picture');
+    return { picture: picture.offsetHeight, shape: (picture.offsetWidth * 10) / 16 };
+  });
 }

@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import {
+  arrowTurn,
+  cardSpins,
   deckPosition,
   SWIPE_MIN_PX,
   swipeTurn,
-  TURN_EVERY_MS,
   turnedFront,
-  turnsByItself,
-  type DeckState,
+  type DeckPosition,
 } from '../../src/lib/card-deck';
 
 const positions = (count: number, front = 0) =>
@@ -44,29 +44,34 @@ describe('turnedFront', () => {
   });
 });
 
-describe('turnsByItself', () => {
-  const turning: DeckState = {
-    motionAllowed: true,
-    paused: false,
-    hovered: false,
-    focused: false,
-    inView: true,
-    pageVisible: true,
-  };
+// The stylesheet counts a cartridge left of the front as a whole turn round, the one in front as
+// half, and one to the right, or out of sight, as none. So a card that crosses from one side to the
+// other is the one that would turn right round.
+describe('cardSpins', () => {
+  const ALL: DeckPosition[] = ['0', '1', '-1', '2', '-2', 'out'];
+  const LEFT: DeckPosition[] = ['-1', '-2'];
+  const RIGHT: DeckPosition[] = ['1', '2', 'out'];
+  const crossing: [DeckPosition, DeckPosition][] = LEFT.flatMap((left) =>
+    RIGHT.flatMap((right): [DeckPosition, DeckPosition][] => [
+      [left, right],
+      [right, left],
+    ]),
+  );
 
-  it('turns a deck that is in view on a visible page, left alone, where motion is welcome', () => {
-    expect(turnsByItself(turning)).toBe(true);
+  it.each(crossing)('is true from %s to %s', (before, after) => {
+    expect(cardSpins(before, after)).toBe(true);
   });
 
-  it.each([
-    ['motion is not wanted', { motionAllowed: false }],
-    ['the visitor has paused it', { paused: true }],
-    ['a pointer is over it', { hovered: true }],
-    ['the focus is inside it', { focused: true }],
-    ['it is out of view', { inView: false }],
-    ['the page is hidden', { pageVisible: false }],
-  ])('does not turn it while %s', (_why, change) => {
-    expect(turnsByItself({ ...turning, ...change })).toBe(false);
+  const rest = ALL.flatMap((before) =>
+    ALL.map((after): [DeckPosition, DeckPosition] => [before, after]),
+  ).filter(([before, after]) => !crossing.some(([b, a]) => b === before && a === after));
+
+  it.each(rest)('is false from %s to %s', (before, after) => {
+    expect(cardSpins(before, after)).toBe(false);
+  });
+
+  it('covers every pair of positions', () => {
+    expect([crossing.length, rest.length]).toEqual([12, 24]);
   });
 });
 
@@ -97,8 +102,29 @@ describe('swipeTurn', () => {
   });
 });
 
+describe('arrowTurn', () => {
+  const press = (key: string, held: Record<string, boolean> = {}) =>
+    arrowTurn({ key, ctrlKey: false, altKey: false, metaKey: false, shiftKey: false, ...held });
+
+  it('goes on for the right arrow and back for the left', () => {
+    expect([press('ArrowRight'), press('ArrowLeft')]).toEqual([1, -1]);
+  });
+
+  it.each(['ArrowUp', 'ArrowDown', 'Tab', 'Enter', 'a'])('leaves %s alone', (key) => {
+    expect(press(key)).toBe(0);
+  });
+
+  it.each(['ctrlKey', 'altKey', 'metaKey', 'shiftKey'])(
+    'leaves both arrows alone while %s is held',
+    (modifier) => {
+      const held = { [modifier]: true };
+      expect([press('ArrowRight', held), press('ArrowLeft', held)]).toEqual([0, 0]);
+    },
+  );
+});
+
 describe('the figures', () => {
-  it('waits seven seconds between turns, and takes 40 pixels for a swipe', () => {
-    expect([TURN_EVERY_MS, SWIPE_MIN_PX]).toEqual([7000, 40]);
+  it('takes 40 pixels for a swipe', () => {
+    expect(SWIPE_MIN_PX).toBe(40);
   });
 });

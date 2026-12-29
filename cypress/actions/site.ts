@@ -36,6 +36,14 @@ export function pressEnter(): void {
   cy.press(Cypress.Keyboard.Keys.ENTER);
 }
 
+export function pressRight(): void {
+  cy.press(Cypress.Keyboard.Keys.RIGHT);
+}
+
+export function pressLeft(): void {
+  cy.press(Cypress.Keyboard.Keys.LEFT);
+}
+
 export function scrollDownTo(pixels: number): void {
   cy.scrollTo(0, pixels);
 }

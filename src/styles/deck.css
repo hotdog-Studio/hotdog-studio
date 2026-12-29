@@ -9,64 +9,11 @@
  */
 
 .deck-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem 1.5rem;
   margin-block-end: 1rem;
 }
 
 .deck-head h2 {
   margin: 0;
-}
-
-/* No controls without scripting. */
-.deck-controls {
-  display: none;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.5rem;
-}
-
-.deck-controls button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.375rem;
-  min-block-size: 2.75rem;
-  min-inline-size: 2.75rem;
-  padding: 0.375rem 0.75rem;
-  border: 1px solid var(--color-text-muted);
-  border-radius: 0.375rem;
-  background: transparent;
-  color: var(--color-text);
-  font: inherit;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.deck-controls button:hover {
-  background: var(--color-surface);
-}
-
-.deck-controls svg {
-  display: block;
-  inline-size: 1.125rem;
-  block-size: 1.125rem;
-}
-
-/* The toggle's icon is that of what a press would do. */
-.deck:not([data-deck-paused]) .when-paused,
-.deck[data-deck-paused] .when-playing {
-  display: none;
-}
-
-/* A deck does not turn by itself under reduced motion, so there is nothing to pause. */
-@media (prefers-reduced-motion: reduce) {
-  .deck-controls [data-deck-toggle] {
-    display: none;
-  }
 }
 
 /* Read out, never seen. Not display: none, which would silence it. */
@@ -106,11 +53,8 @@
     --cart: min(23rem, 56cqi);
     --deck-x1: 29cqi;
     --deck-x2: 40cqi;
-    --deck-turn1: 40deg;
-    --deck-turn2: 52deg;
     --deck-back1: -5rem;
     --deck-back2: -11rem;
-    --deck-part: 15cqi;
     --flip-ms: 700ms;
     --hold-ms: 0ms;
     /*
@@ -133,19 +77,8 @@
     }
   }
 
-  /* The controls' room is kept from the first paint, and they show once the script runs. */
-  .deck-controls {
-    display: flex;
-    visibility: hidden;
-  }
-
-  .deck[data-deck-live] .deck-controls {
-    visibility: visible;
-  }
-
   /* The stage, and behind the cartridges one backdrop for each of them. It cuts off what of the
-     cartridges at the sides is past it: the stage and not the deck, whose controls' focus rings
-     reach past its edge. */
+     cartridges at the sides is past it. */
   .deck-stage {
     position: relative;
     overflow-x: clip;
@@ -345,12 +278,11 @@
 
   /*
    * The description takes the picture's place, in a box of the picture's shape that grows only if the
-   * words need more, so the title and the facts under it stand where the A side has them. It lies on
-   * a panel tinted with the cartridge's own colour.
+   * words need more. It lies on a panel tinted with the cartridge's own colour.
    */
   .deck-card .cart .cart-b .cart-body {
-    flex: none;
     aspect-ratio: 16 / 10;
+    justify-self: stretch;
     margin-block-start: 0;
     background: color-mix(in oklab, var(--cart-shell) 26%, var(--color-surface));
     color: var(--color-text);
@@ -359,6 +291,46 @@
   .deck-card .cart .cart-b .summary {
     --cart-summary-inset: 0.625rem 0.75rem;
     color: inherit;
+  }
+
+  /*
+   * The two faces of a cartridge are one size, part by part: the top band, the box with the picture or
+   * the description, the title, the facts and the pins are rows of the cartridge, which both faces
+   * share. So where a description needs more than the picture's shape, the picture's box grows with
+   * it, and the title and the facts stand at the same height on both faces. What the deck's tallest
+   * cartridge leaves over goes above the facts.
+   */
+  .deck-card .cart:not(.cart--flat) {
+    grid-template-rows: auto auto auto 1fr auto;
+  }
+
+  .deck-card .cart:not(.cart--flat) .cart-face {
+    display: grid;
+    grid-row: 1 / -1;
+    grid-template-rows: subgrid;
+  }
+
+  .deck-card .cart:not(.cart--flat) .cart-label {
+    display: grid;
+    grid-row: 2 / 5;
+    grid-template-rows: subgrid;
+  }
+
+  .deck-card .cart:not(.cart--flat) .cart-pins {
+    grid-row: 5;
+  }
+
+  /* The picture fills its box, and is cut to it from where it is cut from anywhere else. It takes no
+     room of its own: the B side's box, which has the picture's shape, gives the row its height. */
+  .deck-card .cart:not(.cart--flat) .cart-a picture {
+    position: relative;
+  }
+
+  .deck-card .cart:not(.cart--flat) .cart-a .shot {
+    position: absolute;
+    inset: 0;
+    block-size: 100%;
+    aspect-ratio: auto;
   }
 
   /* A cartridge further round is further from the light. */
@@ -416,6 +388,12 @@
     transition-delay: 0s, var(--hold-ms);
   }
 
+  /* A card that crosses the deck does not turn over on its way (data-deck-jump, from the script): the
+     whole turn it would make ends where it began. Its way across is as long as ever. */
+  .deck-card[data-deck-jump] .cart {
+    transition-duration: 0s, 650ms;
+  }
+
   /* A cartridge with one face does not turn over. */
   .deck .deck-stage .deck-card[data-pos] .cart.cart--flat {
     rotate: y 0deg;
@@ -423,6 +401,60 @@
 
   .deck .deck-stage .deck-card[data-pos] .cart--flat .cart-a {
     opacity: 1;
+  }
+
+  /* The fan, where there is room: the cartridges close together, each behind the one before it, so
+     that two to each side are in view. */
+  @container (inline-size >= 40rem) {
+    .deck:not(.deck--pile) > *,
+    .deck:not(.deck--pile) .deck-stage > * {
+      --deck-x1: 19cqi;
+      --deck-x2: 33cqi;
+      --deck-part: 2cqi;
+      --deck-turn1: 32deg;
+      --deck-turn2: 44deg;
+      --deck-back1: -7rem;
+      --deck-back2: -15rem;
+    }
+
+    .deck:not(.deck--pile) .deck-card:is([data-pos='2'], [data-pos='-2']) .cart-face::after {
+      opacity: 0.3;
+    }
+  }
+
+  /* The pile, at every width: closer together, each askew, some higher and some lower, and they part
+     less when the one in the highlight turns over. That one lies straight, on top. */
+  .deck.deck--pile > *,
+  .deck.deck--pile .deck-stage > * {
+    --deck-part: 3cqi;
+  }
+
+  .deck--pile .deck-card[data-pos='1'] {
+    transform: translate(calc(var(--deck-x1) * 0.7), 1rem) translateZ(-1.5rem) rotateY(-12deg)
+      rotateZ(6deg);
+  }
+
+  .deck--pile .deck-card[data-pos='-1'] {
+    transform: translate(calc(var(--deck-x1) * -0.72), -0.75rem) translateZ(-1.5rem) rotateY(12deg)
+      rotateZ(-7.5deg);
+  }
+
+  .deck--pile .deck-card[data-pos='2'] {
+    transform: translate(calc(var(--deck-x2) * 0.9), -1.25rem) translateZ(-4rem) rotateY(-18deg)
+      rotateZ(-5deg) scale(0.94);
+  }
+
+  .deck--pile .deck-card[data-pos='-2'] {
+    transform: translate(calc(var(--deck-x2) * -0.88), 1.375rem) translateZ(-4rem) rotateY(18deg)
+      rotateZ(9deg) scale(0.94);
+  }
+
+  .deck--pile .deck-card:is([data-pos='1'], [data-pos='-1']) .cart-face::after {
+    opacity: 0.1;
+  }
+
+  .deck--pile .deck-card:is([data-pos='2'], [data-pos='-2']) .cart-face::after {
+    opacity: 0.28;
   }
 
   @container (inline-size < 40rem) {

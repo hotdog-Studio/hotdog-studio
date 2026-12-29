@@ -1,21 +1,21 @@
 /*
- * The home page's card decks. CardDeck.astro's list is turned by Previous and Next, a click on a card
- * behind, the focus, a swipe and a timer, and all a turn does is give each card and its backdrop their
- * new data-pos, which styles/deck.css draws: the content policy blocks inline styles (see
- * lightbox.ts). The server sends each where it starts, so nothing moves when this runs. The decisions
- * are in lib/card-deck.ts, and this wires them to the page.
+ * The home page's card decks. CardDeck.astro's list is turned by a click on a card behind, the focus,
+ * the arrow keys and a swipe, and by nothing else: no deck turns by itself. All a turn does is give
+ * each card and its backdrop their new data-pos, which styles/deck.css draws: the content policy
+ * blocks inline styles (see lightbox.ts). The server sends each where it starts, so nothing moves when
+ * this runs. The decisions are in lib/card-deck.ts, and this wires them to the page.
  */
 import {
+  arrowTurn,
+  cardSpins,
   deckPosition,
   swipeTurn,
-  TURN_EVERY_MS,
   turnedFront,
-  turnsByItself,
-  type DeckState,
+  type DeckPosition,
 } from '../lib/card-deck';
 
-// Shows the controls, and turns over the card in front. The size is read first so that the browser
-// works out the styles of the page as it was sent: the turn is then drawn from there.
+// Turns over the card in front. The size is read first so that the browser works out the styles of
+// the page as it was sent: the turn is then drawn from there.
 function goLive(deck: HTMLElement): void {
   void deck.offsetWidth;
   deck.toggleAttribute('data-deck-live', true);
@@ -34,70 +34,46 @@ async function keepInSight(card: HTMLElement, focused: Element): Promise<void> {
 
 function enhance(deck: HTMLElement): void {
   const list = deck.querySelector<HTMLElement>('[data-deck-cards]');
-  const toggle = deck.querySelector('[data-deck-toggle]');
-  const toggleText = deck.querySelector('[data-deck-toggle-text]');
-  const previous = deck.querySelector('[data-deck-prev]');
-  const next = deck.querySelector('[data-deck-next]');
   const status = deck.querySelector('[data-deck-status]');
-  // A deck of one card has no controls, and nothing to turn to: its card only turns over.
-  if (!list || !toggle || !toggleText || !previous || !next || !status) {
+  // A deck of one card has no status, and nothing to turn to: its card only turns over.
+  if (!list || !status) {
     goLive(deck);
     return;
   }
   const cards = [...list.querySelectorAll<HTMLElement>('[data-deck-card]')];
+  const links = cards.map((card) => card.querySelector('a'));
   const backdrops = [...deck.querySelectorAll<HTMLElement>('.deck-backdrop')];
 
-  const state: DeckState = {
-    motionAllowed: !window.matchMedia('(prefers-reduced-motion: reduce)').matches,
-    paused: false,
-    hovered: false,
-    focused: deck.contains(document.activeElement),
-    inView: false,
-    pageVisible: document.visibilityState === 'visible',
-  };
   let front = 0;
-  let timer: number | undefined;
   const turned = (by: number): number => turnedFront(front, by, cards.length);
-
-  // Starts the wait for the next turn afresh, or ends it, as the state now says.
-  const restart = (): void => {
-    window.clearTimeout(timer);
-    const turning = turnsByItself(state);
-    deck.toggleAttribute('data-deck-turning', turning);
-    if (turning) timer = window.setTimeout(() => turnTo(turned(1)), TURN_EVERY_MS);
-  };
-  // A change that leaves the deck turning, or leaves it still, lets the wait go on.
-  const change = (changes: Partial<DeckState>): void => {
-    Object.assign(state, changes);
-    if (turnsByItself(state) !== deck.hasAttribute('data-deck-turning')) restart();
-  };
 
   const turnTo = (index: number): void => {
     front = index;
     cards.forEach((card, at) => {
+      const before = card.dataset.pos as DeckPosition;
       const position = deckPosition(at, front, cards.length);
+      // A card that crosses the deck has its turn-over given no time (styles/deck.css).
+      card.toggleAttribute('data-deck-jump', cardSpins(before, position));
       card.dataset.pos = position;
       const backdrop = backdrops[at];
       if (backdrop) backdrop.dataset.pos = position;
     });
-    restart();
   };
-  // A turn the visitor asks for is said. One by the timer is not, and nor is one that follows the
-  // focus, because the focused link is read out already.
+  // A turn made by a click or a swipe is said. One that follows the focus is not, because the focused
+  // link is read out already.
   const turnAndSay = (index: number): void => {
     turnTo(index);
-    const name = cards[front]?.querySelector('a')?.textContent?.trim();
+    const name = links[front]?.textContent?.trim();
     status.textContent = `Card ${front + 1} of ${cards.length}: ${name}`;
   };
 
-  previous.addEventListener('click', () => turnAndSay(turned(-1)));
-  next.addEventListener('click', () => turnAndSay(turned(1)));
-  // Play is pressed with the pointer on its button or the focus on it, either of which would hold the
-  // deck still. So both count as away until the next time they come in.
-  toggle.addEventListener('click', () => {
-    change(state.paused ? { paused: false, hovered: false, focused: false } : { paused: true });
-    deck.toggleAttribute('data-deck-paused', state.paused);
-    toggleText.textContent = state.paused ? 'Play' : 'Pause';
+  // On a card's link the arrows move the focus, round both ends, and the deck follows it.
+  list.addEventListener('keydown', (event) => {
+    const at = links.indexOf(event.target as HTMLAnchorElement);
+    const by = arrowTurn(event);
+    if (at < 0 || by === 0) return;
+    event.preventDefault();
+    links[turnedFront(at, by, cards.length)]?.focus();
   });
 
   cards.forEach((card, index) => {
@@ -151,35 +127,11 @@ function enhance(deck: HTMLElement): void {
     { capture: true },
   );
 
-  deck.addEventListener('pointerenter', () => change({ hovered: true }));
-  deck.addEventListener('pointerleave', () => change({ hovered: false }));
-  // A press anywhere in the deck but on Pause or Play says that the pointer is over it, which after
-  // Play counts as away. A browser that gives a pressed button no focus would otherwise turn the deck
-  // on under a still pointer.
-  deck.addEventListener('pointerdown', (event) => {
-    if (!toggle.contains(event.target as Node)) change({ hovered: true });
-  });
-  deck.addEventListener('focusin', () => change({ focused: true }));
-  // Focus that moves from one part of the deck to another has not left it.
-  deck.addEventListener('focusout', (event) => {
-    change({ focused: deck.contains(event.relatedTarget as Node | null) });
-  });
-  document.addEventListener('visibilitychange', () => {
-    change({ pageVisible: document.visibilityState === 'visible' });
-  });
-  new IntersectionObserver(
-    (entries) => {
-      const latest = entries.at(-1);
-      if (latest) change({ inView: latest.intersectionRatio >= 0.5 });
-    },
-    { threshold: 0.5 },
-  ).observe(list);
-
   goLive(deck);
 }
 
-// A browser that cannot answer this keeps the plain grid (the styles ask the same), and so no
-// controls are shown in it.
+// A browser that cannot answer this keeps the plain grid (the styles ask the same), and so turns
+// nothing over.
 if (window.matchMedia('(scripting: enabled)').matches) {
   document.querySelectorAll<HTMLElement>('[data-deck]').forEach(enhance);
 }

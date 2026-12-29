@@ -123,7 +123,7 @@ describe('The bar at the bottom of the page', () => {
       ['Side projects', 'Fixture script', '/side-projects/fixture-script'],
     ] as const) {
       homeActions.visit();
-      deckPage.controls(deck).should('be.visible');
+      deckPage.deck(deck).should('have.attr', 'data-deck-live');
       slotBarPage.onTheHomePage(deck, name).then(({ sizes: onACard, ...card }) => {
         expect(card.picture).not.to.equal('');
         expect(onACard).to.deep.equal([ON_A_CARD]);
@@ -195,7 +195,7 @@ describe('The bar at the bottom of the page', () => {
     it(`leaves nothing on ${path} under itself once it has the focus, on a phone`, () => {
       siteActions.resizeTo(390, 844);
       siteActions.visit(path);
-      if (path === '/') deckPage.controls('Side projects').should('be.visible');
+      if (path === '/') deckPage.deck('Side projects').should('have.attr', 'data-deck-live');
       slotBarPage.focusableCount().then((count) => {
         expect(count).to.be.greaterThan(10);
         for (let index = 0; index < count; index += 1) {
@@ -213,7 +213,7 @@ describe('The bar at the bottom of the page', () => {
   it('leaves a card’s link above itself after the focus has turned the deck to it, on a phone', () => {
     siteActions.resizeTo(390, 844);
     homeActions.visit();
-    deckPage.controls('Built and shipped').should('be.visible');
+    deckPage.deck('Built and shipped').should('have.attr', 'data-deck-live');
     deckPage.frontName('Built and shipped').should('not.eq', 'Fixture app');
     slotBarActions.focusCardFromAboveTheBar('Built and shipped', 'Fixture app');
     deckPage.frontName('Built and shipped').should('eq', 'Fixture app');

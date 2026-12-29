@@ -11,7 +11,7 @@ export type CartridgeFacts = {
   title: string;
   kind: string;
   badge: string;
-  emblem: string;
+  emblem: 'window' | 'code' | 'camera' | '';
   hue: string;
   /** The files its picture offers the browser: '' for a cartridge with none. */
   picture: string;
@@ -66,7 +66,8 @@ export function cartridgeFacts(cartridge: Element): CartridgeFacts {
     title: words('.title'),
     kind: words('.facts .kind'),
     badge: words('.facts .source-badge'),
-    emblem: cartridge.querySelector('.cart-a .cart-emblem')?.getAttribute('data-emblem') ?? '',
+    emblem: (cartridge.querySelector('.cart-a .cart-emblem')?.getAttribute('data-emblem') ??
+      '') as CartridgeFacts['emblem'],
     hue: cartridge.getAttribute('data-hue') ?? '',
     picture: picture ? deckPage.offered(picture, ':scope', ['src', 'srcset']) : '',
     sizes: picture

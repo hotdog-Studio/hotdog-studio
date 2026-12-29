@@ -10,47 +10,24 @@ interface Props {
   heading: string;
   /** How many cards the slot holds. With one there is nothing to turn to; with none, no section. */
   count: number;
+  /** How the cards stand: in a fan, one behind the other, or askew in a pile. */
+  layout?: 'fan' | 'pile';
 }
 
-const { id, heading, count } = Astro.props;
+const { id, heading, count, layout = 'fan' } = Astro.props;
 const headingId = `${id}-heading`;
 
 // role="list" keeps the list a list in Safari, which drops the role from a list with no bullets.
-// Nothing here is `hidden`: whether the controls show is the stylesheet's business, so that their
-// room is kept from the first paint and nothing moves when the script starts.
 ---
 
 {count > 0 && (
-  <section aria-labelledby={headingId} class="deck" data-deck>
+  <section
+    aria-labelledby={headingId}
+    class:list={['deck', { 'deck--pile': layout === 'pile' }]}
+    data-deck
+  >
     <div class="deck-head">
       <h2 id={headingId}>{heading}</h2>
-      {count > 1 && (
-        <div class="deck-controls" data-deck-controls>
-          <button type="button" data-deck-prev aria-label="Previous">
-            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-              <path d="M6 5h2.5v14H6zM20 5v14l-10.5-7z" />
-            </svg>
-          </button>
-          <button type="button" data-deck-toggle>
-            <span class="when-playing">
-              <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                <path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z" />
-              </svg>
-            </span>
-            <span class="when-paused">
-              <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                <path d="M7 4.5v15l12-7.5z" />
-              </svg>
-            </span>
-            <span data-deck-toggle-text>Pause</span>
-          </button>
-          <button type="button" data-deck-next aria-label="Next">
-            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-              <path d="M15.5 5H18v14h-2.5zM4 5l10.5 7L4 19z" />
-            </svg>
-          </button>
-        </div>
-      )}
     </div>
     <div class="deck-stage">
       <div class="deck-backdrops" aria-hidden="true">

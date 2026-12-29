@@ -1,11 +1,9 @@
-// The home page's card decks: where each card sits, and when a deck turns. The script
+// The home page's card decks: where each card sits, and what turns a deck. The script
 // (src/scripts/card-deck.ts) only wires these to the page, and the stylesheet draws each position.
 // It ships to the browser, so it imports nothing.
 
 export type DeckPosition = '0' | '1' | '-1' | '2' | '-2' | 'out';
 
-/** How long a deck waits before it turns by itself. */
-export const TURN_EVERY_MS = 7000;
 /** How far across a touch must travel to count as a swipe. */
 export const SWIPE_MIN_PX = 40;
 
@@ -25,19 +23,23 @@ export function turnedFront(front: number, by: number, count: number): number {
   return wrapped(front + by, count);
 }
 
-export type DeckState = {
-  motionAllowed: boolean;
-  paused: boolean;
-  hovered: boolean;
-  focused: boolean;
-  inView: boolean;
-  pageVisible: boolean;
+// How far round src/styles/deck.css turns a cartridge in each position, in whole turns: left of the
+// front it counts as a whole turn round already, so that each one rolls over towards the middle.
+const TURNED: Record<DeckPosition, number> = {
+  '-2': 1,
+  '-1': 1,
+  '0': 0.5,
+  '1': 0,
+  '2': 0,
+  out: 0,
 };
 
-/** Whether a deck in this state turns by itself. */
-export function turnsByItself(state: DeckState): boolean {
-  const { motionAllowed, paused, hovered, focused, inView, pageVisible } = state;
-  return motionAllowed && inView && pageVisible && !paused && !hovered && !focused;
+/**
+ * Whether a cartridge that goes from `before` to `after` would turn through a whole turn on its way,
+ * showing its A side mirrored. The two ends look the same, so it must not turn at all.
+ */
+export function cardSpins(before: DeckPosition, after: DeckPosition): boolean {
+  return Math.abs(TURNED[before] - TURNED[after]) === 1;
 }
 
 /** Which way a finished touch drag turns the deck: 1 (next) for a drag to the left, -1 for one to the right, 0 for none. */
@@ -45,4 +47,22 @@ export function swipeTurn(dx: number, dy: number): -1 | 0 | 1 {
   const across = Math.abs(dx);
   if (across < SWIPE_MIN_PX || across <= Math.abs(dy)) return 0;
   return dx < 0 ? 1 : -1;
+}
+
+export type KeyPress = {
+  key: string;
+  ctrlKey: boolean;
+  altKey: boolean;
+  metaKey: boolean;
+  shiftKey: boolean;
+};
+
+/**
+ * Which way a key moves the focus from a card's link: 1 (next) for the right arrow, -1 for the left,
+ * 0 for any other key and for an arrow with a modifier held, which is the browser's own.
+ */
+export function arrowTurn({ key, ctrlKey, altKey, metaKey, shiftKey }: KeyPress): -1 | 0 | 1 {
+  if (ctrlKey || altKey || metaKey || shiftKey) return 0;
+  if (key === 'ArrowRight') return 1;
+  return key === 'ArrowLeft' ? -1 : 0;
 }

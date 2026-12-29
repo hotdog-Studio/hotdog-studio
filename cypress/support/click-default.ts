@@ -1,5 +1,6 @@
-// Whether the page left a click to the browser. A simulated Ctrl+click opens no new tab, so the
-// only thing to see is that nothing on the page cancelled the click's default action.
+// Whether the page left a click, or a key, to the browser. A simulated Ctrl+click opens no new tab,
+// and a simulated key moves nothing by itself, so the only thing to see is that nothing on the page
+// cancelled the default action.
 
 // The click watched last: empty until it happens, and again once a test has asked about it.
 let watched: { leftToTheBrowser?: boolean } = {};
@@ -33,6 +34,36 @@ export function nextClickWasLeftToTheBrowser(): Cypress.Chainable<boolean> {
       const click = watched;
       watched = {};
       return click;
+    })
+    .its('leftToTheBrowser') as Cypress.Chainable<boolean>;
+}
+
+// The key watched last, as the click above.
+let watchedKey: { leftToTheBrowser?: boolean } = {};
+
+/** Watches the next key pressed down: notes whether the page left its default action alone. */
+export function watchNextKey(): void {
+  cy.document().then((page) => {
+    const key: { leftToTheBrowser?: boolean } = {};
+    watchedKey = key;
+    // In the bubble phase, on the window, so that the page's own handlers have already run.
+    page.defaultView?.addEventListener(
+      'keydown',
+      (event) => {
+        key.leftToTheBrowser = !event.defaultPrevented;
+      },
+      { once: true },
+    );
+  });
+}
+
+/** True if the key watched last was left to the browser. */
+export function nextKeyWasLeftToTheBrowser(): Cypress.Chainable<boolean> {
+  return cy
+    .then(() => {
+      const key = watchedKey;
+      watchedKey = {};
+      return key;
     })
     .its('leftToTheBrowser') as Cypress.Chainable<boolean>;
 }

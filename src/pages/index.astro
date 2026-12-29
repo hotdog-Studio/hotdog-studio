@@ -55,7 +55,7 @@ const newest = (await loadPhotoManifest({ dev: import.meta.env.DEV })).albums[0]
         </DeckCard>
       ))}
     </CardDeck>
-    <CardDeck id="side-projects" heading="Side projects" count={sideProjects.length}>
+    <CardDeck id="side-projects" heading="Side projects" count={sideProjects.length} layout="pile">
       <Fragment slot="backdrops">
         {sideProjects.map(({ item: { cover, coverIsShot }, hue }, index) => (
           <DeckBackdrop index={index} count={sideProjects.length} hue={hue}>

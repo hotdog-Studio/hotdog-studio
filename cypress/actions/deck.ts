@@ -1,11 +1,11 @@
 // What a visitor does with a card deck of the home page.
 import * as deckPage from '../pages/deck';
 import type { DeckName } from '../pages/deck';
-import { watchNextClick } from '../support/click-default';
+import { watchNextClick, watchNextKey } from '../support/click-default';
 
 /**
  * The home page as it would be sent with one card in its first deck. The others, their backdrops and
- * the controls are taken out once the page is read, which is before its script runs.
+ * the status are taken out once the page is read, which is before its script runs.
  */
 export function visitWithOneProduct(): void {
   cy.visit('/', {
@@ -14,7 +14,7 @@ export function visitWithOneProduct(): void {
         const deck = page.document.querySelector('[data-deck]');
         const spare =
           deck?.querySelectorAll(
-            '[data-deck-card] ~ [data-deck-card], .deck-backdrop ~ .deck-backdrop, [data-deck-controls]',
+            '[data-deck-card] ~ [data-deck-card], .deck-backdrop ~ .deck-backdrop, [data-deck-status]',
           ) ?? [];
         for (const element of spare) element.remove();
       };
@@ -23,22 +23,15 @@ export function visitWithOneProduct(): void {
   });
 }
 
-export function next(deck: DeckName): void {
-  deckPage.nextButton(deck).click();
-}
-
-export function previous(deck: DeckName): void {
-  deckPage.previousButton(deck).click();
-}
-
-export function pauseOrPlay(deck: DeckName): void {
-  deckPage.toggleButton(deck).click();
-}
-
-/** Turns the deck with Next until the card is in front. */
-export function bringToFront(deck: DeckName, card: string): void {
-  deckPage.turnsTo(deck, card).then((turns) => {
-    for (let turn = 0; turn < turns; turn += 1) next(deck);
+/** The home page with the side projects' seven cards laid out as a fan, and not as a pile. */
+export function visitWithTheSideProjectsAsAFan(): void {
+  cy.visit('/', {
+    onBeforeLoad: (page) => {
+      const unpile = (): void => {
+        page.document.querySelector('.deck--pile')?.classList.remove('deck--pile');
+      };
+      page.document.addEventListener('readystatechange', unpile, { once: true });
+    },
   });
 }
 
@@ -64,19 +57,6 @@ export function activateLink(deck: DeckName, card: string): void {
     });
 }
 
-/** A press of Next in a browser that gives a clicked button no focus, as Safari does. */
-export function pressNextWithoutFocus(deck: DeckName): void {
-  const press = { eventConstructor: 'PointerEvent', scrollBehavior: false as const };
-  deckPage.nextButton(deck).trigger('pointerdown', press);
-  deckPage.nextButton(deck).trigger('pointerup', press);
-  deckPage
-    .nextButton(deck)
-    .its(0)
-    .then((button: HTMLElement) => {
-      button.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, detail: 1 }));
-    });
-}
-
 export function focusCard(deck: DeckName, card: string): void {
   deckPage.link(deck, card).focus();
 }
@@ -85,28 +65,24 @@ export function scrollTo(deck: DeckName): void {
   deckPage.list(deck).scrollIntoView();
 }
 
-// The page stays where it is for the four below, so that what was in view stays in view. Cypress has
-// no pointer to move about, so its arriving and leaving are told to the deck.
-export function pointerOnto(deck: DeckName): void {
-  deckPage
-    .deck(deck)
-    .trigger('pointerenter', { eventConstructor: 'PointerEvent', scrollBehavior: false });
-}
-
-export function pointerAway(deck: DeckName): void {
-  deckPage
-    .deck(deck)
-    .trigger('pointerleave', { eventConstructor: 'PointerEvent', scrollBehavior: false });
-}
-
-export function takeFocusAway(deck: DeckName): void {
-  deckPage.focused(deck).blur();
-}
-
-/** What a click of Cypress's own leaves behind: its pointer on the deck and the focus in it. */
-export function letGo(deck: DeckName): void {
-  pointerAway(deck);
-  takeFocusAway(deck);
+/**
+ * A key pressed down on an element, with what is held. The event is made by the test, so it moves
+ * nothing by itself, and every browser can be sent it.
+ */
+export function pressArrow(
+  target: Cypress.Chainable<JQuery<HTMLElement>>,
+  key: 'ArrowLeft' | 'ArrowRight',
+  held: { ctrlKey?: boolean; altKey?: boolean; metaKey?: boolean; shiftKey?: boolean } = {},
+): void {
+  target.then(($element) => {
+    watchNextKey();
+    cy.wrap($element, { log: false }).trigger('keydown', {
+      key,
+      ...held,
+      eventConstructor: 'KeyboardEvent',
+      scrollBehavior: false,
+    });
+  });
 }
 
 /** A drag from the card's title, `by` pixels, taken over by the browser part way if it is told. */
@@ -129,8 +105,6 @@ export function drag(
   deckPage.link(deck, card).trigger('pointerdown', { ...pointer, ...from });
   if (takenOver) deckPage.link(deck, card).trigger('pointercancel', { ...pointer, ...from });
   deckPage.link(deck, card).trigger('pointerup', { ...pointer, ...to });
-  // A finger that is lifted is gone, and the browser says so.
-  if (pointerType === 'touch') pointerAway(deck);
 }
 
 // The click a browser makes of a tap, sent to the element itself: after a drag the card may be
@@ -150,6 +124,69 @@ export function tapCard(deck: DeckName, card: string): void {
   tap(deckPage.card(deck, card));
 }
 
+// A swipe that begins on the front card.
+function swipe(deck: DeckName, x: number): void {
+  deckPage.frontName(deck).then((front) => drag(deck, front, { x }));
+}
+
+/** A swipe to the left, which turns the deck on. */
+export function swipeOn(deck: DeckName): void {
+  swipe(deck, -120);
+}
+
+/** A swipe to the right, which turns it back. */
+export function swipeBack(deck: DeckName): void {
+  swipe(deck, 120);
+}
+
+/**
+ * From the next click on, every transition that a deck has on its way is held where it starts, to be
+ * looked at: heard after the deck's own script has, in the same turn of the browser.
+ */
+export function holdTurnOversAtTheNextClick(deck: DeckName): void {
+  deckPage.deck(deck).then(($deck) => {
+    const section = $deck[0];
+    if (!section) throw new Error(`There is no deck ${deck}`);
+    section.ownerDocument.addEventListener(
+      'click',
+      () => {
+        for (const animation of section.getAnimations({ subtree: true })) animation.pause();
+      },
+      { once: true },
+    );
+  });
+}
+
+/** Gives a card's description far more words than its box's shape has room for. */
+export function lengthenDescription(deck: DeckName, card: string): void {
+  deckPage.card(deck, card).then(($card) => {
+    const summary = $card[0]?.querySelector('.summary');
+    if (!summary) throw new Error(`The card ${card} has no description`);
+    summary.textContent = `${summary.textContent} ${'And more words of it. '.repeat(24)}`;
+  });
+}
+
+// Until the page has been told that the deck's cards are in view. Observers hear in the order they
+// were made, so anything of the page's own that waits for this, as a timer would, has heard by then.
+export function waitUntilSeen(deck: DeckName): void {
+  deckPage.list(deck).then(
+    ($list) =>
+      new Cypress.Promise<void>((resolve) => {
+        const list = $list[0] as HTMLElement;
+        const page = list.ownerDocument.defaultView as Window & typeof globalThis;
+        const observer = new page.IntersectionObserver(
+          (entries) => {
+            if (!entries.some((entry) => entry.intersectionRatio >= 0.5)) return;
+            observer.disconnect();
+            resolve();
+          },
+          { threshold: 0.5 },
+        );
+        observer.observe(list);
+      }),
+  );
+}
+
 // The clock is the test's from the next page load on: nothing waits for real.
 export function takeClock(): void {
   cy.clock();
@@ -157,19 +194,4 @@ export function takeClock(): void {
 
 export function passTime(milliseconds: number): void {
   cy.tick(milliseconds);
-}
-
-// The browser cannot be asked to hide its tab, so the page is told that it is hidden.
-export function hidePage(): void {
-  cy.document().then((page) => {
-    Object.defineProperty(page, 'visibilityState', { configurable: true, get: () => 'hidden' });
-    page.dispatchEvent(new Event('visibilitychange'));
-  });
-}
-
-export function showPage(): void {
-  cy.document().then((page) => {
-    Reflect.deleteProperty(page, 'visibilityState');
-    page.dispatchEvent(new Event('visibilitychange'));
-  });
 }

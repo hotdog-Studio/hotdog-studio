@@ -3,7 +3,6 @@ import * as deckActions from '../actions/deck';
 import * as homeActions from '../actions/home';
 import * as siteActions from '../actions/site';
 import * as deckPage from '../pages/deck';
-import type { DeckName } from '../pages/deck';
 import * as sitePage from '../pages/site';
 
 const PRODUCTS = 'Built and shipped';
@@ -12,51 +11,33 @@ const SIDE = 'Side projects';
 const FIRST = 'Fixture public study';
 const SECOND = 'Fixture sanitized study';
 const THIRD = 'Fixture private study';
+const GADGET = 'Fixture gadget';
 const LAST = 'Fixture script';
-const NAMES = [FIRST, SECOND, THIRD, 'Fixture tool', 'Fixture live study', 'Fixture gadget', LAST];
+const NAMES = [FIRST, SECOND, THIRD, 'Fixture tool', 'Fixture live study', GADGET, LAST];
 const AT_THE_START = ['0', '1', '2', 'out', 'out', '-2', '-1'];
+const ONE_ON = ['-1', '0', '1', '2', 'out', 'out', '-2'];
+const ONE_BACK = ['1', '2', 'out', 'out', '-2', '-1', '0'];
 
-// The home page with the clock in the test's hands and the deck in view, once it turns by itself.
-function watch(deck: DeckName): void {
-  deckActions.takeClock();
+// The home page, once the decks' script has run.
+function open(): void {
   homeActions.visit();
-  deckActions.scrollTo(deck);
-  deckPage.deck(deck).should('have.attr', 'data-deck-turning');
+  deckPage.deck(PRODUCTS).should('have.attr', 'data-deck-live');
+  deckPage.deck(SIDE).should('have.attr', 'data-deck-live');
 }
 
 describe('Card decks', () => {
-  it('start with the first card in front, with their controls showing and nothing said', () => {
-    homeActions.visit();
-    deckPage.controls(PRODUCTS).should('be.visible');
-    deckPage.controls(SIDE).should('be.visible');
+  it('start with the first card in front, with no button, and nothing said', () => {
+    open();
+    for (const deck of [PRODUCTS, SIDE] as const) {
+      deckPage.controls(deck).should('have.length', 0);
+      deckPage.status(deck).should('eq', '');
+    }
     deckPage.positions(PRODUCTS).should('deep.equal', ['0', '1']);
     deckPage.positions(SIDE).should('deep.equal', AT_THE_START);
-    deckPage.toggleText(SIDE).should('eq', 'Pause');
-    deckPage.toggleIcons(SIDE).should('deep.equal', ['when-playing']);
-    deckPage.status(PRODUCTS).should('eq', '');
-    deckPage.status(SIDE).should('eq', '');
-  });
-
-  it('turn with Next and Previous, wrapping round at both ends, and say which card is in front', () => {
-    homeActions.visit();
-    deckActions.previous(SIDE);
-    deckPage.positions(SIDE).should('deep.equal', ['1', '2', 'out', 'out', '-2', '-1', '0']);
-    deckPage.status(SIDE).should('eq', 'Card 7 of 7: Fixture script');
-    deckActions.next(SIDE);
-    deckPage.positions(SIDE).should('deep.equal', AT_THE_START);
-    deckPage.status(SIDE).should('eq', 'Card 1 of 7: Fixture public study');
-    deckActions.next(PRODUCTS);
-    deckPage.frontName(PRODUCTS).should('eq', 'Fixture app');
-    deckPage.status(PRODUCTS).should('eq', 'Card 2 of 2: Fixture app');
-    deckActions.next(PRODUCTS);
-    deckPage.frontName(PRODUCTS).should('eq', 'Fixture private product');
-    // Each deck turns by itself alone, and a turn moves no card in the page.
-    deckPage.status(SIDE).should('eq', 'Card 1 of 7: Fixture public study');
-    deckPage.cardNames(SIDE).should('deep.equal', NAMES);
   });
 
   it('bring a card behind to the front for a click on it, staying on the page, and open the front one', () => {
-    homeActions.visit();
+    open();
     deckActions.clickCardBehind(PRODUCTS, 'Fixture app');
     deckPage.frontName(PRODUCTS).should('eq', 'Fixture app');
     deckPage.status(PRODUCTS).should('eq', 'Card 2 of 2: Fixture app');
@@ -69,8 +50,7 @@ describe('Card decks', () => {
   });
 
   it('leave a click that no pointer made to the link it is on, on a card behind too', () => {
-    homeActions.visit();
-    deckPage.controls(SIDE).should('be.visible');
+    open();
     deckActions.activateLink(SIDE, LAST);
     sitePage.address().should('eq', '/side-projects/fixture-script');
   });
@@ -79,11 +59,11 @@ describe('Card decks', () => {
     'bring a card behind to the front when Tab reaches it, saying nothing',
     { browser: '!webkit' },
     () => {
-      homeActions.visit();
+      open();
       deckActions.focusCard(SIDE, FIRST);
       siteActions.pressTab();
       deckPage.link(SIDE, SECOND).should('have.focus');
-      deckPage.positions(SIDE).should('deep.equal', ['-1', '0', '1', '2', 'out', 'out', '-2']);
+      deckPage.positions(SIDE).should('deep.equal', ONE_ON);
       deckPage.status(SIDE).should('eq', '');
       // The ring is round the whole cartridge.
       deckPage.ringStyle(SIDE, SECOND).should('eq', 'solid');
@@ -92,28 +72,34 @@ describe('Card decks', () => {
   );
 
   it('bring even a card that is out of sight to the front when it takes the focus, leaving the status as it was', () => {
-    homeActions.visit();
-    deckActions.next(SIDE);
+    open();
+    deckActions.swipeOn(SIDE);
     deckPage.status(SIDE).should('eq', 'Card 2 of 7: Fixture sanitized study');
     deckActions.focusCard(SIDE, 'Fixture live study');
     deckPage.frontName(SIDE).should('eq', 'Fixture live study');
     deckPage.status(SIDE).should('eq', 'Card 2 of 7: Fixture sanitized study');
   });
 
-  it('turn for a touch drag across the cards: on for a drag to the left, back for one to the right', () => {
-    homeActions.visit();
-    deckPage.controls(SIDE).should('be.visible');
-    deckActions.drag(SIDE, FIRST, { x: -120 });
-    deckPage.frontName(SIDE).should('eq', SECOND);
-    deckPage.status(SIDE).should('eq', 'Card 2 of 7: Fixture sanitized study');
-    deckActions.drag(SIDE, SECOND, { x: 120 }, { pointerType: 'pen' });
-    deckPage.frontName(SIDE).should('eq', FIRST);
+  it('turn for a touch drag across the cards, on for a drag to the left and back for one to the right, round both ends, saying which card is in front', () => {
+    open();
+    deckActions.drag(SIDE, FIRST, { x: 120 });
+    deckPage.positions(SIDE).should('deep.equal', ONE_BACK);
+    deckPage.status(SIDE).should('eq', 'Card 7 of 7: Fixture script');
+    deckActions.drag(SIDE, LAST, { x: -120 }, { pointerType: 'pen' });
+    deckPage.positions(SIDE).should('deep.equal', AT_THE_START);
     deckPage.status(SIDE).should('eq', 'Card 1 of 7: Fixture public study');
+    deckActions.swipeOn(PRODUCTS);
+    deckPage.frontName(PRODUCTS).should('eq', 'Fixture app');
+    deckPage.status(PRODUCTS).should('eq', 'Card 2 of 2: Fixture app');
+    deckActions.swipeOn(PRODUCTS);
+    deckPage.frontName(PRODUCTS).should('eq', 'Fixture private product');
+    // Each deck turns by itself alone, and a turn moves no card in the page.
+    deckPage.status(SIDE).should('eq', 'Card 1 of 7: Fixture public study');
+    deckPage.cardNames(SIDE).should('deep.equal', NAMES);
   });
 
   it('turn nothing for a short drag, one down the page, one with a mouse or one the browser takes over', () => {
-    homeActions.visit();
-    deckPage.controls(SIDE).should('be.visible');
+    open();
     deckActions.drag(SIDE, FIRST, { x: -39 });
     deckActions.drag(SIDE, FIRST, { x: -80, y: 200 });
     deckActions.drag(SIDE, FIRST, { x: -120 }, { pointerType: 'mouse' });
@@ -123,8 +109,7 @@ describe('Card decks', () => {
   });
 
   it('cancel the click that may follow a drag, and no other', () => {
-    homeActions.visit();
-    deckPage.controls(SIDE).should('be.visible');
+    open();
     deckActions.drag(SIDE, FIRST, { x: -120 });
     deckActions.tapLink(SIDE, FIRST);
     deckPage.tapWasLeftToTheBrowser().should('eq', false);
@@ -141,51 +126,117 @@ describe('Card decks', () => {
     deckPage.tapWasLeftToTheBrowser().should('eq', true);
   });
 
+  // The clock is the test's: a deck that had a timer would have turned eight times over.
+  it('turn nothing by themselves', () => {
+    deckActions.takeClock();
+    open();
+    deckActions.scrollTo(SIDE);
+    deckActions.waitUntilSeen(SIDE);
+    deckActions.passTime(60_000);
+    deckPage.frontName(PRODUCTS).should('eq', 'Fixture private product');
+    deckPage.frontName(SIDE).should('eq', FIRST);
+    deckPage.status(SIDE).should('eq', '');
+  });
+
+  describe('with the arrow keys', () => {
+    it('move the focus along the cards, round both ends, the deck following and saying nothing', () => {
+      open();
+      deckActions.focusCard(SIDE, FIRST);
+      for (const [from, key, to, positions] of [
+        [FIRST, 'ArrowRight', SECOND, ONE_ON],
+        [SECOND, 'ArrowLeft', FIRST, AT_THE_START],
+        [FIRST, 'ArrowLeft', LAST, ONE_BACK],
+        [LAST, 'ArrowRight', FIRST, AT_THE_START],
+      ] as const) {
+        deckActions.pressArrow(deckPage.link(SIDE, from), key);
+        deckPage.keyWasLeftToTheBrowser().should('eq', false);
+        deckPage.link(SIDE, to).should('have.focus');
+        deckPage.positions(SIDE).should('deep.equal', positions);
+      }
+      deckPage.status(SIDE).should('eq', '');
+      deckPage.positions(PRODUCTS).should('deep.equal', ['0', '1']);
+    });
+
+    // cy.press() sends the key through the browser itself, which Cypress cannot do in WebKit.
+    it('move the focus for a real keyboard', { browser: '!webkit' }, () => {
+      open();
+      deckActions.focusCard(SIDE, FIRST);
+      siteActions.pressRight();
+      siteActions.pressRight();
+      deckPage.link(SIDE, THIRD).should('have.focus');
+      deckPage.frontName(SIDE).should('eq', THIRD);
+      siteActions.pressLeft();
+      deckPage.link(SIDE, SECOND).should('have.focus');
+      deckPage.frontName(SIDE).should('eq', SECOND);
+      deckPage.status(SIDE).should('eq', '');
+    });
+
+    for (const modifier of ['ctrlKey', 'altKey', 'metaKey', 'shiftKey'] as const) {
+      it(`are left to the browser with ${modifier.replace('Key', '')} held`, () => {
+        open();
+        deckActions.focusCard(SIDE, FIRST);
+        deckActions.pressArrow(deckPage.link(SIDE, FIRST), 'ArrowRight', { [modifier]: true });
+        deckPage.keyWasLeftToTheBrowser().should('eq', true);
+        deckPage.link(SIDE, FIRST).should('have.focus');
+        deckPage.positions(SIDE).should('deep.equal', AT_THE_START);
+      });
+    }
+
+    it('are left to the browser with the focus outside a deck', () => {
+      open();
+      siteActions.focus(sitePage.navLink('About'));
+      deckActions.pressArrow(sitePage.navLink('About'), 'ArrowRight');
+      deckPage.keyWasLeftToTheBrowser().should('eq', true);
+      deckPage.positions(PRODUCTS).should('deep.equal', ['0', '1']);
+      deckPage.positions(SIDE).should('deep.equal', AT_THE_START);
+      sitePage.navLink('About').should('have.focus');
+    });
+  });
+
   describe('with cartridges of two faces', () => {
     it('show the B side of the front one and the A side of the others, and again after a turn', () => {
-      homeActions.visit();
+      open();
       deckPage.faces(PRODUCTS).should('deep.equal', ['B', 'A']);
-      deckActions.next(PRODUCTS);
+      deckActions.swipeOn(PRODUCTS);
       deckPage.faces(PRODUCTS).should('deep.equal', ['A', 'B']);
       deckPage.faces(SIDE).should('deep.equal', ['B', 'A', 'A', 'A', 'A', 'A', 'A']);
       // The next one has no picture, so one face.
-      deckActions.next(SIDE);
+      deckActions.swipeOn(SIDE);
       deckPage.faces(SIDE).should('deep.equal', ['A', 'A', 'A', 'A', 'A', 'A', 'A']);
-      deckActions.previous(SIDE);
-      deckActions.previous(SIDE);
+      deckActions.swipeBack(SIDE);
+      deckActions.swipeBack(SIDE);
       deckPage.faces(SIDE).should('deep.equal', ['A', 'A', 'A', 'A', 'A', 'A', 'B']);
     });
 
     it('show a description on the front one alone, but for a cartridge with no picture', () => {
-      homeActions.visit();
-      deckPage.controls(SIDE).should('be.visible');
+      open();
       deckPage.cardPictures(SIDE, SECOND).should('have.length', 0);
       deckPage.cardPictures(SIDE, LAST).should('have.length', 1);
       // At the side, the one with a picture shows its picture.
       deckPage.descriptionShows(SIDE, LAST).should('eq', false);
       deckPage.descriptionShows(SIDE, SECOND).should('eq', true);
-      deckActions.next(SIDE);
+      deckActions.swipeOn(SIDE);
       deckPage.frontName(SIDE).should('eq', SECOND);
       deckPage.descriptionShows(SIDE, SECOND).should('eq', true);
-      deckActions.previous(SIDE);
-      deckActions.previous(SIDE);
+      deckActions.swipeBack(SIDE);
+      deckActions.swipeBack(SIDE);
       deckPage.descriptionShows(SIDE, SECOND).should('eq', true);
       deckPage.descriptionShows(SIDE, LAST).should('eq', true);
     });
 
     it('bring the front picture up behind them, and draw none for a card without one', () => {
-      homeActions.visit();
+      open();
       deckPage.frontPicture(PRODUCTS).then((first) => {
         deckPage.pictureBehind(PRODUCTS).should('eq', first);
-        deckActions.next(PRODUCTS);
+        deckActions.swipeOn(PRODUCTS);
         deckPage.frontName(PRODUCTS).should('eq', 'Fixture app');
         deckPage.pictureBehind(PRODUCTS).should('not.eq', first).and('not.eq', '');
       });
       deckPage.pictureBehind(SIDE).should('not.eq', '');
-      deckActions.next(SIDE);
+      deckActions.swipeOn(SIDE);
       deckPage.pictureBehind(SIDE).should('eq', '');
-      deckActions.previous(SIDE);
-      deckActions.previous(SIDE);
+      deckActions.swipeBack(SIDE);
+      deckActions.swipeBack(SIDE);
       deckPage.frontPicture(SIDE).then((cover) => {
         expect(cover).not.to.equal('');
         deckPage.pictureBehind(SIDE).should('eq', cover);
@@ -193,25 +244,21 @@ describe('Card decks', () => {
     });
 
     it('keep each backdrop where its card is', () => {
-      homeActions.visit();
+      open();
       deckPage.backdropPositions(PRODUCTS).should('deep.equal', ['0', '1']);
       deckPage.backdropPositions(SIDE).should('deep.equal', AT_THE_START);
-      deckActions.previous(SIDE);
-      deckPage
-        .backdropPositions(SIDE)
-        .should('deep.equal', ['1', '2', 'out', 'out', '-2', '-1', '0']);
-      deckActions.next(SIDE);
-      deckActions.next(SIDE);
-      deckPage
-        .backdropPositions(SIDE)
-        .should('deep.equal', ['-1', '0', '1', '2', 'out', 'out', '-2']);
-      deckActions.next(PRODUCTS);
+      deckActions.swipeBack(SIDE);
+      deckPage.backdropPositions(SIDE).should('deep.equal', ONE_BACK);
+      deckActions.swipeOn(SIDE);
+      deckActions.swipeOn(SIDE);
+      deckPage.backdropPositions(SIDE).should('deep.equal', ONE_ON);
+      deckActions.swipeOn(PRODUCTS);
       deckPage.backdropPositions(PRODUCTS).should('deep.equal', ['1', '0']);
     });
 
     // The browser then draws the file it already has, larger: a backdrop costs no download.
     it('ask for the same files behind the cartridges as on them', () => {
-      homeActions.visit();
+      open();
       for (const name of [PRODUCTS, SIDE] as const) {
         deckPage.cardPictureRequests(name).then((requests) => {
           expect(requests.some((request) => request !== '')).to.equal(true);
@@ -222,155 +269,134 @@ describe('Card decks', () => {
 
     // The link covers the whole cartridge, whichever face is showing.
     it('open the front one for a click anywhere on it', () => {
-      homeActions.visit();
+      open();
       for (const name of [PRODUCTS, SIDE] as const) {
         deckActions.scrollTo(name);
         deckPage.frontShareOnItsLink(name).should('eq', 1);
-        deckActions.next(name);
+        deckActions.swipeOn(name);
         deckActions.scrollTo(name);
         deckPage.frontShareOnItsLink(name).should('eq', 1);
       }
     });
 
-    it('turn over the card of a deck of one too', () => {
+    it('turn over the card of a deck of one too, which the arrow keys leave as it is', () => {
       deckActions.visitWithOneProduct();
       deckPage.positions(PRODUCTS).should('deep.equal', ['0']);
       deckPage.faces(PRODUCTS).should('deep.equal', ['B']);
-    });
-  });
-
-  describe('turning by themselves', () => {
-    it('turn every seven seconds, saying nothing', () => {
-      watch(SIDE);
-      deckActions.passTime(6999);
-      deckPage.frontName(SIDE).should('eq', FIRST);
-      deckActions.passTime(1);
-      deckPage.frontName(SIDE).should('eq', SECOND);
-      deckActions.passTime(7000);
-      deckPage.frontName(SIDE).should('eq', THIRD);
-      deckPage.status(SIDE).should('eq', '');
+      deckActions.focusCard(PRODUCTS, 'Fixture private product');
+      deckActions.pressArrow(deckPage.link(PRODUCTS, 'Fixture private product'), 'ArrowRight');
+      deckPage.keyWasLeftToTheBrowser().should('eq', true);
     });
 
-    it('start the wait afresh after a turn the visitor makes', () => {
-      watch(SIDE);
-      deckActions.passTime(4000);
-      deckActions.drag(SIDE, FIRST, { x: -120 });
-      deckActions.passTime(6999);
-      deckPage.frontName(SIDE).should('eq', SECOND);
-      deckActions.passTime(1);
-      deckPage.frontName(SIDE).should('eq', THIRD);
-    });
-
-    it('do not turn while a pointer is over the deck', () => {
-      watch(SIDE);
-      deckActions.passTime(4000);
-      deckActions.pointerOnto(SIDE);
-      deckPage.deck(SIDE).should('not.have.attr', 'data-deck-turning');
-      deckActions.passTime(60_000);
-      deckPage.frontName(SIDE).should('eq', FIRST);
-      deckActions.pointerAway(SIDE);
-      deckPage.deck(SIDE).should('have.attr', 'data-deck-turning');
-      deckActions.passTime(6999);
-      deckPage.frontName(SIDE).should('eq', FIRST);
-      deckActions.passTime(1);
-      deckPage.frontName(SIDE).should('eq', SECOND);
-    });
-
-    it('do not turn while the focus is inside the deck', () => {
-      watch(SIDE);
-      deckActions.focusCard(SIDE, FIRST);
-      deckPage.deck(SIDE).should('not.have.attr', 'data-deck-turning');
-      deckActions.passTime(60_000);
-      deckPage.frontName(SIDE).should('eq', FIRST);
-      deckActions.takeFocusAway(SIDE);
-      deckPage.deck(SIDE).should('have.attr', 'data-deck-turning');
-      deckActions.passTime(7000);
-      deckPage.frontName(SIDE).should('eq', SECOND);
-    });
-
-    // The pointer goes back to the deck to press Play, and the click leaves the focus on the button:
-    // either would hold the deck still.
-    function pauseThenPlay(): void {
-      watch(SIDE);
-      deckActions.pauseOrPlay(SIDE);
-      deckPage.toggleText(SIDE).should('eq', 'Play');
-      deckPage.toggleIcons(SIDE).should('deep.equal', ['when-paused']);
-      deckPage.deck(SIDE).should('have.attr', 'data-deck-paused');
-      deckActions.letGo(SIDE);
-      deckPage.deck(SIDE).should('not.have.attr', 'data-deck-turning');
-      deckActions.passTime(60_000);
-      deckPage.frontName(SIDE).should('eq', FIRST);
-      deckActions.pointerOnto(SIDE);
-      deckActions.pauseOrPlay(SIDE);
-      deckPage.toggleText(SIDE).should('eq', 'Pause');
-      deckPage.toggleButton(SIDE).should('have.focus');
-      deckPage.deck(SIDE).should('not.have.attr', 'data-deck-paused');
+    for (const width of [1280, 390, 320]) {
+      it(`have the title, and the box over it, at one height on both faces, at ${width} wide`, () => {
+        siteActions.resizeTo(width, 800);
+        open();
+        for (const deck of [PRODUCTS, SIDE] as const) {
+          deckPage.betweenTheFaces(deck).should((cards) => {
+            expect(cards).to.have.length.greaterThan(1);
+            for (const { title, box } of cards) {
+              expect(title, 'between the titles').to.be.at.most(1);
+              expect(box, 'between the boxes').to.be.at.most(1);
+            }
+          });
+        }
+      });
     }
 
-    it('turn again after Play, with the pointer and the focus still where they pressed it', () => {
-      pauseThenPlay();
-      deckPage.deck(SIDE).should('have.attr', 'data-deck-turning');
-      deckActions.passTime(6999);
-      deckPage.frontName(SIDE).should('eq', FIRST);
-      deckActions.passTime(1);
-      deckPage.frontName(SIDE).should('eq', SECOND);
-    });
-
-    it('stop again for a pointer that comes back after Play', () => {
-      pauseThenPlay();
-      deckActions.pointerAway(SIDE);
-      deckActions.pointerOnto(SIDE);
-      deckPage.deck(SIDE).should('not.have.attr', 'data-deck-turning');
-      deckActions.passTime(60_000);
-      deckPage.frontName(SIDE).should('eq', FIRST);
-    });
-
-    it('stop again for a focus that moves in the deck after Play', () => {
-      pauseThenPlay();
-      deckActions.focusCard(SIDE, FIRST);
-      deckPage.deck(SIDE).should('not.have.attr', 'data-deck-turning');
-      deckActions.passTime(60_000);
-      deckPage.frontName(SIDE).should('eq', FIRST);
-    });
-
-    // Such a browser says nothing of a pointer that has not moved, so the press is what says it is there.
-    it('stop again for a press after Play in a browser that gives a button no focus', () => {
-      pauseThenPlay();
-      deckActions.pressNextWithoutFocus(SIDE);
-      deckPage.frontName(SIDE).should('eq', SECOND);
-      deckPage.deck(SIDE).should('not.have.attr', 'data-deck-turning');
-      deckActions.passTime(60_000);
-      deckPage.frontName(SIDE).should('eq', SECOND);
-    });
-
-    it('do not turn a deck that is out of view', () => {
-      deckActions.takeClock();
-      homeActions.visit();
-      deckPage.controls(SIDE).should('be.visible');
-      deckPage.shareInView(SIDE).should('be.lessThan', 0.5);
-      deckPage.deck(SIDE).should('not.have.attr', 'data-deck-turning');
-      deckActions.passTime(60_000);
-      deckPage.frontName(SIDE).should('eq', FIRST);
-      deckActions.scrollTo(SIDE);
-      deckPage.deck(SIDE).should('have.attr', 'data-deck-turning');
-    });
-
-    it('do not turn while the page is hidden', () => {
-      watch(SIDE);
-      deckActions.hidePage();
-      deckPage.deck(SIDE).should('not.have.attr', 'data-deck-turning');
-      deckActions.passTime(60_000);
-      deckPage.frontName(SIDE).should('eq', FIRST);
-      deckActions.showPage();
-      deckPage.deck(SIDE).should('have.attr', 'data-deck-turning');
-      deckActions.passTime(7000);
-      deckPage.frontName(SIDE).should('eq', SECOND);
-    });
+    for (const width of [1280, 390]) {
+      it(`grow the picture’s box with a description that needs more room, at ${width} wide`, () => {
+        siteActions.resizeTo(width, 800);
+        open();
+        deckActions.lengthenDescription(SIDE, LAST);
+        deckPage.boxShape(SIDE, LAST).should(({ picture, shape }) => {
+          expect(picture, 'the picture’s box').to.be.greaterThan(shape + 40);
+        });
+        deckPage.betweenTheFaces(SIDE).should((cards) => {
+          for (const { title, box } of cards) {
+            expect(title, 'between the titles').to.be.at.most(1);
+            expect(box, 'between the boxes').to.be.at.most(1);
+          }
+        });
+      });
+    }
   });
 
-  // Only Chrome can be told that it is printing, which shows the plain grid as no scripting does.
+  describe('in their two layouts', () => {
+    // The fixture has two products, too few to stand two to a side: the side projects' seven are laid
+    // out as a fan for these.
+    it('stand in a fan where there is room, two to each side in view', () => {
+      siteActions.resizeTo(1280, 800);
+      deckActions.visitWithTheSideProjectsAsAFan();
+      deckPage.deck(SIDE).should('have.attr', 'data-deck-live');
+      deckActions.scrollTo(SIDE);
+      deckPage.standing(SIDE).should((cards) => {
+        expect(cards.map(({ pos }) => pos)).to.deep.equal(['1', '2', '-2', '-1']);
+        for (const { pos, showing } of cards) expect(showing, pos).to.be.greaterThan(0);
+        for (const { pos, overFront } of cards) {
+          if (pos === '1' || pos === '-1') expect(overFront, pos).to.equal(true);
+        }
+      });
+      deckPage.tilts(SIDE).should('deep.equal', [0, 0, 0, 0, 0, 0, 0]);
+      deckPage.veils(SIDE).should('deep.equal', ['0', '0.16', '0.3', '0', '0', '0.3', '0.16']);
+    });
+
+    it('stand as they did where the fan has no room', () => {
+      siteActions.resizeTo(390, 844);
+      deckActions.visitWithTheSideProjectsAsAFan();
+      deckPage.deck(SIDE).should('have.attr', 'data-deck-live');
+      deckPage.veils(SIDE).should('deep.equal', ['0', '0.16', '0.42', '0', '0', '0.42', '0.16']);
+    });
+
+    for (const width of [1280, 390]) {
+      it(`lie in a pile, the side projects, each askew, higher or lower, and the front one straight, at ${width} wide`, () => {
+        siteActions.resizeTo(width, 800);
+        open();
+        deckPage.tilts(SIDE).should('deep.equal', [0, 6, -5, 0, 0, 9, -7.5]);
+        deckPage.drops(SIDE).should('deep.equal', [0, 16, -20, 0, 0, 22, -12]);
+        deckPage.veils(SIDE).should('deep.equal', ['0', '0.1', '0.28', '0', '0', '0.28', '0.1']);
+        deckPage.tilts(PRODUCTS).should('deep.equal', [0, 0]);
+        deckActions.swipeOn(SIDE);
+        deckPage.tilts(SIDE).should('deep.equal', [-7.5, 0, 6, -5, 0, 0, 9]);
+      });
+    }
+
+    // With the sixth card in front, a click on the first, two places on, takes the seventh from the
+    // right of the deck to its left. On a phone the first is out of sight behind the one before it.
+    it('do not turn over a card that crosses the deck, as they do the one that comes to the front', () => {
+      siteActions.resizeTo(1280, 800);
+      open();
+      deckActions.focusCard(SIDE, GADGET);
+      deckPage.frontName(SIDE).should('eq', GADGET);
+      deckActions.holdTurnOversAtTheNextClick(SIDE);
+      deckActions.clickCardBehind(SIDE, FIRST);
+      deckPage.frontName(SIDE).should('eq', FIRST);
+      deckPage.turnOvers(SIDE).should((cards) => {
+        expect(cards[6], 'the card that crosses').to.equal('jump, not turning');
+        expect(cards[0], 'the card that comes to the front').to.equal('turning');
+      });
+      // The next turn takes it nowhere across, and it turns over as ever.
+      deckActions.swipeBack(SIDE);
+      deckPage.turnOvers(SIDE).should((cards) => {
+        expect(cards[6]).not.to.match(/^jump/);
+      });
+    });
+
+    for (const width of [320, 390, 768, 1280]) {
+      it(`let nothing of the home page stick out sideways at ${width} wide`, () => {
+        siteActions.resizeTo(width, 800);
+        open();
+        sitePage.layoutWidth().should('eq', width);
+        sitePage.scrollWidth().should('be.at.most', width);
+        deckActions.swipeOn(SIDE);
+        deckPage.frontName(SIDE).should('eq', SECOND);
+        sitePage.scrollWidth().should('be.at.most', width);
+      });
+    }
+  });
+
   it('wear the emblem of their kind, a window for a product and the code mark for the rest', () => {
-    homeActions.visit();
+    open();
     deckPage.emblems(PRODUCTS).should('deep.equal', ['window window', 'window window']);
     // Two faces for a card with a picture, one for a card without.
     deckPage
@@ -387,7 +413,7 @@ describe('Card decks', () => {
   });
 
   it('show each card’s backdrop in the colour of its cartridge', () => {
-    homeActions.visit();
+    open();
     for (const deck of [PRODUCTS, SIDE] as const) {
       deckPage.cartridgeHues(deck).then((hues) => {
         deckPage.backdropHues(deck).should('deep.equal', hues);
@@ -401,15 +427,14 @@ describe('Card decks', () => {
   ] as const) {
     it(`lay the B side out as the A side, with the description on a panel, at ${width} wide`, () => {
       siteActions.resizeTo(width, height);
-      homeActions.visit();
+      open();
       for (const deck of [PRODUCTS, SIDE] as const) {
-        deckPage.controls(deck).should('be.visible');
         deckPage.frontSides(deck).should((sides) => {
-          const { emblem, title, facts, panel, label, words, pageWords, inset } = sides;
+          const { emblem, title, facts, panel, words, pageWords, inset } = sides;
           expect(emblem[1], 'emblem from its edge').to.be.closeTo(emblem[0], 0.5);
           expect(title[1], 'title from the top').to.be.closeTo(title[0], 0.5);
           expect(facts[1], 'facts from the top').to.be.closeTo(facts[0], 0.5);
-          expect(panel).not.to.equal(label);
+          // That it is not the label's own colour is for the accessibility gate to say.
           expect(panel).not.to.equal('rgba(0, 0, 0, 0)');
           expect(words).to.equal(pageWords);
           expect(inset).to.equal('10px 12px');
@@ -418,17 +443,15 @@ describe('Card decks', () => {
     });
   }
 
+  // Only Chrome can be told that it is printing, which shows the plain grid as no scripting does.
   describe('on paper', { browser: { family: 'chromium' } }, () => {
     afterEach(() => chromeActions.showAsUsual());
 
     it('draw each card once, as a cartridge lying flat with its description in sight', () => {
       // Tall enough for every card to be in the window, where a point of it can be asked about.
       siteActions.resizeTo(1280, 4000);
-      homeActions.visit();
-      deckPage.controls(SIDE).should('be.visible');
+      open();
       chromeActions.showPrinted();
-      deckPage.controls(PRODUCTS).should('not.be.visible');
-      deckPage.controls(SIDE).should('not.be.visible');
       deckPage.backdrops(SIDE).should('have.length', NAMES.length).and('not.be.visible');
       // One title, one facts line and one description, and of the cartridge one top band and pins.
       deckPage.partsDrawn(PRODUCTS).should('deep.equal', Array(2).fill('1 1 1 2'));
@@ -450,26 +473,10 @@ describe('Card decks', () => {
 
     it('still end with the B side of the front one showing, and the A side of the others', () => {
       chromeActions.showIn('light');
-      homeActions.visit();
+      open();
       deckPage.faces(PRODUCTS).should('deep.equal', ['B', 'A']);
-      deckActions.next(PRODUCTS);
+      deckActions.swipeOn(PRODUCTS);
       deckPage.faces(PRODUCTS).should('deep.equal', ['A', 'B']);
-    });
-
-    it('never turn by themselves, and have no Pause button', () => {
-      chromeActions.showIn('light');
-      deckActions.takeClock();
-      homeActions.visit();
-      deckPage.controls(SIDE).should('be.visible');
-      deckPage.toggleButton(SIDE).should('not.be.visible');
-      deckActions.scrollTo(SIDE);
-      deckPage.shareInView(SIDE).should('be.at.least', 0.5);
-      deckPage.deck(SIDE).should('not.have.attr', 'data-deck-turning');
-      deckActions.passTime(60_000);
-      deckPage.frontName(SIDE).should('eq', FIRST);
-      // They still turn when asked.
-      deckActions.next(SIDE);
-      deckPage.frontName(SIDE).should('eq', SECOND);
     });
   });
 });

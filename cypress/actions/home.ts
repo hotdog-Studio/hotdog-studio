@@ -9,11 +9,12 @@ export function visit(): void {
 
 // A card behind the front one is covered, so it is brought to the front first, as a visitor would.
 export function openShippedProduct(name: string): void {
-  deckActions.bringToFront('Built and shipped', name);
+  // A card that takes the focus comes to the front.
+  deckActions.focusCard('Built and shipped', name);
   homePage.shippedProductLink(name).click();
 }
 
 export function openSideProject(name: string): void {
-  deckActions.bringToFront('Side projects', name);
+  deckActions.focusCard('Side projects', name);
   homePage.sideProjectLink(name).click();
 }

@@ -14,12 +14,12 @@ import { PAGES, pictureName, SCHEMES, SIZES, type PageName } from '../../scripts
 
 // Each opens its page, and waits for the last thing that the page draws by script.
 const OPEN: Record<PageName, () => void> = {
-  // A deck's controls show once its script has run, and the card in front has turned over by then:
-  // with reduced motion, which the pictures ask for, that takes no time.
+  // A deck says when its script has run, and the card in front has turned over by then: with reduced
+  // motion, which the pictures ask for, that takes no time.
   home: () => {
     siteActions.visit('/');
-    deckPage.controls('Built and shipped').should('be.visible');
-    deckPage.controls('Side projects').should('be.visible');
+    deckPage.deck('Built and shipped').should('have.attr', 'data-deck-live');
+    deckPage.deck('Side projects').should('have.attr', 'data-deck-live');
   },
   products: () => siteActions.visit('/products'),
   product: () => siteActions.visit('/products/fixture-app'),
