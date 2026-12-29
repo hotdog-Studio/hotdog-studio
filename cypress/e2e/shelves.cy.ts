@@ -368,6 +368,30 @@ describe('The shelves of the home page', () => {
     shelvesPage.showsInFull(deckPage.link(SIDE, FIRST_SIDE)).should('equal', true);
   });
 
+  // A link in the header is in view wherever the page is, but the browser's scroll to it ends a move
+  // under way all the same.
+  it('go on to the stop they were on their way to when the focus moves to a link in the header', () => {
+    open();
+    shelvesActions.focusOneAndAsThePageMovesAnother(
+      shelvesPage.shelfLink(SIDE, 'All side projects'),
+      sitePage.navLink('About'),
+    );
+    restsAt(SHELF_IDS[SIDE]);
+    sitePage.navLink('About').should('have.focus');
+  });
+
+  it('stay where they are for the focus on a link in the header with no move under way', () => {
+    openHeld();
+    shelvesActions.notch(1, 0);
+    restsAt(SHELF_IDS[PRODUCTS]);
+    // The move is over.
+    clockActions.passTime(5000);
+    siteActions.focus(sitePage.navLink('About'));
+    shelvesActions.letFramesPass();
+    shelvesPage.movesAsked().should('equal', 1);
+    restsAt(SHELF_IDS[PRODUCTS]);
+  });
+
   // The same with the keys themselves. cy.press() cannot send them in WebKit.
   it(
     'come to the stop of a shelf that Tab goes into and on within before the page is there',

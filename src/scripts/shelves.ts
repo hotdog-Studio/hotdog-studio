@@ -223,9 +223,17 @@ function enhance(holder: Element): void {
     if (footer?.contains(target)) return { seen: target, stop: pageEnd };
     return undefined;
   };
-  const follow = (target: Element): void => {
-    const asked = paged() ? askedFor(target) : undefined;
-    if (!asked) return;
+  // `wasBound` is where the page was on its way to when `target` took the focus. On slow frames that
+  // move may have been taken for over since.
+  const follow = (target: Element, wasBound: number | undefined): void => {
+    if (!paged()) return;
+    const asked = askedFor(target);
+    if (!asked) {
+      // Such as a link in the header, which is in view wherever the page is. The browser's own scroll
+      // to it may have ended the move all the same, so the page goes on to where that was bound.
+      if (wasBound !== undefined) go(wasBound);
+      return;
+    }
     const { seen, stop, index } = asked;
     const bound = pages.bound();
     // The browser's own scroll to what has the focus may have left the page between two stops, which
@@ -238,10 +246,10 @@ function enhance(holder: Element): void {
     later(false);
   };
 
-  const followIn = (frames: number, target: Element): void => {
+  const followIn = (frames: number, target: Element, wasBound: number | undefined): void => {
     following = requestAnimationFrame(() => {
-      if (frames > 1) followIn(frames - 1, target);
-      else follow(target);
+      if (frames > 1) followIn(frames - 1, target, wasBound);
+      else follow(target, wasBound);
     });
   };
 
@@ -257,7 +265,7 @@ function enhance(holder: Element): void {
     if (!(target instanceof Element) || !target.matches(':focus-visible')) return;
     pages.drop();
     cancelAnimationFrame(following);
-    followIn(pages.followsIn(), target);
+    followIn(pages.followsIn(), target, pages.bound());
   });
 
   lights.forEach((light, index) => {
