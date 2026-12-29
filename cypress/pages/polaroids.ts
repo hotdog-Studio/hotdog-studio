@@ -104,32 +104,35 @@ const overlap = (a: DOMRect, b: DOMRect): boolean =>
   a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
 
 /**
- * Each line of camera data that another polaroid's box lies over, by the number of the polaroid that
- * lies there and what the line says: [] when nothing covers any. Read once the page has settled, and
- * over the boxes as drawn, tilt and all.
+ * Each line of camera data in a list of polaroids that another polaroid's box lies over, by the
+ * number of the polaroid that lies there and what the line says: [] when nothing covers any. Of the
+ * boxes as drawn now, tilt and all.
  */
+export function coveredLines(list: Element): string[] {
+  // A polaroid that is not shown has no box, and covers nothing.
+  const shown = Array.from(list.querySelectorAll('.polaroid')).filter(
+    (paper) => paper.getClientRects().length > 0,
+  );
+  const lines = shown.flatMap((paper, owner) =>
+    Array.from(paper.querySelectorAll('.polaroid-data > *'), (line) => ({ line, owner })),
+  );
+  if (lines.length === 0) throw new Error('No polaroid has camera data to be covered');
+  return lines.flatMap(({ line, owner }) =>
+    shown.flatMap((paper, number) =>
+      number !== owner && overlap(paper.getBoundingClientRect(), line.getBoundingClientRect())
+        ? [`polaroid ${number + 1} lies over "${line.textContent}" of ${owner + 1}`]
+        : [],
+    ),
+  );
+}
+
+/** What is covered so in one of the lists of the page now open, read once the page has settled. */
 export function coveredData(where: Where): Cypress.Chainable<string[]> {
   return list(where).then(($list) => {
     const element = $list[0];
     const page = element?.ownerDocument.defaultView;
     if (!element || !page) throw new Error('The list of photos is in no window');
-    return settled(page).then(() => {
-      // A polaroid that is not shown has no box, and covers nothing.
-      const shown = Array.from(element.querySelectorAll('.polaroid')).filter(
-        (paper) => paper.getClientRects().length > 0,
-      );
-      const lines = shown.flatMap((paper, owner) =>
-        Array.from(paper.querySelectorAll('.polaroid-data > *'), (line) => ({ line, owner })),
-      );
-      if (lines.length === 0) throw new Error('No polaroid has camera data to be covered');
-      return lines.flatMap(({ line, owner }) =>
-        shown.flatMap((paper, number) =>
-          number !== owner && overlap(paper.getBoundingClientRect(), line.getBoundingClientRect())
-            ? [`polaroid ${number + 1} lies over "${line.textContent}" of ${owner + 1}`]
-            : [],
-        ),
-      );
-    });
+    return settled(page).then(() => coveredLines(element));
   });
 }
 
