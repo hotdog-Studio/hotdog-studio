@@ -250,12 +250,26 @@ describe('The shelves of the home page', () => {
   }
 
   // All the suite's browsers have view timelines. The build's minifier can lose them.
-  it('have a stage faint until it has come up, and again once it has gone under the header', () => {
+  it('have a stage faint on its way up, and again once it has gone under the header', () => {
     open();
-    shelvesPage.stageOpacity(PHOTOS).should('be.lessThan', 1);
+    siteActions.jumpTo(SHELF_IDS[PRODUCTS]);
+    restsAt(SHELF_IDS[PRODUCTS]);
+    shelvesPage.stageOpacity(SIDE).should('be.lessThan', 1);
     siteActions.jumpTo(SHELF_IDS[PHOTOS]);
     restsAt(SHELF_IDS[PHOTOS]);
     shelvesPage.stageOpacity(PRODUCTS).should('be.lessThan', 1);
+  });
+
+  // Nobody sees such a stage, but what reads the page without scrolling it, as Lighthouse does,
+  // judges the contrast of its words. The first shelf, on its way up there, is the control.
+  it('hold no stage faint that is still to come up, in a phone’s window with the page at its top', () => {
+    open({ width: 390, height: 844 });
+    shelvesPage.root().should('have.attr', 'data-paged');
+    shelvesPage.stageOpacity(PRODUCTS).should('be.lessThan', 1);
+    for (const shelf of [SIDE, PHOTOS] as const) {
+      shelvesPage.stageBelowTheBar(shelf).should('be.at.least', 0);
+      shelvesPage.stageOpacity(shelf).should('equal', 1);
+    }
   });
 
   it('do not fade a stage that is still in view at the end of the page', () => {

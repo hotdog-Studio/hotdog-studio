@@ -213,6 +213,14 @@ export function roomRoundTheCards(
   });
 }
 
+/** How far the top of a shelf's stage is below the top of the bar: 0 or more, and none of it shows. */
+export function stageBelowTheBar(name: ShelfName): Cypress.Chainable<number> {
+  return measure(
+    `#${SHELF_IDS[name]} .shelf-stage`,
+    (stage, page) => stage.getBoundingClientRect().top - (page.innerHeight - bar(page)),
+  );
+}
+
 /** How faint a shelf's stage is: '1' at its full strength. */
 export function stageOpacity(name: ShelfName): Cypress.Chainable<number> {
   return measure(`#${SHELF_IDS[name]} .shelf-stage`, (stage, page) =>

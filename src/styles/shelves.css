@@ -269,7 +269,9 @@ html[data-paged] .site-footer {
       transform-origin: 50% 0;
       animation-name: shelf-in, shelf-out;
       animation-timing-function: linear;
-      animation-fill-mode: both;
+      /* Not backwards: a stage still to come up is under the bar or below the window, where nobody
+         sees it, and what reads the page without scrolling would find its words too faint. */
+      animation-fill-mode: forwards;
       animation-timeline: --shelf, --shelf;
       animation-range:
         entry 0% entry 100%,
