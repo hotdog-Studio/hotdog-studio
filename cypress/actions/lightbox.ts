@@ -51,3 +51,8 @@ export function keyDown(key: 'ArrowLeft' | 'ArrowRight', options?: { repeat?: bo
     eventConstructor: 'KeyboardEvent',
   });
 }
+
+/** From now on the page's record of what it fetches starts afresh, for lightboxPage.fetched(). */
+export function noteFetches(): void {
+  cy.window().then((page) => page.performance.clearResourceTimings());
+}

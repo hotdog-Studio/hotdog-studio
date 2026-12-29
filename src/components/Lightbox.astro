@@ -1,13 +1,15 @@
 ---
 interface Props {
-  /** The album's photo count. With one photo there is nowhere to move to, so no Previous or Next. */
+  /** How many pictures there are. With one there is nowhere to move to, so no Previous or Next. */
   count: number;
+  /** What the dialog is called. An album's are photos, and not every picture is one. */
+  name?: string;
 }
 
-const { count } = Astro.props;
+const { count, name = 'Photo viewer' } = Astro.props;
 ---
 
-<dialog class="lightbox" aria-label="Photo viewer" data-lightbox>
+<dialog class="lightbox" aria-label={name} data-lightbox>
   <div class="bar">
     {/* Moving leaves focus where it is, so the counter announces the new position instead. */}
     <p class="counter" aria-live="polite" aria-atomic="true"></p>
@@ -103,7 +105,12 @@ const { count } = Astro.props;
     margin: 0;
   }
 
-  /* The photo fills whatever room the bar, the caption and the buttons leave, drawn whole. */
+  /*
+   * The picture has whatever room the bar, the caption and the buttons leave, and is drawn whole in
+   * it. It is never drawn larger than the browser takes it to be, which is what its `sizes` say: for
+   * a screenshot no wider than its own pixels (ProductShots.astro), and for a photo the window's
+   * width, so that a photo fills the room.
+   */
   .picture {
     position: relative;
   }
@@ -115,7 +122,7 @@ const { count } = Astro.props;
     inline-size: 100%;
     block-size: 100%;
     max-inline-size: none;
-    object-fit: contain;
+    object-fit: scale-down;
   }
 
   figcaption p {

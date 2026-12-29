@@ -12,6 +12,7 @@ export {
   leadNaturalWidth,
   repositoryLinks,
   screenshotAlts,
+  screenshotLink,
   sectionTitles,
   sourceBadge,
   sourceLink,

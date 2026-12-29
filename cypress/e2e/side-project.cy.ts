@@ -1,12 +1,13 @@
+import * as lightboxActions from '../actions/lightbox';
 import * as sideProjectActions from '../actions/side-project';
 import * as siteActions from '../actions/site';
+import * as lightboxPage from '../pages/lightbox';
 import * as servedPage from '../pages/served';
 import * as sideProjectPage from '../pages/side-project';
 import * as sitePage from '../pages/site';
 
 // The fixtures: a repository with a licence and a screenshot, a repository with neither, and no
 // repository at all.
-const PAGES = ['fixture-tool', 'fixture-script', 'fixture-gadget'];
 const PRIVATE = 'Source is private. Happy to walk through it in interview.';
 
 describe('Side project', () => {
@@ -93,6 +94,19 @@ describe('Side project', () => {
       .should('deep.equal', ['Fixture: a screenshot of the fixture tool']);
     sideProjectPage.captions().should('deep.equal', ['The only screenshot of the fixture tool.']);
     sideProjectPage.leadNaturalWidth().should('be.greaterThan', 0);
+  });
+
+  it('opens a screenshot in the picture viewer, and goes back to it on Close', () => {
+    sideProjectActions.visit('fixture-tool');
+    sideProjectActions.openScreenshot(1);
+    lightboxPage.dialog().should('be.visible').and('have.attr', 'aria-label', 'Picture viewer');
+    lightboxPage.image().should('have.attr', 'alt', 'Fixture: a screenshot of the fixture tool');
+    lightboxPage.counter().should('have.text', '1 / 1');
+    lightboxPage.caption().should('have.text', 'The only screenshot of the fixture tool.');
+    lightboxActions.close();
+    lightboxPage.dialog().should('not.be.visible');
+    sideProjectPage.screenshotLink(1).should('have.focus');
+    sitePage.address().should('eq', '/side-projects/fixture-tool');
   });
 
   it('has a screenshots section only when there is a screenshot', () => {
@@ -212,13 +226,18 @@ describe('Side project', () => {
     servedPage.status('/side-projects/fixture-draft-project').should('eq', 404);
   });
 
-  it('declares en-GB and ships its two scripts as files, with no inline script or style', () => {
-    for (const slug of PAGES) {
+  it('declares en-GB and ships its scripts as files, with no inline script or style', () => {
+    // The script of the cartridges at the foot of the page, the slot's and, where there is a
+    // screenshot, the picture viewer's.
+    for (const [slug, scripts] of [
+      ['fixture-tool', 3],
+      ['fixture-script', 2],
+      ['fixture-gadget', 2],
+    ] as const) {
       const path = `/side-projects/${slug}`;
       servedPage.lang(path).should('eq', 'en-GB');
-      // The script of the cartridges at the foot of the page, and the slot's.
-      servedPage.moduleScripts(path).should('have.length', 2);
-      servedPage.scripts(path).should('have.length', 2);
+      servedPage.moduleScripts(path).should('have.length', scripts);
+      servedPage.scripts(path).should('have.length', scripts);
       servedPage.styleAttributes(path).should('have.length', 0);
       servedPage.styleElements(path).should('have.length', 0);
     }

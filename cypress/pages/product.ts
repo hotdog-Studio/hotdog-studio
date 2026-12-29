@@ -1,5 +1,6 @@
 // A product page: the header with its button and links, the screenshots, the body, the source
 // panel and the More products cartridges.
+import { nextClickWasLeftToTheBrowser } from '../support/default-action';
 import * as cartMorePage from './cart-more';
 import { sourceImage, sourceLink } from './case-study';
 import * as read from './read';
@@ -55,6 +56,39 @@ export function sourceBadge(): Cypress.Chainable<string> {
 // One entry per screenshot, the lead first.
 export function screenshotAlts(): Cypress.Chainable<string[]> {
   return read.attributes(screenshots().getByRole('img'), 'alt');
+}
+
+// Positions are counted as a visitor counts them, the lead being the first.
+export function screenshotLink(position: number): Cypress.Chainable<JQuery<HTMLElement>> {
+  return screenshots()
+    .getByRole('link')
+    .eq(position - 1);
+}
+
+// Every file a screenshot's link offers the viewer, as a full address.
+export function viewerFiles(position: number): Cypress.Chainable<string[]> {
+  return read.reading(screenshotLink(position), (link) =>
+    [link.dataset.avif, link.dataset.webp]
+      .join(', ')
+      .split(', ')
+      .map((candidate) => new URL(candidate.split(' ')[0] ?? '', link.baseURI).href),
+  );
+}
+
+// Whether each screenshot of the page has its picture, the lead first.
+export function screenshotsLoaded(): Cypress.Chainable<boolean[]> {
+  return screenshots()
+    .getByRole('img')
+    .invoke(
+      'map',
+      (_index: number, image: HTMLImageElement) => image.complete && image.naturalWidth > 0,
+    )
+    .invoke('toArray') as Cypress.Chainable<boolean[]>;
+}
+
+// Whether the click that productActions.ctrlClickScreenshot() made was left alone by the page.
+export function lastClickWasLeftToTheBrowser(): Cypress.Chainable<boolean> {
+  return nextClickWasLeftToTheBrowser();
 }
 
 /** The link round the lead screenshot, to the picture at its full size. */

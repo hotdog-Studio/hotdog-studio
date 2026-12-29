@@ -19,6 +19,9 @@ const screenshots = [
 ];
 const render = (shots = screenshots) => renderHtml(ProductShots, { screenshots: shots });
 const images = (doc: Document) => [...doc.querySelectorAll('section img')];
+const links = (doc: Document) => [...doc.querySelectorAll('section a')];
+const read = (doc: Document, attribute: string) =>
+  links(doc).map((link) => link.getAttribute(attribute));
 
 describe('ProductShots', () => {
   it('is a region named Screenshots', async () => {
@@ -185,6 +188,81 @@ describe('ProductShots', () => {
     expect(tall.querySelector('.lead')?.classList.contains('tall')).toBe(true);
     const square = await render([{ src: fakeShot('square', 800, 800), alt: 'A square picture.' }]);
     expect(square.querySelector('.lead')?.classList.contains('tall')).toBe(false);
+  });
+
+  // The viewer's own parts are no screenshots, so it stands beside the region and not in it.
+  it('renders one picture viewer, outside the region, with Previous and Next for several', async () => {
+    const doc = await render();
+    const viewers = [...doc.querySelectorAll('dialog[data-lightbox]')];
+    expect(viewers).toHaveLength(1);
+    expect(viewers[0]?.getAttribute('aria-label')).toBe('Picture viewer');
+    expect(doc.querySelector('section dialog')).toBeNull();
+    const buttons = [...doc.querySelectorAll('dialog button')].map((button) => textOf(button));
+    expect(buttons).toEqual(['Close', 'Previous', 'Next']);
+  });
+
+  it('gives the viewer of a single screenshot only Close', async () => {
+    const doc = await render(screenshots.slice(0, 1));
+    const buttons = [...doc.querySelectorAll('dialog button')].map((button) => textOf(button));
+    expect(buttons).toEqual(['Close']);
+  });
+
+  it('makes each link an item of the viewer, with an id that says its place', async () => {
+    const doc = await render();
+    expect(read(doc, 'data-lightbox-item')).toEqual(['', '', '']);
+    expect(read(doc, 'id')).toEqual(['shot-1', 'shot-2', 'shot-3']);
+  });
+
+  it('tells the viewer each picture’s size and caption, and of no camera', async () => {
+    const doc = await render();
+    expect(read(doc, 'data-width')).toEqual(['2560', '935', '780']);
+    expect(read(doc, 'data-height')).toEqual(['1600', '628', '1688']);
+    expect(read(doc, 'data-caption')).toEqual([
+      'The dashboard, part-way through a card.',
+      null,
+      'The same page at phone width.',
+    ]);
+    expect(read(doc, 'data-exif')).toEqual([null, null, null]);
+  });
+
+  // The window's width, or the picture's own where that is less: it is never drawn larger.
+  it('tells the viewer that no picture is wider than its own pixels', async () => {
+    const doc = await render();
+    expect(read(doc, 'data-sizes')).toEqual([
+      'min(100vw, 2560px)',
+      'min(100vw, 935px)',
+      'min(100vw, 780px)',
+    ]);
+  });
+
+  it('gives the viewer the files the lead is already shown from', async () => {
+    const doc = await render();
+    const shown = (type: string) =>
+      doc.querySelector(`.lead source[type="image/${type}"]`)?.getAttribute('srcset');
+    const lead = doc.querySelector('.lead a');
+    expect(lead?.getAttribute('data-avif')).toBe(shown('avif'));
+    expect(lead?.getAttribute('data-webp')).toBe(shown('webp'));
+  });
+
+  // A tile's own files are too small for a whole window.
+  it('gives the viewer a tile’s files and one 1920 wide, none wider than its source', async () => {
+    // The tall one leads here, so the wide one and the small one are tiles.
+    const doc = await render([...screenshots.slice(2), ...screenshots.slice(0, 2)]);
+    for (const format of ['avif', 'webp']) {
+      const offered = read(doc, `data-${format}`).slice(1);
+      expect(offered.map(widthsIn)).toEqual([
+        ['480w', '960w', '1920w'],
+        ['480w', '935w'],
+      ]);
+      for (const srcset of offered) {
+        const addresses = (srcset ?? '').split(', ').map((entry) => queryOf(entry.split(' ')[0]));
+        expect(addresses.map((query) => query.get('f'))).toEqual(addresses.map(() => format));
+        expect(qualitiesIn(srcset)).toEqual(addresses.map(() => '80'));
+      }
+      // The same files as the tile's for the widths it has, so nothing is built twice.
+      const tile = doc.querySelector(`ul source[type="image/${format}"]`)?.getAttribute('srcset');
+      expect(offered[0]?.startsWith(`${tile}, `)).toBe(true);
+    }
   });
 
   it('writes no style attribute', async () => {

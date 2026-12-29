@@ -115,7 +115,14 @@ export function followRepositoryLink(): void {
   productPage.headerLink('Repository').click();
 }
 
-export function followScreenshot(): void {
+/**
+ * A link to a file that nothing on the page takes: a screenshot's, put back as a copy, which has none
+ * of the picture viewer's listeners.
+ */
+export function followFileLink(): void {
+  productPage.leadScreenshotLink().then(($link) => {
+    $link[0]?.replaceWith($link[0].cloneNode(true));
+  });
   productPage.leadScreenshotLink().click();
 }
 

@@ -1,12 +1,14 @@
 /*
- * The album lightbox (spec §4.6). It enhances the album grid's thumbnail links, which work without
- * it: each still links to its largest WebP, and this opens that photo in Lightbox.astro's <dialog>
- * instead.
+ * The lightbox (spec §4.6), of an album and of the screenshots on an item's page. It enhances the
+ * links marked `data-lightbox-item`, which work without it: each leads to its picture at full size,
+ * and this opens that picture in Lightbox.astro's <dialog> instead.
  *
  * The CSP (spec §10.2) blocks inline styles, including any set from script, so nothing here
  * touches `style`. Elements are built with DOM APIs, never innerHTML, and an empty line is hidden
  * with the `hidden` attribute.
  */
+
+import { formatShown } from '../lib/lightbox';
 
 /** Sets a line's text, and hides the line when there is none, so it takes no room. */
 function setLine(line: HTMLElement, text: string | undefined): void {
@@ -14,16 +16,21 @@ function setLine(line: HTMLElement, text: string | undefined): void {
   line.hidden = line.textContent === '';
 }
 
-function source(type: string, srcset: string | undefined): HTMLSourceElement {
+/** How wide a link's picture is drawn, as `sizes` says it: where it says nothing, the window. */
+function sizesOf(item: HTMLAnchorElement): string {
+  return item.dataset.sizes ?? '100vw';
+}
+
+function source(type: string, srcset: string | undefined, sizes: string): HTMLSourceElement {
   const element = document.createElement('source');
   element.type = type;
   element.srcset = srcset ?? '';
-  element.sizes = '100vw';
+  element.sizes = sizes;
   return element;
 }
 
 /**
- * Points the URL at a photo, or at the album with an empty hash, without adding a history entry.
+ * Points the URL at a picture, or at the page with an empty hash, without adding a history entry.
  * Browsers limit how often a page may do this: WebKit throws a SecurityError after about 100 calls
  * in 10 seconds, and Firefox after about 200. The hash is only a convenience for sharing, so a
  * refused update is ignored rather than allowed to break the lightbox. Moves are also batched, so
@@ -40,7 +47,7 @@ function replaceHash(hash: string): void {
 /** How long moves must pause before the hash follows them. */
 const HASH_DELAY_MS = 250;
 
-/** The URL's fragment, decoded. A malformed escape such as `#%` can't be a photo id, so it is ''. */
+/** The URL's fragment, decoded. A malformed escape, such as `#%`, is no picture's id: it is ''. */
 function fragment(): string {
   try {
     return decodeURIComponent(location.hash.slice(1));
@@ -68,19 +75,22 @@ function enhance(): void {
   const preloaded = new Set<number>();
   const wrap = (index: number): number => (index + items.length) % items.length;
 
-  // Fetches the photos either side of the one on show, once each, so moving to them is instant.
-  // They use the format the browser chose for this photo, so it never fetches both AVIF and WebP.
+  // Fetches the pictures either side of the one on show, once each, so moving to them is instant.
+  // They use the format the browser chose for this one, so it never fetches both AVIF and WebP, and
+  // each is asked for at the width it will be shown at, or the browser could fetch a second file.
   const preloadNeighbours = (index: number, currentSrc: string): void => {
-    const format = currentSrc.endsWith('.avif') ? 'avif' : 'webp';
+    const format = formatShown(currentSrc, items[index]?.dataset.avif);
     for (const neighbour of [wrap(index - 1), wrap(index + 1)]) {
-      const srcset = items[neighbour]?.dataset[format];
-      if (neighbour === index || preloaded.has(neighbour) || srcset === undefined) continue;
+      const item = items[neighbour];
+      const srcset = item?.dataset[format];
+      if (item === undefined || srcset === undefined) continue;
+      if (neighbour === index || preloaded.has(neighbour)) continue;
       preloaded.add(neighbour);
       const link = document.createElement('link');
       link.rel = 'preload';
       link.as = 'image';
       link.setAttribute('imagesrcset', srcset);
-      link.setAttribute('imagesizes', '100vw');
+      link.setAttribute('imagesizes', sizesOf(item));
       document.head.append(link);
     }
   };
@@ -91,9 +101,10 @@ function enhance(): void {
     current = index;
 
     const picture = document.createElement('picture');
+    const sizes = sizesOf(item);
     picture.append(
-      source('image/avif', item.dataset.avif),
-      source('image/webp', item.dataset.webp),
+      source('image/avif', item.dataset.avif, sizes),
+      source('image/webp', item.dataset.webp, sizes),
     );
     const img = document.createElement('img');
     img.width = Number(item.dataset.width);
@@ -102,7 +113,7 @@ function enhance(): void {
     // currentSrc is only known once the image has loaded.
     img.addEventListener('load', () => preloadNeighbours(index, img.currentSrc), { once: true });
     // The <img> joins its sources before it gets a src. Given a src on its own, it would start
-    // fetching the WebP before it saw the AVIF source.
+    // fetching that file before it saw the AVIF source.
     picture.append(img);
     img.src = item.href;
     slot.replaceChildren(picture);
@@ -164,7 +175,7 @@ function enhance(): void {
     if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
     if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
     event.preventDefault();
-    // A held key repeats 11 to 33 times a second. Each repeat would fetch a full-size photo, so
+    // A held key repeats 11 to 33 times a second. Each repeat would fetch a full-size picture, so
     // only a fresh press moves.
     if (event.repeat) return;
     move(event.key === 'ArrowLeft' ? -1 : 1);
@@ -173,18 +184,18 @@ function enhance(): void {
   // Esc fires `cancel` and then `close`; the Close button's dialog.close() fires `close` alone.
   dialog.addEventListener('close', () => {
     // The dialog would restore focus to whatever had it before it opened, but WebKit doesn't
-    // focus a link when it is clicked, so that can't be relied on to be the thumbnail. Focus
-    // comes first, so nothing that goes wrong with the URL can stop it.
+    // focus a link when it is clicked, so that can't be relied on to be the link that opened it.
+    // Focus comes first, so nothing that goes wrong with the URL can stop it.
     opener?.focus();
     hashNow('');
   });
 
-  // A shared /photos/<album>#<photoId> link opens that photo. Any other hash, such as #main from
-  // the skip link or a stale id, is ignored.
+  // A shared address with a picture's id, such as /photos/<album>#<photoId>, opens that picture.
+  // Any other hash, such as #main from the skip link or a stale id, is ignored.
   const id = fragment();
   const linked = items.findIndex((item) => item.id === id);
-  const thumbnail = items[linked];
-  if (thumbnail !== undefined) open(linked, thumbnail);
+  const link = items[linked];
+  if (link !== undefined) open(linked, link);
 }
 
 enhance();

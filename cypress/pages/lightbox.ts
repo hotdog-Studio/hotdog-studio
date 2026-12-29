@@ -1,11 +1,12 @@
-// The album lightbox: the photo, its counter, caption and EXIF line, its buttons, and the links it
-// adds to fetch the neighbouring photos ahead of time.
+// The lightbox of an album and of an item's page: the picture, its counter, caption and EXIF line, its
+// buttons, and the links it adds to fetch the neighbouring pictures ahead of time.
 import * as read from './read';
 
 // Found open or closed, so that "hidden" is said of a real element with this name. A closed dialog
-// that the page no longer had would not pass for one.
+// that the page no longer had would not pass for one. An album's holds photos and an item page's
+// pictures, and each is named for what it holds.
 export function dialog(): Cypress.Chainable<JQuery<HTMLElement>> {
-  return cy.oneByRole('dialog', { name: 'Photo viewer', hidden: true });
+  return cy.oneByRole('dialog', { name: /^(Photo|Picture) viewer$/, hidden: true });
 }
 
 export function image(): Cypress.Chainable<JQuery<HTMLElement>> {
@@ -77,4 +78,56 @@ export function photoAndButtonBoxes(): Cypress.Chainable<{
       })),
     ),
   );
+}
+
+export function buttonNames(): Cypress.Chainable<string[]> {
+  return read.texts(dialog().getByRole('button'));
+}
+
+/** How large the picture on show is drawn, and the room it has. */
+export type Drawn = { width: number; height: number; room: { width: number; height: number } };
+
+// The box of the <img> is the room: `object-fit` says how the picture is drawn inside it, from the
+// size the browser takes the picture to be. Not a number until the picture is there.
+export function drawn(): Cypress.Chainable<Drawn> {
+  return read.reading(image(), (found) => {
+    const img = found as HTMLImageElement;
+    const { width, height } = img.getBoundingClientRect();
+    const fit = read.inPage(img).getComputedStyle(img).objectFit;
+    if (fit !== 'contain' && fit !== 'scale-down') throw new Error(`object-fit is ${fit}`);
+    const whole = Math.min(width / img.naturalWidth, height / img.naturalHeight);
+    const scale = fit === 'scale-down' ? Math.min(whole, 1) : whole;
+    return {
+      width: img.naturalWidth * scale,
+      height: img.naturalHeight * scale,
+      room: { width, height },
+    };
+  });
+}
+
+// The file the browser chose for the picture on show: '' until it has chosen.
+export function shownAddress(): Cypress.Chainable<string> {
+  return image().invoke('prop', 'currentSrc') as Cypress.Chainable<string>;
+}
+
+// How wide each source of the picture on show says it is drawn, the AVIF's first.
+export function shownSizes(): Cypress.Chainable<string[]> {
+  return read.attributes(dialog().find<HTMLElement>('source'), 'sizes');
+}
+
+// The same of each preload, in order.
+export function preloadSizes(): Cypress.Chainable<string[]> {
+  return read.attributes(preloadLinks(), 'imagesizes');
+}
+
+// The address of every file the page has fetched since lightboxActions.noteFetches(), by its own
+// record, which has a file taken from the browser's cache too, where the server hears of none.
+export function fetched(): Cypress.Chainable<string[]> {
+  return cy
+    .window()
+    .its('performance')
+    .invoke('getEntriesByType', 'resource')
+    .invoke('map', (entry: PerformanceEntry) => entry.name) as unknown as Cypress.Chainable<
+    string[]
+  >;
 }

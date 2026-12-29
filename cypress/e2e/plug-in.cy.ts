@@ -4,7 +4,9 @@ import * as albumActions from '../actions/album';
 import * as chromeActions from '../actions/chrome';
 import * as clockActions from '../actions/clock';
 import * as homeActions from '../actions/home';
+import * as lightboxActions from '../actions/lightbox';
 import * as plugInActions from '../actions/plug-in';
+import * as productActions from '../actions/product';
 import * as siteActions from '../actions/site';
 import * as slotBarActions from '../actions/slot-bar';
 import * as albumPage from '../pages/album';
@@ -156,7 +158,7 @@ describe("Leaving an entry's page", () => {
   for (const [kind, follow] of [
     ['the skip link', () => plugInActions.followSkipLink()],
     ['a link to another site', () => plugInActions.followRepositoryLink()],
-    ['a link to a file', () => plugInActions.followScreenshot()],
+    ['a link to a file', () => plugInActions.followFileLink()],
     ['a link to an e-mail address', () => siteActions.followFooterLink('Email')],
     ['a link clicked with Control held', () => plugInActions.followNavLinkWithControl('Photos')],
   ] as const) {
@@ -177,6 +179,21 @@ describe("Leaving an entry's page", () => {
     lightboxPage.counter().should('have.text', '1 / 3');
     slotBarPage.plugged().should('eq', true);
     plugInPage.ejects().should('deep.equal', []);
+  });
+
+  it('keeps the cartridge in its slot, lit, while a screenshot is opened and closed', () => {
+    siteActions.visit(PRODUCT);
+    slotBarActions.finishWayIn();
+    productActions.openScreenshot(1);
+    lightboxPage.counter().should('have.text', '1 / 3');
+    slotBarPage.plugged().should('eq', true);
+    plugInPage.ejects().should('deep.equal', []);
+    lightboxActions.close();
+    lightboxPage.dialog().should('not.be.visible');
+    slotBarPage.lightColour().should('eq', ON);
+    slotBarPage.plugged().should('eq', true);
+    plugInPage.ejects().should('deep.equal', []);
+    sitePage.address().should('eq', PRODUCT);
   });
 
   it('lets the cartridge in again on a page shown again from the back-forward cache', () => {

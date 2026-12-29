@@ -1,5 +1,7 @@
+import * as lightboxActions from '../actions/lightbox';
 import * as productActions from '../actions/product';
 import * as siteActions from '../actions/site';
+import * as lightboxPage from '../pages/lightbox';
 import * as productPage from '../pages/product';
 import * as servedPage from '../pages/served';
 import * as sitePage from '../pages/site';
@@ -351,15 +353,158 @@ describe('Product', () => {
     servedPage.status('/products/fixture-draft').should('eq', 404);
   });
 
-  it('declares en-GB and ships its two scripts as files, with no inline script or style', () => {
+  it('declares en-GB and ships its three scripts as files, with no inline script or style', () => {
     for (const path of ['/products/fixture-app', '/products/fixture-private']) {
       servedPage.lang(path).should('eq', 'en-GB');
-      // The script of the cartridges at the foot of the page, and the slot's.
-      servedPage.moduleScripts(path).should('have.length', 2);
-      servedPage.scripts(path).should('have.length', 2);
+      // The script of the cartridges at the foot of the page, the slot's and the picture viewer's.
+      servedPage.moduleScripts(path).should('have.length', 3);
+      servedPage.scripts(path).should('have.length', 3);
       // The pictures, the highlighted code sample and the badge all get by without inline styles.
       servedPage.styleAttributes(path).should('have.length', 0);
       servedPage.styleElements(path).should('have.length', 0);
     }
+  });
+});
+
+// The fixture app's screenshots: two 1600 by 1000, the lead first, and one 780 by 1688 with no
+// caption. What the viewer's script does on every page is held in lightbox.cy.ts.
+describe("A product's picture viewer", () => {
+  it('opens on a click on a screenshot, with that picture, its counter and caption', () => {
+    productActions.visit('fixture-app');
+    productActions.openScreenshot(2);
+    lightboxPage.dialog().should('be.visible').and('have.attr', 'aria-label', 'Picture viewer');
+    lightboxPage.image().should('have.attr', 'alt', 'Fixture: a second wide screenshot');
+    lightboxPage.shownAddress().should('match', /\/_astro\/second\..+\.(avif|webp)$/);
+    lightboxPage.counter().should('have.text', '2 / 3');
+    lightboxPage.caption().should('have.text', 'A second screenshot, the same shape as the lead.');
+    lightboxPage.exif().should('not.be.visible');
+    sitePage.address().should('eq', '/products/fixture-app#shot-2');
+  });
+
+  it('goes round with Previous and Next, and shows no line for a picture with no caption', () => {
+    productActions.visit('fixture-app');
+    productActions.openScreenshot(1);
+    lightboxPage.counter().should('have.text', '1 / 3');
+    lightboxActions.previous();
+    lightboxPage.counter().should('have.text', '3 / 3');
+    lightboxPage.image().should('have.attr', 'alt', 'Fixture: a tall phone screenshot');
+    lightboxPage.caption().should('not.be.visible');
+    lightboxActions.next();
+    lightboxPage.counter().should('have.text', '1 / 3');
+    lightboxPage.caption().should('have.text', 'The lead screenshot, as wide as a desktop window.');
+    lightboxActions.next();
+    lightboxActions.next();
+    lightboxActions.next();
+    lightboxPage.counter().should('have.text', '1 / 3');
+  });
+
+  it('goes back to the link that opened it on Close', () => {
+    productActions.visit('fixture-app');
+    productActions.openScreenshot(2);
+    lightboxActions.next();
+    lightboxPage.counter().should('have.text', '3 / 3');
+    lightboxActions.close();
+    lightboxPage.dialog().should('not.be.visible');
+    productPage.screenshotLink(2).should('have.focus');
+    sitePage.address().should('eq', '/products/fixture-app');
+  });
+
+  // WebKit cannot be sent a real key.
+  it('does the same on Esc', { browser: '!webkit' }, () => {
+    productActions.visit('fixture-app');
+    productActions.openScreenshot(3);
+    lightboxPage.counter().should('have.text', '3 / 3');
+    lightboxActions.closeWithEsc();
+    lightboxPage.dialog().should('not.be.visible');
+    productPage.screenshotLink(3).should('have.focus');
+    sitePage.address().should('eq', '/products/fixture-app');
+  });
+
+  it('leaves a modified click to the browser', () => {
+    productActions.visit('fixture-app');
+    productActions.ctrlClickScreenshot(2);
+    // A Ctrl+click belongs to the browser, which opens the file in a new tab.
+    productPage.lastClickWasLeftToTheBrowser().should('eq', true);
+    lightboxPage.dialog().should('not.be.visible');
+  });
+
+  it('opens the picture whose address the page is visited at', () => {
+    productActions.visit('fixture-app', 'shot-3');
+    lightboxPage.dialog().should('be.visible');
+    lightboxPage.counter().should('have.text', '3 / 3');
+    lightboxActions.close();
+    productPage.screenshotLink(3).should('have.focus');
+  });
+
+  it('has neither Previous nor Next for a single screenshot', () => {
+    productActions.visit('fixture-private');
+    productActions.openScreenshot(1);
+    lightboxPage.counter().should('have.text', '1 / 1');
+    lightboxPage.buttonNames().should('deep.equal', ['Close']);
+  });
+
+  it('draws no picture larger than its pixels, and a larger one as large as there is room', () => {
+    siteActions.resizeTo(2560, 1440);
+    productActions.visit('fixture-app');
+    productActions.openScreenshot(1);
+    lightboxPage.drawn().should(({ width, height, room }) => {
+      expect(room.width, 'room to spare across').to.be.greaterThan(1600);
+      expect(room.height, 'room to spare down').to.be.greaterThan(1000);
+      expect(width, 'the wide one, its own width').to.be.closeTo(1600, 0.5);
+      expect(height, 'and its own height').to.be.closeTo(1000, 0.5);
+    });
+    lightboxActions.previous();
+    lightboxPage.drawn().should(({ width, height, room }) => {
+      expect(height, 'the tall one, as tall as the room').to.be.closeTo(room.height, 0.5);
+      expect(width).to.be.below(780);
+    });
+
+    siteActions.resizeTo(390, 663);
+    lightboxPage.drawn().should(({ height, room }) => {
+      expect(height, 'the tall one on a phone').to.be.closeTo(room.height, 0.5);
+    });
+    lightboxActions.next();
+    lightboxPage.drawn().should(({ width, room }) => {
+      expect(width, 'the wide one on a phone').to.be.closeTo(room.width, 0.5);
+    });
+  });
+
+  // What the viewer asks for is its own doing: nothing else on the page knows these addresses.
+  it('fetches each neighbour once, and as the file that it then shows', () => {
+    siteActions.resizeTo(2560, 1440);
+    productActions.visit('fixture-app');
+    productPage.screenshotsLoaded().should('deep.equal', [true, true, true]);
+    productActions.readdressViewerFiles(3);
+    // The two neighbours of the third screenshot: the files their links offer the viewer.
+    productPage.viewerFiles(1).then((lead) => {
+      productPage.viewerFiles(2).then((second) => {
+        // Of what has been asked for since, only those: the page's own cartridges load late.
+        const theirs = (files: string[]) =>
+          files.filter((file) => lead.includes(file) || second.includes(file)).sort();
+        lightboxActions.noteFetches();
+        productActions.openScreenshot(3);
+        // Asked for before either is shown, and as wide as they will say they are.
+        lightboxPage
+          .preloadSizes()
+          .should('deep.equal', ['min(100vw, 1600px)', 'min(100vw, 1600px)']);
+        lightboxPage.fetched().should((files) => {
+          expect(theirs(files)).to.have.length(2);
+        });
+
+        const shown: string[] = [];
+        for (const counter of ['1 / 3', '2 / 3']) {
+          lightboxActions.next();
+          lightboxPage.counter().should('have.text', counter);
+          lightboxPage.shownSizes().should('deep.equal', Array(2).fill('min(100vw, 1600px)'));
+          lightboxPage.drawn().its('width').should('be.greaterThan', 0);
+          lightboxPage.shownAddress().then((address) => {
+            shown.push(address);
+          });
+        }
+        lightboxPage.fetched().should((files) => {
+          expect(theirs(files)).to.deep.equal(shown.toSorted());
+        });
+      });
+    });
   });
 });

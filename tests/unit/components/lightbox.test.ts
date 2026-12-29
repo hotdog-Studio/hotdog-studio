@@ -16,6 +16,11 @@ describe('Lightbox', () => {
     expect(doc.querySelector('img')).toBeNull();
   });
 
+  it('takes another name, for pictures that are not photos', async () => {
+    const doc = await renderHtml(Lightbox, { count: 2, name: 'Picture viewer' });
+    expect(doc.querySelector('dialog')?.getAttribute('aria-label')).toBe('Picture viewer');
+  });
+
   it('gives a one-photo album only Close, as there is nothing to move to', async () => {
     const doc = await renderHtml(Lightbox, { count: 1 });
     expect(buttonNames(doc)).toEqual(['Close']);

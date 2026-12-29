@@ -2,6 +2,7 @@
 import type { ImageMetadata } from 'astro';
 import { getImage, Picture } from 'astro:assets';
 import { leadScreenshot, SHOT_QUALITY, TILE_SIZES, TILE_WIDTHS } from '../lib/products';
+import Lightbox from './Lightbox.astro';
 
 interface Props {
   screenshots: readonly { src: ImageMetadata; alt: string; caption?: string | undefined }[];
@@ -9,8 +10,36 @@ interface Props {
 
 const { screenshots } = Astro.props;
 
-// Each screenshot links to its picture at full size, as a PNG, which every viewer opens.
+// Each screenshot links to its picture at full size, as a PNG, which every browser shows. A plain
+// click opens the picture in the site's viewer instead (src/scripts/lightbox.ts).
 const fullSize = async (src: ImageMetadata) => (await getImage({ src, format: 'png' })).src;
+
+// The widest file of a picture in the viewer, which is the lead's widest too.
+const VIEWER_WIDTH = 1920;
+const LEAD_WIDTHS = [640, 1280, VIEWER_WIDTH];
+// A tile's own files are too small for a whole window, so the viewer is offered one more.
+const TILE_VIEWER_WIDTHS = [...TILE_WIDTHS, VIEWER_WIDTH];
+
+// What the viewer reads from a link: the files to show the picture from, the same as the page's own
+// where the widths agree, its size and its caption. It is never drawn wider than its own pixels.
+const viewerItem = async (
+  { src, caption }: Props['screenshots'][number],
+  place: number,
+  widths: readonly number[],
+) => {
+  const files = async (format: 'avif' | 'webp') =>
+    (await getImage({ src, format, widths: [...widths], quality: SHOT_QUALITY })).srcSet.attribute;
+  return {
+    id: `shot-${place}`,
+    'data-lightbox-item': '',
+    'data-avif': await files('avif'),
+    'data-webp': await files('webp'),
+    'data-width': src.width,
+    'data-height': src.height,
+    'data-sizes': `min(100vw, ${src.width}px)`,
+    'data-caption': caption,
+  };
+};
 
 const lead = leadScreenshot(screenshots);
 const tall = lead.src.height > lead.src.width;
@@ -21,20 +50,25 @@ const leadSizes = tall
 // The class is global.css's: a tall lead takes its size from its height.
 const leadClass = tall ? 'shot sized-by-height' : 'shot';
 const leadHref = await fullSize(lead.src);
+const leadItem = await viewerItem(lead, 1, LEAD_WIDTHS);
 const rest = await Promise.all(
-  screenshots.slice(1).map(async (shot) => ({ ...shot, href: await fullSize(shot.src) })),
+  screenshots.slice(1).map(async (shot, index) => ({
+    ...shot,
+    href: await fullSize(shot.src),
+    item: await viewerItem(shot, index + 2, TILE_VIEWER_WIDTHS),
+  })),
 );
 ---
 
 <section class="shots" aria-label="Screenshots">
   <figure class:list={['lead', { tall }]}>
-    <a class="panel" href={leadHref}>
+    <a class="panel" href={leadHref} {...leadItem}>
       <Picture
         src={lead.src}
         alt={lead.alt}
         formats={['avif', 'webp']}
         fallbackFormat="webp"
-        widths={[640, 1280, 1920]}
+        widths={LEAD_WIDTHS}
         sizes={leadSizes}
         quality={SHOT_QUALITY}
         loading="eager"
@@ -48,7 +82,7 @@ const rest = await Promise.all(
       {rest.map((shot) => (
         <li>
           <figure>
-            <a class="panel" href={shot.href}>
+            <a class="panel" href={shot.href} {...shot.item}>
               <Picture
                 src={shot.src}
                 alt={shot.alt}
@@ -68,6 +102,7 @@ const rest = await Promise.all(
     </ul>
   )}
 </section>
+<Lightbox count={screenshots.length} name="Picture viewer" />
 
 <style>
   .shots {
