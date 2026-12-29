@@ -6,10 +6,10 @@
 
 There are two ways to get an image onto a server:
 
-1. **From a registry.** [The Jenkinsfile](../README.md#the-jenkinsfile) releases each build of `main` that passes and is not the weekly one: it pushes the image to a private registry as `<repository>:<version>` and then as `:latest`. The server follows `:latest` with a timer of its own, which pulls, starts the image under its version and waits until it is healthy. That timer and the compose file it uses are the server's, and are not in this repository.
+1. **From a registry.** [The Jenkinsfile](../README.md#the-jenkinsfile) releases each build of `main` that passes and is not the weekly one: it pushes the image to a private registry as `<repository>:<version>` and then as `:latest`. The server follows `:latest` with a timer of its own, which pulls, starts the image under its version and waits until it is healthy. That timer and the compose file it uses are the server's, and are not in this repository. To set this way up elsewhere, give `image` in the compose file the registry's name of the image, `<registry>/<repository>:<version>`, because the file in this folder names one that was built on the machine. And let the timer act only when the digest of `:latest` has changed, so that it leaves the site alone between releases.
 2. **Built where it runs.** `npm run verify` builds a release image on the Docker engine that runs the compose file in this folder, and `IMAGE_TAG` names it. [Which image](#which-image) and [Deploying](#deploying) are about this way.
 
-What is said below of the proxy and of Cloudflare holds for both, and comes from their documentation: none of it has been tried here. The order of what is left to do is in the [roadmap](../docs/superpowers/notes/2026-12-24-roadmap.md), and what was put off is in the [follow-ups note](../docs/superpowers/notes/2026-10-17-m1-followups.md).
+The image has run on its server since 29 December 2026, the first way, behind the server's own compose file. What is said below of the proxy and of Cloudflare holds for both ways. The advice on Cloudflare and on caching comes from documentation and has not been tried. The order of what is left to do is in the [roadmap](../docs/superpowers/notes/2026-12-24-roadmap.md), and what was put off is in the [follow-ups note](../docs/superpowers/notes/2026-10-17-m1-followups.md).
 
 The commands here are written for a POSIX shell, run from the root of the repository. In PowerShell a variable is set on a line of its own first, as the README shows under [Photos](../README.md#photos). For example:
 
@@ -24,19 +24,17 @@ A variable set that way stays set for that window: a later `npm run test:prod` t
 Remove-Item Env:TARGET_URL
 ```
 
-## Before the first deploy
+## What a real build needs
 
-The real build must not ship placeholders. The roadmap lists what it needs under [Step 4: what the first deploy needs from Thomas](../docs/superpowers/notes/2026-12-24-roadmap.md#step-4-what-the-first-deploy-needs-from-thomas):
+The real build must not ship placeholders, and it stops without some of what it reads:
 
-- the job title, tagline, pitch and open-to-work message in `src/site.config.ts`, read and corrected: Claude drafted them from your CV and the roles you named;
-- the CV as a public-safe PDF in `public/cv/`, with `cv` in `src/site.config.ts` set to its path, `/cv/<name>.pdf`. The site can go without it: until then "Download CV" is shown switched off, and `npm run check:placeholders` notes that no CV is set and passes. Switching `openToWork.enabled` off hides only the hero's button: the About page shows its "Download CV" button whatever that says (the [About design](../docs/superpowers/specs/2026-12-25-about-and-side-projects-design.md), §4.5). With `cv` set and the file missing, `npm run check:placeholders` fails, and so does the link gate of `npm run test:prod`, on the link to it;
-- the About page in `src/content/about.md`: your job title at Volue, which is a `TODO(thomas)` value the page shows; any points of interest from Volue, which has a one-line summary and no points; and the bio, work history, skills, education and certificates that Claude drafted, read and corrected;
+- the job title, tagline, pitch and open-to-work message in `src/site.config.ts`;
+- the bio, work history, skills, education and certificates of the About page, in `src/content/about.md`;
+- the product pages, the side-project pages and the write-ups in `src/content/`: one that is not a draft and still holds a `TODO(thomas)` or a scaffold's prompt comment fails the content check;
 - at least one photo album in `PHOTOS_DIR`, because the real build refuses to run with none;
-- the four side-project pages in `src/content/side-projects/`, read: Claude wrote each from its repository;
-- Reel Raffle's product page and the write-up of its Cypress framework, read: Claude wrote both from the private repository, so they are the two texts to check for anything that should stay private;
-- the `PROXY_NETWORK` name (design spec §15) and, for a release from Jenkins, the job's globals and a first version tag (the README, under [The Jenkinsfile](../README.md#the-jenkinsfile) and [Versions](../README.md#versions)).
+- a CV only if the site is to offer one: a PDF that is safe to publish, in `public/cv/`, with `cv` in `src/site.config.ts` set to its path, `/cv/<name>.pdf`. Without one "Download CV" is shown switched off, and `npm run check:placeholders` notes that no CV is set and passes. Switching `openToWork.enabled` off hides only the hero's button: the About page shows its "Download CV" button whatever that says (the [About design](../docs/superpowers/specs/2026-12-25-about-and-side-projects-design.md), §4.5). With `cv` set and the file missing, `npm run check:placeholders` fails, and so does the link gate of `npm run test:prod`, on the link to it.
 
-The deploy can go without Reel Raffle's product page and the Cypress write-up: without them the site shows three products and four side projects.
+To run the image, the compose file needs the name of the proxy's network in `PROXY_NETWORK` (design spec §15). A release from Jenkins also needs the job's globals and a first version tag (the README, under [The Jenkinsfile](../README.md#the-jenkinsfile) and [Versions](../README.md#versions)).
 
 ## Which image
 
@@ -48,7 +46,7 @@ The image to run is a release image, `IMAGE_TAG=<n>`: a candidate that passed ev
 npm run verify
 ```
 
-While a placeholder is left on a page, it stops at `npm run check:placeholders`; while `cv` names a file that is not in the build, at the link gate of `npm run test:prod` (see [Before the first deploy](#before-the-first-deploy)).
+While a placeholder is left on a page, it stops at `npm run check:placeholders`; while `cv` names a file that is not in the build, at the link gate of `npm run test:prod` (see [What a real build needs](#what-a-real-build-needs)).
 
 `<n>` is `BUILD_NUMBER`. `latest`, the file's default, goes with a build number that is a number, such as a date, or a version such as `0.2.0`. Without a build number the tag is `local`, and `latest` stays where it was. A run that stops before its last step has passed gives neither tag, so both stay where the last run that passed put them. Give every image that is deployed a `BUILD_NUMBER` of its own: a date such as `20261226` will do. A second build under a number already used, or under none, takes the tag for itself and leaves the earlier image without a name, and then there is nothing to roll back to. Set `PHOTOS_DIR` to your own photos: an image built from `PHOTOS_DIR=fixtures/photos` holds made-up photos and is never one to deploy. `npm run verify` refuses that folder for a build that would be tagged `latest`, and cannot tell a copy of it somewhere else from your own photos. It refuses to start while `TARGET_URL` is set, too. An image whose tag ends `-placeholders`, `-candidate` or `-untested` is never one to deploy either.
 
@@ -79,7 +77,7 @@ IMAGE_TAG=<tag> docker compose -f deploy/docker-compose.yml up -d
 - Set the SSL mode to Full (strict).
 - Turn Always Use HTTPS on. It moves a visit over plain HTTP to HTTPS; HSTS reaches only a browser that has already come over HTTPS.
 - Turn HSTS on. It is set here and not in the container, because TLS ends before the container. Turn it on once the site answers over HTTPS, and begin with a short max age, because Cloudflare's page on HSTS warns that a site whose HTTPS is taken away while HSTS is on cannot be reached until the max age has run out.
-- Turn Email Address Obfuscation off. It rewrites the e-mail addresses in a page and adds a script of Cloudflare's own to it, on a site where most pages are tested to ship no script at all.
+- Turn Email Address Obfuscation off. It rewrites the e-mail addresses in a page and adds a script of Cloudflare's own to it, and the About page, which shows one, is tested to ship no script at all.
 - Set Browser Cache TTL to "Respect Existing Headers". Its default of four hours replaces a shorter time that the origin gives.
 
 Email Address Obfuscation and Browser Cache TTL are changes from Cloudflare's defaults. Everything in this list is taken from Cloudflare's documentation (read 2026-12-25) and has not been tried.
@@ -114,7 +112,7 @@ It needs Node and the dependencies that `npm ci` installs (see the [prerequisite
 
 ## Rolling back
 
-Where the image came from a registry, going back is starting the version that ran before, from the registry.
+Where the image came from a registry, stop the timer first, or it undoes the step back: it follows `:latest`, which is still the newer image. Then start the version that ran before, from the registry. Start the timer again once a release that is good to run is `:latest`.
 
 Where it was built on the server, to list the tags the machine has:
 
@@ -150,7 +148,7 @@ The compose file sets no limit, so the engine's logging driver decides how much 
 docker info --format '{{.LoggingDriver}}'
 ```
 
-`json-file`, which Docker's documentation gives as the default, does no rotation and keeps everything; `local` keeps about 100 MB for a container. A change of the engine's default reaches only containers made after it. This is from Docker's documentation, read 2026-12-25. The machine that will run the site was not looked at.
+`json-file`, which Docker's documentation gives as the default, does no rotation and keeps everything; `local` keeps about 100 MB for a container. A change of the engine's default reaches only containers made after it. This is from Docker's documentation, read 2026-12-25. What the site's own server is set to do with its logs is not in this repository.
 
 ## How the container is confined
 
