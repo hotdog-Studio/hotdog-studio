@@ -2,7 +2,8 @@
 import type { SiteConfig } from '../lib/site-config-schema';
 
 interface Props {
-  cv: string;
+  /** The CV's path. Without one the button stays in its place, switched off. */
+  cv?: string | undefined;
   email: string;
   links: SiteConfig['links'];
 }
@@ -14,9 +15,15 @@ const { cv, email, links } = Astro.props;
 
 <section aria-labelledby="cv-and-contact-heading">
   <h2 id="cv-and-contact-heading">CV and contact</h2>
-  <a class="button primary" href={cv} download>
-    Download CV
-  </a>
+  {cv === undefined ? (
+    <a class="button primary" role="link" aria-disabled="true">
+      Download CV
+    </a>
+  ) : (
+    <a class="button primary" href={cv} download>
+      Download CV
+    </a>
+  )}
   <ul class="bare-list" role="list">
     <li>
       <a href={`mailto:${email}`}>Email</a>

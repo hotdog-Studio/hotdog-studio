@@ -20,9 +20,13 @@ export const siteConfigSchema = z.object({
   repository: z.httpUrl({ error: WEB_URL_ERROR }),
   // A second "/" or a backslash after the first makes a browser read the value as another host
   // ("//host", "/\host"), so a path on this site starts with a single "/".
-  cv: z.string().regex(/^\/(?![/\\])/, {
-    error: 'Must start with a single "/", such as /cv/thomas-southcott.pdf',
-  }),
+  // Left out while there is no CV: "Download CV" is then no link, and the placeholder gate says so.
+  cv: z
+    .string()
+    .regex(/^\/(?![/\\])/, {
+      error: 'Must start with a single "/", such as /cv/thomas-southcott.pdf',
+    })
+    .optional(),
   openToWork: z
     .object({ enabled: z.boolean(), message: z.string() })
     .superRefine((openToWork, ctx) => {

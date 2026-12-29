@@ -373,6 +373,19 @@
     color: var(--color-bg);
   }
 
+  /*
+   * A button that is switched off, such as "Download CV" while there is no CV: muted, dashed and
+   * unfilled, so that nobody takes it for one that works. It comes after the others to win over them.
+   */
+  .button[aria-disabled='true'],
+  .button[aria-disabled='true']:hover {
+    border: 1px dashed var(--color-text-muted);
+    background: transparent;
+    color: var(--color-text-muted);
+    text-decoration-line: none;
+    cursor: not-allowed;
+  }
+
   /* Keep role="list" where a list uses this, as Safari drops the role from a list with no bullets. */
   .bare-list {
     margin: 0;

@@ -53,6 +53,13 @@ describe('defineSiteConfig', () => {
       defineSiteConfig({ ...valid, openToWork: { enabled: false, message: '' } }).openToWork,
     ).toEqual({ enabled: false, message: '' });
   });
+  it('takes a config with no cv, for a site whose owner has none yet', () => {
+    const without: Partial<SiteConfig> = { ...valid };
+    delete without.cv;
+    const config = defineSiteConfig(without as SiteConfig);
+    expect(config.cv).toBeUndefined();
+    expect(config).toEqual(without);
+  });
   it('rejects a cv path that is not root-relative', () => {
     expect(() => defineSiteConfig({ ...valid, cv: 'cv.pdf' })).toThrow(/cv/);
   });

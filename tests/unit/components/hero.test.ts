@@ -22,6 +22,7 @@ const openToWork: SiteConfig = {
   openToWork: { enabled: true, message: 'Fixture: open to QA automation roles.' },
 };
 const notOpenToWork: SiteConfig = { ...openToWork, openToWork: { enabled: false, message: '' } };
+const noCv: SiteConfig = { ...openToWork, cv: undefined };
 
 const linkWithText = (doc: Document, text: string) =>
   [...doc.querySelectorAll('a')].find((link) => link.textContent === text);
@@ -45,8 +46,30 @@ describe('Hero', () => {
     expect(cv?.hasAttribute('download')).toBe(true);
   });
 
-  it('leaves the CV out when not open to work', async () => {
-    const doc = await renderHtml(Hero, { site: notOpenToWork });
+  // With no CV to give, the words stay where they were, on a link that is switched off.
+  it('keeps "Download CV" in its place as a link that goes nowhere while there is no CV', async () => {
+    const doc = await renderHtml(Hero, { site: noCv });
+    const cv = linkWithText(doc, 'Download CV');
+    expect(cv?.hasAttribute('href')).toBe(false);
+    expect(cv?.hasAttribute('download')).toBe(false);
+    expect(cv?.hasAttribute('tabindex')).toBe(false);
+    expect(cv?.getAttribute('role')).toBe('link');
+    expect(cv?.getAttribute('aria-disabled')).toBe('true');
+    expect(cv?.getAttribute('class')?.split(' ')).toContain('button');
+    expect([...doc.querySelectorAll('.actions a')].map((a) => a.textContent)).toEqual([
+      "See what I've built",
+      'Download CV',
+      'Email me',
+    ]);
+  });
+
+  it.each([
+    ['there is a CV', openToWork],
+    ['there is none', noCv],
+  ])('leaves the CV out when not open to work, whether %s', async (_state, site) => {
+    const doc = await renderHtml(Hero, {
+      site: { ...site, openToWork: { enabled: false, message: '' } },
+    });
     expect(linkWithText(doc, 'Download CV')).toBeUndefined();
   });
 
@@ -63,6 +86,7 @@ describe('Hero', () => {
   it.each([
     ['open to work', openToWork, "See what I've built Download CV Email me"],
     ['not open to work', notOpenToWork, "See what I've built Email me"],
+    ['open to work with no CV', noCv, "See what I've built Download CV Email me"],
   ])('keeps its links apart in plain text while %s', async (_state, site, links) => {
     const doc = await renderHtml(Hero, { site });
     expect(doc.body.textContent.replace(/\s+/g, ' ')).toContain(links);

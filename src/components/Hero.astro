@@ -16,11 +16,16 @@ const { site } = Astro.props;
     <a class="button primary" href="/products">
       See what I've built
     </a>{' '}
-    {site.openToWork.enabled && (
-      <a class="button" href={site.cv} download>
-        Download CV
-      </a>
-    )}{' '}
+    {site.openToWork.enabled &&
+      (site.cv === undefined ? (
+        <a class="button" role="link" aria-disabled="true">
+          Download CV
+        </a>
+      ) : (
+        <a class="button" href={site.cv} download>
+          Download CV
+        </a>
+      ))}{' '}
     <a class="button" href={`mailto:${site.email}`}>
       Email me
     </a>

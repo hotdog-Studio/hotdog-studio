@@ -96,7 +96,7 @@ Astro keeps what it has parsed from the content files between runs. It parses a 
 The site's words live in two places:
 
 - `src/content/` holds the product pages (`src/content/products/`, one Markdown file each, named by its address under `/products`, with the product's screenshots in a folder of the same name beside it), the side projects (`src/content/side-projects/`, one Markdown file each, named by its address under `/side-projects`, with any screenshots in a folder of the same name beside it, and `src/content/case-studies/`, one Markdown file for each side project that has a write-up, named by its address under `/side-projects` too) and the About page (`src/content/about.md`: the work history, the skills and the education and certificates in its front matter, the bio in its body).
-- `src/site.config.ts` holds your name, job title, tagline, pitch, email, links (which the footer lists, Open Macro Builder and AIM among them), CV path, the repository's address (`repository`, which `/quality` links to when no results were published with a build) and the open-to-work banner.
+- `src/site.config.ts` holds your name, job title, tagline, pitch, email, links (which the footer lists, Open Macro Builder and AIM among them), CV path, the repository's address (`repository`, which `/quality` links to when no results were published with a build) and the open-to-work banner. A site without a CV leaves `cv` out: "Download CV" then stands where it stood as a link that is switched off, and [`npm run check:placeholders`](#placeholders) says that no CV is set.
 
 When you write a case study:
 
@@ -403,7 +403,7 @@ npm run image:candidate
 npm run test:prod
 ```
 
-Until the CV is in, the last of them fails at its `links` stage unless it is given `-- --allow-placeholders` (see [Placeholders](#placeholders)).
+While `cv` names a file that is not in the build, the last of them fails at its `links` stage unless it is given `-- --allow-placeholders` (see [Placeholders](#placeholders)).
 
 Run all three with one `BUILD_NUMBER` and `GIT_COMMIT`, or with neither. After any change to `dist/` or `docker/`, run them again from `npm run image:candidate`. The checks compare the files in the container with those in `dist/` and `docker/nginx/`, so an image made before a change to either fails them. A change to `docker/Dockerfile` alone is not seen, so build the image again after one.
 
@@ -472,11 +472,11 @@ Deploying is described in the [deploy notes](deploy/README.md).
 
 ## Placeholders
 
-Some of the site's words and files are still to come from its owner. `npm run check:placeholders` reads every page of `dist/` for the texts that were left for him: `TODO(thomas)`, the unfinished LinkedIn address (`linkedin.com/in/TODO`) and a scaffold's `<!-- prompt:` comment. It also names a file that the site links to and the build lacks, which today is the CV: `cv` in `src/site.config.ts` gives its address, and the file goes at that path under `public/`. It needs a real build and no Docker, and it writes `reports/placeholders.json`.
+Some of the site's words and files are still to come from its owner. `npm run check:placeholders` reads every page of `dist/` for the texts that were left for him: `TODO(thomas)`, the unfinished LinkedIn address (`linkedin.com/in/TODO`) and a scaffold's `<!-- prompt:` comment. It also names a file that the site links to and the build lacks, and it counts a site with no CV. Of the CV it says one of two things: while `src/site.config.ts` has no `cv`, "Download CV" is not a link and the gate says that no CV is set; when there is a CV, put the PDF in `public/cv/` and set `cv` to its path, `/cv/<name>.pdf`, and the gate fails while the file is not there. It needs a real build and no Docker, and it writes `reports/placeholders.json`.
 
 It fails today, and is meant to until that content is in.
 
-The link to the missing CV is also a broken link, so `npm run test:prod` fails its `links` stage for it too. `npm run test:prod -- --allow-placeholders` lets a link to that file through: the link gate names it, counts it and does not fail for it. The flag lets nothing else through, neither another broken link nor another stage, and CI never passes it.
+A link to a CV that is not there is also a broken link, so `npm run test:prod` fails its `links` stage for it too. `npm run test:prod -- --allow-placeholders` lets a link to that file through: the link gate names it, counts it and does not fail for it. The flag lets nothing else through, neither another broken link nor another stage, and CI never passes it.
 
 ## The quality summary
 
@@ -568,7 +568,7 @@ docker image ls --filter dangling=true --filter label=org.opencontainers.image.t
 
 It removes `reports/` before the first of them, so that no report of an earlier run can stand in for a gate that this one did not reach. So when it passes, the reports are those of one whole run that passed, and its last line names the release image it made, which has that name only because its test passed. It turns off the telemetry of Astro and Cypress for every step.
 
-`npm run verify -- --allow-placeholders` changes two things. The flag is handed to `test:prod`, `quality:summary`, `image:release` and `test:release`, and the run carries on past a `check:placeholders` that failed. No other step may fail. It says so loudly, first and last, and the image is tagged `-placeholders`. CI never passes the flag. Until the CV is in, a run without it stops at `npm run test:prod`, and with the CV in and a placeholder left on a page, it stops at `npm run check:placeholders`.
+`npm run verify -- --allow-placeholders` changes two things. The flag is handed to `test:prod`, `quality:summary`, `image:release` and `test:release`, and the run carries on past a `check:placeholders` that failed. No other step may fail. It says so loudly, first and last, and the image is tagged `-placeholders`. CI never passes the flag. While there is no CV, or a placeholder is left on a page, a run without it stops at `npm run check:placeholders`; while `cv` names a file that is not in the build, it stops sooner, at `npm run test:prod`.
 
 With no `PHOTOS_DIR`, or a blank one, it builds the real site with the fixture photos and says so loudly, first and last: that image is not one to deploy. One build is refused instead, before any step: without the flag and with a `BUILD_NUMBER` that is a number, the image would be tagged `latest`, so set `PHOTOS_DIR` or leave `BUILD_NUMBER` unset. A `PHOTOS_DIR` that names this checkout's own `fixtures/photos` is refused for that build too. A copy of the fixture photos in another folder is not recognised, and is taken as your own photos would be.
 

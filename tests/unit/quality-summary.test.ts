@@ -80,9 +80,9 @@ describe('each gate, read from its report', () => {
     }));
     expect(lighthouseGate(measured, 0)).toEqual(row('lighthouse'));
     expect(containerGate(counts(21))).toEqual(row('container'));
-    expect(placeholdersGate({ pagesRead: 15, findings: [], missingFiles: [] })).toEqual(
-      row('placeholders'),
-    );
+    expect(
+      placeholdersGate({ pagesRead: 15, findings: [], missingFiles: [], noCv: false }),
+    ).toEqual(row('placeholders'));
   });
 
   it('calls a gate whose report is not there missing, never passed', () => {
@@ -152,11 +152,21 @@ describe('each gate, read from its report', () => {
         pagesRead: 15,
         findings: [{ page: 'index.html', marker: 'TODO(thomas)', count: 1 }],
         missingFiles: [],
+        noCv: false,
       }),
     ],
     [
       'a file the site links to that is not in the build',
-      placeholdersGate({ pagesRead: 15, findings: [], missingFiles: ['/cv/a-cv.pdf'] }),
+      placeholdersGate({
+        pagesRead: 15,
+        findings: [],
+        missingFiles: ['/cv/a-cv.pdf'],
+        noCv: false,
+      }),
+    ],
+    [
+      'a site with no CV',
+      placeholdersGate({ pagesRead: 15, findings: [], missingFiles: [], noCv: true }),
     ],
   ])('fails for %s', (_what, gate) => expect(gate.status).toBe('failed'));
 

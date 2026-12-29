@@ -23,6 +23,7 @@ function run(): number {
       placeholdersIn(page, readFileSync(`${BUILD}/${page}`, 'utf8')),
     ),
     missingFiles: missingFiles(BUILD, site),
+    noCv: site.cv === undefined,
   };
   mkdirSync(dirname(REPORT), { recursive: true });
   writeFileSync(REPORT, `${JSON.stringify(report, null, 2)}\n`);

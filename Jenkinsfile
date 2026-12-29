@@ -11,8 +11,9 @@
 // regression -> Real build -> Candidate image -> Gates against the candidate -> Placeholders -> Quality summary
 // -> Release image -> Release test -> Push (main, and only when PUSH is ticked) -> Deploy (main, and only when
 // DEPLOY is ticked). A stage that fails stops the build. CI never passes --allow-placeholders, so no release
-// image is built while a placeholder is left on the site: until then a build stops at the gates against the
-// candidate, where the link gate fails on the CV, and with the CV in place at Placeholders.
+// image is built while a placeholder is left on the site, or there is no CV: until then a build stops at
+// Placeholders, or, while the site links to a CV that is not in the build, at the gates against the candidate,
+// where the link gate fails on it.
 //
 // WHERE THE STAGES RUN: on the default node, which needs the Docker command line, with its Compose plugin for
 // Deploy, and nothing else: no Node and no browser. Every npm stage runs inside one container of the CI image

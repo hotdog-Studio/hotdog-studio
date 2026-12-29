@@ -35,12 +35,27 @@ describe('the placeholder gate', () => {
     expect(missingFiles(build, site)).toEqual([]);
   });
 
+  it('has no file to miss for a site with no CV', () => {
+    expect(missingFiles(build, {})).toEqual([]);
+  });
+
+  it('counts a site with no CV as one more placeholder, and says what that leaves', () => {
+    const report = { pagesRead: 3, findings: [], missingFiles: [], noCv: true };
+    expect([placeholderCount(report), placeholderProblems(report)]).toEqual([
+      1,
+      [
+        'no CV is set, so "Download CV" is not a link: put the PDF in public/cv/ and set cv in src/site.config.ts',
+      ],
+    ]);
+  });
+
   it('fails for a placeholder, for a missing file, and for a build with no page in it, and passes a clean build', () => {
     const finding = { page: 'index.html', marker: 'TODO(thomas)', count: 2 };
     const report = {
       pagesRead: 3,
       findings: [finding, { ...finding, page: 'about/index.html', count: 1 }],
       missingFiles: ['/cv/a-cv.pdf'],
+      noCv: false,
     };
     expect([placeholderCount(report), placeholderProblems(report)]).toEqual([
       4,
@@ -50,10 +65,9 @@ describe('the placeholder gate', () => {
         '/cv/a-cv.pdf is linked from the site and is not in the build',
       ],
     ]);
-    expect(placeholderProblems({ pagesRead: 0, findings: [], missingFiles: [] })).toEqual([
-      'read no page',
-    ]);
-    expect(placeholderProblems({ pagesRead: 3, findings: [], missingFiles: [] })).toEqual([]);
+    const none = { findings: [], missingFiles: [], noCv: false };
+    expect(placeholderProblems({ ...none, pagesRead: 0 })).toEqual(['read no page']);
+    expect(placeholderProblems({ ...none, pagesRead: 3 })).toEqual([]);
   });
 
   it('refuses a folder with no page in it, or one that is not there', () => {

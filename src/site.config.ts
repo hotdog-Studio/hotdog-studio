@@ -19,7 +19,8 @@ export default defineSiteConfig({
     aim: 'https://github.com/hotdog-Studio/aim',
   },
   repository: 'https://github.com/hotdog-Studio/hotdog-studio',
-  cv: '/cv/thomas-southcott-cv.pdf',
+  // No CV yet, so "Download CV" is not a link. When there is one, put the PDF in public/cv/ and set
+  // `cv` here to its path, /cv/<name>.pdf.
   openToWork: {
     enabled: true,
     message:

@@ -34,6 +34,24 @@ describe('ContactSection', () => {
     expect(cv?.classList.contains('primary')).toBe(true);
   });
 
+  it('keeps the button, switched off, while there is no CV, and the links beside it', async () => {
+    const doc = await renderHtml(ContactSection, { email: contact.email, links: contact.links });
+    const buttons = [...doc.querySelectorAll('a.button')];
+    expect(buttons.map((button) => button.textContent?.trim())).toEqual(['Download CV']);
+    const [cv] = buttons;
+    expect(cv?.hasAttribute('href')).toBe(false);
+    expect(cv?.hasAttribute('download')).toBe(false);
+    expect(cv?.hasAttribute('tabindex')).toBe(false);
+    expect(cv?.getAttribute('role')).toBe('link');
+    expect(cv?.getAttribute('aria-disabled')).toBe('true');
+    expect(cv?.classList.contains('primary')).toBe(true);
+    expect([...doc.querySelectorAll('ul a[href]')].map((a) => a.textContent?.trim())).toEqual([
+      'Email',
+      'GitHub',
+      'LinkedIn',
+    ]);
+  });
+
   it('links Email, GitHub and LinkedIn after it, in that order, and nothing else', async () => {
     const doc = await renderHtml(ContactSection, contact);
     const links = [...doc.querySelectorAll('ul a')];
