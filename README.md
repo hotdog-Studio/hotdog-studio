@@ -1,5 +1,8 @@
 # hotdog.studio
 
+[![Latest release](https://img.shields.io/github/v/release/hotdog-Studio/hotdog-studio)](https://github.com/hotdog-Studio/hotdog-studio/releases)
+[![Browser tests](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fhotdog.studio%2Fquality%2Fsummary.json&query=%24.gates%5B%2A%5D.detail.pending%5E.tests&label=browser%20tests)](https://hotdog.studio/quality)
+
 The source of [hotdog.studio](https://hotdog.studio), Thomas Southcott's portfolio. It is a static [Astro](https://astro.build) site of product pages, side projects, an About page, photography albums and a public quality report, built to be evidence for its own message: the repository carries a real test suite and quality gates. The design is in the [design spec](docs/superpowers/specs/2026-10-14-hotdog-studio-portfolio-design.md), as changed since by the designs for the [Cypress tests](docs/superpowers/specs/2026-12-24-cypress-e2e-design.md), the [product pages](docs/superpowers/specs/2026-12-24-product-pages-design.md), the [About page and side projects](docs/superpowers/specs/2026-12-25-about-and-side-projects-design.md) and the [remaining pages, the container and the gates](docs/superpowers/specs/2026-12-25-finishing-design.md).
 
 ## Prerequisites
@@ -38,6 +41,7 @@ The source of [hotdog.studio](https://hotdog.studio), Thomas Southcott's portfol
 | `npm run test:prod`          | Starts the candidate as `deploy/docker-compose.yml` confines the site, on `127.0.0.1:8088`, runs the container, accessibility, smoke, link, privacy and Lighthouse gates against it and removes it. It needs Docker and Chrome. See [The container](#the-container). |
 | `npm run check:placeholders` | Fails while a page of `dist/` holds what was left for the owner, or a file the site links to is not there. Run `npm run build` first. See [Placeholders](#placeholders).                                                                                             |
 | `npm run quality:summary`    | Writes `reports/quality/summary.json`, the file that `/quality` draws, from what the gates left under `reports/`, and fails unless every gate passed. See [The quality summary](#the-quality-summary).                                                               |
+| `npm run github:release`     | Publishes the GitHub release of `VERSION` with the reports under `reports/`. The Jenkinsfile runs it after a release. It needs a token and what [its comment](scripts/ci/github-release.ts) lists. See [What is posted to GitHub](#what-is-posted-to-github).        |
 | `npm run image:release`      | Builds the release image: the candidate of the same build, with the summary of a run that passed. Its name ends `-untested` until its test has passed. It needs Docker. See [The release image](#the-release-image).                                                 |
 | `npm run test:release`       | Starts the release image as `npm run test:prod` starts the candidate, checks what it has over the candidate and removes the container. An image that passes is given its release names. It needs Docker.                                                             |
 | `npm run verify`             | Runs every step of the CI contract after the install, in order, and stops at the first that fails. It needs Docker, Chrome and Firefox. See [`verify`](#verify).                                                                                                     |
@@ -77,6 +81,22 @@ git push origin v0.1.0
 
 The number shows in the build's name, the git tag, the registry's tag, the image's `org.opencontainers.image.version` label and the footer of every page (`v0.2.0 · abc1234`).
 
+## What is posted to GitHub
+
+The tests run on a Jenkins that nobody outside can open, so it posts their results here, where the repository is. Nothing that it posts names that Jenkins or links to it.
+
+**A release.** Every version that [the Jenkinsfile](#the-jenkinsfile) releases gets a GitHub release on its tag, named `hotdog.studio v<version>`. It holds a table of the gates of that build with their figures, the commits since the tag before with a link that compares the two, and one file, `hotdog-studio-v<version>-test-reports.tar.gz`: the JUnit XML files, Lighthouse's HTML reports, the results of the accessibility, smoke, link, photo-privacy and placeholder checks as JSON, the [quality summary](#the-quality-summary) and a `README.txt` that says what each is. No screenshots. `npm run github:release` (`scripts/ci/github-release.ts`) makes it, in the CI container.
+
+It is the **notice** of a release and not the release: the git tag and the image are. So nothing about it fails a build or takes anything back. A credential that is missing or refused skips it, with a line in the log that says which, and any other failure makes the build unstable. Running it again replaces the body and the file.
+
+**The guard.** Before anything is sent, every text is searched for a name on a tailnet, an address of a private network, the Jenkins' host name and a path with a user's name. A hit in a report keeps the file back, and a hit in the body keeps the whole release back. Either makes the build unstable, and the log says which file and which kind of thing, never the text itself.
+
+**The commit status** `jenkins`, the tick or the cross beside a commit, is posted for every build that checked one out. A success says `v0.2.0: every gate passed`, or `every gate passed, nothing released` (the weekly run, and another branch). An unstable build counts as a success and says that it is unstable, because every gate passed. A failure says `stopped at: <stage>`, and a build that was stopped is an error. It links to the GitHub release where the build made one.
+
+**The credential.** The Jenkins global `HOTDOG_STUDIO_GITHUB_CREDENTIALS_ID` names a "Username with password" credential: a GitHub user and a token that may write the repository's releases and commit statuses (of a fine-grained token, read and write of "Contents" and of "Commit statuses"). Only the token is used. Without the global nothing is asked of GitHub: the log says so, and the build goes on.
+
+**The badges** at the top show the latest release, and the number of browser tests of the build that the live site runs, from its `/quality/summary.json`. shields.io runs no filter, so the query cannot ask for the gate by its `id`: it takes the figure from the gate that counts pending tests, which the browser tests alone do. `tests/unit/readme-badges.test.ts` holds that no other gate has such a count.
+
 ## The Jenkinsfile
 
 The `Jenkinsfile` at the root of the repository runs every step of the [CI order](#ci-order) inside [the CI image](#the-ci-image) and, for a build of `main`, releases what passed. Its comment says what its stages are and where they run. It copies the checkout into its container by way of a file, so that a `tar` which fails stops the build, and it looks three times for what a stopped stage left on the build's network: the two safeguards that `npm run in-image` has in its own way.
@@ -94,8 +114,9 @@ The job has no parameters. Its settings are Jenkins globals, of which only the f
 - `HOTDOG_STUDIO_REGISTRY_REPO`, the repository there, `hotdogstudio/hotdog-studio` when unset.
 - `HOTDOG_STUDIO_NTFY_URL`, an ntfy topic that is told of a build that fails, is stopped or is unstable, and of the first that passes after one.
 - `HOTDOG_STUDIO_GIT_CREDENTIALS_ID`, the checkout's credential, for where the pipeline may not read it from the job.
+- `HOTDOG_STUDIO_GITHUB_CREDENTIALS_ID`, the credential that posts [to GitHub](#what-is-posted-to-github). Without it there is no GitHub release and no commit status.
 
-It uses two credentials: the job's own SSH checkout credential, which must be allowed to push a tag, and `ntfy-ci-token`, a secret text with the token for the topic.
+It uses three credentials: the job's own SSH checkout credential, which must be allowed to push a tag; `ntfy-ci-token`, a secret text with the token for the topic; and the one that `HOTDOG_STUDIO_GITHUB_CREDENTIALS_ID` names.
 
 The job keeps the results of its last thirty builds and the reports of the last five. Lighthouse's HTML reports are in the `reports/` folder that it archives. No plugin publishes them.
 
