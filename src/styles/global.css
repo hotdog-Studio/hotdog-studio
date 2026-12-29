@@ -226,10 +226,10 @@
     outline-offset: 2px;
   }
 
-  /* Hidden until it takes focus, but still read out and reachable with Tab. Once shown, it lies over
-     the header (36), which stays in view. */
+  /* Hidden until it takes focus, but still read out and reachable with Tab. Once shown, it is in the
+     window wherever the page stands, over the header (36). */
   .skip-link {
-    position: absolute;
+    position: fixed;
     inset-block-start: 0.75rem;
     inset-inline-start: var(--gutter);
     z-index: 37;

@@ -229,9 +229,13 @@ function enhance(holder: Element): void {
     if (!paged()) return;
     const asked = askedFor(target);
     if (!asked) {
-      // Such as a link in the header, which is in view wherever the page is. The browser's own scroll
-      // to it may have ended the move all the same, so the page goes on to where that was bound.
-      if (goesOn !== undefined) go(goesOn);
+      // Such as a link in the header, or the skip link: in view wherever the page is. The browser's
+      // own scroll to it may have ended the move all the same, so the page goes on to where that was
+      // bound. What holds the shelves takes the focus when the skip link is followed, and the browser
+      // jumps to its top. The page is taken there too: a jump during a smooth scroll can leave Chrome
+      // short of its place, or still on the old way.
+      if (goesOn === undefined) return;
+      go(target.contains(holder) ? (pageStops(layout())[0] ?? 0) : goesOn);
       return;
     }
     const { seen, stop, index } = asked;

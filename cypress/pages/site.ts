@@ -222,6 +222,22 @@ export function onTopAt(y: number): Cypress.Chainable<string> {
   return cy.document().then((page) => whatIsAt(page, page.documentElement.clientWidth / 2, y));
 }
 
+/** Whether all of the skip link, as it is shown with the focus, is in the window. */
+export function skipLinkInWindow(): Cypress.Chainable<boolean> {
+  return skipLink().then(($link) => {
+    const { x, y, width, height } = read.box($link);
+    const page = $link[0]?.ownerDocument.documentElement;
+    if (!page) throw new Error('The skip link is on no page');
+    return (
+      width > 1 &&
+      x >= 0 &&
+      y >= 0 &&
+      x + width <= page.clientWidth &&
+      y + height <= page.clientHeight
+    );
+  });
+}
+
 /** Whether a pointer at the middle of the skip link is on it, and not on something over it. */
 export function skipLinkOnTop(): Cypress.Chainable<boolean> {
   return skipLink().then(($link) => {

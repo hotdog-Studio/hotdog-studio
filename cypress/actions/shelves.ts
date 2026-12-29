@@ -142,6 +142,21 @@ export function focusOneAndAsThePageMovesAnother(
 }
 
 /**
+ * A notch down, and two frames later something done to `target`, with the page on its way: the focus
+ * given to it, or its link followed, as Enter does.
+ */
+export function notchAndAsThePageMoves(
+  act: 'focus' | 'click',
+  target: Cypress.Chainable<JQuery<HTMLElement>>,
+): void {
+  target.then(($element) => {
+    notch(1, 1000);
+    letFramesPass();
+    cy.then(() => $element[0]?.[act]());
+  });
+}
+
+/**
  * What a browser tells a page when its window loses the focus and has it again: the window's `blur`,
  * and then `focusin` from what has the focus. Without the first it is a move of the focus.
  */

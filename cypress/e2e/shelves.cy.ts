@@ -422,6 +422,29 @@ describe('The shelves of the home page', () => {
     restsAt(SHELF_IDS[SIDE]);
   });
 
+  // It comes before the header, at the very top of the document.
+  it('show the skip link in the window when it takes the focus while the page is on its way', () => {
+    open();
+    shelvesActions.notchAndAsThePageMoves('focus', sitePage.skipLink());
+    siteActions.letThePageComeToRest();
+    sitePage.skipLink().should('have.focus');
+    sitePage.skipLinkInWindow().should('equal', true);
+    restsAt(SHELF_IDS[PRODUCTS]);
+  });
+
+  // It gives the focus to what holds the shelves, and the browser jumps to the top of that.
+  it('stay at their top for the skip link followed while the page is on its way', () => {
+    open();
+    siteActions.focus(sitePage.skipLink());
+    shelvesActions.watchMoves();
+    shelvesActions.notchAndAsThePageMoves('click', sitePage.skipLink());
+    sitePage.main().should('have.focus');
+    // Chrome's own jump may fall short, as it has a smooth scroll to break off.
+    shelvesPage.lastMove().its('top').should('equal', 0);
+    siteActions.letThePageComeToRest();
+    sitePage.scrolled().should('equal', 0);
+  });
+
   // The same with the keys themselves. cy.press() cannot send them in WebKit.
   it(
     'come to the stop of a shelf that Tab goes into and on within before the page is there',
