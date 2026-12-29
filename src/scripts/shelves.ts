@@ -174,7 +174,8 @@ function enhance(holder: Element): void {
   // from its cache may be in a window of another size.
   addEventListener('pageshow', ({ persisted }) => {
     if (persisted) forget();
-    else jumped();
+    // This comes after the images: what the visitor has done meanwhile stands.
+    else if (pages.idle()) jumped();
     later(true);
   });
 

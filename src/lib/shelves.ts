@@ -30,8 +30,11 @@ export type Layout = {
 const FITS_PX = 0.5;
 // A stop this close is where the page is already.
 const HERE_PX = 4;
-// Less than this is no scroll at all, and a page this close to where a scroll was bound is there.
+// Less than this is no scroll at all.
 const SCROLL_PX = 1;
+// A page this close to where a scroll was bound is there. The page's end is its height less the
+// window's, two rounded numbers, so on a screen scaled to 125% it can rest more than a pixel off.
+const ARRIVED_PX = 2;
 // The header ends the lead above where a shelf rests, so a shelf a few pixels high of its place is
 // still seen whole, and so is one a pixel under the bar.
 const ABOVE_PX = 8;
@@ -247,7 +250,11 @@ export function pager() {
      * under way. A scroll that another replaced may say so too, with the page still on its way.
      */
     ends(here: number): boolean {
-      return target === undefined || Math.abs(here - target) <= SCROLL_PX;
+      return target === undefined || Math.abs(here - target) <= ARRIVED_PX;
+    },
+    /** Whether no move is under way and nothing has been led to. */
+    idle(): boolean {
+      return target === undefined && led === undefined;
     },
     /**
      * Asks for the page at `to`, when it is at `here`: a step of the wheel, the rail or the focus.

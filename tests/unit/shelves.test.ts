@@ -493,6 +493,10 @@ describe('a move under way', () => {
   it.each([
     ['where it was bound', 836, true],
     ['a pixel short of there, as a zoomed page rests', 835.2, true],
+    // The end of a page is its height less the window's, two rounded numbers: on a screen scaled to
+    // 125% the page can rest that far from it.
+    ['a pixel and a half short of there', 834.5, true],
+    ['three pixels short of there', 833, false],
     ['on its way there', 612, false],
     ['somewhere else', 0, false],
   ])('is ended by the end of a scroll %s: %s', (_where, here, ends) => {
@@ -578,6 +582,18 @@ describe('a shelf led to by a light or the focus', () => {
     pages.reset();
     expect(pages.leads(0)).toBeUndefined();
     expect(pages.leads(1095)).toBeUndefined();
+  });
+
+  // What the opening address names gives way to what the visitor has done while the page loaded.
+  it.each<[string, (pages: ReturnType<typeof pager>) => unknown, boolean]>([
+    ['nothing has happened', () => undefined, true],
+    ['a move is under way', (pages) => pages.go(453, 0), false],
+    ['a light or the focus has led somewhere', (pages) => pages.lead(1, 453), false],
+    ['a move is over that led nowhere', (pages) => [pages.go(453, 0), pages.ended(true)], true],
+  ])('says whether the visitor has moved on: %s', (_when, happen, idle) => {
+    const pages = pager();
+    happen(pages);
+    expect(pages.idle()).toBe(idle);
   });
 
   // A link within the page, followed on the page: the browser jumps, and that ends a move.
