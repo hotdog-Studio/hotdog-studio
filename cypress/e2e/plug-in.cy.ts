@@ -2,7 +2,7 @@
 // once the cartridge is in.
 import * as albumActions from '../actions/album';
 import * as chromeActions from '../actions/chrome';
-import * as deckActions from '../actions/deck';
+import * as clockActions from '../actions/clock';
 import * as homeActions from '../actions/home';
 import * as plugInActions from '../actions/plug-in';
 import * as siteActions from '../actions/site';
@@ -33,7 +33,7 @@ const EJECT = {
 
 /** A page with its cartridge in, ready to be left when the test says. */
 function openAndSettle(path: string): void {
-  deckActions.takeClock();
+  clockActions.takeClock();
   siteActions.visit(path);
   slotBarActions.finishWayIn();
   plugInActions.watchForLeaving();
@@ -60,9 +60,9 @@ describe("Leaving an entry's page", () => {
       cartridgeIsClearOfTheBar();
       // The link is followed a moment after the cartridge is out, and not before.
       plugInActions.finishEject();
-      deckActions.passTime(59);
+      clockActions.passTime(59);
       plugInPage.leavingBegan().should('eq', false);
-      deckActions.passTime(1);
+      clockActions.passTime(1);
       plugInPage.leavingBegan().should('eq', true);
       sitePage.address().should('eq', to);
     });
@@ -72,9 +72,9 @@ describe("Leaving an entry's page", () => {
     openAndSettle(PRODUCT);
     plugInActions.holdEjectAsItStarts();
     siteActions.followNavLink('Photos');
-    deckActions.passTime(1199);
+    clockActions.passTime(1199);
     plugInPage.leavingBegan().should('eq', false);
-    deckActions.passTime(1);
+    clockActions.passTime(1);
     plugInPage.leavingBegan().should('eq', true);
     sitePage.address().should('eq', '/photos');
   });
@@ -95,22 +95,22 @@ describe("Leaving an entry's page", () => {
     siteActions.followNavLink('Side projects');
     plugInPage.lastClickWasLeftToTheBrowser().should('eq', false);
     plugInPage.ejects().should('have.length', 1);
-    deckActions.passTime(1200);
+    clockActions.passTime(1200);
     sitePage.address().should('eq', '/photos');
   });
 
   it('puts a page that is still here 5 seconds after asking for its address back as it was', () => {
     openAndSettle(PRODUCT);
     plugInActions.followNavLinkThatGoesNowhere('Photos');
-    deckActions.passTime(1200);
+    clockActions.passTime(1200);
     sitePage.address().should('eq', '/photos#main');
     // The leave is over: the next click is the browser's, and the cartridge is not taken out twice.
     plugInActions.watchNextClick();
     siteActions.followNavLink('Side projects');
     plugInPage.lastClickWasLeftToTheBrowser().should('eq', true);
-    deckActions.passTime(4999);
+    clockActions.passTime(4999);
     slotBarPage.plugged().should('eq', false);
-    deckActions.passTime(1);
+    clockActions.passTime(1);
     slotBarPage.plugged().should('eq', true);
     plugInPage.ejects().should('deep.equal', []);
     // Nothing is played again: the cartridge is in, the light on and the content there.
@@ -177,11 +177,11 @@ describe("Leaving an entry's page", () => {
     slotBarPage.lightColour().should('eq', ON);
     plugInPage.seen().its('content').should('eq', 1);
     // The leave was called off with it: its timers do nothing, and the next click is a new one.
-    deckActions.passTime(1200);
+    clockActions.passTime(1200);
     plugInPage.leavingBegan().should('eq', false);
     siteActions.followNavLink('Photos');
     plugInPage.ejects().should('deep.equal', [EJECT]);
-    deckActions.passTime(1200);
+    clockActions.passTime(1200);
     sitePage.address().should('eq', '/photos');
   });
 
