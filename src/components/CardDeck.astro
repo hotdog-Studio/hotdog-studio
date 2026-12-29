@@ -5,6 +5,7 @@
 // what the stage shows behind it; src/styles/deck.css draws them all. The shelf's title line holds
 // the deck's heading, and what the `end` slot is given at its far end.
 import '../styles/deck.css';
+import PlugIn from './PlugIn.astro';
 import ShelfLine from './ShelfLine.astro';
 
 interface Props {
@@ -33,6 +34,7 @@ const headingId = `${id}-heading`;
     class:list={['deck', 'shelf', { 'deck--pile': layout === 'pile' }]}
     data-deck
     data-shelf
+    data-plug-stage
   >
     <ShelfLine no={no} of={of}>
       <h2 id={headingId}>{heading}</h2>
@@ -49,6 +51,7 @@ const headingId = `${id}-heading`;
     {count > 1 && <p class="deck-status" role="status" data-deck-status></p>}
   </section>
 )}
+{count > 0 && <PlugIn />}
 
 <script>
   import '../scripts/card-deck';

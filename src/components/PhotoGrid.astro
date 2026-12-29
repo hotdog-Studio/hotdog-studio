@@ -24,7 +24,9 @@ const row = layout === 'row';
   aria-label={label}
 >
   {items.map((item, index) => (
-    <li>
+    // A polaroid of the row sends its album's cartridge (scripts/plug-in.ts). One of an album's
+    // page opens in the viewer, and goes nowhere.
+    <li data-plug-card={row ? '' : undefined}>
       <Polaroid
         item={item}
         sizes={row ? LATEST_SIZES : collageSizes(item.photo)}

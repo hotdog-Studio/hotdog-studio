@@ -8,9 +8,11 @@ interface Props {
   loading: 'eager' | 'lazy';
   /** The classes that say how the picture looks: a thumbnail, unless a caller draws it another way. */
   class?: string;
+  /** Low for one that is fetched with the page and is not seen on it. */
+  priority?: 'low' | undefined;
 }
 
-const { photo, sizes, loading, class: look = 'thumbnail' } = Astro.props;
+const { photo, sizes, loading, class: look = 'thumbnail', priority } = Astro.props;
 ---
 
 <picture>
@@ -22,6 +24,7 @@ const { photo, sizes, loading, class: look = 'thumbnail' } = Astro.props;
     height={photo.height}
     alt={photo.alt}
     loading={loading}
+    fetchpriority={priority}
     decoding="async"
     class={`${look} ${placeholderClass(photo.id)}`}
   />

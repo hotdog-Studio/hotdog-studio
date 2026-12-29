@@ -1,13 +1,11 @@
 ---
-import Cartridge from '../../components/Cartridge.astro';
+import AlbumCartridge from '../../components/AlbumCartridge.astro';
 import Lightbox from '../../components/Lightbox.astro';
 import PhotoGrid from '../../components/PhotoGrid.astro';
-import ThumbnailPicture from '../../components/ThumbnailPicture.astro';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import { withHues, type CartHue } from '../../lib/cartridge';
 import { loadPhotoManifest } from '../../lib/photo-manifest';
 import {
-  collageSizes,
   coverPhoto,
   formatAlbumDate,
   formatPhotoCount,
@@ -43,23 +41,7 @@ const cover = coverPhoto(album);
   description={album.description ?? `${album.title}: ${photosFrom(album)}`}
   image={{ src: largestWebp(cover), alt: cover.alt }}
 >
-  <Cartridge
-    slot="cartridge"
-    front
-    hue={hue}
-    emblem="camera"
-    title={album.title}
-    kind={month}
-    badge={count}
-  >
-    <ThumbnailPicture
-      slot="picture"
-      photo={cover}
-      sizes={collageSizes(cover)}
-      loading="lazy"
-      class="shot cover-photo"
-    />
-  </Cartridge>
+  <AlbumCartridge slot="cartridge" album={album} hue={hue} loading="lazy" />
   <div class="stack">
     <header class="stack">
       <h1>{album.title}</h1>

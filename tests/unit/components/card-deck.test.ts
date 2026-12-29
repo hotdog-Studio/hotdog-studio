@@ -103,4 +103,12 @@ describe('CardDeck', () => {
     const doc = await render({ count });
     expect(doc.querySelectorAll('[hidden], [style]')).toHaveLength(0);
   });
+
+  // What the plug-in reads of a list of cards, and the script that reads it.
+  it('says that it is a list of cards, and loads the script that sends a card’s cartridge', async () => {
+    const doc = await render();
+    expect(doc.querySelector('section')?.hasAttribute('data-plug-stage')).toBe(true);
+    const scripts = [...doc.querySelectorAll('script')].map((script) => script.getAttribute('src'));
+    expect(scripts).toContainEqual(expect.stringContaining('/PlugIn.astro'));
+  });
 });

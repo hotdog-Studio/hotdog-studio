@@ -62,4 +62,11 @@ describe('ShelfList', () => {
     const doc = await render();
     expect(doc.querySelectorAll('[style]')).toHaveLength(0);
   });
+
+  it('says that its list is one of cards, and loads the script that sends their cartridges', async () => {
+    const doc = await render();
+    expect(doc.querySelector('ul.cart-shelves')?.hasAttribute('data-plug-stage')).toBe(true);
+    const scripts = [...doc.querySelectorAll('script')].map((script) => script.getAttribute('src'));
+    expect(scripts).toContainEqual(expect.stringContaining('/PlugIn.astro'));
+  });
 });

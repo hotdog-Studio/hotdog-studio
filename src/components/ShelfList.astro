@@ -3,6 +3,7 @@
 // shelf for each entry (the slot's items, CartShelf.astro), and the rail at the side. With nothing
 // to list it has the title and the line alone. It is a page of shelves, so the engine moves it
 // (src/scripts/shelves.ts).
+import PlugIn from './PlugIn.astro';
 import ShelfRail from './ShelfRail.astro';
 import '../styles/page-title.css';
 import '../styles/shelves.css';
@@ -26,12 +27,13 @@ const { title, count, lights } = Astro.props;
     </p>
   </div>
   {count > 0 && (
-    <ul class="cart-shelves bare-list" role="list">
+    <ul class="cart-shelves bare-list" role="list" data-plug-stage>
       <slot />
     </ul>
   )}
 </div>
 {count > 0 && <ShelfRail lights={lights} />}
+{count > 0 && <PlugIn />}
 
 <style>
   .list-head {

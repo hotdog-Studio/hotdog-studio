@@ -113,4 +113,12 @@ describe('PhotoGrid', () => {
         .filter((name) => name.startsWith('data-') && !name.startsWith('data-astro-')),
     ).toEqual([]);
   });
+
+  it('says of each polaroid of a row that it is a card, and of an album’s page nothing', async () => {
+    const cards = async (layout: 'row' | 'collage') => {
+      const doc = await renderHtml(PhotoGrid, { items: lightboxItems(makeAlbum()), layout });
+      return doc.querySelectorAll('li[data-plug-card]').length;
+    };
+    expect([await cards('row'), await cards('collage')]).toEqual([3, 0]);
+  });
 });

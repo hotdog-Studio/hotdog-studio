@@ -1,9 +1,14 @@
 ---
 // The third shelf of the home page: the newest album's photos as a row of polaroids. The shelf's
-// title line holds the heading, and what the `end` slot is given at its far end.
+// title line holds the heading, and what the `end` slot is given at its far end. After the row, not
+// drawn until a polaroid is clicked, stands the album's cartridge: the plug-in
+// (scripts/plug-in.ts) sends it to the slot in the polaroid's place.
+import type { CartHue } from '../lib/cartridge';
 import { latestItems } from '../lib/photos';
 import type { Album } from '../lib/photos-schema';
+import AlbumCartridge from './AlbumCartridge.astro';
 import PhotoGrid from './PhotoGrid.astro';
+import PlugIn from './PlugIn.astro';
 import ShelfLine from './ShelfLine.astro';
 
 interface Props {
@@ -11,17 +16,61 @@ interface Props {
   /** This shelf's number, and how many shelves there are. */
   no: number;
   of: number;
+  /** The colour of the album's place among the albums, newest first. */
+  hue: CartHue;
 }
 
-const { album, no, of } = Astro.props;
+const { album, no, of, hue } = Astro.props;
 ---
 
-<section id="latest-photos" class="shelf" aria-labelledby="latest-photos-heading" data-shelf>
+<section
+  id="latest-photos"
+  class="shelf"
+  aria-labelledby="latest-photos-heading"
+  data-shelf
+  data-plug-stage
+>
   <ShelfLine no={no} of={of}>
     <h2 id="latest-photos-heading">Latest photos</h2>
     <slot name="end" slot="end" />
   </ShelfLine>
   <div class="shelf-stage">
     <PhotoGrid items={latestItems(album)} layout="row" />
+    <div class="plug-carrier" aria-hidden="true" data-plug-carrier>
+      <div class="plug-carrier-mini">
+        <AlbumCartridge album={album} hue={hue} loading="eager" priority="low" />
+      </div>
+    </div>
   </div>
 </section>
+<PlugIn />
+
+<style>
+  .plug-carrier {
+    display: none;
+  }
+
+  /*
+   * In the card a cartridge is sent for: over its middle, smaller than a deck's, and shrinking
+   * towards its foot as it flies.
+   */
+  :global([data-plug-card]) > .plug-carrier {
+    position: absolute;
+    inset: 50% auto auto 50%;
+    z-index: 7;
+    display: block;
+    translate: -50% -50%;
+    transform-origin: 50% 100%;
+    filter: drop-shadow(0 0.75rem 0.75rem rgb(0 0 0 / 0.35));
+  }
+
+  .plug-carrier-mini {
+    inline-size: 23rem;
+    zoom: 0.62;
+  }
+
+  .plug-carrier-mini :global(.cart),
+  .plug-carrier-mini :global(.cart-face) {
+    transition: none;
+  }
+</style>

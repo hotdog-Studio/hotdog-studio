@@ -24,7 +24,7 @@ const products = withHues(await getVisibleProducts()).map(({ item, hue }) => ({
   hue,
 }));
 const sideProjects = withHues(await getSideProjectItems());
-const newest = (await loadPhotoManifest({ dev: import.meta.env.DEV })).albums[0];
+const newest = withHues((await loadPhotoManifest({ dev: import.meta.env.DEV })).albums)[0];
 
 // The shelves the page has, from the top down: a list with nothing in it has none.
 const shelves = [
@@ -107,7 +107,12 @@ const numberOf = (id: string): number => shelves.findIndex((shelf) => shelf.id =
       ))}
     </CardDeck>
     {newest && (
-      <LatestPhotos album={newest} no={numberOf('latest-photos')} of={shelves.length}>
+      <LatestPhotos
+        album={newest.item}
+        hue={newest.hue}
+        no={numberOf('latest-photos')}
+        of={shelves.length}
+      >
         <a slot="end" class="shelf-all" href="/photos">
           All photos
         </a>

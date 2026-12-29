@@ -5,6 +5,7 @@
 import { MORE_SIZES, withHues, type CartEmblem, type CartEntry } from '../lib/cartridge';
 import CartPicture from './CartPicture.astro';
 import Cartridge from './Cartridge.astro';
+import PlugIn from './PlugIn.astro';
 
 interface Props {
   id: string;
@@ -24,14 +25,15 @@ const others = withHues(entries).filter(({ item }) => item.href !== own);
 ---
 
 {others.length > 0 && (
-  <section aria-labelledby={headingId}>
+  <section aria-labelledby={headingId} data-plug-stage>
     <h2 id={headingId}>{heading}</h2>
     <ul class="cart-more bare-list" role="list">
       {others.map(({ item, hue }) => (
-        <li class="cart-more-item">
+        <li class="cart-more-item" data-plug-card>
           <Cartridge
             href={item.href}
             front
+            flyer
             hue={hue}
             emblem={emblem}
             title={item.name}
@@ -50,6 +52,7 @@ const others = withHues(entries).filter(({ item }) => item.href !== own);
         </li>
       ))}
     </ul>
+    <PlugIn />
   </section>
 )}
 

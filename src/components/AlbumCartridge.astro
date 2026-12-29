@@ -1,0 +1,40 @@
+---
+// An album's cartridge, its A side alone: its cover, title, month, count and camera. It is drawn in
+// the slot of the album's own page, and sent there for a polaroid of the home page.
+import type { CartHue } from '../lib/cartridge';
+import { collageSizes, coverPhoto, formatAlbumDate, formatPhotoCount } from '../lib/photos';
+import type { Album } from '../lib/photos-schema';
+import Cartridge from './Cartridge.astro';
+import ThumbnailPicture from './ThumbnailPicture.astro';
+
+interface Props {
+  album: Album;
+  /** The colour of the album's place among the albums, newest first. */
+  hue: CartHue;
+  /** Eager where the cartridge is not drawn at first and its picture must be there when it is. */
+  loading: 'eager' | 'lazy';
+  priority?: 'low' | undefined;
+}
+
+const { album, hue, loading, priority } = Astro.props;
+const cover = coverPhoto(album);
+---
+
+<Cartridge
+  front
+  hue={hue}
+  emblem="camera"
+  title={album.title}
+  kind={formatAlbumDate(album.date)}
+  badge={formatPhotoCount(album.photos.length)}
+>
+  {/* At the width the cover's own polaroid is asked for on the album's page: one file for both. */}
+  <ThumbnailPicture
+    slot="picture"
+    photo={cover}
+    sizes={collageSizes(cover)}
+    loading={loading}
+    priority={priority}
+    class="shot cover-photo"
+  />
+</Cartridge>

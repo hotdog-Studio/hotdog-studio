@@ -11,6 +11,6 @@ interface Props {
 const { index, count } = Astro.props;
 ---
 
-<li class="deck-card" data-deck-card data-pos={deckPosition(index, 0, count)}>
+<li class="deck-card" data-deck-card data-plug-card data-pos={deckPosition(index, 0, count)}>
   <slot />
 </li>

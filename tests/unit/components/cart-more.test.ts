@@ -109,4 +109,15 @@ describe('CartMore', () => {
     const doc = await render();
     expect(doc.querySelectorAll('[style]')).toHaveLength(0);
   });
+
+  it('says which list it is, which are its cards and what of each flies', async () => {
+    const doc = await render();
+    expect(doc.querySelector('section')?.hasAttribute('data-plug-stage')).toBe(true);
+    expect(items(doc).every((item) => item.hasAttribute('data-plug-card'))).toBe(true);
+    const flyers = items(doc).map((item) => item.querySelector('[data-plug-flyer]')?.className);
+    expect(flyers).toHaveLength(3);
+    expect(flyers.every((name) => name?.split(' ').includes('cart'))).toBe(true);
+    const scripts = [...doc.querySelectorAll('script')].map((script) => script.getAttribute('src'));
+    expect(scripts).toContainEqual(expect.stringContaining('/PlugIn.astro'));
+  });
 });

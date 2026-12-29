@@ -217,4 +217,10 @@ describe('Cartridge', () => {
     const doc = await render();
     expect(doc.querySelectorAll('[hidden], [style]')).toHaveLength(0);
   });
+
+  it('is marked as what flies only where its caller says so', async () => {
+    const marked = async (flyer: boolean) =>
+      (await render({ flyer })).querySelector('.cart')?.hasAttribute('data-plug-flyer');
+    expect([await marked(true), await marked(false)]).toEqual([true, false]);
+  });
 });

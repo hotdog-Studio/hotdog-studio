@@ -32,9 +32,21 @@ interface Props {
   kind?: string | undefined;
   /** The fact drawn as the site's source badge, on the right. */
   badge?: string | undefined;
+  /** Whether it is what flies to the slot, of a card that stays where it is (scripts/plug-in.ts). */
+  flyer?: boolean;
 }
 
-const { href, title, hue, emblem, front = false, titleCopy = false, kind, badge } = Astro.props;
+const {
+  href,
+  title,
+  hue,
+  emblem,
+  front = false,
+  titleCopy = false,
+  kind,
+  badge,
+  flyer = false,
+} = Astro.props;
 
 // Drawn here, and not only asked for: a page may give the slot and put nothing in it.
 const picture = Astro.slots.has('picture') ? await Astro.slots.render('picture') : '';
@@ -43,7 +55,11 @@ const linked = href !== undefined;
 const Root = linked ? 'article' : 'div';
 ---
 
-<Root class:list={['cart', { 'link-card': linked, 'cart--flat': flat }]} data-hue={hue}>
+<Root
+  class:list={['cart', { 'link-card': linked, 'cart--flat': flat }]}
+  data-hue={hue}
+  data-plug-flyer={flyer ? '' : undefined}
+>
   <div class="cart-face cart-a">
     <CartTop emblem={emblem} />
     <div class="cart-label">

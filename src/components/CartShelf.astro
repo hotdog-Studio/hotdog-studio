@@ -55,7 +55,7 @@ const {
 const loading = no <= 2 ? 'eager' : 'lazy';
 ---
 
-<li class="shelf cart-shelf" data-shelf id={rowId(href)}>
+<li class="shelf cart-shelf" data-shelf data-plug-card id={rowId(href)}>
   <ShelfLine no={no} of={of}>
     <h2>
       <a href={href}>{name}</a>
@@ -66,7 +66,16 @@ const loading = no <= 2 ? 'eager' : 'lazy';
     </span>
   </ShelfLine>
   <div class="shelf-stage cart-shelf-stage" data-hue={hue}>
-    <Cartridge front titleCopy hue={hue} emblem={emblem} title={name} kind={kind} badge={badge}>
+    <Cartridge
+      front
+      titleCopy
+      flyer
+      hue={hue}
+      emblem={emblem}
+      title={name}
+      kind={kind}
+      badge={badge}
+    >
       {cover && (
         <CartPicture
           slot="picture"

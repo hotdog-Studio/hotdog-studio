@@ -210,4 +210,12 @@ describe('the type of CartShelf', () => {
     const both: Given = { ...entry, cover, photo };
     expect([covered, photographed, bare, both]).toHaveLength(4);
   });
+
+  // The cartridge goes to the slot, and the shelf stays where it is.
+  it('is a card whose cartridge is what flies', async () => {
+    const doc = await render();
+    expect(doc.querySelector('li')?.hasAttribute('data-plug-card')).toBe(true);
+    expect(doc.querySelectorAll('[data-plug-flyer]')).toHaveLength(1);
+    expect(doc.querySelector('[data-plug-flyer]')?.classList.contains('cart')).toBe(true);
+  });
 });

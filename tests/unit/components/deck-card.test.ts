@@ -30,4 +30,9 @@ describe('DeckCard', () => {
     expect(doc.querySelectorAll('li.deck-card > article')).toHaveLength(1);
     expect(doc.querySelectorAll('[hidden], [inert], [aria-hidden], [style]')).toHaveLength(0);
   });
+
+  it('says that it is a card a cartridge can be sent from', async () => {
+    const doc = await render(0, 3);
+    expect(doc.querySelector('li')?.hasAttribute('data-plug-card')).toBe(true);
+  });
 });
