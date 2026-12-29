@@ -489,6 +489,17 @@ describe('a move under way', () => {
     expect(pages.bound()).toBeUndefined();
   });
 
+  // Chrome drops a smooth scroll to where one was bound that the browser has just stopped, as it does
+  // when something takes the focus, until it has drawn the frame of that stop.
+  it('has the page follow the focus a frame later while it is under way', () => {
+    const pages = pager();
+    expect(pages.followsIn()).toBe(1);
+    pages.go(836, 453);
+    expect(pages.followsIn()).toBe(2);
+    pages.ended(true);
+    expect(pages.followsIn()).toBe(1);
+  });
+
   // A scroll that another replaced is said to have ended too, with the page still on its way.
   it.each([
     ['where it was bound', 836, true],

@@ -224,19 +224,26 @@ function enhance(holder: Element): void {
     later(false);
   };
 
+  const followIn = (frames: number, target: Element): void => {
+    following = requestAnimationFrame(() => {
+      if (frames > 1) followIn(frames - 1, target);
+      else follow(target);
+    });
+  };
+
   // Elements do not send their blur up to the window, so this is the window losing the focus.
   addEventListener('blur', () => pages.away(document.activeElement));
 
   // Only focus that shows. A press of the mouse or a finger on a link focuses it too, before the
   // click is made: moving then would slide the link from under the pointer. A browser scrolls to what
   // takes the focus after it has said so, which would end a scroll of ours begun at once: so the page
-  // is asked at the next frame, for whatever took the focus last.
+  // is asked at a frame after that (`followsIn`), for whatever took the focus last.
   document.addEventListener('focusin', ({ target }) => {
     if (pages.back(target)) return;
     if (!(target instanceof Element) || !target.matches(':focus-visible')) return;
     pages.drop();
     cancelAnimationFrame(following);
-    following = requestAnimationFrame(() => follow(target));
+    followIn(pages.followsIn(), target);
   });
 
   lights.forEach((light, index) => {

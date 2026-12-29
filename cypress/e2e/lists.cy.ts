@@ -335,8 +335,6 @@ describe('The lists', () => {
         for (const [index, name] of names.entries()) {
           if (index > 0) siteActions.pressTab();
           listPage.focusedShelf().should('eq', name);
-          // The next press waits for the page to be still, as a visitor who reads the shelf does.
-          listPage.still();
           listPage.wholeShelf(name).should('eq', true);
           listPage.outlines(name).should('deep.equal', { shelf: 'solid', link: 'none' });
         }

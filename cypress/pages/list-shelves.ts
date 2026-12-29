@@ -250,24 +250,6 @@ export function outlines(name: string): Cypress.Chainable<{ shelf: string; link:
   });
 }
 
-/** Waits until the page has stayed where it is for twenty frames: no move of it is under way. */
-export function still(): Cypress.Chainable<number> {
-  return cy.window().then(
-    (page) =>
-      new Cypress.Promise<number>((resolve) => {
-        let at = page.scrollY;
-        let frames = 0;
-        const look = (): void => {
-          frames = page.scrollY === at ? frames + 1 : 0;
-          at = page.scrollY;
-          if (frames < 20) page.requestAnimationFrame(look);
-          else resolve(at);
-        };
-        page.requestAnimationFrame(look);
-      }),
-  );
-}
-
 /** Whether a shelf is drawn whole between the lead and the bar. */
 export function wholeShelf(name: string): Cypress.Chainable<boolean> {
   return reading(shelf(name), (item) => {

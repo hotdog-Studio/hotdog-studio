@@ -246,6 +246,15 @@ export function pager() {
       return target;
     },
     /**
+     * How many frames after something has taken the focus the page is to follow it. The browser's own
+     * scroll to that comes before the first, and stops a move under way. Until that frame is drawn,
+     * Chrome drops a smooth scroll to where the stopped one was bound, and the page would stay between
+     * two stops: so with a move under way it is the second.
+     */
+    followsIn(): 1 | 2 {
+      return target === undefined ? 1 : 2;
+    },
+    /**
      * Whether the browser's word that a scroll has ended, with the page at `here`, ends the move
      * under way. A scroll that another replaced may say so too, with the page still on its way.
      */
