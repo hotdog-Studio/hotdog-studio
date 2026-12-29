@@ -106,10 +106,10 @@ describe('Product', () => {
         expect(text.width + 24, 'the text').to.be.at.most(held.link.width);
         // WebKit writes a failed picture's text only above its mark, which it draws in the middle
         // of the box, 16 pixels tall in a border of 1. A line has to fit above it, and the mark has
-        // to begin under the 20 pixels that are shown.
+        // to begin under the 21 pixels that the clip leaves.
         const above = (text.room - 18) / 2;
         expect(above, 'room for the line above the mark').to.be.at.least(text.fontHeight);
-        expect(above, 'the mark, under the cut').to.be.at.least(20);
+        expect(above, 'the mark, under the cut').to.be.at.least(21);
       });
     });
   });
