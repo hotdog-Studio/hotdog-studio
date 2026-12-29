@@ -138,8 +138,10 @@ function measure(flyer: HTMLElement, slot: Element): PlugMove {
   const whole = band?.closest('.cart');
   const share =
     band && whole ? band.getBoundingClientRect().height / whole.getBoundingClientRect().height : 0;
-  // How large it is drawn against how large it is laid out: its zoom, and its shelf's scale.
-  return plugMove(box, slot.getBoundingClientRect(), share, box.width / flyer.offsetWidth);
+  // How large it is drawn against how large it is laid out: its zoom, and its shelf's scale. Not by
+  // offsetWidth, which counts whole pixels, and in WebKit is one out for a zoomed cartridge.
+  const laid = Number.parseFloat(getComputedStyle(flyer).width);
+  return plugMove(box, slot.getBoundingClientRect(), share, box.width / laid);
 }
 
 // Where the page is scrolled to, kept with its history entry: Back finds it there, also where the
