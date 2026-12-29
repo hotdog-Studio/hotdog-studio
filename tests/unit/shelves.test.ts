@@ -449,10 +449,12 @@ describe('when a move is over', () => {
     let now = 0;
     let here = 0;
     let scroll: { from: number; to: number; at: number } | undefined;
-    let due: number | undefined;
+    // As the script does it: a timer, and where the pager asks for one a frame after that, both given
+    // up for the next word of the move.
+    let due: { at: number; drawn: boolean } | undefined;
     const hear = (what: Parameters<typeof pages.overIn>[0]) => {
-      const wait = pages.overIn(what, here);
-      if (wait !== undefined) due = now + wait;
+      const over = pages.overIn(what, here);
+      if (over) due = { at: now + over.ms, drawn: over.drawn };
     };
     const step = (way: Way | 0) => {
       const to = way === 0 ? undefined : nextStop(STOPS, here, way);
@@ -462,7 +464,7 @@ describe('when a move is over', () => {
       hear('asked');
     };
     const draw = () => {
-      if (!scroll || now === scroll.at || (now - scroll.at) % frame !== 0) return;
+      if (!scroll || now === scroll.at || now % frame !== 0) return;
       const { from, to, at } = scroll;
       const share = Math.min(1, (now - at) / lasts);
       here = from + (to - from) * share;
@@ -474,7 +476,11 @@ describe('when a move is over', () => {
       if (now === home) scroll = { from: here, to: 0, at: now };
       if (notches.includes(now)) step(pages.wheel(now, 100));
       draw();
-      if (now === due) step(pages.ended(true));
+      // What a frame has scrolled is said before its callbacks are called.
+      if (due && now >= due.at && (!due.drawn || (now > due.at && now % frame === 0))) {
+        due = undefined;
+        step(pages.ended(true));
+      }
     }
     return began;
   }
@@ -502,9 +508,20 @@ describe('when a move is over', () => {
 
   it.each([
     ['says when a scroll has ended', true, 660],
-    ['does not', false, 750],
+    ['does not', false, 800],
   ])('takes no move for over between two slow frames, in a browser that %s', (_, saysEnd, next) => {
     expect(begun([0, 250], { lasts: 600, frame: 100, saysEnd })).toEqual([0, next]);
+  });
+
+  // Further apart than the page has to be still for: the move ends at the first frame that has not
+  // scrolled, and not at the timer.
+  it.each([
+    [200, true, 1260],
+    [400, true, 1260],
+    [200, false, 1400],
+    [400, false, 1600],
+  ])('nor between frames %ims apart, the end being said: %s', (frame, saysEnd, next) => {
+    expect(begun([0, 250], { lasts: 1200, frame, saysEnd })).toEqual([0, next]);
   });
 
   it('takes no move for over while the page still scrolls, however long that takes', () => {
@@ -513,14 +530,14 @@ describe('when a move is over', () => {
 
   // The page at 453 has been asked for 836.
   it.each([
-    ['1400ms after it was asked for, should the page never scroll', 'asked', 453, 1400],
-    ['60ms after it was asked for, where the page is already', 'asked', 836, 60],
-    ['150ms after the page last scrolled', 'scroll', 612, 150],
-    ['60ms after the scroll there has ended', 'scrollend', 836, 60],
-  ] as const)('is %s', (_when, what, here, wait) => {
+    ['1400ms after it was asked for, should the page never scroll', 'asked', 453, 1400, false],
+    ['60ms after it was asked for, where the page is already', 'asked', 836, 60, false],
+    ['150ms after the page last scrolled, and a frame', 'scroll', 612, 150, true],
+    ['60ms after the scroll there has ended', 'scrollend', 836, 60, false],
+  ] as const)('is %s', (_when, what, here, ms, drawn) => {
     const pages = pager();
     pages.go(836, 453);
-    expect(pages.overIn(what, here)).toBe(wait);
+    expect(pages.overIn(what, here)).toEqual({ ms, drawn });
   });
 
   it('is nothing to wait for with no move under way', () => {

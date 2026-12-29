@@ -123,16 +123,25 @@ function enhance(holder: Element): void {
 
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   let release: number | undefined;
+  // The frame that must be drawn with nothing heard of the move, where one must (`overIn`).
+  let drawn = 0;
+  const hold = (): void => {
+    window.clearTimeout(release);
+    cancelAnimationFrame(drawn);
+  };
   const rested = (): void => {
     const way = pages.ended(paged());
     if (way !== 0) step(way);
   };
   // Each word of the move under way puts off its end, or brings it near.
   const heard = (what: Parameters<typeof pages.overIn>[0]): void => {
-    const wait = pages.overIn(what, scrollY);
-    if (wait === undefined) return;
-    window.clearTimeout(release);
-    release = window.setTimeout(rested, wait);
+    const over = pages.overIn(what, scrollY);
+    if (!over) return;
+    hold();
+    release = window.setTimeout(() => {
+      if (over.drawn) drawn = requestAnimationFrame(rested);
+      else rested();
+    }, over.ms);
   };
   const go = (to: number): void => {
     if (plugging() || !pages.go(to, scrollY)) return;
@@ -158,7 +167,7 @@ function enhance(holder: Element): void {
   let following = 0;
   // A page that is left, or comes back from the browser's cache, has no move under way or to make.
   const forget = (): void => {
-    window.clearTimeout(release);
+    hold();
     cancelAnimationFrame(following);
     pages.reset(document.activeElement);
   };

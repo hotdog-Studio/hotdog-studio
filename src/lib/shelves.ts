@@ -267,17 +267,22 @@ export function pager() {
     },
     /**
      * In how many ms the move under way is over if nothing more is heard of it: from when it was
-     * `asked` for, or from a `scroll` or `scrollend` of the page, which is at `here`. Undefined where
-     * that says nothing about its end: with no move under way, and for the end of a scroll that
-     * another replaced, which may be said with the page still on its way.
+     * `asked` for, or from a `scroll` or `scrollend` of the page, which is at `here`. `drawn` says
+     * that a frame must then be drawn too with nothing heard: a machine may take longer than that
+     * from one frame to the next, and a page still on its way says so before a frame's callbacks.
+     * Undefined where that says nothing about its end: with no move under way, and for the end of a
+     * scroll that another replaced, which may be said with the page still on its way.
      */
-    overIn(what: 'asked' | 'scroll' | 'scrollend', here: number): number | undefined {
+    overIn(
+      what: 'asked' | 'scroll' | 'scrollend',
+      here: number,
+    ): { ms: number; drawn: boolean } | undefined {
       if (target === undefined) return undefined;
-      if (what === 'scroll') return STILL_MS;
+      if (what === 'scroll') return { ms: STILL_MS, drawn: true };
       const off = Math.abs(here - target);
       // A scroll to where the page is already may end with nothing said.
-      if (what === 'asked') return off < SCROLL_PX ? SETTLE_MS : GIVE_UP_MS;
-      return off <= ARRIVED_PX ? SETTLE_MS : undefined;
+      if (what === 'asked') return { ms: off < SCROLL_PX ? SETTLE_MS : GIVE_UP_MS, drawn: false };
+      return off <= ARRIVED_PX ? { ms: SETTLE_MS, drawn: false } : undefined;
     },
     /** Whether no move is under way and nothing has been led to. */
     idle(): boolean {
