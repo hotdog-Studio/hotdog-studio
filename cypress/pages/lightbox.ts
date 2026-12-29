@@ -88,7 +88,7 @@ export function buttonNames(): Cypress.Chainable<string[]> {
 export type Drawn = { width: number; height: number; room: { width: number; height: number } };
 
 // The box of the <img> is the room: `object-fit` says how the picture is drawn inside it, from the
-// size the browser takes the picture to be. Not a number until the picture is there.
+// size the browser takes the picture to be. The drawn size is 0 until the picture is there.
 export function drawn(): Cypress.Chainable<Drawn> {
   return read.reading(image(), (found) => {
     const img = found as HTMLImageElement;

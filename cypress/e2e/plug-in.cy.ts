@@ -186,6 +186,7 @@ describe("Leaving an entry's page", () => {
     slotBarActions.finishWayIn();
     productActions.openScreenshot(1);
     lightboxPage.counter().should('have.text', '1 / 3');
+    slotBarPage.lightColour().should('eq', ON);
     slotBarPage.plugged().should('eq', true);
     plugInPage.ejects().should('deep.equal', []);
     lightboxActions.close();

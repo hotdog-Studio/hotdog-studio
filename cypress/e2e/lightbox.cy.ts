@@ -11,7 +11,7 @@ describe('Lightbox', () => {
   it('opens on click with the photo, its counter and caption', () => {
     albumActions.visit('album-newer');
     albumActions.openPhoto(1);
-    lightboxPage.dialog().should('be.visible');
+    lightboxPage.dialog().should('be.visible').and('have.attr', 'aria-label', 'Photo viewer');
     lightboxPage.image().should('have.attr', 'alt', 'Fixture: a mustard gradient');
     lightboxPage.counter().should('have.text', '1 / 3');
     lightboxPage.caption().should('have.text', 'Fixture caption one.');
