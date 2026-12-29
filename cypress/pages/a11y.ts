@@ -171,10 +171,10 @@ function shelvesInView(page: Window): HTMLElement[] {
 }
 
 /**
- * The words that have too little contrast in the introduction and the shelves that are in view, with
- * the page as it is shown, motion and all. axe judges them, and what it cannot decide counts as
- * failing while it lies between the header and the bar, but for the cards of the decks and the
- * polaroids: theirs is worked out from the colours (pages/contrast.ts).
+ * The words that have too little contrast between the header and the bar, in the introduction and the
+ * shelves that are in view, with the page as it is shown, motion and all. axe judges them, and what it
+ * cannot decide counts as failing, but for the cards of the decks and the polaroids: theirs is worked
+ * out from the colours (pages/contrast.ts). What is behind the header or the bar cannot be read.
  */
 export function faintWordsInView(): Cypress.Chainable<string[]> {
   const options: RunOptions = {
@@ -185,19 +185,21 @@ export function faintWordsInView(): Cypress.Chainable<string[]> {
     const page = element.ownerDocument.defaultView;
     if (!page) return true;
     const { top, bottom } = element.getBoundingClientRect();
+    const header = page.document.querySelector('header.site-header');
     const style = page.getComputedStyle(page.document.documentElement);
     return (
-      bottom > Number.parseFloat(style.scrollPaddingTop) &&
+      bottom > (header?.getBoundingClientRect().bottom ?? 0) &&
       top < page.innerHeight - Number.parseFloat(style.scrollPaddingBottom)
     );
   };
+  const shows = ({ element }: NodeResult): boolean => !element || between(element);
   return look((page) => ({ include: shelvesInView(page) }), options).then(
     ({ violations, incomplete }) => {
-      const failed = violations.flatMap((result) => result.nodes);
+      const failed = violations.flatMap((result) => result.nodes).filter(shows);
       const undecided = incomplete
         .flatMap((result) => result.nodes)
         .filter(({ element }) => !element?.closest('[data-deck-card], .polaroid'))
-        .filter(({ element }) => !element || between(element));
+        .filter(shows);
       const said = [...failed, ...undecided].map(
         (node) => `${node.target.join(' ')}: ${summary(node) ?? reasons(node)}`,
       );

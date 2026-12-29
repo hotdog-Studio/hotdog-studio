@@ -1,5 +1,6 @@
 // A page of shelves: where it rests, which shelf it is on, what its rail says and how large its
 // stages are drawn.
+import { settled } from '../support/settled';
 import type { Noted } from '../support/shelf-notes';
 import * as read from './read';
 import * as sitePage from './site';
@@ -85,6 +86,12 @@ const lead = (page: Window): number =>
 const bar = (page: Window): number =>
   pixels(page.getComputedStyle(page.document.documentElement).scrollPaddingBottom);
 const end = (page: Window): number => page.document.documentElement.scrollHeight - page.innerHeight;
+// The room a shelf has: the window less the stuck header and the bar, which is what `--z` is worked
+// out from. The scroll padding above holds `--lead` too.
+const room = (page: Window): number => {
+  const header = page.document.querySelector('header.site-header');
+  return page.innerHeight - (header?.getBoundingClientRect().bottom ?? 0) - bar(page);
+};
 
 const stopOf = (element: Element, page: Window): number => {
   const top = element.getBoundingClientRect().top + page.scrollY;
@@ -116,10 +123,10 @@ export function scrolled(): Cypress.Chainable<number> {
   return cy.window().its('scrollY');
 }
 
-/** A shelf's height as a share of the room between the header's lead and the bar. */
+/** A shelf's height as a share of the room between the header and the bar. */
 export function shareOfTheRoom(name: ShelfName): Cypress.Chainable<number> {
   return measure(`#${SHELF_IDS[name]}`, (element, page) => {
-    return element.getBoundingClientRect().height / (page.innerHeight - lead(page) - bar(page));
+    return element.getBoundingClientRect().height / room(page);
   });
 }
 
@@ -152,20 +159,20 @@ export function showsInFull(
 export function shareWithItsGap(name: ShelfName): Cypress.Chainable<number> {
   return measure(`#${SHELF_IDS[name]}`, (element, page) => {
     const gap = pixels(page.getComputedStyle(element.parentElement as Element).rowGap);
-    return (
-      (element.getBoundingClientRect().height + gap) / (page.innerHeight - lead(page) - bar(page))
-    );
+    return (element.getBoundingClientRect().height + gap) / room(page);
   });
 }
 
 /**
- * How much room the cards of a deck that show have, in pixels: between their title line and the
- * highest of them, and between the lowest and the next shelf. Less than nothing is a card that lies
- * over a line. `cutBelow` says whether the stage would cut off a card that reached past its foot.
+ * How much room the cards of a deck that show have, in pixels, once nothing is moving: between their
+ * title line and the highest of them, and between the lowest and the next shelf. Less than nothing is
+ * a card that lies over a line. `cutBelow` says whether the stage would cut off a card that reached
+ * past its foot.
  */
 export function roomRoundTheCards(
   name: ShelfName,
 ): Cypress.Chainable<{ underTheLine: number; aboveTheNext: number; cutBelow: boolean }> {
+  cy.window().then((page) => settled(page));
   return cy.getOne<HTMLElement>(`#${SHELF_IDS[name]}`).then(($shelf) => {
     const holder = $shelf[0];
     const line = holder?.querySelector('.shelf-line')?.getBoundingClientRect();

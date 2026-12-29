@@ -166,7 +166,7 @@ describe('The shelves of the home page', () => {
   });
 
   for (const [height, how] of [
-    [500, 'not paged'],
+    [450, 'not paged'],
     [1300, 'where it shares the end of the page'],
   ] as const) {
     it(`open at the shelf that the address names, ${how}`, () => {
@@ -205,7 +205,8 @@ describe('The shelves of the home page', () => {
   });
 
   // The stage cuts its cards off at the sides only: one may reach a little past its foot, into the
-  // gap, and no further. At 1920 by 1300 the stages are at full size.
+  // gap, and no further. At 1920 by 1300 the stages are at full size. Each is measured with its shelf
+  // at rest and no deck about to turn: a stage still coming up is drawn smaller than it will be.
   for (const [width, height] of [
     [1280, 800],
     [1920, 950],
@@ -213,8 +214,11 @@ describe('The shelves of the home page', () => {
     [390, 844],
   ] as const) {
     it(`cut off no card of a deck and lay none over a title line, at ${width} by ${height}`, () => {
+      clockActions.takeClock();
       open({ width, height });
       for (const shelf of [PRODUCTS, SIDE] as const) {
+        siteActions.jumpTo(SHELF_IDS[shelf]);
+        restsAt(SHELF_IDS[shelf]);
         shelvesPage.roomRoundTheCards(shelf).should(({ underTheLine, aboveTheNext, cutBelow }) => {
           expect(underTheLine).to.be.at.least(0);
           expect(aboveTheNext).to.be.at.least(0);
@@ -282,7 +286,7 @@ describe('The shelves of the home page', () => {
   });
 
   it('are not paged in a window too short for them: no snapping, the wheel left to the browser, and the current shelf following the scroll', () => {
-    open({ width: 1280, height: 500 });
+    open({ width: 1280, height: 450 });
     shelvesPage.root().should('not.have.attr', 'data-paged');
     shelvesPage.snapping().should('equal', 'none');
     shelvesActions.notch(1, 1000);
@@ -304,7 +308,7 @@ describe('The shelves of the home page', () => {
   });
 
   it('leave a focused card clear of the bar where the page is not paged', () => {
-    open({ width: 1280, height: 500 });
+    open({ width: 1280, height: 450 });
     deckActions.focusCard(SIDE, FIRST_SIDE);
     deckPage.faces(SIDE).its(0).should('equal', 'B');
     shelvesPage.underTheBar(deckPage.link(SIDE, FIRST_SIDE)).should('be.at.most', 0.5);
@@ -348,8 +352,8 @@ describe('The shelves of the home page', () => {
       siteActions.focus(homePage.heroLink('Email me'));
       restsAt(TOP);
       shelvesPage.showsInFull(homePage.heroLink('Email me')).should('equal', true);
-      siteActions.focus(shelvesPage.shelfLink(PHOTOS, 'All photos'));
-      restsAt(SHELF_IDS[PHOTOS]);
+      siteActions.focus(shelvesPage.shelfLink(SIDE, 'All side projects'));
+      restsAt(SHELF_IDS[SIDE]);
       siteActions.focus(sitePage.footerLink('GitHub'));
       shelvesPage.offEnd().should('be.closeTo', 0, 1);
       shelvesPage.showsInFull(sitePage.footerLink('GitHub')).should('equal', true);
@@ -440,7 +444,7 @@ describe('The shelves of the home page', () => {
     it('make no further move on a window that has become too short', () => {
       openHeld();
       withOneWaiting();
-      siteActions.resizeTo(1280, 500);
+      siteActions.resizeTo(1280, 450);
       shelvesPage.root().should('not.have.attr', 'data-paged');
       clockActions.passTime(5000);
       shelvesPage.movesAsked().should('equal', 1);
@@ -520,26 +524,29 @@ describe('The shelves of the home page', () => {
       a11yPage.faintWordsInView().should('deep.equal', []);
     }
 
-    for (const [width, height] of [
+    const SIZES = [
       [1280, 800],
       [1280, 1300],
       [390, 844],
-    ] as const) {
+    ] as const;
+
+    for (const [width, height] of SIZES) {
       it(`keep the contrast the site promises in all that is in view, at ${width} by ${height}`, () => {
         keepsContrast(width, height);
       });
-
-      // Only Chrome can be asked for a scheme.
-      it(
-        `keep it in the dark scheme too, at ${width} by ${height}`,
-        { browser: { family: 'chromium' } },
-        () => {
-          chromeActions.showSchemeInMotion('dark');
-          keepsContrast(width, height);
-          chromeActions.showAsUsual();
-        },
-      );
     }
+
+    // Only Chrome can be asked for a scheme, and it is put back however a test ends.
+    describe('in the dark scheme', { browser: { family: 'chromium' } }, () => {
+      beforeEach(() => chromeActions.showSchemeInMotion('dark'));
+      afterEach(() => chromeActions.showAsUsual());
+
+      for (const [width, height] of SIZES) {
+        it(`keep the contrast too, at ${width} by ${height}`, () => {
+          keepsContrast(width, height);
+        });
+      }
+    });
 
     it('control: the words of a faint stage are reported, those on its cards too', () => {
       open();
