@@ -3,7 +3,30 @@
 [![Latest release](https://img.shields.io/github/v/release/hotdog-Studio/hotdog-studio)](https://github.com/hotdog-Studio/hotdog-studio/releases)
 [![Browser tests](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fhotdog.studio%2Fquality%2Fsummary.json&query=%24.gates%5B%2A%5D.detail.pending%5E.tests&label=browser%20tests)](https://hotdog.studio/quality)
 
-The source of [hotdog.studio](https://hotdog.studio), Thomas Southcott's portfolio. It is a static [Astro](https://astro.build) site of product pages, side projects, an About page, photography albums and a public quality report, built to be evidence for its own message: the repository carries a real test suite and quality gates. The design is in the [design spec](docs/superpowers/specs/2026-10-14-hotdog-studio-portfolio-design.md), as changed since by the designs for the [Cypress tests](docs/superpowers/specs/2026-12-24-cypress-e2e-design.md), the [product pages](docs/superpowers/specs/2026-12-24-product-pages-design.md), the [About page and side projects](docs/superpowers/specs/2026-12-25-about-and-side-projects-design.md) and the [remaining pages, the container and the gates](docs/superpowers/specs/2026-12-25-finishing-design.md).
+The source of [hotdog.studio](https://hotdog.studio), Thomas Southcott's portfolio: product pages, side projects, an About page, photo albums, and a public report of the tests that each release passed. It is a static [Astro](https://astro.build) site.
+
+It was built with Claude Code, Anthropic's coding assistant, under its owner's direction, and [`docs/superpowers/`](docs/superpowers) is the record of the designs, the plans and the calls that were made.
+
+## What to look at
+
+- **The browser tests**, in [`cypress/`](cypress). The specs assert, the pages read and the actions act, and lint keeps [the three layers](#three-layers) apart. They run in Chrome, Firefox and WebKit.
+- **The unit and component tests**, in [`tests/unit/`](tests/unit), and **the container tests**, in [`tests/container/`](tests/container), which check the image that serves the site.
+- **The gates**, in [`scripts/prod/`](scripts/prod): accessibility, a smoke test, links, photo privacy and Lighthouse, run against the built site in its container. [The container](#the-container) says what each one demands.
+- **The pipeline**, in the [`Jenkinsfile`](Jenkinsfile), which runs every step of the [CI order](#ci-order) and releases what passed.
+- **The report**, at [hotdog.studio/quality](https://hotdog.studio/quality): the results of the run that released the version which is live.
+- **The design documents.** The [design spec](docs/superpowers/specs/2026-10-14-hotdog-studio-portfolio-design.md) came first, and was changed by the designs for the [Cypress tests](docs/superpowers/specs/2026-12-24-cypress-e2e-design.md), the [product pages](docs/superpowers/specs/2026-12-24-product-pages-design.md), the [About page and side projects](docs/superpowers/specs/2026-12-25-about-and-side-projects-design.md) and the [remaining pages, the container and the gates](docs/superpowers/specs/2026-12-25-finishing-design.md).
+
+## Running it
+
+With the [prerequisites](#prerequisites) in place, this builds the site with made-up content and serves it on <http://localhost:4321>:
+
+```
+npm ci
+npm run build:fixtures
+npm run preview:fixtures
+```
+
+[Viewing the site](#viewing-the-site) says how to see the real content, and [Scripts](#scripts) lists every command.
 
 ## Prerequisites
 
@@ -20,33 +43,33 @@ The source of [hotdog.studio](https://hotdog.studio), Thomas Southcott's portfol
 
 ## Scripts
 
-| Script                       | What it does                                                                                                                                                                                                                                                         |
-| ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `npm run dev`                | Processes the photos (drafts included), then starts the Astro dev server on <http://localhost:4321>. Drafts show here and nowhere else. Without `PHOTOS_DIR` it uses the fixture photos.                                                                             |
-| `npm run build`              | Runs `npm run check:content` and `npm run photos`, then builds the real site into `dist/`. Drafts are left out. It needs `PHOTOS_DIR`.                                                                                                                               |
-| `npm run build:fixtures`     | Runs the same build with `SITE_MODE=fixtures`, reading `fixtures/` (photos included) and writing `dist-fixtures/`.                                                                                                                                                   |
-| `npm run photos`             | Runs only the photo pipeline: scans the albums, writes the derivatives to `public/photos/` and the manifest to `src/generated/`. In real mode it needs `PHOTOS_DIR`, and it leaves drafts out (only `npm run dev` includes them).                                    |
-| `npm run fixtures:photos`    | Regenerates the committed fixture photos in `fixtures/photos/`. You rarely need this.                                                                                                                                                                                |
-| `npm run fixtures:products`  | Regenerates the committed fixture screenshots in `fixtures/content/products/` and `fixtures/content/side-projects/`. You rarely need this.                                                                                                                           |
-| `npm run icons`              | Draws `public/apple-touch-icon.png` and `public/og-default.png` from `public/favicon.svg`, and copies it for the header. Run it after changing the icon, or your name in `src/site.config.ts`. The name is drawn in the machine's font, so look before committing.   |
-| `npm run preview:fixtures`   | Serves `dist-fixtures/` on <http://localhost:4321>. Build it first.                                                                                                                                                                                                  |
-| `npm run lint`               | Runs `astro check`, a type check of `cypress/`, ESLint (no warnings allowed) and Prettier's check, then checks the case studies, the products and the side projects.                                                                                                 |
-| `npm run format`             | Rewrites every file with Prettier.                                                                                                                                                                                                                                   |
-| `npm run test:unit`          | Runs the Vitest unit and component tests and writes a JUnit report to `reports/junit/unit.xml`. One file: `npm run test:unit -- tests/unit/<name>.test.ts`.                                                                                                          |
-| `npm run test:e2e`           | Runs the Cypress suite against the fixture build in four passes and writes `reports/junit/e2e-<pass>.<hash>.xml`.                                                                                                                                                    |
-| `npm run e2e:open`           | Serves the fixture build and opens Cypress's interactive runner.                                                                                                                                                                                                     |
-| `npm run test:visual`        | Compares pictures of the fixture build with the committed baselines, in [the CI image](#the-ci-image) whatever the machine. It needs Docker. See [Visual regression](#visual-regression).                                                                            |
-| `npm run test:visual:update` | Makes every baseline again, in the CI image whatever the machine. It needs Docker.                                                                                                                                                                                   |
-| `npm run image:candidate`    | Builds the candidate image from `dist/` and `docker/nginx/`, as `hotdog-studio:<BUILD_NUMBER>-candidate`, or `hotdog-studio:local-candidate` without a build number. Run `npm run build` first. It needs Docker.                                                     |
-| `npm run test:prod`          | Starts the candidate as `deploy/docker-compose.yml` confines the site, on `127.0.0.1:8088`, runs the container, accessibility, smoke, link, privacy and Lighthouse gates against it and removes it. It needs Docker and Chrome. See [The container](#the-container). |
-| `npm run check:placeholders` | Fails while a page of `dist/` holds what was left for the owner, or a file the site links to is not there. Run `npm run build` first. See [Placeholders](#placeholders).                                                                                             |
-| `npm run quality:summary`    | Writes `reports/quality/summary.json`, the file that `/quality` draws, from what the gates left under `reports/`, and fails unless every gate passed. See [The quality summary](#the-quality-summary).                                                               |
-| `npm run github:release`     | Publishes the GitHub release of `VERSION` with the reports under `reports/`. The Jenkinsfile runs it after a release. It needs a token and what [its comment](scripts/ci/github-release.ts) lists. See [What is posted to GitHub](#what-is-posted-to-github).        |
-| `npm run image:release`      | Builds the release image: the candidate of the same build, with the summary of a run that passed. Its name ends `-untested` until its test has passed. It needs Docker. See [The release image](#the-release-image).                                                 |
-| `npm run test:release`       | Starts the release image as `npm run test:prod` starts the candidate, checks what it has over the candidate and removes the container. An image that passes is given its release names. It needs Docker.                                                             |
-| `npm run verify`             | Runs every step of the CI contract after the install, in order, and stops at the first that fails. It needs Docker, Chrome and Firefox. See [`verify`](#verify).                                                                                                     |
-| `npm run in-image`           | Runs a command in [the CI image](#the-ci-image), on a copy of the checkout. It needs Docker.                                                                                                                                                                         |
-| `npm run check:content`      | Checks the current mode's case studies, products and side projects against the content rules and fails on any error.                                                                                                                                                 |
+| Script                       | What it does                                                                                                                                                                                                                                                                                           |
+| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `npm run dev`                | Processes the photos (drafts included), then starts the Astro dev server on <http://localhost:4321>. Drafts show here and nowhere else. Without `PHOTOS_DIR` it uses the fixture photos.                                                                                                               |
+| `npm run build`              | Runs `npm run check:content` and `npm run photos`, then builds the real site into `dist/`. Drafts are left out. It needs `PHOTOS_DIR`.                                                                                                                                                                 |
+| `npm run build:fixtures`     | Runs the same build with `SITE_MODE=fixtures`, reading `fixtures/` (photos included) and writing `dist-fixtures/`.                                                                                                                                                                                     |
+| `npm run photos`             | Runs only the photo pipeline: scans the albums, writes the derivatives to `public/photos/` and the manifest to `src/generated/`. In real mode it needs `PHOTOS_DIR`, and it leaves drafts out (only `npm run dev` includes them).                                                                      |
+| `npm run fixtures:photos`    | Regenerates the committed fixture photos in `fixtures/photos/`. You rarely need this.                                                                                                                                                                                                                  |
+| `npm run fixtures:products`  | Regenerates the committed fixture screenshots in `fixtures/content/products/` and `fixtures/content/side-projects/`. You rarely need this.                                                                                                                                                             |
+| `npm run icons`              | Draws `public/apple-touch-icon.png` and `public/og-default.png` from `public/favicon.svg`, and copies that file to `src/assets/logo.svg`, the header's logo. Run it after changing the icon, or your name in `src/site.config.ts`. The name is drawn in the machine's font, so look before committing. |
+| `npm run preview:fixtures`   | Serves `dist-fixtures/` on <http://localhost:4321>. Build it first.                                                                                                                                                                                                                                    |
+| `npm run lint`               | Runs `astro check`, a type check of `cypress/`, ESLint (no warnings allowed) and Prettier's check, then checks the case studies, the products and the side projects.                                                                                                                                   |
+| `npm run format`             | Rewrites every file with Prettier.                                                                                                                                                                                                                                                                     |
+| `npm run test:unit`          | Runs the Vitest unit and component tests and writes a JUnit report to `reports/junit/unit.xml`. One file: `npm run test:unit -- tests/unit/<name>.test.ts`.                                                                                                                                            |
+| `npm run test:e2e`           | Runs the Cypress suite against the fixture build in four passes and writes `reports/junit/e2e-<pass>.<hash>.xml`.                                                                                                                                                                                      |
+| `npm run e2e:open`           | Serves the fixture build and opens Cypress's interactive runner.                                                                                                                                                                                                                                       |
+| `npm run test:visual`        | Compares pictures of the fixture build with the committed baselines, in [the CI image](#the-ci-image) whatever the machine. It needs Docker. See [Visual regression](#visual-regression).                                                                                                              |
+| `npm run test:visual:update` | Makes every baseline again, in the CI image whatever the machine. It needs Docker.                                                                                                                                                                                                                     |
+| `npm run image:candidate`    | Builds the candidate image from `dist/` and `docker/nginx/`, as `hotdog-studio:<BUILD_NUMBER>-candidate`, or `hotdog-studio:local-candidate` without a build number. Run `npm run build` first. It needs Docker.                                                                                       |
+| `npm run test:prod`          | Starts the candidate as `deploy/docker-compose.yml` confines the site, on `127.0.0.1:8088`, runs the container, accessibility, smoke, link, privacy and Lighthouse gates against it and removes it. It needs Docker and Chrome. See [The container](#the-container).                                   |
+| `npm run check:placeholders` | Fails while a page of `dist/` holds what was left for the owner, or a file the site links to is not there. Run `npm run build` first. See [Placeholders](#placeholders).                                                                                                                               |
+| `npm run quality:summary`    | Writes `reports/quality/summary.json`, the file that `/quality` draws, from what the gates left under `reports/`, and fails unless every gate passed. See [The quality summary](#the-quality-summary).                                                                                                 |
+| `npm run github:release`     | Publishes the GitHub release of `VERSION` with the reports under `reports/`. The Jenkinsfile runs it after a release. It needs a token and what [its comment](scripts/ci/github-release.ts) lists. See [What is posted to GitHub](#what-is-posted-to-github).                                          |
+| `npm run image:release`      | Builds the release image: the candidate of the same build, with the summary of a run that passed. Its name ends `-untested` until its test has passed. It needs Docker. See [The release image](#the-release-image).                                                                                   |
+| `npm run test:release`       | Starts the release image as `npm run test:prod` starts the candidate, checks what it has over the candidate and removes the container. An image that passes is given its release names. It needs Docker.                                                                                               |
+| `npm run verify`             | Runs every step of the CI contract after the install, in order, and stops at the first that fails. It needs Docker, Chrome and Firefox. See [`verify`](#verify).                                                                                                                                       |
+| `npm run in-image`           | Runs a command in [the CI image](#the-ci-image), on a copy of the checkout. It needs Docker.                                                                                                                                                                                                           |
+| `npm run check:content`      | Checks the current mode's case studies, products and side projects against the content rules and fails on any error.                                                                                                                                                                                   |
 
 Run one file of the unit tests through `npm run test:unit`, as above, and not with `npx vitest run`. On Windows a folder answers to either case of its drive letter. A console keeps the case that was typed (`cd /d c:\…` in `cmd`), and so does a program that starts a shell there. Node takes a path as it is given, so it then loads Vitest once as `c:` and once as `C:`, and every test file fails before its first test with `Vitest failed to find the current suite`, `Vitest failed to find the runner` or `Cannot read properties of undefined (reading 'config')`. `npm run test:unit` and `npm run test:prod` name Vitest by the path that the disk gives, so neither minds how the folder was typed. PowerShell corrects the drive letter itself.
 
@@ -173,7 +196,7 @@ When you edit the About page:
 
 - `history` is a list of roles, shown in file order, so put the newest first. A role needs `employer`, `title` and `period`. `summary` and `points`, a list, are optional. A `period` that ends in the word "now" marks the job you are in: the light in its tag is on.
 - `skills` is a list of groups. A group needs a `group` name and at least one of `items`.
-- `qualifications` is the list under "Education and certificates", degrees and certificates alike, shown in file order. Each needs `title`, `issuer` and `period`, and the page has no such section while the list is empty.
+- `qualifications` is the list under "Education and certificates", degrees and certificates alike, shown in file order. Each needs `title`, `issuer` and `period`, and a `period` that is a year alone goes in quotes (`'2021'`), because YAML reads it as a number without them. The page has no such section while the list is empty.
 - The keys are strict, as a case study's are.
 - The content check does not read `about.md` for `TODO(thomas)`, and the page shows one where it finds it. `npm run check:placeholders` finds it in the built page (see [Placeholders](#placeholders)).
 
@@ -342,7 +365,7 @@ Where the site lists photos, each is a polaroid (`src/components/Polaroid.astro`
 - **The home page**'s third shelf shows the first six photos of the newest album, in the order of the album, each cut to 3:2 from its middle and each a link to its place there. They stand six in a row; three and three in a window narrower than 62rem; and two and two in one narrower than 40rem, where the fifth and the sixth are not shown and, being lazy, not fetched.
 - **An album's page** lays its polaroids out like prints on a table, each photo whole, at its own proportions and `min(14rem, 46vw)` tall. A photo too wide for the page at that height is drawn smaller. The stylesheet has a photo's proportions from the generated `src/generated/photo-placeholders.css`, beside its placeholder colour, because the content policy blocks a `style` attribute.
 
-Each polaroid lies a little askew, by its place in the list, and straightens and grows under the pointer or with the keyboard's focus on it. **Nothing may cover what a polaroid says of its camera.** At rest no polaroid lies over another's margin text, at any width: browser tests in `cypress/e2e/album.cy.ts` and `home.cy.ts` measure it, so widen a gap rather than weaken them. The layouts are in `src/components/PhotoGrid.astro`.
+Each polaroid lies a little askew, by its place in the list, and straightens and grows under the pointer or with the keyboard's focus on it. **Nothing may cover what a polaroid says of its camera.** At rest no polaroid lies over another's margin text at 1280 and 390 pixels wide, where browser tests in `cypress/e2e/album.cy.ts` and `home.cy.ts` measure it, so widen a gap rather than weaken them. The layouts are in `src/components/PhotoGrid.astro`.
 
 ## Search engines and link previews
 
@@ -407,7 +430,7 @@ They test the fixture build, never the real site or the dev server.
 
 ### Passes
 
-A full run is four passes, one after another, and each runs every spec. On the Windows machine the suite was written on, two full runs on 2026-12-24 took 142 and 202 seconds from start to finish. The WebKit pass made the difference: 37 seconds in the quicker run and 91 in the slower.
+A full run is four passes, one after another, and each runs every spec.
 
 | Pass           | Browser                                              | Viewport |
 | -------------- | ---------------------------------------------------- | -------- |
@@ -454,7 +477,7 @@ A Cypress query yields every element that matches, so an assertion meant for one
 - One test waits for the browser to say that a scroll has ended (`scrollend`), and is pending in WebKit.
 - A page shown again from the back-forward cache is told so by a `pageshow` that the test sends: a page inside a frame, as the suite's pages are, is never cached that way. A real restore is tried by hand.
 - The card decks' swipes, and their arrow keys in all but one test, are made of synthetic events.
-- That makes 24 tests pending in `firefox` and 37 in `webkit`, out of more than a hundred in each pass. So nothing here tests Safari's keyboard behaviour, or what it does with focus on a real click. The runner holds those two numbers (`scripts/e2e/passes.ts`), so a test that dropped out of a browser would fail the run.
+- That makes 24 tests pending in `firefox` and 37 in `webkit`, out of four hundred and more in each pass. So nothing here tests Safari's keyboard behaviour, or what it does with focus on a real click. The runner holds those two numbers (`scripts/e2e/passes.ts`), so a test that dropped out of a browser would fail the run.
 - The checks that pages ship no JavaScript or inline styles read the HTML as served, because Cypress adds a script of its own to every page it loads. A block of JSON-LD is data, which no browser runs, so it is not counted as a script, and `servedPage.dataBlocks()` yields the text of each block.
 - Chrome runs with its scrollbars hidden (`--hide-scrollbars`), and Firefox is told to draw overlay scrollbars (`ui.useOverlayScrollbars`), both in `cypress.config.ts`, so a page is as wide as its viewport, as it was in Playwright's Chromium. Every sideways-scroll test asserts that first.
 
@@ -488,7 +511,7 @@ JUnit goes to `reports/junit/`, one file for each spec in each pass, and each cl
 
 ## The CI image
 
-One Linux image is where CI is to run every Node stage, which is not set up yet, and where [the visual gate](#visual-regression) runs on any machine, so that its pictures do not depend on the machine's own browser and fonts (§6.1 of the [finishing design](docs/superpowers/specs/2026-12-25-finishing-design.md)). They do depend on the build of the image, which each machine makes for itself: the base is named by its tag and not by its digest, and what is installed on top of it, fonts among it, is installed without versions. So two machines, or two builds on different days, can have images that differ under one name. The image is `cypress/included` at the version of Cypress the repository pins, with what WebKit needs and a Docker command line added, and it is built from `docker/ci/Dockerfile`.
+One Linux image is where CI runs every Node stage, and where [the visual gate](#visual-regression) runs on any machine, so that its pictures do not depend on the machine's own browser and fonts (§6.1 of the [finishing design](docs/superpowers/specs/2026-12-25-finishing-design.md)). They do depend on the build of the image, which each machine makes for itself: the base is named by its tag and not by its digest, and what is installed on top of it, fonts among it, is installed without versions. So two machines, or two builds on different days, can have images that differ under one name. The image is `cypress/included` at the version of Cypress the repository pins, with what WebKit needs and a Docker command line added, and it is built from `docker/ci/Dockerfile`.
 
 `npm run in-image` runs a command in it:
 
@@ -603,14 +626,14 @@ The `links` and `privacy` stages are programs of their own, `scripts/prod/links.
 
 The `lighthouse` stage is `scripts/prod/lighthouse.ts`, which holds the candidate to the budgets of §8.7 of the design spec with [Lighthouse CI](https://github.com/GoogleChrome/lighthouse-ci). It emulates a phone, runs each of its pages three times and judges each budget by the median of the three. It is the last stage because it is the slowest. Its pages are the home page, the first product page by name, the first page under `/side-projects` by name when there is one, the newest album, About and `/quality`, and it fails on a build with no product page or no album.
 
-| Budget                                     | Album  | Home and `/quality` | Every other page |
-| ------------------------------------------ | ------ | ------------------- | ---------------- |
-| Performance, at least                      | 90     | 95                  | 95               |
-| Accessibility                              | 100    | 100                 | 100              |
-| Best practices, at least                   | 95     | 95                  | 95               |
-| SEO, at least                              | 95     | 95                  | 95               |
-| Cumulative layout shift, at most           | 0.05   | 0.05                | 0.05             |
-| Script, at most, in bytes as they are sent | 15,000 | 15,000              | 0                |
+| Budget                                     | Album  | About | Every other page |
+| ------------------------------------------ | ------ | ----- | ---------------- |
+| Performance, at least                      | 90     | 95    | 95               |
+| Accessibility                              | 100    | 100   | 100              |
+| Best practices, at least                   | 95     | 95    | 95               |
+| SEO, at least                              | 95     | 95    | 95               |
+| Cumulative layout shift, at most           | 0.05   | 0.05  | 0.05             |
+| Script, at most, in bytes as they are sent | 15,000 | 0     | 15,000           |
 
 - **Chrome.** It drives the Chrome that Lighthouse's own launcher finds on the machine, which in the CI image is the image's. `CHROME_PATH` chooses another.
 - **A quiet machine.** Lighthouse measures time, so run it with no other build, browser run or container going. A score that misses its budget on a busy machine says nothing about the page.
@@ -637,7 +660,7 @@ Deploying is described in the [deploy notes](deploy/README.md).
 
 ## Placeholders
 
-Some of the site's words and files are still to come from its owner. `npm run check:placeholders` reads every page of `dist/` for the texts that were left for them: `TODO(thomas)`, the unfinished LinkedIn address (`linkedin.com/in/TODO`) and a scaffold's `<!-- prompt:` comment. It also names a file that the site links to and the build lacks. It needs a real build and no Docker, and it writes `reports/placeholders.json`.
+A page can be written before its owner has supplied every word or file. `npm run check:placeholders` reads every page of `dist/` for the texts that were left for them: `TODO(thomas)`, the unfinished LinkedIn address (`linkedin.com/in/TODO`) and a scaffold's `<!-- prompt:` comment. It also names a file that the site links to and the build lacks. It needs a real build and no Docker, and it writes `reports/placeholders.json`.
 
 A site with no CV is a choice and not a placeholder. While `src/site.config.ts` has no `cv`, "Download CV" is not a link: the gate notes that no CV is set (`placeholders: note: …`) and passes, and the site can be released so. When there is a CV, put the PDF in `public/cv/` and set `cv` to its path, `/cv/<name>.pdf`, and from then on the gate fails while the file is not there.
 
@@ -708,7 +731,7 @@ The tags:
 
 When the image has passed, the command gives it its release names, takes the untested one off and says which names it gave. If a name cannot be given or taken off, it fails and says which. A test that fails or is interrupted gives none, so the release names stay on the image of the last run that passed, and the new image keeps its untested name until the next `npm run image:release` moves that name, or until you remove it with `docker image rm`. With `TARGET_URL` the command gives no name either, because it tested a deployed site and no image. An image that has passed has no untested name left to be started by, so to test it again, run `npm run image:release` first.
 
-A release name that moves leaves the image it was on without that name. On the engine that Jenkins builds on, each release moves `hotdog-studio:latest` to its own image and leaves the one before it with no name, and the engine's build cache holds a copy of `dist/` and of the photos for every build, which the engine's own garbage collection keeps within bounds. This project prunes nothing. On a developer's machine, where every run gives the same name, that is an untagged image for each run that passed. This lists the site's own, and each is removed by its id with `docker image rm <id>`:
+A release name that moves leaves the image it was on without that name. On the engine that Jenkins builds on, each release moves `hotdog-studio:latest` to its own image and leaves the one before it with no name, and the engine's build cache holds a copy of `dist/` and of the photos for every build, which the engine's own garbage collection keeps within bounds. This project prunes nothing. On a developer's machine every run without a build number gives the same name, so each one that passes leaves the image of the one before it untagged. This lists the site's own, and each is removed by its id with `docker image rm <id>`:
 
 ```
 docker image ls --filter dangling=true --filter label=org.opencontainers.image.title=hotdog.studio
