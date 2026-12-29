@@ -20,7 +20,7 @@ const { title, summary, role, period, stack, source, repo, liveUrl } = Astro.pro
 
 <header class="study-header">
   <h1>{title}</h1>
-  <p class="summary">{summary}</p>
+  <p class="summary lead-text">{summary}</p>
   {(role || period) && (
     <dl class="meta">
       {role && (
@@ -66,16 +66,10 @@ const { title, summary, role, period, stack, source, repo, liveUrl } = Astro.pro
 
   /*
    * Scoped to `.study-header >` like the gap rule above, so it outranks that rule and the
-   * summary sits close under the title.
+   * summary sits close under the title, with room for the letters that hang below the title's line.
    */
   .study-header > h1 + .summary {
-    margin-block-start: 0.5rem;
-  }
-
-  .summary {
-    color: var(--color-text-muted);
-    font-size: var(--step-1);
-    line-height: 1.5;
+    margin-block-start: 0.75rem;
   }
 
   /* Each term sits above its value, and the pairs run side by side. */

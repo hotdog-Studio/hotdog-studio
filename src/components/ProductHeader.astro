@@ -38,7 +38,7 @@ const repository = action === undefined ? undefined : repo;
 <header class="product-header">
   <p class="kind">{kind}</p>
   <h1>{name}</h1>
-  <p class="tagline">{tagline}</p>
+  <p class="tagline lead-line">{tagline}</p>
   <p class="summary">{summary}</p>
   {(button || links.length > 0) && (
     <div class="actions">
@@ -79,21 +79,20 @@ const repository = action === undefined ? undefined : repo;
 
   /*
    * Scoped to `.product-header >` like the gap rule above, so it outranks that rule: the kind, the
-   * name and the tagline sit close together.
+   * name and the tagline sit close together. Under the name there is room for the letters that hang
+   * below its line, and more.
    */
-  .product-header > .kind + h1,
-  .product-header > h1 + .tagline {
+  .product-header > .kind + h1 {
     margin-block-start: 0.5rem;
+  }
+
+  .product-header > h1 + .tagline {
+    margin-block-start: 0.75rem;
   }
 
   .kind {
     color: var(--color-text-muted);
     font-size: var(--step--1);
-  }
-
-  .tagline {
-    font-size: var(--step-1);
-    line-height: 1.5;
   }
 
   .summary {
