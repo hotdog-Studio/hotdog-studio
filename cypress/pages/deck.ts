@@ -20,12 +20,6 @@ function cards(name: DeckName): Cypress.Chainable<JQuery<HTMLElement>> {
   return deck(name).getByRole('listitem');
 }
 
-/** Whether an animation of a deck moves the card in front, or a part of it. */
-export function movesTheFrontCard(animation: Animation): boolean {
-  const moved = (animation.effect as KeyframeEffect).target;
-  return moved?.closest('[data-deck-card][data-pos="0"]') != null;
-}
-
 /** The names on the cards, in the order of the page. */
 export function cardNames(name: DeckName): Cypress.Chainable<string[]> {
   return read.texts(list(name).getByRole('link'));

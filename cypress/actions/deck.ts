@@ -148,20 +148,15 @@ function onTheClock(section: Element): Animation[] {
 }
 
 /**
- * The home page with each deck's first turn by itself held where it starts: what the card in front
- * has on its way as the deck goes live. The rest is brought to its end: in Chrome and Firefox the
- * cards at the sides are on their way at load too, from values the stylesheet does not give them,
- * which is no turn of the deck.
+ * The home page with every transition of the decks held where it starts from the moment they go live,
+ * which is the deck's first turn by itself.
  */
 export function visitHoldingTheFirstTurn(): void {
   cy.visit('/', {
     onBeforeLoad: (page) => {
       new (page as Window & typeof globalThis).MutationObserver((changes) => {
         for (const { target } of changes) {
-          for (const animation of onTheClock(target as Element)) {
-            if (deckPage.movesTheFrontCard(animation)) animation.pause();
-            else animation.finish();
-          }
+          for (const animation of onTheClock(target as Element)) animation.pause();
         }
       }).observe(page.document, { subtree: true, attributeFilter: ['data-deck-live'] });
     },

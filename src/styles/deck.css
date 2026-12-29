@@ -69,6 +69,17 @@
     }
   }
 
+  /*
+   * Until a deck is live nothing in it is on its way: the page is drawn as it was sent. A browser can
+   * have styled it once before without the rules of this file, and every card would then turn from
+   * there as the page loads.
+   */
+  .deck:not([data-deck-live]) *,
+  .deck:not([data-deck-live]) *::before,
+  .deck:not([data-deck-live]) *::after {
+    transition: none !important;
+  }
+
   /* The stage, and behind the cartridges one backdrop for each of them. It cuts off what of the
      cartridges at the sides is past it. */
   .deck-stage {

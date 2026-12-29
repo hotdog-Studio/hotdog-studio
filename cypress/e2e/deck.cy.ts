@@ -579,6 +579,8 @@ describe('Card decks', () => {
       deckPage.turnOvers(SIDE).should((cards) => {
         expect(cards[0], 'the card in front').to.equal('turning');
       });
+      // As the page loads nothing but the front card turns over, and it as any turn does.
+      expectNoFaceBackwards();
       deckActions.showTheTurnAt(SIDE, 100);
       deckActions.holdTurnOversAtTheNextClick(SIDE);
       deckActions.tapCard(SIDE, SECOND);
