@@ -4,9 +4,17 @@
 import { devtools } from './devtools';
 import { TIME_TO_SCROLL } from './settled';
 
+const SHIFT = 8;
+
 // Chrome does what a key does only when it is sent with its code, through the DevTools protocol.
-function pressWithItsCode(key: string, code: number): void {
-  const sent = { key, code: key, windowsVirtualKeyCode: code, nativeVirtualKeyCode: code };
+function pressWithItsCode(key: string, code: number, modifiers = 0): void {
+  const sent = {
+    key,
+    code: key,
+    windowsVirtualKeyCode: code,
+    nativeVirtualKeyCode: code,
+    modifiers,
+  };
   devtools('Input.dispatchKeyEvent', { type: 'keyDown', ...sent });
   devtools('Input.dispatchKeyEvent', { type: 'keyUp', ...sent });
 }
@@ -15,6 +23,11 @@ function pressWithItsCode(key: string, code: number): void {
 export function pressEscape(): void {
   if (Cypress.browser.family === 'chromium') pressWithItsCode('Escape', 27);
   else cy.press(Cypress.Keyboard.Keys.ESC);
+}
+
+/** A real Shift and Tab, which takes the focus back. Chromium only: `cy.press()` holds no key. */
+export function pressTabBack(): void {
+  pressWithItsCode('Tab', 9, SHIFT);
 }
 
 /** A real End or Home, which scrolls the page. */
@@ -95,6 +108,66 @@ export function realWheel(deltaY: number): void {
       deltaY,
     });
     cy.wrap(ended, { log: false, ...TIME_TO_SCROLL });
+  });
+}
+
+/** A real finger put on the middle of what shows of the element and lifted. Chromium only. */
+export function realTap(target: Cypress.Chainable<JQuery<HTMLElement>>): void {
+  target.then(($element) => {
+    const { x, y } = middleOf($element);
+    devtools('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
+    devtools('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  });
+}
+
+/** A way that a finger goes over the page: `by` pixels up the window, which scrolls down. */
+export type Swipe = {
+  by: number;
+  /** How long the finger takes, in ms, and how long it is then held still before it is lifted. */
+  takes: number;
+  held?: number;
+};
+
+const SWIPE_STEPS = 6;
+
+/**
+ * A real finger put on the page, moved and lifted, and the wait for the scroll that it makes to end:
+ * the page says when that is. Each touch says when it was made, in a time that has passed already: how
+ * fast the finger went, by which the browser lets the page run on, is then the same on a busy computer.
+ * Chromium only.
+ */
+export function realSwipe({ by, takes, held = 0 }: Swipe): void {
+  cy.window().then(TIME_TO_SCROLL, (pageWindow) => {
+    if (Cypress.browser.family !== 'chromium') {
+      throw new Error(`A real finger needs a Chromium browser, not ${Cypress.browser.name}`);
+    }
+    const { box, scale } = frameOf(pageWindow);
+    // Half of the way is above the middle of the window, and half below.
+    const x = box.left + (pageWindow.innerWidth / 2) * scale;
+    const y = (share: number): number =>
+      box.top + (pageWindow.innerHeight / 2 + by * (0.5 - share)) * scale;
+    const begun = (Date.now() - takes - held) / 1000;
+    const touch = (type: string, share: number, after: number): PromiseLike<unknown> =>
+      Cypress.automation('remote:debugger:protocol', {
+        command: 'Input.dispatchTouchEvent',
+        params: {
+          type,
+          touchPoints: type === 'touchEnd' ? [] : [{ x, y: y(share) }],
+          timestamp: begun + after / 1000,
+        },
+      });
+    const ended = new Cypress.Promise<void>((resolve) => {
+      pageWindow.addEventListener('scrollend', () => resolve(), { once: true });
+    });
+    const swipe = async (): Promise<void> => {
+      await touch('touchStart', 0, 0);
+      for (let step = 1; step <= SWIPE_STEPS; step += 1) {
+        await touch('touchMove', step / SWIPE_STEPS, (takes * step) / SWIPE_STEPS);
+      }
+      await touch('touchEnd', 1, takes + held);
+      await ended;
+    };
+    return swipe();
   });
 }
 

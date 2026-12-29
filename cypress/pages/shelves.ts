@@ -122,6 +122,28 @@ export function underTheLead(id: string): Cypress.Chainable<number> {
   return measure(`#${id}`, (element, page) => element.getBoundingClientRect().top - lead(page));
 }
 
+/** How many places on the page a flick may not pass (`scroll-snap-stop: always`). */
+export function stopsNoFlickPasses(): Cypress.Chainable<number> {
+  return measure('html', (root, page) => {
+    const marks = [...root.querySelectorAll('[data-shelf-over], [data-shelf]')].flatMap((one) =>
+      ['', '::before', '::after'].map((part) => page.getComputedStyle(one, part)),
+    );
+    return marks.filter((mark) => mark.scrollSnapStop === 'always').length;
+  });
+}
+
+/** Which shelves, counted from 0, have their top where one comes to rest: one, or none. */
+export function shelvesAtTheLead(): Cypress.Chainable<number[]> {
+  return cy
+    .get<HTMLElement>('[data-shelf]')
+    .invoke('map', (index: number, shelf: HTMLElement) => {
+      const page = shelf.ownerDocument.defaultView;
+      if (!page) throw new Error('A shelf is in no window');
+      return Math.abs(shelf.getBoundingClientRect().top - lead(page)) <= 1 ? index : null;
+    })
+    .invoke('toArray') as Cypress.Chainable<number[]>;
+}
+
 /** How far the page is from its end. */
 export function offEnd(): Cypress.Chainable<number> {
   return measure('html', (_root, page) => page.scrollY - end(page));
@@ -224,6 +246,44 @@ export function stageOpacity(name: ShelfName): Cypress.Chainable<number> {
   );
 }
 
+/** The things on the page that `Tab` goes to, in their order. */
+export function tabStops(): Cypress.Chainable<JQuery<HTMLElement>> {
+  return cy.get<HTMLElement>('a[href], button').filter((_index, one) => {
+    const page = one.ownerDocument.defaultView;
+    return (
+      one.tabIndex >= 0 &&
+      one.getClientRects().length > 0 &&
+      page?.getComputedStyle(one).visibility === 'visible'
+    );
+  });
+}
+
+/** One of them, counted from 0. */
+export function tabStop(index: number): Cypress.Chainable<JQuery<HTMLElement>> {
+  return tabStops().eq(index);
+}
+
+/**
+ * What has the focus, if it is out of sight: under the header or the bar, or for a thing in the header
+ * out of the window. Nothing where all of it is in sight.
+ */
+export function focusOutOfSight(): Cypress.Chainable<string> {
+  return cy
+    .focused()
+    .invoke('map', (_index: number, element: HTMLElement) => {
+      const page = element.ownerDocument.defaultView;
+      if (!page) throw new Error('It is in no window');
+      const header = page.document.querySelector('header.site-header');
+      const { top, bottom } = element.getBoundingClientRect();
+      const inMain = element.closest('main, footer') !== null;
+      const from = inMain ? (header?.getBoundingClientRect().bottom ?? 0) : 0;
+      const to = page.innerHeight - bar(page);
+      const seen = top >= from - 0.5 && bottom <= to + 0.5;
+      return seen ? '' : `${element.outerHTML.slice(0, 80)} at ${top} to ${bottom}`;
+    })
+    .invoke('get', 0) as Cypress.Chainable<string>;
+}
+
 /** Whatever has the focus. */
 export function focused(): Cypress.Chainable<JQuery<HTMLElement>> {
   return cy.focused();
@@ -274,6 +334,20 @@ export function looks(): Cypress.Chainable<string[]> {
       return `${opacity} ${scale}`;
     })
     .invoke('toArray') as Cypress.Chainable<string[]>;
+}
+
+/** How a finger moves the page: `each`, `free`, or nothing where it moves it as any other page. */
+export function swiped(): Cypress.Chainable<string | undefined> {
+  return root().invoke('attr', 'data-swiped') as unknown as Cypress.Chainable<string | undefined>;
+}
+
+/**
+ * What stands over the first shelf, and the shelves, for an action that makes a page before its
+ * scripts run what a test needs it to be.
+ */
+export function standing(page: Document): { over: HTMLElement | null; shelves: HTMLElement[] } {
+  const over = page.querySelector<HTMLElement>('[data-shelf-over]');
+  return { over, shelves: [...page.querySelectorAll<HTMLElement>('[data-shelf]')] };
 }
 
 export function snapping(): Cypress.Chainable<string> {

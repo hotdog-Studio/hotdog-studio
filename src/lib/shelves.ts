@@ -112,6 +112,42 @@ export function fitsRoom(
 }
 
 /**
+ * How a finger's flick moves a page: to each shelf in turn, or `free` to go past several. On a long
+ * list one row for each flick would be slow going, and a phone shows no rail to go by.
+ */
+export type Swiped = 'each' | 'free';
+
+// The most shelves that a finger goes through one at a time.
+const EACH_UP_TO = 8;
+
+/**
+ * How a page of `count` shelves is moved by the main pointer where that is a finger. The browser's
+ * own snapping does it, and lets a shelf taller than the window be read, so this does not ask whether
+ * all of it fits. A page that a pinch has enlarged is moved about freely.
+ */
+export function swipedAs(
+  count: number,
+  { finger, enlarged }: { finger: boolean; enlarged: boolean },
+): Swiped | undefined {
+  if (!finger || enlarged) return undefined;
+  return count <= EACH_UP_TO ? 'each' : 'free';
+}
+
+// Up to this many times the room, a flick from a shelf's title may pass its foot.
+const LITTLE = 1.25;
+
+/**
+ * How much too tall a shelf is for the room, if it is. Where a finger moves the page, such a shelf has
+ * a stop at its foot as well, so that all of it can be read with the page at rest: not every browser
+ * lets the page rest wherever the visitor leaves it there. Of one that is `far` too tall no flick
+ * passes the foot.
+ */
+export function tooTall(height: number, room: number): 'little' | 'far' | undefined {
+  if (height <= room + FITS_PX) return undefined;
+  return height > room * LITTLE ? 'far' : 'little';
+}
+
+/**
  * Whether anything of what ends at `bottom` in the document is still in view under the lead when the
  * page rests at its end: it can then be read there, so it must not fade on its way out.
  */
@@ -134,6 +170,24 @@ const shareInView = ({ top, bottom }: Span, view: Span): number =>
 /** Whether all of a shelf is seen between the lead and the bar, which is what `view` spans. */
 export function isWhole(shelf: Span, view: Span): boolean {
   return shareInView(shelf, view) > WHOLE;
+}
+
+/**
+ * Where a page that a finger moves is to rest to show `thing`, given where that is in the document.
+ * What holds it has a stop at its top (`from`) and at its end (`to`), which are one where it fits in
+ * the room. Between the two is a place too in what is taller than two rooms, where neither may show
+ * the thing: the page then goes no further from the top than it must.
+ */
+export function restThatShows(
+  { top, bottom }: Span,
+  view: Span,
+  { from, to }: { from: number; to: number },
+): number {
+  const stop = [from, to].find((at) => isWhole({ top: top - at, bottom: bottom - at }, view));
+  if (stop !== undefined) return stop;
+  // Of a thing taller than the room, its top.
+  const least = Math.min(Math.ceil(bottom - view.bottom), Math.floor(top - view.top));
+  return Math.max(from, Math.min(to, least));
 }
 
 /**

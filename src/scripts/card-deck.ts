@@ -51,9 +51,15 @@ async function keepInSight(
   await Promise.allSettled(moving.map((animation) => animation.finished));
   // Where the page moves a shelf at a time, scripts/shelves.ts moves it for the focus, to where all
   // of the shelf is in view. A second move would cut across that one.
-  if (document.documentElement.hasAttribute('data-paged')) return;
+  const page = document.documentElement;
+  if (page.hasAttribute('data-paged')) return;
   // Nothing may move the page while a cartridge is on its way.
-  if (!held() && document.activeElement === focused) focused.scrollIntoView({ block: 'nearest' });
+  if (held() || document.activeElement !== focused) return;
+  // Where a finger moves the page it snaps, which could undo a scroll by no more than the link needs:
+  // that script knows where the page can rest.
+  if (page.hasAttribute('data-swiped')) {
+    focused.dispatchEvent(new CustomEvent('deck:rest', { bubbles: true }));
+  } else focused.scrollIntoView({ block: 'nearest' });
 }
 
 function enhance(deck: HTMLElement): void {

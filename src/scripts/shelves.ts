@@ -14,11 +14,14 @@ import {
   pager,
   pageStops,
   restAt,
+  restThatShows,
   sharesStop,
   shelfStop,
   staysInView,
   stepFrom,
+  swipedAs,
   takesWheel,
+  tooTall,
   type Layout,
   type Place,
   type ShelfChange,
@@ -56,23 +59,32 @@ function enhance(holder: Element): void {
     lead: measure().lead,
     end: pageEnd(),
   });
+  // Whether this script moves the page, from stop to stop. A finger moves it too, and a page that is
+  // swiped snaps to its stops whether or not it is paged.
   const paged = (): boolean => root.hasAttribute('data-paged');
+  const snaps = (): boolean => paged() || root.hasAttribute('data-swiped');
   const pages = pager();
   // While a cartridge is on its way to or from the slot (scripts/plug-in.ts) the page stays where it
   // is: a move would carry the cartridge away from the slot.
   const plugging = (): boolean => document.querySelector('[data-plugging]') !== null;
 
-  // Where a jump to a shelf's address puts the page. Where it is paged, that is the shelf's stop, on
-  // which the snapping puts the jump too. Where it is not, the jump goes to the shelf itself, also to
-  // one that shares its stop with what is over it.
+  // Where a jump to a shelf's address puts the page. Where it snaps, that is the shelf's stop, on
+  // which the snapping puts the jump too. Where it does not, the jump goes to the shelf itself, also
+  // to one that shares its stop with what is over it.
   const jumpsTo = (index: number, shelf: Element): number =>
-    paged() ? shelfStop(layout(), index) : restAt(place(shelf), measure().lead, pageEnd());
+    snaps() ? shelfStop(layout(), index) : restAt(place(shelf), measure().lead, pageEnd());
 
   // Whether a pinch had enlarged the page when it was last fitted.
   let enlarged = false;
   const enlargedNow = (): boolean => isEnlarged(window.visualViewport?.scale);
+  const finger = matchMedia('(pointer: coarse)');
+  const write = (element: Element, name: string, value: string | undefined): void => {
+    if (value === undefined) element.removeAttribute(name);
+    else element.setAttribute(name, value);
+  };
   const fit = (): void => {
     enlarged = enlargedNow();
+    write(root, 'data-swiped', swipedAs(shelves.length, { finger: finger.matches, enlarged }));
     const { lead, bar } = measure();
     // Of the height the page is laid out in, which a phone's toolbar that comes and goes leaves alone.
     const room = root.clientHeight - lead - bar;
@@ -85,6 +97,9 @@ function enhance(holder: Element): void {
     const above = over ? { height: over.offsetHeight, margin: place(over).margin } : undefined;
     const heights = shelves.map((shelf) => shelf.offsetHeight);
     root.toggleAttribute('data-paged', !enlarged && fitsRoom(heights, room, above));
+    shelves.forEach((shelf, index) => {
+      write(shelf, 'data-shelf-tall', tooTall(heights[index] ?? 0, room));
+    });
     // What can still be read at the page's end does not fade (styles/shelves.css).
     const end = pageEnd();
     for (const element of over ? [over, ...shelves] : shelves) {
@@ -140,7 +155,7 @@ function enhance(holder: Element): void {
     cancelAnimationFrame(drawn);
   };
   const rested = (): void => {
-    const again = plugging() ? undefined : pages.again(scrollY, paged());
+    const again = plugging() ? undefined : pages.again(scrollY, snaps());
     if (again !== undefined) {
       ask(again);
       return;
@@ -191,6 +206,7 @@ function enhance(holder: Element): void {
   );
   addEventListener('scrollend', () => heard('scrollend'));
   addEventListener('resize', () => later(true));
+  finger.addEventListener('change', () => later(true));
   // This comes at every frame of a pinch.
   window.visualViewport?.addEventListener('resize', () => {
     if (enlargedNow() !== enlarged) later(true);
@@ -243,14 +259,28 @@ function enhance(holder: Element): void {
     { passive: false },
   );
 
-  // What the focus on `target` asks to have in view, and the stop that shows it: its shelf, or in
-  // what is over the shelves and in the footer the thing itself.
+  // Where the page rests to show `target`, which is in `area`. The page rests at `top` for that, and
+  // on a page that is swiped the area may be taller than the room, with its end a stop as well.
+  const showing = (target: Element, area: HTMLElement, top: number): number => {
+    const { view } = measure();
+    const foot = Math.round(place(area).top + area.offsetHeight - view.bottom);
+    const to = Math.max(top, Math.min(pageEnd(), foot));
+    const box = target.getBoundingClientRect();
+    const thing = { top: box.top + scrollY, bottom: box.bottom + scrollY };
+    return restThatShows(thing, view, { from: top, to });
+  };
+  // What the focus on `target` asks to have in view, and the place that shows it: on a paged page its
+  // shelf, and otherwise the thing itself, as in what is over the shelves and in the footer.
   const askedFor = (target: Element) => {
     const index = shelves.findIndex((shelf) => shelf.contains(target));
     const shelf = shelves[index];
-    if (shelf) return { seen: shelf, stop: () => shelfStop(layout(), index), index };
+    if (shelf) {
+      const stop = () => showing(target, shelf, shelfStop(layout(), index));
+      return { seen: paged() ? shelf : target, stop, index };
+    }
     if (over?.contains(target)) {
-      return { seen: target, stop: () => restAt(place(over), measure().lead, pageEnd()) };
+      const top = () => restAt(place(over), measure().lead, pageEnd());
+      return { seen: target, stop: () => showing(target, over, top()) };
     }
     if (footer?.contains(target)) return { seen: target, stop: pageEnd };
     return undefined;
@@ -258,7 +288,7 @@ function enhance(holder: Element): void {
   // `goesOn` is where the move under way was to go on to when `target` took the focus. On slow frames
   // it may have been taken for over since.
   const follow = (target: Element, goesOn: number | undefined): void => {
-    if (!paged()) return;
+    if (!snaps()) return;
     const asked = askedFor(target);
     if (!asked) {
       // Such as a link in the header, or the skip link: in view wherever the page is. The browser's
@@ -274,7 +304,7 @@ function enhance(holder: Element): void {
     const bound = pages.bound();
     // The browser's own scroll to what has the focus may have left the page between two stops, which
     // the snapping has yet to see to: what is in view there may not be in view at the stop.
-    const astray = bound === undefined && !atStop(pageStops(layout()), scrollY);
+    const astray = paged() && bound === undefined && !atStop(pageStops(layout()), scrollY);
     if (astray || !pages.sees(seen.getBoundingClientRect(), measure().view, scrollY)) go(stop());
     // The browser's own scroll to what has the focus has ended the move under way.
     else if (bound !== undefined) go(bound);
@@ -302,6 +332,11 @@ function enhance(holder: Element): void {
     pages.drop();
     cancelAnimationFrame(following);
     followIn(pages.followsIn(), target, pages.goesOn());
+  });
+
+  // A card of a deck that came to the front for the focus has come to rest (scripts/card-deck.ts).
+  document.addEventListener('deck:rest', ({ target }) => {
+    if (target instanceof Element) follow(target, undefined);
   });
 
   lights.forEach((light, index) => {

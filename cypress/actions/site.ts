@@ -1,7 +1,7 @@
 // What a visitor does on any page of the site.
 import * as sitePage from '../pages/site';
 import { jumpOnceStyled } from '../support/first-jump';
-import { realWheel } from '../support/real-input';
+import { pressTabBack as pressRealTabBack, realWheel } from '../support/real-input';
 import { waitForRest } from '../support/settled';
 import { visitUntilShown } from '../support/shown';
 
@@ -63,6 +63,11 @@ export function wheelOneNotch(): void {
 // cy.press() sends the key through the browser itself, so focus moves as it would for a visitor.
 export function pressTab(): void {
   cy.press(Cypress.Keyboard.Keys.TAB);
+}
+
+/** Shift and Tab. Chromium only. */
+export function pressTabBack(): void {
+  pressRealTabBack();
 }
 
 export function pressEnter(): void {

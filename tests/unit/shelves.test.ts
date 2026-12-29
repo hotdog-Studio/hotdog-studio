@@ -10,11 +10,14 @@ import {
   nextStop,
   pager,
   pageStops,
+  restThatShows,
   sharesStop,
   shelfStop,
   staysInView,
   stepFrom,
+  swipedAs,
   takesWheel,
+  tooTall,
   type Layout,
   type Way,
 } from '../../src/lib/shelves';
@@ -1114,5 +1117,67 @@ describe('the focus a window gives back', () => {
     expect(pages.back(null)).toBe(false);
     pages.away(null);
     expect(pages.back(null)).toBe(false);
+  });
+});
+
+describe('swipedAs', () => {
+  const phone = { finger: true, enlarged: false };
+
+  it.each([
+    ['one shelf', 1, 'each'],
+    ['the longest list that a finger goes through row by row', 8, 'each'],
+    ['one more than that', 9, 'free'],
+    ['a list of albums', 29, 'free'],
+  ])('is how a finger moves a page of %s', (_what, count, swiped) => {
+    expect(swipedAs(count, phone)).toBe(swiped);
+  });
+
+  it.each([
+    ['a mouse or a trackpad', { finger: false, enlarged: false }],
+    ['a finger where a pinch has enlarged the page', { finger: true, enlarged: true }],
+    ['a mouse where a pinch has enlarged the page', { finger: false, enlarged: true }],
+  ])('is nothing for %s', (_what, by) => {
+    expect(swipedAs(3, by)).toBeUndefined();
+  });
+});
+
+describe('tooTall', () => {
+  // Of a room of 400px, 500 is 1.25 times.
+  it.each([
+    ['that fits', 400, undefined],
+    ['a pixel taller than the room', 401, 'little'],
+    ['of 1.25 times the room', 500, 'little'],
+    ['a pixel taller than that', 501, 'far'],
+  ])('says of a shelf %s how much too tall it is', (_how, height, tall) => {
+    expect(tooTall(height, 400)).toBe(tall);
+  });
+});
+
+describe('restThatShows', () => {
+  // A phone's window: 555px between the lead and the bar.
+  const phone = { top: 60, bottom: 615 };
+  // A shelf 650px tall whose top is 1000px down: from its title to its foot the page goes 95px.
+  const tall = { from: 940, to: 1035 };
+  // One of nearly three rooms.
+  const far = { from: 940, to: 2000 };
+
+  it.each([
+    ['its title', { top: 1010, bottom: 1040 }, 940],
+    ['what is just above the bar there', { top: 1530, bottom: 1555 }, 940],
+    ['what the bar cuts there', { top: 1540, bottom: 1575 }, 1035],
+    ['its foot', { top: 1625, bottom: 1650 }, 1035],
+  ])('is at the title of a shelf too tall, or else at its foot, for %s', (_what, thing, to) => {
+    expect(restThatShows(thing, phone, tall)).toBe(to);
+  });
+
+  it.each([
+    ['what neither shows, no further than it must', { top: 1900, bottom: 1930 }, 1315],
+    ['the top of what is taller than the room', { top: 1300, bottom: 2100 }, 1240],
+  ])('is between the two of a shelf of more than two rooms for %s', (_what, thing, to) => {
+    expect(restThatShows(thing, phone, far)).toBe(to);
+  });
+
+  it('is the one place of a shelf that fits, whatever is asked for', () => {
+    expect(restThatShows({ top: 1640, bottom: 1660 }, phone, { from: 940, to: 940 })).toBe(940);
   });
 });

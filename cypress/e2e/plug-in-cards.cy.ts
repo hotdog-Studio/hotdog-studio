@@ -4,6 +4,7 @@
 import * as chromeActions from '../actions/chrome';
 import * as clockActions from '../actions/clock';
 import * as deckActions from '../actions/deck';
+import * as fingerActions from '../actions/finger';
 import * as flightActions from '../actions/flight';
 import * as plugInActions from '../actions/plug-in';
 import * as shelvesActions from '../actions/shelves';
@@ -511,6 +512,39 @@ describe('Back to a list', () => {
         flightPage.plays().should('deep.equal', [WHOLE]);
         sitePage.scrolled().should('be.closeTo', scrollY, 1);
       });
+    });
+  });
+
+  // Only Chrome can be given a finger. The page rests between the title and the foot of a shelf that is
+  // a little too tall for the window, as a phone's browser leaves the products.
+  describe('with a finger', { browser: { family: 'chromium' } }, () => {
+    beforeEach(() => chromeActions.useAFinger());
+    afterEach(() => chromeActions.useTheMouse());
+
+    it('sends the cartridge that is tapped and brings it home, the page staying where it was', () => {
+      const from = { page: '/products', href: PRIVATE_PAGE, stage: 'cart-shelves' };
+      const id = 'row-fixture-private';
+      clockActions.takeClock();
+      flightActions.holdTheFlights();
+      siteActions.resizeTo(390, 663);
+      fingerActions.visit(from.page, { shelves: [650, 600] });
+      shelvesPage.root().should('not.have.attr', 'data-paged');
+      shelvesPage.stop(id).then((stop) => {
+        siteActions.scrollDownTo(Math.round(stop) + 60);
+        siteActions.letThePageComeToRest();
+        shelvesPage.offStop(id).should('be.closeTo', 60, 1);
+        fingerActions.tap(listPage.cartridge(PRIVATE));
+        waitsAboveTheSlot();
+        shelvesPage.offStop(id).should('be.closeTo', 60, 1);
+      });
+      goThereAndBack(
+        from,
+        () => {},
+        (kept) => {
+          comesHome(from, kept);
+          shelvesPage.offStop(id).should('be.closeTo', 60, 1);
+        },
+      );
     });
   });
 

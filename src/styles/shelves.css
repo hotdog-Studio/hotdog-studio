@@ -234,19 +234,57 @@ main:has([data-shelf-over]) {
 }
 
 /*
- * Where the page can move a shelf at a time it rests on one. The first shelf has no stop of its own
- * where it is seen with what is over it (data-shelf-under).
+ * Where the page can move a shelf at a time, or a finger moves it, it rests on a shelf. The first has
+ * no stop of its own where it is seen with what is over it (data-shelf-under).
  */
-html[data-paged] {
+html:is([data-paged], [data-swiped]) {
   scroll-snap-type: y mandatory;
 }
 
-html[data-paged] :is([data-shelf-over], [data-shelf]:not([data-shelf-under])) {
+html:is([data-paged], [data-swiped]) :is([data-shelf-over], [data-shelf]:not([data-shelf-under])) {
   scroll-snap-align: start;
 }
 
-html[data-paged] .site-footer {
+html:is([data-paged], [data-swiped]) .site-footer {
   scroll-snap-align: end;
+}
+
+/*
+ * A finger's page snaps whether or not all of it fits. What stands over the first shelf, and a shelf
+ * too tall for the window (data-shelf-tall), have a stop at their end too, so that all of them can be
+ * read at rest. These stops are marks that take no room.
+ */
+html[data-swiped] :is([data-shelf-over], [data-shelf]) {
+  position: relative;
+}
+
+html[data-swiped] :is([data-shelf-over], [data-shelf-tall])::after,
+html[data-swiped='each'] [data-shelf]:not([data-shelf-under])::before {
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+  block-size: 1px;
+  pointer-events: none;
+}
+
+html[data-swiped] :is([data-shelf-over], [data-shelf-tall])::after {
+  inset-block-end: 0;
+  scroll-snap-align: end;
+}
+
+/*
+ * Row by row, no flick passes a shelf's title, nor the end of the introduction or of a shelf far too
+ * tall. The stop at the title is a mark just above the shelf: were it the title line, Chrome would
+ * take the page back to it from anywhere in the shelf where a part of the line is in view.
+ */
+html[data-swiped='each'] [data-shelf]:not([data-shelf-under])::before {
+  inset-block-start: -1px;
+  scroll-snap-align: start;
+}
+
+html[data-swiped='each'] :is([data-shelf-over], [data-shelf-tall='far'])::after,
+html[data-swiped='each'] [data-shelf]:not([data-shelf-under])::before {
+  scroll-snap-stop: always;
 }
 
 /*

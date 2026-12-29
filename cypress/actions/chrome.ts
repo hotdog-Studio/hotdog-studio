@@ -28,6 +28,16 @@ export function showPrinted(scheme: Scheme = 'light'): void {
   emulateMedia(scheme, 'print');
 }
 
+/** The main pointer is a finger, as on a phone: media queries say so, and pages hear touches. */
+export function useAFinger(): void {
+  devtools('Emulation.setTouchEmulationEnabled', { enabled: true });
+}
+
+/** The main pointer is the mouse again, as it is before a test asks for a finger. */
+export function useTheMouse(): void {
+  devtools('Emulation.setTouchEmulationEnabled', { enabled: false });
+}
+
 // The reader's own text size: the size a browser is set to, which rem and the media queries in rem
 // both go by. 16px is what Chrome comes with.
 export function setTextSize(pixels: number): void {

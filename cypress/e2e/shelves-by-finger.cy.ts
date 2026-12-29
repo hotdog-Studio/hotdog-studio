@@ -1,0 +1,275 @@
+// A page of shelves on a phone: a finger moves it a shelf at a time, whatever fits in the window. The
+// sizes are of browser windows, which are a good deal shorter than the screens they are on.
+import * as chromeActions from '../actions/chrome';
+import * as fingerActions from '../actions/finger';
+import type { Made } from '../actions/finger';
+import * as shelvesActions from '../actions/shelves';
+import * as siteActions from '../actions/site';
+import * as homePage from '../pages/home';
+import * as listPage from '../pages/list-shelves';
+import * as shelvesPage from '../pages/shelves';
+import * as sitePage from '../pages/site';
+
+const { SHELF_IDS } = shelvesPage;
+const [BUILT, SIDE, PHOTOS] = Object.values(SHELF_IDS) as [string, string, string];
+const [FIRST, SECOND] = ['row-fixture-private', 'row-fixture-app'];
+const FIRST_NAME = 'Fixture private product';
+const SECOND_NAME = 'Fixture app';
+
+// As tall as the real pages' are at 390 by 663, which leaves a room of 555px: the introduction, and the
+// tallest shelves of the products.
+const HOME: Made = { over: 642 };
+const PRODUCTS: Made = { shelves: [650, 600] };
+// With the home page's decks as tall as this, the bar lies across the link in the title line of the
+// next, where the snapping takes back a scroll by no more than the link needs.
+const CUT: Made = { ...HOME, shelves: [480, 480] };
+
+function open(path: string, width: number, height: number, made: Made): void {
+  siteActions.resizeTo(width, height);
+  fingerActions.visit(path, made);
+  shelvesPage.currentShelves().should('have.length', 1);
+}
+
+// At rest on a shelf, its title the lead under the header, or a pixel more: the stop that no flick
+// passes is a mark just above the shelf.
+function isAtTheTitleOf(id: string): void {
+  shelvesPage.underTheLead(id).should('be.closeTo', 0, 1.5);
+  shelvesPage.currentShelves().should('deep.equal', [id]);
+}
+
+function isAtTheEnd(): void {
+  shelvesPage.offEnd().should('be.closeTo', 0, 1);
+}
+
+describe('A page of shelves under a finger', () => {
+  // Only Chrome can be given one.
+  describe('a real one', { browser: { family: 'chromium' } }, () => {
+    beforeEach(() => chromeActions.useAFinger());
+    afterEach(() => chromeActions.useTheMouse());
+
+    it('goes a row for each flick on the home page, to its end and back up, not all of it fitting', () => {
+      open('/', 390, 663, HOME);
+      shelvesPage.root().should('not.have.attr', 'data-paged');
+      shelvesPage.swiped().should('equal', 'each');
+      // The introduction is taller than the window, and its buttons are at its foot, 147px down.
+      fingerActions.drag(190);
+      shelvesPage.showsInFull(homePage.heroLink('Email me')).should('equal', true);
+      for (const id of [BUILT, SIDE, PHOTOS]) {
+        fingerActions.flick(1);
+        isAtTheTitleOf(id);
+      }
+      fingerActions.flick(1);
+      isAtTheEnd();
+      for (const id of [PHOTOS, SIDE, BUILT]) {
+        fingerActions.flick(-1);
+        isAtTheTitleOf(id);
+      }
+      fingerActions.flick(-1);
+      shelvesPage.showsInFull(homePage.heroLink('Email me')).should('equal', true);
+      // Further than the introduction is taller than the window.
+      fingerActions.flick(-1, 170);
+      sitePage.scrolled().should('equal', 0);
+    });
+
+    it('goes a row for each flick on a list whose shelves are a little too tall', () => {
+      open('/products', 390, 663, PRODUCTS);
+      shelvesPage.root().should('not.have.attr', 'data-paged');
+      // The end of the introduction and the two titles, not the foot of a shelf.
+      shelvesPage.stopsNoFlickPasses().should('equal', 3);
+      // As far as a thumb goes, which is past what of a shelf is under the bar at its title.
+      for (const id of [FIRST, SECOND]) {
+        fingerActions.flick(1, 130);
+        isAtTheTitleOf(id);
+      }
+      fingerActions.flick(1, 130);
+      isAtTheEnd();
+      // On the way up the foot of a shelf comes first, and that may be as far as the page goes.
+      for (const [id, more] of [
+        [SECOND, 45],
+        [FIRST, 95],
+      ] as const) {
+        fingerActions.flick(-1, 130);
+        shelvesPage.offStop(id).should('be.within', -1, more + 1);
+        shelvesPage.currentShelves().should('deep.equal', [id]);
+      }
+    });
+
+    it('stays where a slow drag leaves it in a shelf a little too tall, down to the foot of that', () => {
+      open('/products', 390, 663, PRODUCTS);
+      fingerActions.flick(1);
+      isAtTheTitleOf(FIRST);
+      fingerActions.drag(60);
+      shelvesPage.offStop(FIRST).should('be.within', 30, 60);
+      // Further than the shelf goes.
+      fingerActions.drag(100);
+      shelvesPage.offStop(FIRST).should('be.closeTo', 95, 1);
+      shelvesPage.underTheBar(listPage.shelf(FIRST_NAME)).should('be.at.most', 1);
+    });
+
+    it('goes from the title of a shelf far too tall to its end, and on to the next title', () => {
+      open('/products', 375, 553, PRODUCTS);
+      shelvesPage.stopsNoFlickPasses().should('equal', 5);
+      fingerActions.flick(1, 130);
+      isAtTheTitleOf(FIRST);
+      fingerActions.flick(1, 130);
+      // By the mark that is the stop there, which is 1px and has to be all in view.
+      shelvesPage.underTheBar(listPage.shelf(FIRST_NAME)).should('be.closeTo', 0, 1.5);
+      fingerActions.flick(1, 130);
+      isAtTheTitleOf(SECOND);
+    });
+
+    // The first is too tall for the window, as an album with a long name would be.
+    it('is free to go past rows of a long list, and comes to rest on one after a hard flick', () => {
+      open('/photos', 390, 663, { shelves: [600], count: 29 });
+      shelvesPage.swiped().should('equal', 'free');
+      shelvesPage.stopsNoFlickPasses().should('equal', 0);
+      for (let flick = 0; flick < 2; flick += 1) {
+        fingerActions.flickHard(1);
+        shelvesPage.shelvesAtTheLead().should('have.length', 1);
+      }
+    });
+
+    it('moves as any page while a pinch has enlarged it, and by rows again at its own size', () => {
+      open('/products', 390, 663, PRODUCTS);
+      shelvesPage.swiped().should('equal', 'each');
+      shelvesActions.enlargeWithAPinch();
+      shelvesPage.swiped().should('equal', undefined);
+      shelvesPage.snapping().should('equal', 'none');
+      shelvesActions.pinchBackToItsOwnSize();
+      shelvesPage.swiped().should('equal', 'each');
+      shelvesPage.snapping().should('equal', 'y mandatory');
+    });
+
+    it('moves as any page once the main pointer is a mouse', () => {
+      open('/products', 390, 663, PRODUCTS);
+      shelvesPage.swiped().should('equal', 'each');
+      chromeActions.useTheMouse();
+      shelvesPage.swiped().should('equal', undefined);
+      shelvesPage.snapping().should('equal', 'none');
+    });
+  });
+
+  // A keyboard, or a switch, joined to a phone.
+  describe('with a keyboard beside it', { browser: { family: 'chromium' } }, () => {
+    beforeEach(() => chromeActions.useAFinger());
+    afterEach(() => chromeActions.useTheMouse());
+
+    for (const [path, width, height, made] of [
+      ['/', 390, 663, CUT],
+      ['/', 750, 342, {}],
+      ['/products', 390, 663, PRODUCTS],
+      ['/products', 750, 342, {}],
+    ] as const) {
+      it(`has all that Tab and Shift+Tab go to in sight on ${path} at ${width} by ${height}`, () => {
+        open(path, width, height, made);
+        shelvesPage.root().should('not.have.attr', 'data-paged');
+        shelvesPage.tabStops().then(({ length: count }) => {
+          for (let press = 1; press < count * 2; press += 1) {
+            if (press <= count) siteActions.pressTab();
+            else siteActions.pressTabBack();
+            siteActions.letThePageComeToRest();
+            shelvesPage.focusOutOfSight().should('equal', '');
+          }
+        });
+      });
+    }
+  });
+
+  // A browser with no finger to give is told that it has one. What it does with a scroll of a script's
+  // is as near as this suite comes to what it does with a finger's.
+  describe('in a browser that says it has one', () => {
+    const told = (made: Made): Made => ({ ...made, sayFinger: true });
+
+    // The page scrolled to `at`, and what the browser's snapping makes of that seen to its end.
+    function scrollTo(at: number): void {
+      siteActions.scrollDownTo(Math.round(at));
+      siteActions.letThePageComeToRest();
+    }
+
+    // How far past the end of what is taller than the window a page may rest, browsers do not agree on:
+    // Firefox was seen to leave the 60px of the lead out of account.
+    it('comes to rest on the title of a shelf from near it', () => {
+      open('/', 390, 663, told(HOME));
+      shelvesPage.root().should('not.have.attr', 'data-paged');
+      for (const id of [BUILT, SIDE, PHOTOS]) {
+        shelvesPage.stop(id).then((stop) => scrollTo(stop - 30));
+        isAtTheTitleOf(id);
+      }
+    });
+
+    it('comes to rest at the end of the introduction, its buttons clear of the bar', () => {
+      open('/', 390, 663, told(HOME));
+      scrollTo(240);
+      shelvesPage.showsInFull(homePage.heroLink('Email me')).should('equal', true);
+      shelvesPage.introductionUnderTheBar().should('be.within', -61, 1.5);
+    });
+
+    // WebKit lets the page rest nowhere between the two, so without a stop there none of the last 95px
+    // could be read at rest.
+    it('comes to rest at the foot of a shelf a little too tall', () => {
+      open('/products', 390, 663, told(PRODUCTS));
+      shelvesPage.stop(FIRST).then((stop) => scrollTo(stop + 95));
+      shelvesPage.offStop(FIRST).should('be.closeTo', 95, 1.5);
+      shelvesPage.underTheBar(listPage.shelf(FIRST_NAME)).should('be.closeTo', 0, 1.5);
+    });
+
+    it('comes to rest at the title and at the end of a shelf far too tall', () => {
+      open('/products', 375, 553, told(PRODUCTS));
+      shelvesPage.stop(FIRST).then((stop) => scrollTo(stop - 30));
+      isAtTheTitleOf(FIRST);
+      shelvesPage.stop(FIRST).then((stop) => scrollTo(stop + 290));
+      shelvesPage.underTheBar(listPage.shelf(FIRST_NAME)).should('be.within', -61, 1.5);
+    });
+
+    // The next title is cut by the bar there: a browser that scrolls by no more than the link needs is
+    // taken back by its own snapping.
+    it('goes on to a shelf whose link takes the focus with the bar across it', () => {
+      const height = 798;
+      open('/products', 390, height, told({ shelves: [640, 860] }));
+      shelvesPage.stop(FIRST).then(scrollTo);
+      // How far down in its shelf the link is depends on the fonts, so the window is made to suit it.
+      shelvesPage.underTheBar(listPage.entryLink(SECOND_NAME)).then((under) => {
+        siteActions.resizeTo(390, Math.round(height + under - 12));
+      });
+      siteActions.letThePageComeToRest();
+      shelvesPage.root().should('not.have.attr', 'data-paged');
+      isAtTheTitleOf(FIRST);
+      shelvesPage.underTheBar(listPage.entryLink(SECOND_NAME)).should('be.within', 4, 20);
+      siteActions.focus(listPage.entryLink(SECOND_NAME));
+      siteActions.letThePageComeToRest();
+      shelvesPage.showsInFull(listPage.entryLink(SECOND_NAME)).should('equal', true);
+    });
+
+    // Not every browser can be sent a Tab: the focus is given by a script.
+    for (const [path, width, height, made] of [
+      ['/', 390, 663, CUT],
+      ['/products', 750, 342, {}],
+    ] as const) {
+      it(`has all that takes the focus in sight, down and back up ${path} at ${width} by ${height}`, () => {
+        open(path, width, height, told(made));
+        shelvesPage.root().should('not.have.attr', 'data-paged');
+        shelvesPage.tabStops().then(({ length: count }) => {
+          const down = Array.from({ length: count }, (_, stop) => stop);
+          for (const stop of [...down, ...down.toReversed()]) {
+            siteActions.focus(shelvesPage.tabStop(stop));
+            siteActions.letThePageComeToRest();
+            shelvesPage.focusOutOfSight().should('equal', '');
+          }
+        });
+      });
+    }
+  });
+
+  // It moves the page by stops only where everything fits, and here the browser scrolls it.
+  it('is one that a mouse moves as before, with no snapping, where not all of it fits', () => {
+    open('/', 390, 663, HOME);
+    shelvesPage.root().should('not.have.attr', 'data-paged');
+    shelvesPage.swiped().should('equal', undefined);
+    shelvesPage.snapping().should('equal', 'none');
+    siteActions.scrollDownTo(300);
+    siteActions.letThePageComeToRest();
+    sitePage.scrolled().should('equal', 300);
+    shelvesActions.notch(1, 1000);
+    shelvesPage.wheelsTaken().should('equal', 0);
+  });
+});
