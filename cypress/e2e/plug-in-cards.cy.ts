@@ -457,13 +457,15 @@ describe('Back to a list', () => {
   describe('with reduced motion wanted', { browser: { family: 'chromium' } }, () => {
     afterEach(() => chromeActions.showAsUsual());
 
+    // From the second shelf: at the foot of a list on a phone, Chrome may put the page a stop too high.
     it('is the browser’s to put where it was, with no place of the script’s kept', () => {
+      const href = '/side-projects/fixture-sanitized';
       open('/side-projects');
-      siteActions.scrollDownTo(100_000);
-      flightActions.activateCard(SCRIPT_PAGE);
+      flightActions.clickShelfText(href);
       flightPage.historyState().should('exist');
       flightPage.position().then(({ scrollY }) => {
-        opensTheEntry(SCRIPT_PAGE);
+        expect(scrollY, 'where the list was left').to.be.greaterThan(0);
+        opensTheEntry(href);
         chromeActions.showIn('light');
         flightActions.goBack();
         sitePage.address().should('eq', '/side-projects');
