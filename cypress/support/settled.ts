@@ -20,20 +20,26 @@ export function settled(page: Window): Promise<void> {
   });
 }
 
-// How many frames in a row a page at rest has stayed where it is: a scroll that has been asked for,
-// or that a script asks for once a card has turned, begins a frame or two later.
+// How many frames in a row a page at rest has stayed where it is and said nothing of a scroll: one
+// that has been asked for, or that a script asks for once a card has turned, begins a frame or two
+// later, and one within a pixel of its end may still have a frame to go.
 const STILL_FRAMES = 10;
 
 /** Waits until the page has settled and has stopped scrolling, whoever set it going. */
 export async function atRest(page: Window): Promise<void> {
   let at = page.scrollY;
   let still = 0;
+  const stir = (): void => {
+    still = 0;
+  };
+  page.addEventListener('scroll', stir, { passive: true });
   while (still < STILL_FRAMES) {
     // A frame at the least.
     await settled(page);
     still = page.scrollY === at ? still + 1 : 0;
     at = page.scrollY;
   }
+  page.removeEventListener('scroll', stir);
 }
 
 /** For a step that waits for a scroll to end: Cypress's own four seconds are few on a busy computer. */

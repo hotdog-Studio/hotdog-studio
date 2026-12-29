@@ -51,7 +51,7 @@ function openHeld({
 // With the timers held: lets the page come to rest and any move be over, and a gesture that waited for
 // its end make another. A scroll heard after the time has passed would put that end off for good.
 function letTheMoveBeOver(): void {
-  shelvesActions.letThePageComeToRest();
+  siteActions.letThePageComeToRest();
   clockActions.passTime(5000);
   shelvesActions.letFramesPass();
 }
@@ -514,7 +514,7 @@ describe('The shelves of the home page', () => {
       openHeld({ withoutScrollEnd: true });
       withOneWaiting();
       restsAt(SHELF_IDS[PRODUCTS]);
-      shelvesActions.letThePageComeToRest();
+      siteActions.letThePageComeToRest();
       clockActions.passTime(150);
       shelvesPage.movesAsked().should('equal', 2);
       restsAt(SHELF_IDS[SIDE]);
