@@ -208,6 +208,16 @@ describe('The bar at the bottom of the page', () => {
     });
   }
 
+  // A polaroid's link is its picture, and the ring of its focus goes round the paper below it too.
+  it('leaves the whole of a polaroid above itself once its link has the focus, on a phone', () => {
+    siteActions.resizeTo(390, 844);
+    albumActions.visit('album-newer');
+    for (const position of [1, 3]) {
+      slotBarActions.focusPhotoFromBehindTheBar(position);
+      slotBarPage.focusedPolaroidUnderBar().should('be.at.most', 0.5);
+    }
+  });
+
   it('leaves the whole footer above itself on a page scrolled to its end', () => {
     for (const path of ['/', '/products/fixture-app', '/about', MISSING]) {
       open(path);

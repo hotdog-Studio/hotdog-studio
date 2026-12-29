@@ -152,14 +152,16 @@ export function drawnShapes(): Cypress.Chainable<{ width: number; expected: numb
   );
 }
 
-/** How each polaroid lies: its tilt, its size and whether it is raised over its neighbours. */
+/**
+ * How each polaroid lies: its tilt, its size, its shift and whether it is raised over its neighbours.
+ */
 export function lie(where: Where): Cypress.Chainable<string[]> {
   return items(where)
     .invoke('map', (_index: number, item: HTMLElement) => {
       const page = item.ownerDocument.defaultView;
       if (!page) throw new Error('A polaroid is in no window');
-      const { rotate, scale, zIndex } = page.getComputedStyle(item);
-      return `${rotate} ${scale} ${zIndex}`;
+      const { rotate, scale, translate, zIndex } = page.getComputedStyle(item);
+      return `${rotate}, ${scale}, ${translate}, ${zIndex}`;
     })
     .invoke('toArray') as Cypress.Chainable<string[]>;
 }

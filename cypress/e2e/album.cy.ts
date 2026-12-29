@@ -51,16 +51,34 @@ describe('Album', () => {
     });
   });
 
-  for (const scheme of ['light', 'dark'] as const) {
-    it(`writes the camera data on paper in the ${scheme} scheme`, () => {
-      chromeActions.showIn(scheme);
-      albumActions.visit('album-newer');
-      polaroidsPage.behindData('album').should((colours) => {
-        expect(colours).to.have.length(9);
-        for (const colour of colours) expect(colour).to.equal('rgb(247, 245, 239)');
-      });
+  it('writes the camera data on paper', () => {
+    albumActions.visit('album-newer');
+    polaroidsPage.behindData('album').should((colours) => {
+      expect(colours).to.have.length(9);
+      for (const colour of colours) expect(colour).to.equal('rgb(247, 245, 239)');
     });
-  }
+  });
+
+  // Only Chrome can be asked for a scheme.
+  describe('asked for each scheme in turn', { browser: { family: 'chromium' } }, () => {
+    afterEach(() => chromeActions.showAsUsual());
+
+    it('writes the camera data on the same paper in the dark as in the light', () => {
+      for (const { scheme, words } of [
+        { scheme: 'light', words: 'rgb(26, 26, 26)' },
+        { scheme: 'dark', words: 'rgb(237, 237, 237)' },
+      ] as const) {
+        chromeActions.showIn(scheme);
+        albumActions.visit('album-newer');
+        // The page's own text says that the scheme has been taken up.
+        sitePage.bodyColour().should('equal', words);
+        polaroidsPage.behindData('album').should((colours) => {
+          expect(colours).to.have.length(9);
+          for (const colour of colours) expect(colour).to.equal('rgb(247, 245, 239)');
+        });
+      }
+    });
+  });
 
   it('does not cut a photo: it is drawn at the proportions of its file', () => {
     albumActions.visit('album-newer');
@@ -89,15 +107,24 @@ describe('Album', () => {
     polaroidsPage.ringStyles('album', 1).its('polaroid').should('equal', 'none');
   });
 
+  // It stays where it lay: the browser has scrolled its link clear of the bar at the bottom by then.
   it('lays each polaroid askew, and straightens and raises the one whose link has the focus', () => {
     albumActions.visit('album-newer');
     polaroidsPage
       .lie('album')
-      .should('deep.equal', ['-2.5deg none auto', '1.75deg none auto', '-1deg none auto']);
+      .should('deep.equal', [
+        '-2.5deg, none, 0px 4px, auto',
+        '1.75deg, none, 0px -6px, auto',
+        '-1deg, none, 4px 8px, auto',
+      ]);
     albumActions.focusPhoto(2);
     polaroidsPage
       .lie('album')
-      .should('deep.equal', ['-2.5deg none auto', '0deg 1.04 1', '-1deg none auto']);
+      .should('deep.equal', [
+        '-2.5deg, none, 0px 4px, auto',
+        '0deg, 1.04, 0px -6px, 1',
+        '-1deg, none, 4px 8px, auto',
+      ]);
   });
 
   it('shows the photo stored sideways upright', () => {

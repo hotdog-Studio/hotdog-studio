@@ -179,6 +179,22 @@ export function focusedUnderBar(): Cypress.Chainable<{ name: string; below: numb
   });
 }
 
+/**
+ * The same of the whole polaroid whose link has the focus, which is what its ring goes round: the
+ * paper, and the camera data under the photo.
+ */
+export function focusedPolaroidUnderBar(): Cypress.Chainable<number> {
+  return bar().then(($bar) => {
+    const page = $bar[0]?.ownerDocument.defaultView;
+    if (!page) throw new Error('The bar is in no window');
+    return settled(page).then(() => {
+      const paper = page.document.activeElement?.closest('.polaroid');
+      if (!paper) throw new Error('No polaroid has the focus');
+      return paper.getBoundingClientRect().bottom - read.box($bar).y;
+    });
+  });
+}
+
 /** The same of the footer, where the page is scrolled to now. */
 export function footerUnderBar(): Cypress.Chainable<number> {
   return sitePage.footer().then(($footer) =>

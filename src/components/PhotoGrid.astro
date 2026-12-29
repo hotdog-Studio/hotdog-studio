@@ -54,12 +54,14 @@ const row = layout === 'row';
       translate 200ms ease;
   }
 
-  /* Picked up: straight, a little larger and on top of its neighbours. */
+  /*
+   * Picked up: straight, a little larger and on top of its neighbours, and where it lay. A shift
+   * taken back here would move a focused link after the browser had scrolled it clear of the bar.
+   */
   li:is(:hover, :has(a:focus-visible)) {
     z-index: 1;
     rotate: 0deg;
     scale: 1.04;
-    translate: 0 0;
   }
 
   /*

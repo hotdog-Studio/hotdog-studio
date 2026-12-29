@@ -62,8 +62,15 @@ const viewer = lightbox && {
     padding: 0.625rem 0.625rem 0;
   }
 
+  /*
+   * The focus lands on the picture, and the paper below it is wider than the slot bar's clearance:
+   * the margin asks for room for that too, so that the ring and the camera data come clear of the
+   * bar with it. A browser also measures this from where the polaroid is laid out, before any shift.
+   * On a short screen it asks for less, or the top of the picture would be pushed out of sight.
+   */
   a {
     display: block;
+    scroll-margin-block-end: min(9rem, 20vh);
   }
 
   a::after {
