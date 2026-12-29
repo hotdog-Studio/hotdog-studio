@@ -627,6 +627,38 @@ describe('whether a gesture began with the page at rest', () => {
     expect([turn(pages, [[1000, 100]]), pages.fromRest()]).toEqual([1, true]);
   });
 
+  // A busy page is told of two notches of a wheel in one event, and a size that rises again begins a
+  // gesture. The wheel has not paused, though.
+  it('is not so of a wheel turned evenly whose events tell of one notch and of two', () => {
+    const pages = pager();
+    const uneven = every(
+      70,
+      times(12, 120).map((size, at) => size * (1 + (at % 2))),
+    );
+    expect([turn(pages, uneven.slice(0, 1)), pages.fromRest()]).toEqual([1, true]);
+    const ways = uneven
+      .slice(1)
+      .map(([time, delta]) => [pages.wheel(time, delta), pages.fromRest()]);
+    // The page may still be moved on by it.
+    expect(ways.map(([way]) => way)).toContain(1);
+    expect(ways.map(([, fromRest]) => fromRest)).not.toContain(true);
+    expect([turn(pages, [[770 + 160, 120]]), pages.fromRest()]).toEqual([1, true]);
+  });
+
+  it('is so of one that begins, after a pause, with a hand barely moving', () => {
+    const pages = pager();
+    turn(pages, spin);
+    // The last is of a size to begin with, after two that are not: it rises again, too.
+    expect([
+      turn(pages, [
+        [1000, 2],
+        [1012, 1],
+        [1024, 14],
+      ]),
+      pages.fromRest(),
+    ]).toEqual([1, true]);
+  });
+
   it('is not so of one that waited for the end of a move, but is of the next', () => {
     const pages = pager();
     turn(pages, [[0, 100]]);

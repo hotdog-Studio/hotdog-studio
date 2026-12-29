@@ -79,9 +79,9 @@ export function nextStop(stops: readonly number[], here: number, way: Way): numb
  * to go `to`, and the `shelf` that leads to. On the way down that is the first one after the current
  * one that rests where the page then does. In a tall window several rest at the page's end, and so
  * each has its turn, the page staying where it is for all but the first. For those it takes a gesture
- * that began with the page at rest (`fromRest`): a hand that has not let go, or was quick, would
- * otherwise be past a shelf as soon as the page is there. The way up only ever moves the page, and a
- * page that does not scroll has nothing to lead to.
+ * that began after a pause with the page at rest (`fromRest`): a hand that has not let go, or was
+ * quick, would otherwise be past a shelf as soon as the page is there. The way up only ever moves the
+ * page, and a page that does not scroll has nothing to lead to.
  */
 export function stepFrom(
   layout: Layout,
@@ -212,13 +212,19 @@ const KEPT_MS = 200;
 
 /**
  * Reads a run of wheel events. Each is given by the time it was made and its deltaY. `starts` says
- * that a gesture has begun. `holds` says that somebody is still turning or pushing: what a trackpad
- * sends after the fingers have left only ever falls, so it never holds on.
+ * that a gesture has begun, and `paused` that it began after a pause and not by a turn or a rise in
+ * size: a busy page may be told of two notches in one event, which is such a rise. `holds` says that
+ * somebody is still turning or pushing: what a trackpad sends after the fingers have left only ever
+ * falls, so it never holds on.
  */
-export function hand(): (time: number, delta: number) => { starts: boolean; holds: boolean } {
+export function hand(): (
+  time: number,
+  delta: number,
+) => { starts: boolean; paused: boolean; holds: boolean } {
   let last = -Infinity;
   let way = 0;
   let armed = false; // a new gesture that has not reached LEAST_PX yet
+  let quiet = false; // whether nothing came for QUIET_MS before that gesture
   let peak = 0;
   let low = 0; // the smallest since the peak
   let past: { time: number; size: number }[] = [];
@@ -226,7 +232,9 @@ export function hand(): (time: number, delta: number) => { starts: boolean; hold
     const size = Math.abs(delta);
     const turned = Math.sign(delta) !== way && size >= LEAST_PX;
     const rose = low <= peak * FALLEN && size >= FIRM_PX && size >= low * RISE;
-    if (time - last >= QUIET_MS || turned || rose) {
+    const pause = time - last >= QUIET_MS;
+    if (pause || turned || rose) {
+      quiet = pause || (armed && quiet);
       armed = true;
       way = Math.sign(delta);
       peak = 0;
@@ -243,7 +251,7 @@ export function hand(): (time: number, delta: number) => { starts: boolean; hold
     const before = past.findLast((one) => time - one.time >= MOMENT_MS);
     const holds =
       !starts && !armed && size >= FIRM_PX && before !== undefined && size >= before.size * HOLD;
-    return { starts, holds };
+    return { starts, paused: starts && quiet, holds };
   };
 }
 
@@ -264,13 +272,14 @@ const SCROLL_KEYS = ['Home', 'End', 'PageUp', 'PageDown', 'ArrowUp', 'ArrowDown'
  * The page's moves, one at a time, and the last thing asked for wins. A gesture of the wheel moves
  * the page one stop, and a hand that holds on moves it again once the last move is over. A gesture
  * that starts during a move waits for its end, and only one can wait; whatever else the visitor asks
- * for meanwhile drops it. The wheel waits its turn behind a move by the rail or the focus too. It
- * also remembers which shelf the wheel, a light or the focus led to, and what had the focus when the
- * window lost it.
+ * for meanwhile drops it. The wheel waits its turn behind a move by the rail or the focus too. To
+ * lead to another shelf where the page stays, though, a gesture must begin after a pause with the page
+ * at rest (`fromRest`). The pager also remembers which shelf the wheel, a light or the focus led to,
+ * and what had the focus when the window lost it.
  */
 export function pager() {
   let read = hand();
-  let fromRest = false; // whether the wheel's last event began a gesture with no move under way
+  let fromRest = false; // whether the wheel's last event began one after a pause, with no move under way
   let waiting: Way | 0 = 0;
   let target: number | undefined; // where the move under way will end
   let taken = false; // whether the visitor has scrolled the page elsewhere with a key since it began
@@ -281,16 +290,16 @@ export function pager() {
   return {
     /** The way to move a stop now, or 0. */
     wheel(time: number, delta: number): Way | 0 {
-      const { starts, holds } = read(time, delta);
-      fromRest = starts && target === undefined;
+      const { starts, paused, holds } = read(time, delta);
+      fromRest = paused && target === undefined;
       const way: Way = delta < 0 ? -1 : 1;
       if (target === undefined) return starts || holds ? way : 0;
       if (starts) waiting = way;
       return 0;
     },
     /**
-     * Whether the wheel's last event began a gesture with the page at rest. It did not where a hand
-     * holds on, or where the gesture had to wait for the end of a move.
+     * Whether the wheel's last event began a gesture after a pause with the page at rest. It did not
+     * where the wheel is still turning, or where the gesture had to wait for the end of a move.
      */
     fromRest(): boolean {
       return fromRest;

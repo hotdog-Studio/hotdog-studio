@@ -125,23 +125,29 @@ describe('The shelves of the home page', () => {
   });
 
   // A wheel is one gesture for as long as its events come close together, by the time each was made.
-  // With the timers held, the move is over when the test says so, and the same gesture goes on.
-  it('light the first shelf that rests at the end for a wheel that keeps turning, and the next for a new gesture', () => {
-    const turning = (from: number) =>
-      Array.from({ length: 40 }, (_, n) => [from + n * 12, 18] as const);
-    openHeld({ height: 1300 });
-    shelvesActions.wheel(turning(0));
-    letTheMoveBeOver();
-    shelvesPage.offEnd().should('be.closeTo', 0, 1);
-    isOn(SIDE);
-    shelvesActions.wheel(turning(480));
-    shelvesActions.letFramesPass();
-    isOn(SIDE);
-    shelvesPage.movesAsked().should('equal', 1);
-    shelvesActions.notch(1, 2000);
-    isOn(PHOTOS);
-    shelvesPage.movesAsked().should('equal', 1);
-  });
+  // With the timers held, the move is over when the test says so, and the same gesture goes on. A busy
+  // page is told of two notches in one event.
+  for (const [told, sizes] of [
+    ['evenly', [18, 18]],
+    ['of one notch and of two', [120, 240]],
+  ] as const) {
+    it(`light the first shelf that rests at the end for a wheel that keeps turning, told ${told}, and the next for a new gesture`, () => {
+      const turning = (from: number) =>
+        Array.from({ length: 40 }, (_, n) => [from + n * 40, sizes[n % 2] ?? 0] as const);
+      openHeld({ height: 1300 });
+      shelvesActions.wheel(turning(0));
+      letTheMoveBeOver();
+      shelvesPage.offEnd().should('be.closeTo', 0, 1);
+      isOn(SIDE);
+      shelvesActions.wheel(turning(1600));
+      shelvesActions.letFramesPass();
+      isOn(SIDE);
+      shelvesPage.movesAsked().should('equal', 1);
+      shelvesActions.notch(1, 4000);
+      isOn(PHOTOS);
+      shelvesPage.movesAsked().should('equal', 1);
+    });
+  }
 
   // Only Chrome can be given a real mouse.
   it(
