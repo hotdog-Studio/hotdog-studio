@@ -68,7 +68,7 @@ describe('The shelves of the home page', () => {
   it('are paged at 1280 by 800, the first current at the top and its light lit, and the introduction neither numbered nor lit', () => {
     open();
     shelvesPage.root().should('have.attr', 'data-paged');
-    shelvesPage.scrolled().should('equal', 0);
+    sitePage.scrolled().should('equal', 0);
     isOn(PRODUCTS);
     shelvesPage.rail().should('be.visible');
     shelvesPage.overNumbers().should('have.length', 0);
@@ -96,7 +96,7 @@ describe('The shelves of the home page', () => {
     restsAt(SHELF_IDS[PRODUCTS]);
     isOn(PRODUCTS);
     shelvesActions.notch(-1, 6000);
-    shelvesPage.scrolled().should('equal', 0);
+    sitePage.scrolled().should('equal', 0);
     isOn(PRODUCTS);
   });
 
@@ -180,7 +180,7 @@ describe('The shelves of the home page', () => {
     shelvesPage.offEnd().should('be.closeTo', 0, 1);
     isOn(PHOTOS);
     shelvesActions.pressHome();
-    shelvesPage.scrolled().should('equal', 0);
+    sitePage.scrolled().should('equal', 0);
     isOn(PRODUCTS);
   });
 
@@ -577,7 +577,7 @@ describe('The shelves of the home page', () => {
       shelvesActions.notch(1, 0);
       restsAt(SHELF_IDS[PRODUCTS]);
       siteActions.scrollDownTo(0);
-      shelvesPage.scrolled().should('equal', 0);
+      sitePage.scrolled().should('equal', 0);
       shelvesActions.pressLight(PRODUCTS);
       // Without a scroll asked for, the page would stay where the browser's took it.
       restsAt(SHELF_IDS[PRODUCTS]);

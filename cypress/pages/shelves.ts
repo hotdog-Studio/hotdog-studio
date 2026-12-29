@@ -127,10 +127,6 @@ export function offEnd(): Cypress.Chainable<number> {
   return measure('html', (_root, page) => page.scrollY - end(page));
 }
 
-export function scrolled(): Cypress.Chainable<number> {
-  return cy.window().its('scrollY');
-}
-
 /** A shelf's height as a share of the room between the header and the bar. */
 export function shareOfTheRoom(name: ShelfName): Cypress.Chainable<number> {
   return measure(`#${SHELF_IDS[name]}`, (element, page) => {

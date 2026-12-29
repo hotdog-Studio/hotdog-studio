@@ -7,18 +7,10 @@ import type { DeckName } from '../pages/deck';
 import * as sitePage from '../pages/site';
 import * as slotBarPage from '../pages/slot-bar';
 
-/** The animations of the way in, on this page. */
-export function wayIn(page: Document): Animation[] {
-  return [
-    ...(page.querySelector('[data-slot-bar]')?.getAnimations({ subtree: true }) ?? []),
-    ...(page.querySelector('main')?.getAnimations() ?? []),
-  ];
-}
-
 function eachAnimation(move: (animation: Animation) => void): void {
   slotBarPage.bar().then(($bar) => {
     const page = $bar[0]?.ownerDocument;
-    if (page) wayIn(page).forEach(move);
+    if (page) slotBarPage.wayInPlayed(page).all.forEach(move);
   });
 }
 
@@ -160,8 +152,4 @@ export function leaveTheWindowAndReturn(): void {
 
 export function scrollToStart(): void {
   cy.scrollTo('top', { ensureScrollable: false });
-}
-
-export function scrollToEnd(): void {
-  cy.scrollTo('bottom', { ensureScrollable: false });
 }

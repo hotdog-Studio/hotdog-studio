@@ -1,4 +1,6 @@
 // What Chrome is told of the media that the page is shown on, through its DevTools protocol.
+import { devtools } from './devtools';
+
 export type Scheme = 'light' | 'dark';
 
 /**
@@ -20,8 +22,4 @@ export function emulateScheme(scheme: Scheme): void {
   devtools('Emulation.setEmulatedMedia', {
     features: [{ name: 'prefers-color-scheme', value: scheme }],
   });
-}
-
-export function devtools(command: string, params: Record<string, unknown>): void {
-  cy.then(() => Cypress.automation('remote:debugger:protocol', { command, params }));
 }

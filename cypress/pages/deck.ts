@@ -19,6 +19,21 @@ export function list(name: DeckName): Cypress.Chainable<JQuery<HTMLElement>> {
   return deck(name).oneByRole('list');
 }
 
+/** What a page with one card in its first deck is sent without: the other cards, and what goes with them. */
+export function allButOneCard(page: Document): Element[] {
+  const first = page.querySelector('[data-deck]');
+  const others =
+    '[data-deck-card] ~ [data-deck-card], .deck-backdrop ~ .deck-backdrop, [data-deck-status]';
+  return [...(first?.querySelectorAll(others) ?? [])];
+}
+
+/** The class that lays a deck out as a pile. Without it a deck is a fan. */
+export const PILE = 'deck--pile';
+
+export function piles(page: Document): Element[] {
+  return [...page.querySelectorAll(`.${PILE}`)];
+}
+
 function cards(name: DeckName): Cypress.Chainable<JQuery<HTMLElement>> {
   return deck(name).getByRole('listitem');
 }
@@ -368,10 +383,10 @@ export function keyWasLeftToTheBrowser(): Cypress.Chainable<boolean> {
   return nextKeyWasLeftToTheBrowser();
 }
 
-// What `read` says of each card, in the order of the page.
-function eachCard<T>(name: DeckName, read: (item: HTMLElement) => T): Cypress.Chainable<T[]> {
+// What `take` says of each card, in the order of the page.
+function eachCard<T>(name: DeckName, take: (item: HTMLElement) => T): Cypress.Chainable<T[]> {
   return cards(name)
-    .invoke('map', (_index: number, item: HTMLElement) => read(item))
+    .invoke('map', (_index: number, item: HTMLElement) => take(item))
     .invoke('toArray') as Cypress.Chainable<T[]>;
 }
 

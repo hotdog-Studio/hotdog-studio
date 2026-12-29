@@ -144,6 +144,19 @@ export function animationNames(): Cypress.Chainable<string[]> {
   );
 }
 
+/** What the stylesheet plays of the way in just now: all of it, the cartridge's and the content's. */
+export function wayInPlayed(page: Document): Record<'all' | 'cartridge' | 'content', Animation[]> {
+  const content = page.querySelector('main')?.getAnimations() ?? [];
+  return {
+    all: [
+      ...(page.querySelector('[data-slot-bar]')?.getAnimations({ subtree: true }) ?? []),
+      ...content,
+    ],
+    cartridge: page.querySelector('[data-slot-cart]')?.getAnimations() ?? [],
+    content,
+  };
+}
+
 /** Where the bar and the cartridge in its slot are, and what colour the light is, as of now. */
 export function wayIn(): Cypress.Chainable<WayIn> {
   return bar().then(($bar) => {

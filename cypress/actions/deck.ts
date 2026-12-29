@@ -11,12 +11,7 @@ export function visitWithOneProduct(): void {
   cy.visit('/', {
     onBeforeLoad: (page) => {
       const cut = (): void => {
-        const deck = page.document.querySelector('[data-deck]');
-        const spare =
-          deck?.querySelectorAll(
-            '[data-deck-card] ~ [data-deck-card], .deck-backdrop ~ .deck-backdrop, [data-deck-status]',
-          ) ?? [];
-        for (const element of spare) element.remove();
+        for (const element of deckPage.allButOneCard(page.document)) element.remove();
       };
       page.document.addEventListener('readystatechange', cut, { once: true });
     },
@@ -28,7 +23,7 @@ export function visitWithTheSideProjectsAsAFan(): void {
   cy.visit('/', {
     onBeforeLoad: (page) => {
       const unpile = (): void => {
-        page.document.querySelector('.deck--pile')?.classList.remove('deck--pile');
+        for (const deck of deckPage.piles(page.document)) deck.classList.remove(deckPage.PILE);
       };
       page.document.addEventListener('readystatechange', unpile, { once: true });
     },

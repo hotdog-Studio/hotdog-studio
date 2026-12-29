@@ -1,6 +1,7 @@
 // What only Chrome can be told, through its DevTools protocol: the gates that use these run in
 // Chrome alone.
-import { devtools, emulateMedia, emulateScheme, type Scheme } from '../support/emulate-media';
+import { devtools } from '../support/devtools';
+import { emulateMedia, emulateScheme, type Scheme } from '../support/emulate-media';
 
 export type { Scheme };
 

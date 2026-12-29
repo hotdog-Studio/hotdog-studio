@@ -6,7 +6,7 @@ import * as sitePage from '../pages/site';
 import * as slotBarPage from '../pages/slot-bar';
 import * as click from '../support/default-action';
 import { watchForDeparture } from '../support/departure';
-import { holdAtStart, wayIn } from './slot-bar';
+import { holdAtStart } from './slot-bar';
 
 /**
  * A page with a cartridge of its own, held as its way in begins. The stylesheet starts it with the
@@ -16,9 +16,7 @@ export function visitHeldAtTheStart(path: string): void {
   cy.visit(path, {
     onBeforeLoad: (page) => {
       const hold = (): void => {
-        const all = wayIn(page.document);
-        const content = page.document.querySelector('main')?.getAnimations() ?? [];
-        const cartridge = page.document.querySelector('[data-slot-cart]')?.getAnimations() ?? [];
+        const { all, cartridge, content } = slotBarPage.wayInPlayed(page.document);
         if (content.length === 0 || cartridge.length === 0) page.requestAnimationFrame(hold);
         else all.forEach(holdAtStart);
       };
@@ -195,7 +193,7 @@ export function tellShownAgain(): void {
 export function showAgain(): void {
   cy.window().then((page) => {
     page.dispatchEvent(new page.PageTransitionEvent('pageshow', { persisted: true }));
-    for (const animation of wayIn(page.document)) {
+    for (const animation of slotBarPage.wayInPlayed(page.document).all) {
       if ('animationName' in animation) animation.pause();
     }
   });

@@ -4,7 +4,6 @@ import * as chromeActions from '../actions/chrome';
 import * as notFoundActions from '../actions/not-found';
 import * as qualityActions from '../actions/quality';
 import * as siteActions from '../actions/site';
-import * as slotBarActions from '../actions/slot-bar';
 import * as visualActions from '../actions/visual';
 import * as deckPage from '../pages/deck';
 import * as shelvesPage from '../pages/shelves';
@@ -46,7 +45,7 @@ const OPEN: Record<PageName, () => void> = {
   // Its foot, where the other side projects are cartridges.
   'side-project-foot': () => {
     siteActions.visit('/side-projects/fixture-script');
-    slotBarActions.scrollToEnd();
+    siteActions.scrollToEnd();
   },
   'case-study': () => siteActions.visit('/side-projects/fixture-public'),
   photos: () => openList('/photos'),

@@ -150,7 +150,7 @@ describe('Layout', () => {
       siteActions.resizeTo(1280, 720);
       siteActions.visit(LONG);
       siteActions.scrollDownTo(1000);
-      sitePage.scrolledBy().should('eq', 1000);
+      sitePage.scrolled().should('eq', 1000);
       sitePage.headerBox().should((box) => {
         expect(box).to.include({ x: 0, y: 0, width: 1280 });
         expect(box.height).to.be.closeTo(HEAD, 0.5);
@@ -200,10 +200,10 @@ describe('Layout', () => {
         for (const label of ['About', 'Products', 'Side projects', 'Photos'] as const) {
           siteActions.focus(sitePage.navLink(label));
           sitePage.navLink(label).should('have.focus');
-          sitePage.scrolledBy().should('eq', 1000);
+          sitePage.scrolled().should('eq', 1000);
         }
         siteActions.focus(sitePage.homeLink());
-        sitePage.scrolledBy().should('eq', 1000);
+        sitePage.scrolled().should('eq', 1000);
         // On a phone the name's row had left with the page: it comes down for the focus.
         sitePage.homeLinkBox().should((home) => {
           expect(home.y).to.be.at.least(0);

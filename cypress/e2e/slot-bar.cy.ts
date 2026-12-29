@@ -293,15 +293,15 @@ describe('The bar at the bottom of the page', () => {
     open('/side-projects/fixture-script');
     slotBarActions.focusCartridgeFromAboveTheBar('Fixture tool');
     slotBarActions.scrollToStart();
-    sitePage.scrolledBy().should('equal', 0);
+    sitePage.scrolled().should('equal', 0);
     slotBarActions.leaveTheWindowAndReturn();
-    sitePage.scrolledBy().should('equal', 0);
+    sitePage.scrolled().should('equal', 0);
   });
 
   it('leaves the whole footer above itself on a page scrolled to its end', () => {
     for (const path of ['/', '/products/fixture-app', '/about', MISSING]) {
       open(path);
-      slotBarActions.scrollToEnd();
+      siteActions.scrollToEnd();
       slotBarPage.footerUnderBar().should('be.at.most', 0.5);
     }
   });

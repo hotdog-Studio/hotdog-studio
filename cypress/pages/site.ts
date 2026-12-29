@@ -104,7 +104,7 @@ export function sectionHeadings(): Cypress.Chainable<string[]> {
   return read.texts(main().find<HTMLElement>('section > h2, section > .shelf-line > h2'));
 }
 
-// How far down the page is scrolled.
+/** How far the page is scrolled down, in pixels. */
 export function scrolled(): Cypress.Chainable<number> {
   return cy.window().its('scrollY');
 }
@@ -209,11 +209,6 @@ export function mainBox(): Cypress.Chainable<read.Box> {
 /** How the header is placed, as computed: 'sticky', or 'static' where it goes with the page. */
 export function headerPlacing(): Cypress.Chainable<string> {
   return header().invoke('css', 'position') as unknown as Cypress.Chainable<string>;
-}
-
-/** How far the page is scrolled down, in pixels. */
-export function scrolledBy(): Cypress.Chainable<number> {
-  return cy.window().its('scrollY');
 }
 
 const whatIsAt = (page: Document, x: number, y: number): string => {
