@@ -32,16 +32,23 @@ describe('/healthz', () => {
   });
 
   // Somebody else's proxy keeps its own log, so a site that is run elsewhere is not asked.
-  it.skipIf(CONTAINER === undefined)('writes no line in the access log', async () => {
-    const mark = `probe=${Date.now()}`;
-    await get(`/healthz?${mark}`);
-    await get(`/about?${mark}`);
-    const asked = (): string[] =>
-      docker('logs', CONTAINER ?? '')
-        .split('\n')
-        .filter((line) => line.includes(mark));
-    // The page's own line comes, and by then the one before it would have.
-    await vi.waitFor(() => expect(asked().join('\n')).toContain(`/about?${mark}`));
-    expect(asked()).toHaveLength(1);
-  });
+  it.skipIf(CONTAINER === undefined)(
+    'writes no line in the access log',
+    { timeout: 30_000 },
+    async () => {
+      const mark = `probe=${Date.now()}`;
+      await get(`/healthz?${mark}`);
+      await get(`/about?${mark}`);
+      const asked = (): string[] =>
+        docker('logs', CONTAINER ?? '')
+          .split('\n')
+          .filter((line) => line.includes(mark));
+      // The page's own line comes, and by then the one before it would have. Each look runs a command
+      // of Docker's, which can take a second of its own.
+      await vi.waitFor(() => expect(asked().join('\n')).toContain(`/about?${mark}`), {
+        timeout: 10_000,
+      });
+      expect(asked()).toHaveLength(1);
+    },
+  );
 });
