@@ -14,6 +14,10 @@ reports/
 coverage/
 .lighthouseci/
 
+# What the pipeline hands to `npm run github:release`, and what that writes
+/.commits.txt
+/.release-page
+
 # Logs and tool caches
 *.log
 npm-debug.log*
