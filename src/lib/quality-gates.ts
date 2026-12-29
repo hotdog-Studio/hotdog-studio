@@ -29,7 +29,7 @@ export const QUALITY_GATES: readonly QualityGate[] = [
     id: 'a11y',
     label: 'Accessibility',
     description:
-      'Every page of the real build is checked by axe against WCAG 2.2 AA, in light and in dark, and so is an album with a photo opened, and none may fail.',
+      'Every page of the real build is checked by axe against WCAG 2.2 AA, in light and in dark, and so is an album with a photo opened, and none may fail; where the cards of a deck overlap and axe cannot decide the contrast of their words, it judges them laid flat, as the page prints.',
   },
   {
     id: 'smoke',
