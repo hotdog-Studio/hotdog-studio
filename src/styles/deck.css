@@ -489,17 +489,14 @@
 
 /*
  * While one of its cartridges is on its way to the slot, or home from it (scripts/plug-in.ts): the
- * deck lies above the page and under the bar, nothing cuts the flying cartridge off, the others are
- * gone, and that one shows its picture side, stands on no floor and shrinks towards its foot.
+ * deck lies above the page and under the bar, the others are gone, and that one shows its picture
+ * side, stands on no floor and shrinks towards its foot. The stage cuts off at its sides alone, and
+ * the cartridge flies down the middle of it.
  */
 @media screen and (scripting: enabled) {
   .deck[data-plugging] {
     position: relative;
     z-index: 30;
-  }
-
-  .deck[data-plugging] .deck-stage {
-    overflow: visible;
   }
 
   .deck[data-plugging] .deck-card:not([data-plug-active]) {

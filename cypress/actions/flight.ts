@@ -2,7 +2,6 @@
 // it moved to where a test wants them.
 import * as flightPage from '../pages/flight';
 import * as shelvesPage from '../pages/shelves';
-import type { ShelfName } from '../pages/shelves';
 import { holdPlays, type Recording } from '../support/plays';
 
 /** From the next page load on, every animation a script starts waits for the test. */
@@ -19,16 +18,27 @@ export function clickCardWhereItIs(href: string): void {
   flightPage.cardLink(href).click({ scrollBehavior: false });
 }
 
-/** Scrolls so that a card's link is low in the window, and no lower: what is below it is out of view. */
-export function showLow(href: string): void {
+/**
+ * A click on a card whose page is then asked for and not left, as when a visitor stops it: once the
+ * page has had the click, it is given the entry's own path, and the address it goes to is a part of
+ * that.
+ */
+export function clickCardThatGoesNowhere(href: string): void {
   flightPage.cardLink(href).then(($link) => {
-    const link = $link[0];
-    const page = link?.ownerDocument.defaultView;
-    if (!link || !page) throw new Error(`There is no card for ${href}`);
-    page.scrollBy({
-      top: link.getBoundingClientRect().top - page.innerHeight * 0.7,
-      behavior: 'instant',
-    });
+    const link = $link[0] as HTMLAnchorElement;
+    const page = link.ownerDocument.defaultView;
+    link.setAttribute('href', `${href}#main`);
+    // Added after the page's own listener, and so heard after it, in the same click.
+    page?.addEventListener(
+      'click',
+      () => {
+        page.history.replaceState(null, '', href);
+        link.setAttribute('href', href);
+      },
+      { once: true },
+    );
+    // The link itself: found again by where it leads, it would not be there.
+    cy.wrap($link, { log: false }).click({ scrollBehavior: 'center' });
   });
 }
 
@@ -94,8 +104,8 @@ export function goForward(): void {
 }
 
 /** A light of the rail activated by a script, which every window size can be given. */
-export function activateLight(name: ShelfName): void {
-  shelvesPage.light(name).then(($light) => $light[0]?.click());
+export function activateLight(shelf: string): void {
+  shelvesPage.lightTo(shelf).then(($light) => $light[0]?.click());
 }
 
 /**

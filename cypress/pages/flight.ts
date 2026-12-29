@@ -96,16 +96,20 @@ export function overTheSlot(): Cypress.Chainable<{ above: number; off: number; w
 }
 
 /**
- * Whether what flies is what a pointer would be on, near its top, in its middle and near its foot:
- * nothing cuts it off and nothing lies over it.
+ * Whether what flies is there to be seen near its top, in its middle and near its foot: a pointer
+ * there finds it, so nothing cuts it off, with nothing over it but the link of its own card, which
+ * on a shelf lies over the whole of it and cannot be seen.
  */
 export function uncovered(): Cypress.Chainable<boolean[]> {
   return cy.document().then((page) => {
     const flyer = flyerIn(page);
+    const link = page.querySelector('[data-plug-active] a[href]');
     const box = flyer.getBoundingClientRect();
-    return [0.08, 0.5, 0.92].map((down) =>
-      flyer.contains(page.elementFromPoint(box.left + box.width / 2, box.top + box.height * down)),
-    );
+    return [0.08, 0.5, 0.92].map((down) => {
+      const found = page.elementsFromPoint(box.left + box.width / 2, box.top + box.height * down);
+      const at = found.findIndex((element) => flyer.contains(element));
+      return at >= 0 && found.slice(0, at).every((element) => element === link);
+    });
   });
 }
 
@@ -170,11 +174,16 @@ export function stage(
     });
 }
 
-/** How far the page is scrolled, and how tall it is. */
-export function position(): Cypress.Chainable<{ scrollY: number; height: number }> {
+/** How far the page is scrolled, and how tall and how wide it is. */
+export function position(): Cypress.Chainable<{
+  scrollY: number;
+  height: number;
+  width: number;
+}> {
   return cy.window().then((page) => ({
     scrollY: Math.round(page.scrollY),
     height: page.document.documentElement.scrollHeight,
+    width: page.document.documentElement.scrollWidth,
   }));
 }
 

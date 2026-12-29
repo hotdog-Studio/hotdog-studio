@@ -12,6 +12,7 @@ import * as slotBarActions from '../actions/slot-bar';
 import * as deckPage from '../pages/deck';
 import * as flightPage from '../pages/flight';
 import * as homePage from '../pages/home';
+import * as listPage from '../pages/list-shelves';
 import * as plugInPage from '../pages/plug-in';
 import * as servedPage from '../pages/served';
 import * as shelvesPage from '../pages/shelves';
@@ -108,11 +109,15 @@ describe('A click on a card', () => {
   ] as const) {
     it(`sends ${what} to just above the slot, and opens its page`, () => {
       open(from.page);
-      click(from.href);
-      flightPage.marks().should('deep.equal', marked(from, 'out'));
-      flightPage.plays().should('deep.equal', [HALF]);
-      waitsAboveTheSlot();
-      landsInTheSlot(from.href);
+      flightPage.position().then(({ width }) => {
+        click(from.href);
+        flightPage.marks().should('deep.equal', marked(from, 'out'));
+        flightPage.plays().should('deep.equal', [HALF]);
+        waitsAboveTheSlot();
+        // Nothing of a flight makes the page wider, which a phone would let be dragged sideways.
+        flightPage.position().its('width').should('eq', width);
+        landsInTheSlot(from.href);
+      });
     });
   }
 
@@ -128,17 +133,19 @@ describe('A click on a card', () => {
     landsInTheSlot(APP_PAGE);
   });
 
-  // Its shelf is drawn smaller as it comes in: the flight is measured by what the eye sees.
+  // Its shelf is drawn smaller as it comes in: the flight is measured by what the eye sees. At this
+  // size the second shelf is, at the first stop, still coming up from under the bar.
   it('sends a cartridge from a shelf that is only partly in view', () => {
-    open('/products');
-    flightActions.showLow(APP_PAGE);
-    flightPage.stage(APP_PAGE).should(({ scale, partly, paged }) => {
+    const href = '/side-projects/fixture-sanitized';
+    siteActions.resizeTo(1280, 1000);
+    open('/side-projects');
+    flightPage.stage(href).should(({ scale, partly }) => {
       expect(partly, 'partly in view').to.eq(true);
-      if (paged) expect(scale, 'still coming in').to.be.lessThan(1);
+      if (listPage.inChrome()) expect(scale, 'still coming in').to.be.lessThan(1);
     });
-    flightActions.clickCardWhereItIs(APP_PAGE);
+    flightActions.clickCardWhereItIs(href);
     waitsAboveTheSlot();
-    landsInTheSlot(APP_PAGE);
+    landsInTheSlot(href);
   });
 
   it('stops a page that is still scrolling, so that the slot stays where the flight ends', () => {
@@ -182,6 +189,59 @@ describe('A click on a card', () => {
     });
   });
 
+  it('swallows a second click on a card that is on its way', () => {
+    open('/#built-and-shipped');
+    flightActions.clickCard(PRIVATE_PAGE);
+    plugInActions.watchNextClick();
+    flightActions.clickCardWhereItIs(PRIVATE_PAGE);
+    plugInPage.lastClickWasLeftToTheBrowser().should('eq', false);
+    flightPage.plays().should('deep.equal', [HALF]);
+    landsInTheSlot(PRIVATE_PAGE);
+  });
+
+  // A flight held where it starts never ends.
+  it('leaves for the entry when its time is up, whatever became of the flight', () => {
+    open('/#built-and-shipped');
+    plugInActions.watchForLeaving();
+    flightActions.clickCard(PRIVATE_PAGE);
+    clockActions.passTime(2499);
+    plugInPage.leavingBegan().should('eq', false);
+    clockActions.passTime(1);
+    plugInPage.leavingBegan().should('eq', true);
+    sitePage.address().should('eq', PRIVATE_PAGE);
+  });
+
+  it('puts a list that is still here 5 seconds after asking for an entry back as it was', () => {
+    const from = { href: SCRIPT_PAGE, stage: 'cart-shelves' };
+    open('/side-projects');
+    flightActions.clickCardThatGoesNowhere(SCRIPT_PAGE);
+    flightActions.finishFlights();
+    clockActions.passTime(1);
+    sitePage.address().should('eq', `${SCRIPT_PAGE}#main`);
+    clockActions.passTime(4999);
+    flightPage.marks().should('deep.equal', marked(from, 'out'));
+    clockActions.passTime(1);
+    flightPage.marks().should('deep.equal', flightPage.NOTHING_MARKED);
+    flightPage.playing().should('eq', 0);
+  });
+
+  it('leaves a card and a link to a browser that cannot say which animations an element has', () => {
+    open(APP_PAGE);
+    slotBarActions.finishWayIn();
+    plugInActions.forgetGetAnimations();
+    for (const follow of [
+      () => flightActions.clickCard(PRIVATE_PAGE),
+      () => siteActions.followNavLink('Photos'),
+    ]) {
+      plugInActions.watchNextClick();
+      follow();
+      plugInPage.lastClickWasLeftToTheBrowser().should('eq', true);
+    }
+    flightPage.marks().should('deep.equal', flightPage.NOTHING_MARKED);
+    flightPage.plays().should('deep.equal', []);
+    slotBarPage.plugged().should('eq', true);
+  });
+
   it('leaves a click with Control held to the browser', () => {
     open('/#built-and-shipped');
     plugInActions.watchNextClick();
@@ -207,15 +267,18 @@ describe('A click on a card', () => {
     open('/#built-and-shipped');
     flightActions.clickCard(PRIVATE_PAGE);
     shelvesActions.watchMoves();
-    deckActions.pressArrow(deckPage.link(PRODUCTS, PRIVATE), 'ArrowRight');
-    deckActions.focusCard(PRODUCTS, APP);
-    deckActions.tapCard(PRODUCTS, APP);
-    clockActions.passTime(900);
-    deckPage.positions(PRODUCTS).should('deep.equal', ['0', '1']);
-    shelvesActions.notch(1, 1000);
-    flightActions.activateLight('Side projects');
-    shelvesPage.wheelsTaken().should('eq', 1);
-    shelvesPage.movesAsked().should('eq', 0);
+    flightPage.position().then(({ scrollY }) => {
+      deckActions.pressArrow(deckPage.link(PRODUCTS, PRIVATE), 'ArrowRight');
+      deckActions.focusCard(PRODUCTS, APP);
+      deckActions.tapCard(PRODUCTS, APP);
+      clockActions.passTime(900);
+      deckPage.positions(PRODUCTS).should('deep.equal', ['0', '1']);
+      shelvesActions.notch(1, 1000);
+      flightActions.activateLight('side-projects');
+      shelvesPage.wheelsTaken().should('eq', 1);
+      shelvesPage.movesAsked().should('eq', 0);
+      flightPage.position().its('scrollY').should('eq', scrollY);
+    });
   });
 
   it('is put back on a page shown again from the back-forward cache, and can be made again', () => {
@@ -280,10 +343,12 @@ function comesHome(from: From, kept: number): void {
     expect(atTheStart.scrollY).to.be.closeTo(kept, 1);
     flightActions.holdFlightsAt(0.5);
     flightPage.position().should('deep.equal', atTheStart);
+    flightActions.finishFlights();
+    flightPage.marks().should('deep.equal', flightPage.NOTHING_MARKED);
+    flightPage.playing().should('eq', 0);
+    // Neither did the flight make the page wider than it is without one.
+    flightPage.position().its('width').should('eq', atTheStart.width);
   });
-  flightActions.finishFlights();
-  flightPage.marks().should('deep.equal', flightPage.NOTHING_MARKED);
-  flightPage.playing().should('eq', 0);
   flightPage.stage(from.href).should(({ scale, opacity }) => {
     expect([scale, opacity]).to.deep.equal([1, 1]);
   });

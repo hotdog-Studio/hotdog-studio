@@ -62,6 +62,17 @@ export function takeClicksOnNavLink(label: 'Photos'): void {
   });
 }
 
+/**
+ * From now on the page is as in a browser that can start an animation and cannot say which an
+ * element has.
+ */
+export function forgetGetAnimations(): void {
+  cy.window().then((page) => {
+    const element = (page as unknown as typeof globalThis).Element.prototype;
+    delete (element as Partial<Element>).getAnimations;
+  });
+}
+
 export function followSkipLink(): void {
   // It is not seen, and so cannot be clicked, until it has the focus.
   sitePage.skipLink().focus();

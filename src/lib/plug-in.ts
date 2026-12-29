@@ -114,6 +114,17 @@ export function appearKeyframes(): Keyframe[] {
   ];
 }
 
+/**
+ * Whether a browser can fly a cartridge: start an animation, and say which an element has. One that
+ * cannot keeps every click, which would otherwise be taken from it and then fail.
+ */
+export function canPlay(element: object): boolean {
+  const { animate, getAnimations } = element as Partial<
+    Record<'animate' | 'getAnimations', unknown>
+  >;
+  return typeof animate === 'function' && typeof getAnimations === 'function';
+}
+
 /** A click to take over: the main button, with no modifier key held. */
 export function isPlainClick(
   event: Pick<MouseEvent, 'button' | 'metaKey' | 'ctrlKey' | 'shiftKey' | 'altKey'>,

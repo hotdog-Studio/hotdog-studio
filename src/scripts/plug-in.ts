@@ -7,6 +7,7 @@
 import {
   APPEAR_MS,
   appearKeyframes,
+  canPlay,
   cardLinkingTo,
   CLICK_GIVE_UP_MS,
   EJECT_MS,
@@ -207,7 +208,7 @@ async function comeHome(slot: Element, card: HTMLElement): Promise<void> {
 // The card to give the cartridge of the page left back to, if Back or Forward brought the visitor
 // here from such a page. A page with a cartridge of its own puts that in, and takes none back.
 function cardToComeHomeTo(): HTMLElement | undefined {
-  if (cart || reducedMotion.matches || typeof Element.prototype.animate !== 'function') return;
+  if (cart || reducedMotion.matches || !canPlay(Element.prototype)) return;
   const { navigation } = window as {
     navigation?: { activation?: Parameters<typeof traversedFrom>[0] };
   };
@@ -296,8 +297,7 @@ window.addEventListener('click', (event) => {
   const onCard = card && own && (!link || link === own) ? card : undefined;
   const followed = onCard ? own : link;
   if (!bar || !(followed instanceof HTMLAnchorElement) || (!onCard && !cart)) return;
-  if (!isPlainClick(event) || reducedMotion.matches) return;
-  if (typeof Element.prototype.animate !== 'function') return;
+  if (!isPlainClick(event) || reducedMotion.matches || !canPlay(Element.prototype)) return;
   const { href, target } = followed;
   const to = { href, target, download: followed.hasAttribute('download') };
   if (!leavesForAnotherPage(to, location.href)) return;
@@ -308,7 +308,7 @@ window.addEventListener('click', (event) => {
     event.preventDefault();
     plugIn(bar, slot, onCard, href);
   } else if (cart) {
-    // The eject first: a browser that cannot play it throws here, and then follows the link itself.
+    // The eject first: whatever should fail in it, the browser still has the click and follows the link.
     const out = eject(bar, cart);
     event.preventDefault();
     goTo(href, out.finished, LEAVE_PAUSE_MS, LEAVE_GIVE_UP_MS);

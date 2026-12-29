@@ -3,6 +3,7 @@ import {
   APPEAR_MS,
   appearKeyframes,
   barePath,
+  canPlay,
   cardLinkingTo,
   CLICK_GIVE_UP_MS,
   EJECT_MS,
@@ -132,6 +133,19 @@ describe('the keyframes', () => {
       { opacity: 0, transform: 'scale(0.7)' },
       { opacity: 1, transform: 'none' },
     ]);
+  });
+});
+
+describe('canPlay', () => {
+  const full = { animate: () => {}, getAnimations: () => [] };
+
+  it('is true of an element that can start an animation and say which it has', () => {
+    expect(canPlay(full)).toBe(true);
+  });
+
+  // A browser with one and not the other would have the click taken from it and then throw.
+  it.each(['animate', 'getAnimations'])('is false without %s', (missing) => {
+    expect(canPlay({ ...full, [missing]: undefined })).toBe(false);
   });
 });
 

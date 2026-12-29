@@ -39,6 +39,11 @@ export function railElement(): Cypress.Chainable<JQuery<HTMLElement>> {
   return cy.getOne<HTMLElement>('.shelf-rail');
 }
 
+/** The light that leads to one shelf, drawn or not. */
+export function lightTo(id: string): Cypress.Chainable<JQuery<HTMLElement>> {
+  return cy.getOne<HTMLElement>(`.shelf-rail a[href="#${id}"]`);
+}
+
 export function light(name: ShelfName): Cypress.Chainable<JQuery<HTMLElement>> {
   return rail().oneByRole('link', { name });
 }
