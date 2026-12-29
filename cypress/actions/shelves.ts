@@ -5,23 +5,22 @@ import { jumpOnceStyled } from '../support/first-jump';
 import { pressToEnd, realClick, realHover, realPointerAway } from '../support/real-input';
 import { TIME_TO_SCROLL } from '../support/settled';
 import { noteShelfChanges, type Noted } from '../support/shelf-notes';
+import { visitUntilShown } from '../support/shown';
 
 /**
  * Visits a page of shelves, noting what each `shelfchange` says. With `withoutScrollEnd` the page's
  * script is never told that a scroll has ended.
  */
 export function visit(path = '/', { withoutScrollEnd = false } = {}): void {
-  cy.visit(path, {
-    onBeforeLoad: (page) => {
-      noteShelfChanges(page);
-      jumpOnceStyled(page);
-      if (withoutScrollEnd) {
-        // At the window on the way down, so that the event goes no further.
-        page.addEventListener('scrollend', (event) => event.stopImmediatePropagation(), {
-          capture: true,
-        });
-      }
-    },
+  visitUntilShown(path, (page) => {
+    noteShelfChanges(page);
+    jumpOnceStyled(page);
+    if (withoutScrollEnd) {
+      // At the window on the way down, so that the event goes no further.
+      page.addEventListener('scrollend', (event) => event.stopImmediatePropagation(), {
+        capture: true,
+      });
+    }
   });
 }
 
