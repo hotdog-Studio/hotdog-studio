@@ -10,6 +10,20 @@
   gap: 1.75rem;
 }
 
+/*
+ * A cartridge at the start of its way home lies in the slot, most of it below the window
+ * (scripts/plug-in.ts). With the page at its end that would make the document taller, and a page that
+ * snaps would jump: the body cuts off what hangs below it. The root has an overflow of its own, so
+ * that the body's is not taken for the window's.
+ */
+html:has([data-shelves]) {
+  overflow-y: auto;
+}
+
+html:has([data-shelves]) body {
+  overflow-y: clip;
+}
+
 .shelf {
   display: grid;
   /* The column may be narrower than what stands in it would like to be. */

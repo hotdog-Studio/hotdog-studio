@@ -46,6 +46,12 @@ const { album, no, of, hue } = Astro.props;
 <PlugIn />
 
 <style>
+  /* The row lies above the page and under the bar while its cartridge is on its way. */
+  .shelf[data-plugging] {
+    position: relative;
+    z-index: 30;
+  }
+
   .plug-carrier {
     display: none;
   }

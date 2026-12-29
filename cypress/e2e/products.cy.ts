@@ -48,10 +48,11 @@ describe('Products', () => {
     sitePage.h1Texts().should('deep.equal', ['Products']);
   });
 
-  it("declares en-GB and ships the shelves' script as a file, with no inline script or style", () => {
+  it('declares en-GB and ships its scripts as files, with no inline script or style', () => {
     servedPage.lang('/products').should('eq', 'en-GB');
-    servedPage.moduleScripts('/products').should('have.length', 1);
-    servedPage.scripts('/products').should('have.length', 1);
+    // The shelves' and the one that loads a cartridge.
+    servedPage.moduleScripts('/products').should('have.length', 2);
+    servedPage.scripts('/products').should('have.length', 2);
     servedPage.styleAttributes('/products').should('have.length', 0);
     servedPage.styleElements('/products').should('have.length', 0);
   });

@@ -103,4 +103,27 @@ const others = withHues(entries).filter(({ item }) => item.href !== own);
   .cart-more-item:has(:global(a:focus-visible)) :global(.cart) {
     translate: 0 -0.25rem;
   }
+
+  /*
+   * While a cartridge of these is on its way (scripts/plug-in.ts): it lies over the others, which are
+   * faint, and shrinks towards its foot, with no lift of its own.
+   */
+  [data-plugging] .cart-more-item {
+    transition: opacity 200ms ease;
+  }
+
+  [data-plugging] .cart-more-item:not([data-plug-active]) {
+    opacity: 0.25;
+  }
+
+  .cart-more-item[data-plug-active] {
+    position: relative;
+    z-index: 30;
+  }
+
+  [data-plugging] .cart-more-item :global(.cart[data-plug-flying]) {
+    transform-origin: 50% 100%;
+    translate: none;
+    transition: none;
+  }
 </style>

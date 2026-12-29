@@ -483,3 +483,50 @@
     }
   }
 }
+
+/*
+ * While one of its cartridges is on its way to the slot, or home from it (scripts/plug-in.ts): the
+ * deck lies above the page and under the bar, nothing cuts the flying cartridge off, the others are
+ * gone, and that one shows its picture side, stands on no floor and shrinks towards its foot.
+ */
+@media screen and (scripting: enabled) {
+  .deck[data-plugging] {
+    position: relative;
+    z-index: 30;
+  }
+
+  .deck[data-plugging] .deck-stage {
+    overflow: visible;
+  }
+
+  .deck[data-plugging] .deck-card:not([data-plug-active]) {
+    opacity: 0;
+    transition: opacity 200ms ease;
+  }
+
+  /* Named through the stage, to weigh more than the rules that turn the front card over. */
+  .deck .deck-stage .deck-card[data-plug-flying] {
+    z-index: 6;
+    transform-origin: 50% 100%;
+  }
+
+  .deck .deck-stage .deck-card[data-plug-flying]::before {
+    opacity: 0;
+  }
+
+  .deck .deck-stage .deck-card[data-pos][data-plug-flying] .cart {
+    rotate: y 0deg;
+    transition: rotate 240ms ease;
+    transition-delay: 0s;
+  }
+
+  .deck .deck-stage .deck-card[data-pos][data-plug-flying] .cart-a {
+    opacity: 1;
+    transition-delay: 120ms;
+  }
+
+  .deck .deck-stage .deck-card[data-pos][data-plug-flying] .cart-b {
+    opacity: 0;
+    transition-delay: 120ms;
+  }
+}

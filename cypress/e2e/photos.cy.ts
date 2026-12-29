@@ -17,10 +17,11 @@ describe('Photos', () => {
     listPage.cover('Fixture older album').should('have.attr', 'alt', 'Fixture: older photo two');
   });
 
-  it("declares en-GB and ships the shelves' script as a file, with no inline script or style", () => {
+  it('declares en-GB and ships its scripts as files, with no inline script or style', () => {
     servedPage.lang('/photos').should('eq', 'en-GB');
-    servedPage.moduleScripts('/photos').should('have.length', 1);
-    servedPage.scripts('/photos').should('have.length', 1);
+    // The shelves' and the one that loads a cartridge.
+    servedPage.moduleScripts('/photos').should('have.length', 2);
+    servedPage.scripts('/photos').should('have.length', 2);
     servedPage.styleAttributes('/photos').should('have.length', 0);
   });
 

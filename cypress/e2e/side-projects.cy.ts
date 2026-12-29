@@ -117,10 +117,11 @@ describe('Side projects', () => {
     sitePage.h1Texts().should('deep.equal', ['Side projects']);
   });
 
-  it("declares en-GB and ships the shelves' script as a file, with no inline script or style", () => {
+  it('declares en-GB and ships its scripts as files, with no inline script or style', () => {
     servedPage.lang('/side-projects').should('eq', 'en-GB');
-    servedPage.moduleScripts('/side-projects').should('have.length', 1);
-    servedPage.scripts('/side-projects').should('have.length', 1);
+    // The shelves' and the one that loads a cartridge.
+    servedPage.moduleScripts('/side-projects').should('have.length', 2);
+    servedPage.scripts('/side-projects').should('have.length', 2);
     servedPage.styleAttributes('/side-projects').should('have.length', 0);
     servedPage.styleElements('/side-projects').should('have.length', 0);
   });

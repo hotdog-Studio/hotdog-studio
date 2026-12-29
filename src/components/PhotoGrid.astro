@@ -139,6 +139,27 @@ const row = layout === 'row';
     }
   }
 
+  /*
+   * While a polaroid has its album's cartridge on its way (scripts/plug-in.ts) it lies straight, at its
+   * own size and at once, above the others, which are faint: the cartridge must not fly in a turned
+   * box. It keeps its shift, as a picked-up one does.
+   */
+  :global([data-plugging]) .photo-grid--row > li {
+    transition: opacity 200ms ease;
+  }
+
+  :global([data-plugging]) .photo-grid--row > li:not([data-plug-active]) {
+    opacity: 0.35;
+  }
+
+  :global([data-plugging]) .photo-grid--row > li[data-plug-active] {
+    position: relative;
+    z-index: 8;
+    rotate: 0deg;
+    scale: 1;
+    transition: none;
+  }
+
   /* An album's page: prints laid out on a table. */
   .photo-grid--collage {
     gap: 1.75rem 1rem;

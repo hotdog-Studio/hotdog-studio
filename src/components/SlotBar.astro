@@ -92,6 +92,21 @@ const { own } = Astro.props;
   }
 
   /*
+   * While a cartridge goes home from the slot (scripts/plug-in.ts) the light is on as it leaves, and
+   * then off. Tied to the attribute, it keeps time with the flight.
+   */
+  .slot-bar[data-returning] .slot-bar-light {
+    animation: slot-bar-light-out 140ms step-end both;
+  }
+
+  @keyframes slot-bar-light-out {
+    from {
+      background: var(--lamp-on);
+      box-shadow: 0 0 0.625rem 0.125rem var(--lamp-glow);
+    }
+  }
+
+  /*
    * Stands on the bar's top edge and cuts off what is outside it: of a cartridge in the slot, all
    * below the top band. Tall enough for one whose title and facts take two lines each while it is
    * still above the slot.

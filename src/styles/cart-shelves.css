@@ -121,3 +121,25 @@
     margin-inline: auto;
   }
 }
+
+/*
+ * While a shelf's cartridge is on its way (scripts/plug-in.ts) that shelf lies over the others, which
+ * are faint, and the cartridge shrinks towards its foot, with no lift of its own.
+ */
+.cart-shelves[data-plugging] > .cart-shelf {
+  transition: opacity 200ms ease;
+}
+
+.cart-shelves[data-plugging] > .cart-shelf:not([data-plug-active]) {
+  opacity: 0.25;
+}
+
+.cart-shelves[data-plugging] > .cart-shelf[data-plug-active] {
+  z-index: 30;
+}
+
+.cart-shelves .cart-shelf .cart-shelf-stage .cart[data-plug-flying] {
+  transform-origin: 50% 100%;
+  translate: none;
+  transition: none;
+}
