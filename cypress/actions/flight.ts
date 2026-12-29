@@ -30,16 +30,13 @@ export function clickCardThatGoesNowhere(href: string): void {
     const page = link.ownerDocument.defaultView;
     link.setAttribute('href', `${href}#main`);
     // Added after the page's own listener, and so heard after it, in the same click.
-    page?.addEventListener(
-      'click',
-      () => {
-        page.history.replaceState(null, '', href);
-        link.setAttribute('href', href);
-      },
-      { once: true },
-    );
+    page?.addEventListener('click', () => page.history.replaceState(null, '', href), {
+      once: true,
+    });
     // The link itself: found again by where it leads, it would not be there.
     cy.wrap($link, { log: false }).click({ scrollBehavior: 'center' });
+    // Once the browser has followed the click too, where the page leaves it to the browser.
+    cy.then(() => link.setAttribute('href', href));
   });
 }
 
