@@ -36,4 +36,17 @@ const { photo, sizes, loading, class: look = 'thumbnail' } = Astro.props;
     aspect-ratio: 3 / 2;
     object-fit: cover;
   }
+
+  /*
+   * The whole photo at its own proportions, min(14rem, 46vw) tall, and smaller where that would be
+   * wider than what holds it. The width is what is set, from the ratio that the placeholder class
+   * names, so that the height follows it down, and the room is kept before the file has arrived.
+   * `collageSizes` in src/lib/photos.ts says the same widths to the browser.
+   */
+  .whole {
+    display: block;
+    inline-size: calc(min(14rem, 46vw) * var(--photo-ratio));
+    max-inline-size: 100%;
+    block-size: auto;
+  }
 </style>

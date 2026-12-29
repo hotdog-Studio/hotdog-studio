@@ -15,11 +15,11 @@ const OFF = 'rgb(92, 92, 92)';
 const ON = 'rgb(242, 194, 48)';
 const MISSING = '/no-such-page';
 
-// How wide a picture says it is drawn: on a card of the home page, in the slot, and in a grid of
-// photos.
+// How wide a picture says it is drawn: on a card of the home page, in the slot, and, a photo of 3 by
+// 2 being the cover, on an album's page.
 const ON_A_CARD = '(min-width: 62rem) 30vw, (min-width: 40rem) 45vw, 100vw';
 const IN_THE_SLOT = '10.5rem';
-const IN_A_GRID = '(min-width: 62rem) 25vw, (min-width: 34rem) 50vw, 100vw';
+const ON_AN_ALBUM = '(max-width: 487px) 69vw, 21rem';
 
 // The stylesheet's numbers: how much of the cartridge stands above the bar, its top band of 46px made
 // smaller, by less where the window is narrow.
@@ -73,7 +73,7 @@ const ITEMS = [
     badge: '2 photos',
     emblem: 'camera',
     hue: '2',
-    sizes: [IN_A_GRID],
+    sizes: [ON_AN_ALBUM],
   },
 ];
 
@@ -143,10 +143,10 @@ describe('The bar at the bottom of the page', () => {
       .and('have.css', 'aspect-ratio', '16 / 10');
   });
 
-  it('asks for an album’s cover as the album’s own grid does, so it costs no file of its own', () => {
+  it('asks for an album’s cover as the album’s own polaroid does, so it costs no file of its own', () => {
     siteActions.visit('/photos/album-older');
-    albumPage.photoRequest('Fixture: older photo two').then((inTheGrid) => {
-      slotBarPage.slotPictureRequest().should('eq', inTheGrid);
+    albumPage.photoRequest('Fixture: older photo two').then((onThePage) => {
+      slotBarPage.slotPictureRequest().should('eq', onThePage);
     });
   });
 

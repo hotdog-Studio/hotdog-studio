@@ -2,6 +2,7 @@ import * as homeActions from '../actions/home';
 import * as siteActions from '../actions/site';
 import * as deckPage from '../pages/deck';
 import * as homePage from '../pages/home';
+import * as polaroidsPage from '../pages/polaroids';
 import * as servedPage from '../pages/served';
 import * as sitePage from '../pages/site';
 
@@ -103,6 +104,25 @@ describe('Home', () => {
       }
     });
   });
+
+  it('shows the latest photos as polaroids with their camera data, five at the most', () => {
+    homeActions.visit();
+    const line = 'FixtureCam X1 | Fixture 35mm F1.8 | 35 mm · f/1.8 · 1/250 s · ISO 100';
+    // The fixture album has three.
+    polaroidsPage.margins('home').should('deep.equal', [line, line, line]);
+  });
+
+  for (const { width, height, inRows } of [
+    { width: 1280, height: 800, inRows: [3] },
+    { width: 390, height: 844, inRows: [2, 1] },
+  ]) {
+    it(`sets the latest photos out in rows of ${inRows.join(' and ')} at ${width} wide, none over another's camera data`, () => {
+      siteActions.resizeTo(width, height);
+      homeActions.visit();
+      polaroidsPage.rows('home').should('deep.equal', inRows);
+      polaroidsPage.coveredData('home').should('deep.equal', []);
+    });
+  }
 
   it("declares en-GB and ships the decks' script as a file, with no inline script or style", () => {
     servedPage.lang('/').should('eq', 'en-GB');

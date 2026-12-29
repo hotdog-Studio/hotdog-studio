@@ -18,13 +18,23 @@ describe('LatestPhotos', () => {
     expect(doc.querySelector('p')?.textContent).toBe('From Newer, June 2025.');
   });
 
-  it('shows six photos of an eight-photo album, each deep-linked', async () => {
+  it('shows five photos of an eight-photo album as a row of polaroids, each deep-linked', async () => {
     const photos = Array.from({ length: 8 }, (_, n) => makePhoto({ id: `${n}123456789` }));
     const doc = await renderHtml(LatestPhotos, {
       album: makeAlbum({ photos, coverId: photos[0]?.id ?? '' }),
     });
+    expect(doc.querySelectorAll('ul.photo-grid--row > li > .polaroid')).toHaveLength(5);
     const hrefs = [...doc.querySelectorAll('ul a')].map((a) => a.getAttribute('href'));
-    expect(hrefs).toHaveLength(6);
-    for (const href of hrefs) expect(href).toMatch(/^\/photos\/test-album#\d123456789$/);
+    expect(hrefs).toEqual(photos.slice(0, 5).map(({ id }) => `/photos/test-album#${id}`));
+  });
+
+  // On a narrow window the stylesheet leaves the fifth out, so it is not to be fetched unasked.
+  it('loads every photo lazily, so that one that is not shown is not fetched', async () => {
+    const photos = Array.from({ length: 5 }, (_, n) => makePhoto({ id: `${n}123456789` }));
+    const doc = await renderHtml(LatestPhotos, {
+      album: makeAlbum({ photos, coverId: photos[0]?.id ?? '' }),
+    });
+    const loading = [...doc.querySelectorAll('img')].map((img) => img.getAttribute('loading'));
+    expect(loading).toEqual(['lazy', 'lazy', 'lazy', 'lazy', 'lazy']);
   });
 });

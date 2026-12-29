@@ -17,6 +17,18 @@ describe('Lightbox', () => {
     lightboxPage.caption().should('have.text', 'Fixture caption one.');
   });
 
+  // The link holds the picture alone, and covers the whole paper round it.
+  it("opens on a click on a polaroid's margin, on that photo, with its caption and EXIF line", () => {
+    albumActions.visit('album-newer');
+    albumActions.openPhotoFromMargin(1);
+    lightboxPage.dialog().should('be.visible');
+    lightboxPage.counter().should('have.text', '1 / 3');
+    lightboxPage.caption().should('have.text', 'Fixture caption one.');
+    lightboxPage
+      .exif()
+      .should('have.text', 'FixtureCam X1 · Fixture 35mm F1.8 · 35 mm · f/1.8 · 1/250 s · ISO 100');
+  });
+
   it('sets no inline styles while it is open', () => {
     albumActions.visit('album-newer');
     albumActions.openPhoto(1);
@@ -176,7 +188,9 @@ describe('Lightbox', () => {
   it('shows the EXIF line only in albums with showExif', () => {
     albumActions.visit('album-newer');
     albumActions.openPhoto(1);
-    lightboxPage.exif().should('have.text', 'FixtureCam X1 · 35 mm · f/1.8 · 1/250 s · ISO 100');
+    lightboxPage
+      .exif()
+      .should('have.text', 'FixtureCam X1 · Fixture 35mm F1.8 · 35 mm · f/1.8 · 1/250 s · ISO 100');
 
     albumActions.visit('album-older');
     albumActions.openPhoto(1);

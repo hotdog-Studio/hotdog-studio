@@ -1,7 +1,9 @@
 import * as albumActions from '../actions/album';
+import * as chromeActions from '../actions/chrome';
 import * as photosActions from '../actions/photos';
 import * as siteActions from '../actions/site';
 import * as albumPage from '../pages/album';
+import * as polaroidsPage from '../pages/polaroids';
 import * as servedPage from '../pages/served';
 import * as sitePage from '../pages/site';
 
@@ -24,6 +26,78 @@ describe('Album', () => {
         'Fixture: a portrait photo stored sideways',
         'Fixture newer album, photo 3 of 3',
       ]);
+  });
+
+  it('says on each polaroid what the camera recorded, and no caption', () => {
+    albumActions.visit('album-newer');
+    const line = 'FixtureCam X1 | Fixture 35mm F1.8 | 35 mm · f/1.8 · 1/250 s · ISO 100';
+    polaroidsPage.margins('album').should('deep.equal', [line, line, line]);
+    // The caption is read in the viewer, which is closed and empty.
+    sitePage.mentions('Fixture caption one.').should('be.false');
+  });
+
+  it('keeps an empty margin, no smaller, in an album that does not show its EXIF', () => {
+    albumActions.visit('album-older');
+    polaroidsPage.margins('album').should('deep.equal', ['', '']);
+    // 3.5rem, which a margin with camera data is at least too.
+    polaroidsPage.marginHeights('album').should((heights) => {
+      expect(heights).to.have.length(2);
+      expect(Math.min(...heights)).to.be.at.least(56);
+    });
+    albumActions.visit('album-newer');
+    polaroidsPage.marginHeights('album').should((heights) => {
+      expect(heights).to.have.length(3);
+      expect(Math.min(...heights)).to.be.at.least(56);
+    });
+  });
+
+  for (const scheme of ['light', 'dark'] as const) {
+    it(`writes the camera data on paper in the ${scheme} scheme`, () => {
+      chromeActions.showIn(scheme);
+      albumActions.visit('album-newer');
+      polaroidsPage.behindData('album').should((colours) => {
+        expect(colours).to.have.length(9);
+        for (const colour of colours) expect(colour).to.equal('rgb(247, 245, 239)');
+      });
+    });
+  }
+
+  it('does not cut a photo: it is drawn at the proportions of its file', () => {
+    albumActions.visit('album-newer');
+    polaroidsPage.drawnShapes().should((shapes) => {
+      expect(shapes).to.have.length(3);
+      for (const { width, expected } of shapes) expect(width).to.be.closeTo(expected, 1);
+    });
+  });
+
+  for (const [width, height] of [
+    [1280, 800],
+    [390, 844],
+  ] as const) {
+    it(`lets no polaroid cover another's camera data, ${width} wide`, () => {
+      siteActions.resizeTo(width, height);
+      albumActions.visit('album-newer');
+      polaroidsPage.margins('album').should('have.length', 3);
+      polaroidsPage.coveredData('album').should('deep.equal', []);
+    });
+  }
+
+  it('draws the focus ring round the polaroid, and not round its link', () => {
+    albumActions.visit('album-newer');
+    albumActions.focusPhoto(2);
+    polaroidsPage.ringStyles('album', 2).should('deep.equal', { polaroid: 'solid', link: 'none' });
+    polaroidsPage.ringStyles('album', 1).its('polaroid').should('equal', 'none');
+  });
+
+  it('lays each polaroid askew, and straightens and raises the one whose link has the focus', () => {
+    albumActions.visit('album-newer');
+    polaroidsPage
+      .lie('album')
+      .should('deep.equal', ['-2.5deg none auto', '1.75deg none auto', '-1deg none auto']);
+    albumActions.focusPhoto(2);
+    polaroidsPage
+      .lie('album')
+      .should('deep.equal', ['-2.5deg none auto', '0deg 1.04 1', '-1deg none auto']);
   });
 
   it('shows the photo stored sideways upright', () => {
@@ -61,6 +135,21 @@ describe('Album', () => {
       sitePage.scrollWidth().should((width) => {
         expect(width, path).to.be.at.most(320);
       });
+    }
+  });
+
+  it('no album page scrolls sideways at 390px or at 320px', () => {
+    for (const width of [390, 320]) {
+      siteActions.resizeTo(width, 844);
+      for (const path of ['/photos/album-newer', '/photos/album-older']) {
+        siteActions.visit(path);
+        sitePage.layoutWidth().should((laidOut) => {
+          expect(laidOut, path).to.equal(width);
+        });
+        sitePage.scrollWidth().should((scrolled) => {
+          expect(scrolled, path).to.be.at.most(width);
+        });
+      }
     }
   });
 

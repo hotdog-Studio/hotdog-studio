@@ -1,62 +1,167 @@
 ---
-import { THUMB_SIZES, srcset } from '../lib/photos';
-import type { PhotoGridItem } from '../lib/photos';
-import ThumbnailPicture from './ThumbnailPicture.astro';
+// Photos as polaroids, in one of two layouts: the home page's row, and the collage of an album's
+// page. In both each polaroid lies a little askew, by its place in the list, and nothing may cover
+// what another says of its camera.
+import { collageSizes, LATEST_SIZES, type PhotoGridItem } from '../lib/photos';
+import Polaroid from './Polaroid.astro';
 
 interface Props {
   items: readonly PhotoGridItem[];
+  /** A row of cut photos, five to a wide window, or photos at their own proportions, wrapping. */
+  layout: 'row' | 'collage';
   label?: string | undefined;
-  /** How many of the first thumbnails load eagerly; the rest are lazy. */
+  /** How many of the first photos load eagerly; the rest are lazy. */
   eager?: number | undefined;
 }
 
-const { items, label, eager = 0 } = Astro.props;
+const { items, layout, label, eager = 0 } = Astro.props;
+const row = layout === 'row';
 ---
 
-<ul class="photo-grid bare-list" role="list" aria-label={label}>
-  {items.map(({ photo, href, lightbox }, index) => (
+<ul
+  class:list={['photo-grid', `photo-grid--${layout}`, 'bare-list']}
+  role="list"
+  aria-label={label}
+>
+  {items.map((item, index) => (
     <li>
-      {lightbox === undefined ? (
-        <a href={href}>
-          <ThumbnailPicture
-            photo={photo}
-            sizes={THUMB_SIZES}
-            loading={index < eager ? 'eager' : 'lazy'}
-          />
-        </a>
-      ) : (
-        <a
-          href={href}
-          id={photo.id}
-          data-lightbox-item
-          data-avif={srcset(photo.sources.avif)}
-          data-webp={srcset(photo.sources.webp)}
-          data-width={photo.width}
-          data-height={photo.height}
-          data-caption={lightbox.caption}
-          data-exif={lightbox.exifLine}
-        >
-          <ThumbnailPicture
-            photo={photo}
-            sizes={THUMB_SIZES}
-            loading={index < eager ? 'eager' : 'lazy'}
-          />
-        </a>
-      )}
+      <Polaroid
+        item={item}
+        sizes={row ? LATEST_SIZES : collageSizes(item.photo)}
+        loading={index < eager ? 'eager' : 'lazy'}
+        shape={row ? 'crop' : 'own'}
+      />
     </li>
   ))}
 </ul>
 
 <style>
   .photo-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr));
-    gap: var(--space-grid);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: center;
   }
 
-  .photo-grid a {
-    display: block;
-    border-radius: calc(var(--radius) - 2px);
-    overflow: hidden;
+  li {
+    min-inline-size: 0;
+    max-inline-size: 100%;
+    rotate: var(--tilt);
+    translate: var(--shift);
+    transition:
+      rotate 200ms ease,
+      scale 200ms ease,
+      translate 200ms ease;
+  }
+
+  /* Picked up: straight, a little larger and on top of its neighbours. */
+  li:is(:hover, :has(a:focus-visible)) {
+    z-index: 1;
+    rotate: 0deg;
+    scale: 1.04;
+    translate: 0 0;
+  }
+
+  /*
+   * The home page's latest photos: five to a row, then three and two, then two and two. Fewer than
+   * five keep the size they would have among five and stand in the middle.
+   */
+  .photo-grid--row {
+    gap: 1rem;
+    padding: 1.25rem 0.5rem 1.5rem;
+  }
+
+  .photo-grid--row > li {
+    flex: 0 0 calc((100% - 4rem) / 5);
+  }
+
+  .photo-grid--row > li:nth-child(5n + 1) {
+    --tilt: -2.5deg;
+    --shift: 0 0.375rem;
+  }
+
+  .photo-grid--row > li:nth-child(5n + 2) {
+    --tilt: 1.75deg;
+    --shift: 0 -0.5rem;
+  }
+
+  .photo-grid--row > li:nth-child(5n + 3) {
+    --tilt: -1deg;
+    --shift: 0 0.625rem;
+  }
+
+  .photo-grid--row > li:nth-child(5n + 4) {
+    --tilt: 2.75deg;
+    --shift: 0 -0.25rem;
+  }
+
+  .photo-grid--row > li:nth-child(5n + 5) {
+    --tilt: -1.75deg;
+    --shift: 0 0.5rem;
+  }
+
+  @media (width < 62rem) {
+    .photo-grid--row > li {
+      flex-basis: calc((100% - 2rem) / 3);
+    }
+  }
+
+  /* The fifth would be alone in its row. It is lazy, so a photo that is not shown is not fetched. */
+  @media (width < 40rem) {
+    .photo-grid--row {
+      gap: 0.875rem 0.75rem;
+      padding-inline: 0;
+    }
+
+    .photo-grid--row > li {
+      flex-basis: calc((100% - 0.75rem) / 2);
+    }
+
+    .photo-grid--row > li:nth-child(n + 5) {
+      display: none;
+    }
+  }
+
+  /* An album's page: prints laid out on a table. */
+  .photo-grid--collage {
+    gap: 1.75rem 1rem;
+    padding: 1.75rem 0 2.75rem;
+  }
+
+  .photo-grid--collage > li:nth-child(6n + 1) {
+    --tilt: -2.5deg;
+    --shift: 0 0.25rem;
+  }
+
+  .photo-grid--collage > li:nth-child(6n + 2) {
+    --tilt: 1.75deg;
+    --shift: 0 -0.375rem;
+  }
+
+  .photo-grid--collage > li:nth-child(6n + 3) {
+    --tilt: -1deg;
+    --shift: 0.25rem 0.5rem;
+  }
+
+  .photo-grid--collage > li:nth-child(6n + 4) {
+    --tilt: 2.75deg;
+    --shift: 0 0;
+  }
+
+  .photo-grid--collage > li:nth-child(6n + 5) {
+    --tilt: -1.75deg;
+    --shift: -0.25rem 0.375rem;
+  }
+
+  .photo-grid--collage > li:nth-child(6n + 6) {
+    --tilt: 1deg;
+    --shift: 0 -0.25rem;
+  }
+
+  @media print {
+    .photo-grid > li {
+      rotate: none;
+      translate: none;
+    }
   }
 </style>

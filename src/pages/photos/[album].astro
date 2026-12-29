@@ -7,12 +7,12 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
 import { withHues, type CartHue } from '../../lib/cartridge';
 import { loadPhotoManifest } from '../../lib/photo-manifest';
 import {
+  collageSizes,
   coverPhoto,
   formatAlbumDate,
   formatPhotoCount,
   largestWebp,
   lightboxItems,
-  THUMB_SIZES,
 } from '../../lib/photos';
 import type { Album } from '../../lib/photos-schema';
 import '../../generated/photo-placeholders.css';
@@ -54,7 +54,7 @@ const cover = coverPhoto(album);
     <ThumbnailPicture
       slot="picture"
       photo={cover}
-      sizes={THUMB_SIZES}
+      sizes={collageSizes(cover)}
       loading="lazy"
       class="shot cover-photo"
     />
@@ -67,7 +67,7 @@ const cover = coverPhoto(album);
       </p>
       {album.description !== undefined && <p>{album.description}</p>}
     </header>
-    <PhotoGrid items={lightboxItems(album)} label="Photos" eager={3} />
+    <PhotoGrid items={lightboxItems(album)} layout="collage" label="Photos" eager={3} />
     <Lightbox count={album.photos.length} />
   </div>
 </BaseLayout>

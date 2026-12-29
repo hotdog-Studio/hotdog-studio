@@ -214,7 +214,11 @@ describe('photo pipeline', { timeout: 60_000 }, () => {
       const css = await readFile(options.placeholderCssPath, 'utf8');
       for (const album of manifest.albums) {
         for (const photo of album.photos) {
-          expect(css).toContain(`.ph-${photo.id} { background-color: ${photo.dominantColor}; }`);
+          // The shape too, which the stylesheet of an album's page sizes a wide photo by.
+          const ratio = Number((photo.width / photo.height).toFixed(4));
+          expect(css).toContain(
+            `.ph-${photo.id} { background-color: ${photo.dominantColor}; --photo-ratio: ${ratio}; }`,
+          );
         }
       }
     });

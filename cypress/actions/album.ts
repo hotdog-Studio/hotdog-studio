@@ -1,5 +1,6 @@
 // What a visitor does on an album page.
 import * as albumPage from '../pages/album';
+import * as polaroidsPage from '../pages/polaroids';
 import { watchNextClick } from '../support/click-default';
 import * as siteActions from './site';
 
@@ -10,6 +11,14 @@ export function visit(slug: string, hash?: string): void {
 
 export function openPhoto(position: number): void {
   albumPage.thumbnail(position).click();
+}
+
+// A click on the paper under the photo. It is made on the polaroid, so that it lands on whatever
+// lies on top there, as a visitor's does.
+export function openPhotoFromMargin(position: number): void {
+  polaroidsPage.marginPoint('album', position).then(({ x, y }) => {
+    polaroidsPage.polaroid('album', position).click(x, y);
+  });
 }
 
 export function focusPhoto(position: number): void {

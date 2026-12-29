@@ -1,0 +1,125 @@
+---
+// One photo as a polaroid: paper, the photo, and in the margin under it what the camera recorded.
+// The link holds the picture alone, so its name is the photo's alternative text, and its ::after
+// covers the whole polaroid, so a click on the paper follows it, or opens the viewer
+// (src/scripts/lightbox.ts). The caption is read there, and not here.
+import { srcset, type PhotoGridItem } from '../lib/photos';
+import ThumbnailPicture from './ThumbnailPicture.astro';
+
+interface Props {
+  item: PhotoGridItem;
+  sizes: string;
+  loading: 'eager' | 'lazy';
+  /** The photo cut to 3:2 from its middle, or at its own proportions. */
+  shape: 'crop' | 'own';
+}
+
+const { item, sizes, loading, shape } = Astro.props;
+const { photo, href, lightbox, cameraData } = item;
+// What the viewer reads from a link, for a photo that opens in it.
+const viewer = lightbox && {
+  id: photo.id,
+  'data-lightbox-item': '',
+  'data-avif': srcset(photo.sources.avif),
+  'data-webp': srcset(photo.sources.webp),
+  'data-width': photo.width,
+  'data-height': photo.height,
+  'data-caption': lightbox.caption,
+  'data-exif': lightbox.exifLine,
+};
+---
+
+<div class:list={['polaroid', `polaroid--${shape}`]}>
+  <a href={href} {...viewer}>
+    <ThumbnailPicture
+      photo={photo}
+      sizes={sizes}
+      loading={loading}
+      class={shape === 'crop' ? 'thumbnail' : 'whole'}
+    />
+  </a>
+  <div class="polaroid-data">
+    {cameraData?.camera && <span class="polaroid-camera">{cameraData.camera}</span>}
+    {cameraData?.lens && <span class="polaroid-lens">{cameraData.lens}</span>}
+    {cameraData?.settings && <span class="polaroid-settings">{cameraData.settings}</span>}
+  </div>
+</div>
+
+<style>
+  /* Paper is paper in both schemes, so its colours are the same in both (tokens.css). */
+  .polaroid {
+    position: relative;
+    padding: 0.75rem 0.75rem 0;
+    border-radius: 0.125rem;
+    background: var(--polaroid-paper);
+    color: var(--polaroid-ink);
+    box-shadow:
+      0 0.0625rem 0.125rem rgb(0 0 0 / 0.3),
+      0 0.75rem 1.5rem rgb(0 0 0 / 0.22);
+  }
+
+  .polaroid--own {
+    padding: 0.625rem 0.625rem 0;
+  }
+
+  a {
+    display: block;
+  }
+
+  a::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+  }
+
+  .polaroid :global(picture) {
+    display: block;
+  }
+
+  /* The ring goes round the whole polaroid. Without :has() the link keeps its own. */
+  .polaroid:has(a:focus-visible) {
+    outline: var(--focus-ring);
+    outline-offset: 3px;
+  }
+
+  @supports selector(:has(a)) {
+    a:focus-visible {
+      outline: none;
+    }
+  }
+
+  /*
+   * Every polaroid has the margin, also one with nothing to say. It takes the width of the photo and
+   * never gives its own to the polaroid, so that its words wrap inside the paper.
+   */
+  .polaroid-data {
+    display: grid;
+    align-content: start;
+    gap: 0.125rem;
+    contain: inline-size;
+    min-block-size: 3.5rem;
+    padding: 0.625rem 0.125rem 0.75rem;
+    font-size: var(--step--1);
+    line-height: 1.35;
+    overflow-wrap: anywhere;
+  }
+
+  .polaroid-camera {
+    font-weight: 600;
+  }
+
+  .polaroid-settings {
+    color: var(--polaroid-ink-muted);
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    text-wrap: balance;
+  }
+
+  /* A printer leaves the paper's colour and a shadow out, so a line says where the polaroid ends. */
+  @media print {
+    .polaroid {
+      border: 1px solid var(--polaroid-ink-muted);
+      box-shadow: none;
+    }
+  }
+</style>

@@ -6,6 +6,20 @@ import type { Album, Photo, PhotoExif, PhotoSource } from './photos-schema';
  */
 export const THUMB_SIZES = '(min-width: 62rem) 25vw, (min-width: 34rem) 50vw, 100vw';
 export const COVER_SIZES = '(min-width: 62rem) 33vw, (min-width: 40rem) 50vw, 100vw';
+/**
+ * The `sizes` of a polaroid in the home page's row (PhotoGrid.astro): a fifth of the page's frame,
+ * at its widest and then as it narrows, a third of it, and half the window, each less the paper.
+ */
+export const LATEST_SIZES =
+  '(min-width: 95.5rem) 15rem, (min-width: 75rem) calc(20vw - 4rem), (min-width: 62rem) calc(17vw - 1.5rem), (min-width: 40rem) calc(28vw - 1rem), calc(50vw - 2.75rem)';
+
+/** The `sizes` of a photo on an album's page: as tall as the table allows, as wide as its proportions make it. */
+export function collageSizes(photo: Pick<Photo, 'width' | 'height'>): string {
+  const ratio = photo.width / photo.height;
+  const times = (tall: number): number => Math.round(tall * ratio * 100) / 100;
+  // 14rem, or 46vw where the window is narrower than 487px, where the two meet (ThumbnailPicture.astro).
+  return `(max-width: 487px) ${times(46)}vw, ${times(14)}rem`;
+}
 
 export const albumHref = (slug: string): string => `/photos/${slug}`;
 export const photoHref = (slug: string, id: string): string => `${albumHref(slug)}#${id}`;
@@ -28,17 +42,34 @@ export function formatPhotoCount(count: number): string {
   return count === 1 ? '1 photo' : `${count} photos`;
 }
 
-/** The EXIF line under a lightbox photo. The lens and the date stay in the manifest, unshown. */
-export function formatExifLine(exif: PhotoExif | undefined): string | undefined {
+/** What a polaroid's margin says: the camera's name, the lens, and the settings in the order of the EXIF line. */
+export type CameraData = {
+  camera?: string | undefined;
+  lens?: string | undefined;
+  settings?: string | undefined;
+};
+
+const joined = (parts: readonly (string | undefined)[]): string | undefined =>
+  parts.filter((part) => part !== undefined).join(' · ') || undefined;
+
+/** A photo's camera data, or undefined where it recorded none. The date stays in the manifest, unshown. */
+export function cameraData(exif: PhotoExif | undefined): CameraData | undefined {
   if (exif === undefined) return undefined;
-  const parts = [
-    exif.camera,
-    exif.focalLength,
-    exif.aperture,
-    exif.shutter,
-    exif.iso === undefined ? undefined : `ISO ${exif.iso}`,
-  ].filter((part): part is string => part !== undefined);
-  return parts.length === 0 ? undefined : parts.join(' · ');
+  const { camera, lens, focalLength, aperture, shutter, iso } = exif;
+  const settings = joined([
+    focalLength,
+    aperture,
+    shutter,
+    iso === undefined ? undefined : `ISO ${iso}`,
+  ]);
+  if (camera === undefined && lens === undefined && settings === undefined) return undefined;
+  return { camera, lens, settings };
+}
+
+/** The EXIF line under a lightbox photo: the camera data in one line. */
+export function formatExifLine(exif: PhotoExif | undefined): string | undefined {
+  const data = cameraData(exif);
+  return data && joined([data.camera, data.lens, data.settings]);
 }
 
 export const srcset = (sources: readonly PhotoSource[]): string =>
@@ -61,6 +92,8 @@ export type PhotoGridItem = {
   photo: Photo;
   href: string;
   lightbox?: { caption?: string | undefined; exifLine?: string | undefined } | undefined;
+  /** What the photo's polaroid says of it, where its album shows its EXIF. */
+  cameraData?: CameraData | undefined;
 };
 
 /** Grid items for an album page: each links to the full image, which the lightbox opens. */
@@ -72,12 +105,15 @@ export function lightboxItems(album: Album): PhotoGridItem[] {
       caption: photo.caption,
       exifLine: album.showExif ? formatExifLine(photo.exif) : undefined,
     },
+    cameraData: album.showExif ? cameraData(photo.exif) : undefined,
   }));
 }
 
 /** Grid items for the home page: each deep-links to its place in the album, with no lightbox. */
 export function latestItems(album: Album, count = 6): PhotoGridItem[] {
-  return album.photos
-    .slice(0, count)
-    .map((photo) => ({ photo, href: photoHref(album.slug, photo.id) }));
+  return album.photos.slice(0, count).map((photo) => ({
+    photo,
+    href: photoHref(album.slug, photo.id),
+    cameraData: album.showExif ? cameraData(photo.exif) : undefined,
+  }));
 }

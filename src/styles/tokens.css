@@ -50,6 +50,11 @@
     --cart-pin-line: #7a5a0a;
     --cart-pin-mark: #5a4206;
 
+    /* A polaroid's paper and ink (Polaroid.astro), the same in both themes: paper is paper. */
+    --polaroid-paper: #f7f5ef;
+    --polaroid-ink: #1c1c1c;
+    --polaroid-ink-muted: #5a5a5a;
+
     /* How tall the bar at the bottom of every page is (SlotBar.astro). */
     --slot-bar-size: 3rem;
 

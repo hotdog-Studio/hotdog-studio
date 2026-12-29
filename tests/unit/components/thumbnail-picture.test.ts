@@ -48,6 +48,8 @@ describe('ThumbnailPicture', () => {
         ?.getAttribute('class')
         ?.split(' ');
     expect(await classes()).toEqual(['thumbnail', 'ph-0123456789']);
+    // The photo at its own proportions, on an album's page.
+    expect(await classes({ class: 'whole' })).toEqual(['whole', 'ph-0123456789']);
     expect(await classes({ class: 'shot cover-photo' })).toEqual([
       'shot',
       'cover-photo',

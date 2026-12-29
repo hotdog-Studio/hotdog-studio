@@ -51,14 +51,19 @@ export function orderPhotos<T extends { name: string; takenAt?: string | undefin
 export const fallbackAlt = (albumTitle: string, position: number, total: number): string =>
   `${albumTitle}, photo ${position} of ${total}`;
 
-/** One rule per distinct id, so the page shows a dominant-colour block while the image loads. */
+/**
+ * One rule per distinct id: the colour that stands in while the image loads, and its width over its
+ * height, by which the stylesheet keeps a wide photo on an album's page to the width of the page
+ * without cutting it (ThumbnailPicture.astro). A `style` attribute could not say either.
+ */
 export function placeholderCss(albums: readonly Album[]): string {
   const rules = new Map<string, string>();
   for (const album of albums) {
     for (const photo of album.photos) {
+      const ratio = Number((photo.width / photo.height).toFixed(4));
       rules.set(
         photo.id,
-        `.${placeholderClass(photo.id)} { background-color: ${photo.dominantColor}; }`,
+        `.${placeholderClass(photo.id)} { background-color: ${photo.dominantColor}; --photo-ratio: ${ratio}; }`,
       );
     }
   }
