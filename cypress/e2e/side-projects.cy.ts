@@ -81,7 +81,10 @@ describe('Side projects', () => {
     listActions.visit('/side-projects');
     listPage
       .line()
-      .should('eq', 'Smaller things I have built for myself. Each has a short page of its own.');
+      .should(
+        'eq',
+        'Smaller projects, one piece of coursework, and a long write-up of how I test Reel Raffle in the browser.',
+      );
   });
 
   it('Side projects is the current page in the header on the index', () => {
@@ -103,11 +106,11 @@ describe('Side projects', () => {
     sitePage.title().should('eq', 'Side projects · Thomas Southcott');
   });
 
-  it('is described as a list of short pages', () => {
+  it('is described as what the list holds', () => {
     servedPage
       .metas('/side-projects', 'description')
       .should('deep.equal', [
-        'Smaller things I have built for myself, each with a short page of its own.',
+        'Smaller projects, one piece of coursework, and a long write-up of how I test Reel Raffle in the browser.',
       ]);
   });
 

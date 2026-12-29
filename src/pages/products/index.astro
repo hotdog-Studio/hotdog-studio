@@ -17,7 +17,7 @@ const products = withHues(await getVisibleProducts()).map(({ item, hue }) => ({
 
 <BaseLayout
   title="Products"
-  description="Things I built and shipped, each with screenshots and an account of how it is built and tested."
+  description="Things I built and shipped. Each page has screenshots and says how the product is built and tested."
 >
   <ShelfList
     title="Products"
@@ -25,7 +25,7 @@ const products = withHues(await getVisibleProducts()).map(({ item, hue }) => ({
     lights={products.map(({ href, name }) => ({ id: rowId(href), name }))}
   >
     <Fragment slot="line">
-      Things I built and shipped: each page shows the product running and says how it is built and
+      Things I built and shipped. Each page has screenshots and says how the product is built and
       tested.
     </Fragment>
     {products.map((product, index) => (

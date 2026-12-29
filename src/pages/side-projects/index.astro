@@ -10,7 +10,7 @@ const items = withHues(await getSideProjectItems());
 
 <BaseLayout
   title="Side projects"
-  description="Smaller things I have built for myself, each with a short page of its own."
+  description="Smaller projects, one piece of coursework, and a long write-up of how I test Reel Raffle in the browser."
 >
   <ShelfList
     title="Side projects"
@@ -18,7 +18,8 @@ const items = withHues(await getSideProjectItems());
     lights={items.map(({ item }) => ({ id: rowId(item.href), name: item.name }))}
   >
     <Fragment slot="line">
-      Smaller things I have built for myself. Each has a short page of its own.
+      Smaller projects, one piece of coursework, and a long write-up of how I test Reel Raffle in
+      the browser.
     </Fragment>
     {items.map(({ item, hue }, index) => (
       <CartShelf

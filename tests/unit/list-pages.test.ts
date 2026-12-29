@@ -139,10 +139,10 @@ describe('the Products page', () => {
     const doc = await renderPage(Products, { path: '/products' });
     expect(head(doc)).toEqual([
       'Products',
-      'Things I built and shipped: each page shows the product running and says how it is built and tested.',
+      'Things I built and shipped. Each page has screenshots and says how the product is built and tested.',
     ]);
     expect(description(doc)).toBe(
-      'Things I built and shipped, each with screenshots and an account of how it is built and tested.',
+      'Things I built and shipped. Each page has screenshots and says how the product is built and tested.',
     );
   });
 
@@ -189,10 +189,10 @@ describe('the Side projects page', () => {
     const doc = await renderPage(SideProjects, { path: '/side-projects' });
     expect(head(doc)).toEqual([
       'Side projects',
-      'Smaller things I have built for myself. Each has a short page of its own.',
+      'Smaller projects, one piece of coursework, and a long write-up of how I test Reel Raffle in the browser.',
     ]);
     expect(description(doc)).toBe(
-      'Smaller things I have built for myself, each with a short page of its own.',
+      'Smaller projects, one piece of coursework, and a long write-up of how I test Reel Raffle in the browser.',
     );
   });
 
