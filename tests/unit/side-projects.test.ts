@@ -47,6 +47,14 @@ describe('sideProjectItems', () => {
     ];
     expect(names(sideProjectItems(studies, []))).toEqual(['First study', 'Loose study']);
   });
+  it('orders the entries with no order by name, after the numbered ones', () => {
+    const studies = [study('z', 'Zeta study', 'Z.'), study('a', 'Alpha study', 'A.')];
+    expect(names(sideProjectItems(studies, [tide]))).toEqual([
+      'Tide Tracker',
+      'Alpha study',
+      'Zeta study',
+    ]);
+  });
   it('puts the side projects by order, lowest first, whatever their names and file names', () => {
     const last = project('a', 'Aardvark', 'Last.', 9);
     expect(names(sideProjectItems([], [last, plant, tide]))).toEqual([

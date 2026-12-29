@@ -1,8 +1,8 @@
 import type { Source } from './content-schemas';
 
 /**
- * What these helpers read from a case study. A `CollectionEntry<'caseStudies'>` fits, and the
- * generic helpers hand back the entry type they were given, so a page keeps every other field.
+ * What the side-projects list (side-projects.ts) reads from a case study. A
+ * `CollectionEntry<'caseStudies'>` fits.
  */
 export type StudyLike = {
   id: string;
