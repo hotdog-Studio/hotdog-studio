@@ -504,25 +504,29 @@ const onFace = (item: Element, selector: string): HTMLElement => {
 };
 
 /**
- * How far apart the two faces of each cartridge that has two have their titles, and the heights of
- * their boxes, the picture's on the A side and the description's on the B side, in pixels.
+ * How far apart the two faces of each cartridge that has two have their parts, in pixels: the tops
+ * of their titles and of their facts, and the height and the width of their boxes, the picture's on
+ * the A side and the description's on the B side.
  */
 export function betweenTheFaces(
   name: DeckName,
-): Cypress.Chainable<{ title: number; box: number }[]> {
+): Cypress.Chainable<{ title: number; facts: number; height: number; width: number }[]> {
   return cards(name).then(($cards) =>
     $cards
       .toArray()
       .filter((item) => item.querySelector('.cart-b') !== null)
-      .map((item) => ({
-        title: Math.abs(
-          onFace(item, '.cart-a .title').offsetTop - onFace(item, '.cart-b .title').offsetTop,
-        ),
-        box: Math.abs(
-          onFace(item, '.cart-a picture').offsetHeight -
-            onFace(item, '.cart-b .cart-body').offsetHeight,
-        ),
-      })),
+      .map((item) => {
+        const apart = (a: string, b: string, of: (part: HTMLElement) => number): number =>
+          Math.abs(of(onFace(item, a)) - of(onFace(item, b)));
+        const picture = '.cart-a picture';
+        const body = '.cart-b .cart-body';
+        return {
+          title: apart('.cart-a .title', '.cart-b .title', (part) => part.offsetTop),
+          facts: apart('.cart-a .facts', '.cart-b .facts', (part) => part.offsetTop),
+          height: apart(picture, body, (part) => part.offsetHeight),
+          width: apart(picture, body, (part) => part.offsetWidth),
+        };
+      }),
   );
 }
 

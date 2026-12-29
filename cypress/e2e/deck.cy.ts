@@ -45,6 +45,14 @@ function bring(deck: typeof PRODUCTS | typeof SIDE): void {
   seen(deck);
 }
 
+// Each part of a cartridge stands where it stands on the other face, and is its size, within a pixel.
+function expectOneSize(apart: Record<'title' | 'facts' | 'height' | 'width', number>): void {
+  expect(apart.title, 'between the titles').to.be.at.most(1);
+  expect(apart.facts, 'between the lines of facts').to.be.at.most(1);
+  expect(apart.height, 'between the heights of the boxes').to.be.at.most(1);
+  expect(apart.width, 'between their widths').to.be.at.most(1);
+}
+
 describe('Card decks', () => {
   it('start with the first card in front, with no button, and nothing said', () => {
     open();
@@ -380,16 +388,13 @@ describe('Card decks', () => {
         for (const deck of [PRODUCTS, SIDE] as const) {
           deckPage.betweenTheFaces(deck).should((cards) => {
             expect(cards).to.have.length.greaterThan(1);
-            for (const { title, box } of cards) {
-              expect(title, 'between the titles').to.be.at.most(1);
-              expect(box, 'between the boxes').to.be.at.most(1);
-            }
+            for (const apart of cards) expectOneSize(apart);
           });
         }
       });
     }
 
-    for (const width of [1280, 390]) {
+    for (const width of [1280, 390, 320]) {
       it(`grow the picture’s box with a description that needs more room, at ${width} wide`, () => {
         siteActions.resizeTo(width, 800);
         open();
@@ -398,10 +403,7 @@ describe('Card decks', () => {
           expect(picture, 'the picture’s box').to.be.greaterThan(shape + 40);
         });
         deckPage.betweenTheFaces(SIDE).should((cards) => {
-          for (const { title, box } of cards) {
-            expect(title, 'between the titles').to.be.at.most(1);
-            expect(box, 'between the boxes').to.be.at.most(1);
-          }
+          for (const apart of cards) expectOneSize(apart);
         });
       });
     }
