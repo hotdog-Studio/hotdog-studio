@@ -1,8 +1,8 @@
 import * as homeActions from '../actions/home';
-import * as sideProjectsActions from '../actions/side-projects';
+import * as listActions from '../actions/list-shelves';
 import * as siteActions from '../actions/site';
+import * as listPage from '../pages/list-shelves';
 import * as servedPage from '../pages/served';
-import * as sideProjectsPage from '../pages/side-projects';
 import * as sitePage from '../pages/site';
 
 // Case studies and side projects, by `order`: a write-up stands between two of the side projects.
@@ -27,15 +27,14 @@ const TARGETS = [
 
 describe('Side projects', () => {
   it('lists the published case studies and side projects as one, by their order', () => {
-    sideProjectsActions.visit();
-    sideProjectsPage.names().should('deep.equal', NAMES);
+    listActions.visit('/side-projects');
+    listPage.names().should('deep.equal', NAMES);
   });
 
   it('gives each one its summary', () => {
-    sideProjectsActions.visit();
-    sideProjectsPage
-      .descriptions()
-      .should('deep.equal', [
+    listActions.visit('/side-projects');
+    listPage.contents().should((shelves) => {
+      expect(shelves.map(({ summary }) => summary)).to.deep.equal([
         'A public fixture study with a repository link, status badges and a highlighted code sample.',
         'A fixture study that links a repository and carries a note about what was changed.',
         'A private fixture study whose source stays closed, so it carries no code links.',
@@ -44,12 +43,13 @@ describe('Side projects', () => {
         'A made-up side project with no repository, no button, no link and no screenshot.',
         'A made-up side project with a repository, no licence, no screenshot and no button of its own.',
       ]);
+    });
   });
 
   it('does not list drafts', () => {
-    sideProjectsActions.visit();
+    listActions.visit('/side-projects');
     // The draft's order would put it first, so the list as it stands means it was left out.
-    sideProjectsPage.names().should('deep.equal', NAMES);
+    listPage.names().should('deep.equal', NAMES);
     // The same question finds a study that is listed, so "no" for the draft is an answer.
     sitePage.mentions('Fixture public study').should('eq', true);
     sitePage.mentions('Fixture draft study').should('eq', false);
@@ -57,33 +57,35 @@ describe('Side projects', () => {
   });
 
   it('a case study opens its page', () => {
-    sideProjectsActions.visit();
-    sideProjectsActions.openItem('Fixture sanitized study');
+    listActions.visit('/side-projects');
+    listActions.openEntry('Fixture sanitized study');
     sitePage.address().should('eq', '/side-projects/fixture-sanitized');
     sitePage.h1Texts().should('deep.equal', ['Fixture sanitized study']);
   });
 
   it('links every entry to its page on this site', () => {
-    sideProjectsActions.visit();
-    sideProjectsPage.targets().should('deep.equal', TARGETS);
+    listActions.visit('/side-projects');
+    listPage.contents().should((shelves) => {
+      expect(shelves.map(({ to }) => to)).to.deep.equal(TARGETS);
+    });
   });
 
   it('a side project opens its page', () => {
-    sideProjectsActions.visit();
-    sideProjectsActions.openItem('Fixture script');
+    listActions.visit('/side-projects');
+    listActions.openEntry('Fixture script');
     sitePage.address().should('eq', '/side-projects/fixture-script');
     sitePage.h1Texts().should('deep.equal', ['Fixture script']);
   });
 
   it('says under the heading what the list is', () => {
-    sideProjectsActions.visit();
-    sideProjectsPage
-      .introText()
+    listActions.visit('/side-projects');
+    listPage
+      .line()
       .should('eq', 'Smaller things I have built for myself. Each has a short page of its own.');
   });
 
   it('Side projects is the current page in the header on the index', () => {
-    sideProjectsActions.visit();
+    listActions.visit('/side-projects');
     sitePage.navLink('Side projects').should('have.attr', 'aria-current', 'page');
     sitePage.currentNavItems().should('have.length', 1);
   });
@@ -97,7 +99,7 @@ describe('Side projects', () => {
   });
 
   it('is titled with the page name and the site name', () => {
-    sideProjectsActions.visit();
+    listActions.visit('/side-projects');
     sitePage.title().should('eq', 'Side projects · Thomas Southcott');
   });
 
@@ -110,14 +112,15 @@ describe('Side projects', () => {
   });
 
   it('has one h1, "Side projects"', () => {
-    sideProjectsActions.visit();
+    listActions.visit('/side-projects');
     // Every h1 is listed, so a second one fails this too.
     sitePage.h1Texts().should('deep.equal', ['Side projects']);
   });
 
-  it('declares en-GB and ships no client-side JavaScript or inline styles', () => {
+  it("declares en-GB and ships the shelves' script as a file, with no inline script or style", () => {
     servedPage.lang('/side-projects').should('eq', 'en-GB');
-    servedPage.scripts('/side-projects').should('have.length', 0);
+    servedPage.moduleScripts('/side-projects').should('have.length', 1);
+    servedPage.scripts('/side-projects').should('have.length', 1);
     servedPage.styleAttributes('/side-projects').should('have.length', 0);
     servedPage.styleElements('/side-projects').should('have.length', 0);
   });

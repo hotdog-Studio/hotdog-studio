@@ -1,24 +1,44 @@
 ---
 import site from '@site-config';
-import AlbumCard from '../../components/AlbumCard.astro';
+import CartShelf from '../../components/CartShelf.astro';
+import ShelfList from '../../components/ShelfList.astro';
 import BaseLayout from '../../layouts/BaseLayout.astro';
+import { withHues } from '../../lib/cartridge';
 import { loadPhotoManifest } from '../../lib/photo-manifest';
+import {
+  albumHref,
+  albumLights,
+  coverPhoto,
+  formatAlbumDate,
+  formatPhotoCount,
+  photosFrom,
+} from '../../lib/photos';
 import '../../generated/photo-placeholders.css';
 
 const { albums } = await loadPhotoManifest({ dev: import.meta.env.DEV });
 ---
 
 <BaseLayout title="Photos" description={`Photo albums by ${site.name}.`}>
-  <div class="stack">
-    <h1>Photos</h1>
-    {albums.length > 0 ? (
-      <div class="card-grid">
-        {albums.map((album, index) => (
-          <AlbumCard album={album} loading={index < 3 ? 'eager' : 'lazy'} />
-        ))}
-      </div>
-    ) : (
-      <p>No albums are published yet.</p>
-    )}
-  </div>
+  {/* A light for each month and not for each album: the rail has to fit in the window. */}
+  <ShelfList title="Photos" count={albums.length} lights={albumLights(albums)}>
+    <Fragment slot="line">
+      {albums.length > 0
+        ? 'Hikes, trips and days out with a camera. One album for each.'
+        : 'No albums are published yet.'}
+    </Fragment>
+    {withHues(albums).map(({ item: album, hue }, index) => (
+      <CartShelf
+        no={index + 1}
+        of={albums.length}
+        href={albumHref(album.slug)}
+        name={album.title}
+        hue={hue}
+        emblem="camera"
+        kind={formatAlbumDate(album.date)}
+        badge={formatPhotoCount(album.photos.length)}
+        photo={coverPhoto(album)}
+        summary={album.description ?? photosFrom(album)}
+      />
+    ))}
+  </ShelfList>
 </BaseLayout>

@@ -1,37 +1,35 @@
 ---
-import ProductCard from '../../components/ProductCard.astro';
+import CartShelf from '../../components/CartShelf.astro';
+import ShelfList from '../../components/ShelfList.astro';
 import BaseLayout from '../../layouts/BaseLayout.astro';
+import { rowId, withHues } from '../../lib/cartridge';
 import { getVisibleProducts } from '../../lib/product-entries';
-import { leadScreenshot, productHref, productSourceLabel } from '../../lib/products';
+import { productEntry } from '../../lib/products';
 
-const products = await getVisibleProducts();
+const products = withHues(await getVisibleProducts()).map(({ item, hue }) => ({
+  ...productEntry(item),
+  hue,
+  lead: item.data.tagline,
+  summary: item.data.summary,
+  stack: item.data.stack,
+}));
 ---
 
 <BaseLayout
   title="Products"
   description="Things I built and shipped, each with screenshots and an account of how it is built and tested."
 >
-  <div class="stack">
-    <h1>Products</h1>
-    <p class="intro">
+  <ShelfList
+    title="Products"
+    count={products.length}
+    lights={products.map(({ href, name }) => ({ id: rowId(href), name }))}
+  >
+    <Fragment slot="line">
       Things I built and shipped: each page shows the product running and says how it is built and
       tested.
-    </p>
-    {products.length > 0 && (
-      <div class="card-grid">
-        {products.map(({ id, data }) => (
-          <ProductCard
-            href={productHref(id)}
-            name={data.name}
-            summary={data.summary}
-            kind={data.kind}
-            sourceLabel={productSourceLabel(data.repo)}
-            shot={leadScreenshot(data.screenshots).src}
-            loading="eager"
-            headingLevel={2}
-          />
-        ))}
-      </div>
-    )}
-  </div>
+    </Fragment>
+    {products.map((product, index) => (
+      <CartShelf {...product} no={index + 1} of={products.length} emblem="window" />
+    ))}
+  </ShelfList>
 </BaseLayout>

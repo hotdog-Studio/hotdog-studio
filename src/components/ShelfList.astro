@@ -1,0 +1,52 @@
+---
+// A page that is one of the site's lists: its title and line, which stand over the first shelf, a
+// shelf for each entry (the slot's items, CartShelf.astro), and the rail at the side. With nothing
+// to list it has the title and the line alone. It is a page of shelves, so the engine moves it
+// (src/scripts/shelves.ts).
+import ShelfRail from './ShelfRail.astro';
+import '../styles/page-title.css';
+import '../styles/shelves.css';
+
+interface Props {
+  title: string;
+  /** How many entries the list has. With none there are no shelves and no rail. */
+  count: number;
+  /** The rail's lights from the top down (ShelfRail.astro). */
+  lights: readonly { id: string; name: string }[];
+}
+
+const { title, count, lights } = Astro.props;
+---
+
+<div class="sections" data-shelves>
+  <div class="page-head list-head" data-shelf-over>
+    <h1 class="page-title">{title}</h1>
+    <p>
+      <slot name="line" />
+    </p>
+  </div>
+  {count > 0 && (
+    <ul class="cart-shelves bare-list" role="list">
+      <slot />
+    </ul>
+  )}
+</div>
+{count > 0 && <ShelfRail lights={lights} />}
+
+<style>
+  .list-head {
+    display: flex;
+    flex-direction: column;
+    gap: 0.625rem;
+  }
+
+  p {
+    max-inline-size: 60ch;
+    margin: 0;
+    color: var(--color-text-muted);
+  }
+</style>
+
+<script>
+  import '../scripts/shelves';
+</script>

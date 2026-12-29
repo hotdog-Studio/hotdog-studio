@@ -13,6 +13,7 @@ import {
   formatPhotoCount,
   largestWebp,
   lightboxItems,
+  photosFrom,
 } from '../../lib/photos';
 import type { Album } from '../../lib/photos-schema';
 import '../../generated/photo-placeholders.css';
@@ -39,7 +40,7 @@ const cover = coverPhoto(album);
 
 <BaseLayout
   title={album.title}
-  description={album.description ?? `${album.title}: ${count} from ${month}.`}
+  description={album.description ?? `${album.title}: ${photosFrom(album)}`}
   image={{ src: largestWebp(cover), alt: cover.alt }}
 >
   <Cartridge

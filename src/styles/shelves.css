@@ -132,8 +132,11 @@ main:has([data-shelf-over]) {
   translate: 0 -50%;
 }
 
-/* Only where a script keeps the lights true and the window has room at its side. Not on paper. */
-@media screen and (scripting: enabled) and (width >= 44rem) {
+/*
+ * Only where a script keeps the lights true and the window has room at its side, and is tall enough
+ * for the longest chain of them: a list of albums has up to 18, 456px of them. Not on paper.
+ */
+@media screen and (scripting: enabled) and (width >= 44rem) and (height >= 40rem) {
   .shelf-rail {
     display: block;
   }

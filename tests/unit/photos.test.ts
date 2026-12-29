@@ -12,6 +12,7 @@ import {
   latestItems,
   lightboxItems,
   photoHref,
+  photosFrom,
   placeholderClass,
   srcset,
 } from '../../src/lib/photos';
@@ -54,6 +55,15 @@ const everything = {
   iso: 100,
   takenOn: '2025-06-14',
 };
+
+describe('photosFrom', () => {
+  it('says how many photos an album has and from what month', () => {
+    expect(photosFrom(makeAlbum({ date: '2025-06-14' }))).toBe('3 photos from June 2025.');
+    expect(photosFrom(makeAlbum({ date: '2024-09-01', photos: [makePhoto()] }))).toBe(
+      '1 photo from September 2024.',
+    );
+  });
+});
 
 describe('cameraData', () => {
   it('gives the camera, the lens and the settings, leaving out the date', () => {

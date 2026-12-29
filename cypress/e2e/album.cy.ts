@@ -1,6 +1,6 @@
 import * as albumActions from '../actions/album';
 import * as chromeActions from '../actions/chrome';
-import * as photosActions from '../actions/photos';
+import * as listActions from '../actions/list-shelves';
 import * as siteActions from '../actions/site';
 import * as albumPage from '../pages/album';
 import * as polaroidsPage from '../pages/polaroids';
@@ -148,9 +148,9 @@ describe('Album', () => {
     albumPage.photoFormat(1).should('equal', sitePage.takesAvif() ? 'avif' : 'webp');
   });
 
-  it('an album card on the photos index opens its album', () => {
-    photosActions.visit();
-    photosActions.openAlbum('Fixture newer album');
+  it('an album’s name on the photos index opens the album', () => {
+    listActions.visit('/photos');
+    listActions.openEntry('Fixture newer album');
     sitePage.address().should('eq', '/photos/album-newer');
     sitePage.h1Texts().should('deep.equal', ['Fixture newer album']);
   });

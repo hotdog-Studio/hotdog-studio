@@ -1,16 +1,41 @@
 ---
-import LinkList from '../../components/LinkList.astro';
+import CartShelf from '../../components/CartShelf.astro';
+import ShelfList from '../../components/ShelfList.astro';
 import BaseLayout from '../../layouts/BaseLayout.astro';
+import { rowId, withHues } from '../../lib/cartridge';
 import { getSideProjectItems } from '../../lib/side-project-entries';
+
+const items = withHues(await getSideProjectItems());
 ---
 
 <BaseLayout
   title="Side projects"
   description="Smaller things I have built for myself, each with a short page of its own."
 >
-  <div class="stack">
-    <h1>Side projects</h1>
-    <p class="intro">Smaller things I have built for myself. Each has a short page of its own.</p>
-    <LinkList items={await getSideProjectItems()} />
-  </div>
+  <ShelfList
+    title="Side projects"
+    count={items.length}
+    lights={items.map(({ item }) => ({ id: rowId(item.href), name: item.name }))}
+  >
+    <Fragment slot="line">
+      Smaller things I have built for myself. Each has a short page of its own.
+    </Fragment>
+    {items.map(({ item, hue }, index) => (
+      <CartShelf
+        no={index + 1}
+        of={items.length}
+        href={item.href}
+        name={item.name}
+        hue={hue}
+        emblem="code"
+        kind={item.kind}
+        badge={item.badge}
+        cover={item.cover}
+        coverIsShot={item.coverIsShot}
+        lead={item.tagline}
+        summary={item.description}
+        stack={item.stack}
+      />
+    ))}
+  </ShelfList>
 </BaseLayout>

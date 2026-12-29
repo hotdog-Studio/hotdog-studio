@@ -1,33 +1,34 @@
 import * as homeActions from '../actions/home';
-import * as photosActions from '../actions/photos';
+import * as listActions from '../actions/list-shelves';
 import * as siteActions from '../actions/site';
-import * as photosPage from '../pages/photos';
+import * as listPage from '../pages/list-shelves';
 import * as servedPage from '../pages/served';
 import * as sitePage from '../pages/site';
 
 describe('Photos', () => {
   it('lists the albums newest first, leaving out the draft', () => {
-    photosActions.visit();
-    photosPage.albumTitles().should('deep.equal', ['Fixture newer album', 'Fixture older album']);
+    listActions.visit('/photos');
+    listPage.names().should('deep.equal', ['Fixture newer album', 'Fixture older album']);
   });
 
-  it('each album shows its cover, month and photo count', () => {
-    photosActions.visit();
-    photosPage
-      .albumCover('Fixture newer album')
-      .should('have.attr', 'alt', 'Fixture: a mustard gradient');
-    photosPage.albumText('Fixture newer album').should('contain', 'June 2025 · 3 photos');
-    photosPage
-      .albumCover('Fixture older album')
-      .should('have.attr', 'alt', 'Fixture: older photo two');
-    photosPage.albumText('Fixture older album').should('contain', 'September 2024 · 2 photos');
+  it('each album is pictured by its cover, which keeps what it shows', () => {
+    listActions.visit('/photos');
+    listPage.cover('Fixture newer album').should('have.attr', 'alt', 'Fixture: a mustard gradient');
+    listPage.cover('Fixture older album').should('have.attr', 'alt', 'Fixture: older photo two');
   });
 
-  it('placeholder colours come from a stylesheet, not inline styles', () => {
-    photosActions.visit();
-    photosPage.firstCoverBackground().should('not.eq', 'rgba(0, 0, 0, 0)');
+  it("declares en-GB and ships the shelves' script as a file, with no inline script or style", () => {
+    servedPage.lang('/photos').should('eq', 'en-GB');
+    servedPage.moduleScripts('/photos').should('have.length', 1);
+    servedPage.scripts('/photos').should('have.length', 1);
     servedPage.styleAttributes('/photos').should('have.length', 0);
-    servedPage.scripts('/photos').should('have.length', 0);
+  });
+
+  it('paints the colour behind a cover from a stylesheet', () => {
+    listActions.visit('/photos');
+    listPage
+      .cover('Fixture newer album')
+      .should('not.have.css', 'background-color', 'rgba(0, 0, 0, 0)');
   });
 
   it('Photos is the current page in the header, and the header reaches it', () => {
