@@ -39,12 +39,14 @@ describe('the accessibility of the real build', () => {
   }
 
   // Not left to the audit of the plain grid, which has no panel: there the description lies under its
-  // cartridge, on the page.
+  // cartridge, on the page. The cards behind are not drawn: with some systems' fonts the lines of the
+  // front card's words lie over different ones, and axe then cannot say what is behind the words.
   for (const scheme of SCHEMES) {
     it(`the description on the front card of each deck passes on its panel, in the ${scheme} scheme`, () => {
       chromeActions.showIn(scheme);
       siteActions.visit('/');
       a11yPage.scheme().should('equal', scheme);
+      a11yActions.hideCardsBehind();
       a11yPage.frontDescriptions().should((found) => {
         expect(found).to.have.length(2);
         for (const { said, behind, label } of found) {

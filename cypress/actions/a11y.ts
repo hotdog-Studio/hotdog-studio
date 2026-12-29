@@ -20,6 +20,14 @@ export function addPictureWithNoTextToACard(): void {
   });
 }
 
+// The cards behind the front one of each deck, not drawn.
+export function hideCardsBehind(): void {
+  cy.document().then((page) => {
+    const behind = '[data-deck-card]:not([data-pos="0"])';
+    for (const card of page.querySelectorAll<HTMLElement>(behind)) card.style.visibility = 'hidden';
+  });
+}
+
 // The cards' summaries in a colour that barely shows on a card, for the print media alone: that is the
 // plain grid. Not the card's own colour: of a text in that, axe says only that it cannot decide.
 export function fadeSummariesInTheGrid(): void {
