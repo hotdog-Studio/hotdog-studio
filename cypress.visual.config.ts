@@ -22,6 +22,9 @@ export default defineConfig({
             '--hide-scrollbars',
             '--window-size=1600,1300',
             '--force-device-scale-factor=1',
+            // Every tile is drawn whole. Chrome would draw again only the part that changed, and the
+            // edge of something tilted then differs with the order in which things arrived.
+            '--disable-partial-raster',
           );
         }
         return launchOptions;
