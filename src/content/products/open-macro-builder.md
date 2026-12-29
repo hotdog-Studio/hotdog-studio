@@ -29,6 +29,7 @@ badges:
   - label: latest release
     src: https://img.shields.io/github/v/release/hotdog-Studio/Open-Macro-Builder?sort=semver
     href: https://github.com/hotdog-Studio/Open-Macro-Builder/releases/latest
+    width: 110
 screenshots:
   - src: ./open-macro-builder/macros.png
     alt: 'The Macros tab of the configurator. The Chrome layer is open on the pad, whose twelve macro keys are labelled YouTube, Google, New Tab and so on, and the key F15 is selected. A list of commands is on the left. A panel on the right shows that the key runs ChromeNewTab, which exists in both AutoHotkey and PowerShell.'

@@ -1,7 +1,7 @@
 // A product page: the header with its button and links, the screenshots, the body, the source
 // panel and the More products cartridges.
 import * as cartMorePage from './cart-more';
-import { sourceImage } from './case-study';
+import { sourceImage, sourceLink } from './case-study';
 import * as read from './read';
 import * as sitePage from './site';
 
@@ -114,10 +114,26 @@ export function badgePlace(name: string): Cypress.Chainable<{ badge: read.Box; b
   );
 }
 
+// The source panel's row of links: where the repository's link, a badge's link and the badge's
+// picture are drawn.
+export function badgeRow(
+  name: string,
+): Cypress.Chainable<{ repository: read.Box; link: read.Box; picture: read.Box }> {
+  return sourceLink('View the repository').then(($repository) =>
+    sourceImage(name).then(($badge) => ({
+      repository: read.box($repository),
+      link: read.box($badge.closest('a')),
+      picture: read.box($badge),
+    })),
+  );
+}
+
 // A badge's alternative text as the browser would set it where the picture is. As drawn, in pixels:
-// how wide the text is on one line, and how tall that line is. As laid out, which is what WebKit
-// judges by: the height of the box, and of the letters' own line. And whether the text may break.
+// the size of its type, how wide the text is on one line, and how tall that line is. As laid out,
+// which is what WebKit judges by: the height of the box, and of the letters' own line. And whether
+// the text may break.
 export function badgeText(name: string): Cypress.Chainable<{
+  size: number;
   width: number;
   lineHeight: number;
   wraps: boolean;
@@ -136,6 +152,7 @@ export function badgeText(name: string): Cypress.Chainable<{
     // More than 1 for a picture that is laid out small and drawn larger.
     const scale = badge.getBoundingClientRect().height / badge.offsetHeight;
     return {
+      size: Number.parseFloat(style.fontSize) * scale,
       width: set.width * scale,
       lineHeight: Number.parseFloat(style.lineHeight) * scale,
       wraps: style.whiteSpace !== 'nowrap',

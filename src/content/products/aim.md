@@ -29,6 +29,7 @@ badges:
   - label: latest release
     src: https://img.shields.io/github/v/release/hotdog-Studio/aim?sort=semver
     href: https://github.com/hotdog-Studio/aim/releases/latest
+    width: 110
 screenshots:
   - src: ./aim/dashboard.png
     alt: 'The AIM dashboard during an import. A card named "holiday" is importing at 2.1 MB/s with 17 seconds left. Two folder destinations are done at 35 of 35 files, an rclone remote is at 27 of 35 and six more destinations are pending. Above it are three sources already imported, and below it a table of recent jobs.'

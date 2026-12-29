@@ -12,6 +12,7 @@ badges:
   - label: tests
     src: https://img.shields.io/badge/tests-passing-brightgreen
     href: https://github.com/example/fixture-public/actions
+    width: 90
 ---
 
 ## Context

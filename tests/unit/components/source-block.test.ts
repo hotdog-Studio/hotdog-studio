@@ -9,11 +9,13 @@ const testsBadge = {
   label: 'tests',
   src: 'https://img.shields.io/badge/tests-passing-brightgreen',
   href: 'https://github.com/example/tide-tracker/actions',
+  width: 90,
 };
 const coverageBadge = {
   label: 'coverage',
   src: 'https://img.shields.io/badge/coverage-92%25-green',
   href: 'https://example.com/tide-tracker/coverage',
+  width: 130,
 };
 
 /** The rendered block: the section labelled Source, or null when there is none. */
@@ -25,12 +27,11 @@ async function renderSource(props: Record<string, unknown>): Promise<Element | n
 const linkWithText = (root: Element | null, text: string) =>
   [...(root?.querySelectorAll('a') ?? [])].find((link) => link.textContent === text);
 
-/** Each badge as [alt, src, height, the href of the link round it]. */
+/** Each badge as [alt, src, the href of the link round it]. */
 const badgesIn = (root: Element | null) =>
   [...(root?.querySelectorAll('img') ?? [])].map((img) => [
     img.getAttribute('alt'),
     img.getAttribute('src'),
-    img.getAttribute('height'),
     img.closest('a')?.getAttribute('href'),
   ]);
 
@@ -49,13 +50,14 @@ describe('SourceBlock', () => {
       badges: [testsBadge, coverageBadge],
     });
     expect(badgesIn(source)).toEqual([
-      ['tests', testsBadge.src, '20', testsBadge.href],
-      ['coverage', coverageBadge.src, '20', coverageBadge.href],
+      ['tests', testsBadge.src, testsBadge.href],
+      ['coverage', coverageBadge.src, coverageBadge.href],
     ]);
   });
 
-  // Another server draws it: the page must not wait for one, and must not move when it comes.
-  it('loads each badge lazily, into a place whose size is known before it comes', async () => {
+  // Another server draws it: the page must not wait for one, and must not move when it comes. The
+  // picture is laid out at four fifths of its size, which the stylesheet draws it back up from.
+  it('loads each badge lazily, into a place of its own width that is known before it comes', async () => {
     const source = await renderSource({
       source: 'public',
       repo,
@@ -67,8 +69,8 @@ describe('SourceBlock', () => {
       img.getAttribute('height'),
     ]);
     expect(places).toEqual([
-      ['lazy', '200', '20'],
-      ['lazy', '200', '20'],
+      ['lazy', '72', '16'],
+      ['lazy', '104', '16'],
     ]);
   });
 
@@ -99,7 +101,7 @@ describe('SourceBlock', () => {
       privateNote,
       badges: [testsBadge],
     });
-    expect(badgesIn(source)).toEqual([['tests', testsBadge.src, '20', testsBadge.href]]);
+    expect(badgesIn(source)).toEqual([['tests', testsBadge.src, testsBadge.href]]);
   });
 
   it('says the source of a private study is private, and nothing else', async () => {
@@ -132,7 +134,7 @@ describe('SourceBlock', () => {
     expect(source?.textContent.replace(/\s+/g, ' ').trim()).toMatch(
       /^Open source under the GPL-3\.0 licence\. View the repository/,
     );
-    expect(badgesIn(source)).toEqual([['tests', testsBadge.src, '20', testsBadge.href]]);
+    expect(badgesIn(source)).toEqual([['tests', testsBadge.src, testsBadge.href]]);
   });
 
   it('says nothing about a licence when it is given none', async () => {

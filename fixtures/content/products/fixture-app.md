@@ -18,6 +18,7 @@ badges:
   - label: release
     src: https://img.shields.io/badge/release-v1.2.3-blue
     href: https://github.com/example/fixture-app/releases/latest
+    width: 100
 screenshots:
   - src: ./fixture-app/wide.png
     alt: 'Fixture: the wide lead screenshot'

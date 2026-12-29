@@ -150,6 +150,7 @@ When you write a case study:
 When you write a product page:
 
 - The front matter keys are in §5.1 of the [design](docs/superpowers/specs/2026-12-24-product-pages-design.md). They are strict, as a case study's are. `licence` is spelt the British way and is required with `repo`. A product with no `repo` is shown as private source.
+- A badge, listed under `badges`, has a `label`, which is its alternative text, a `src` on `img.shields.io` or `github.com`, an `href` and a `width`. The `width` is the picture's own, in pixels, rounded up to the next 10, and at most 250: open the `src` and read it. The page holds a place that wide and 20px tall before the picture comes, and the label stands there at 11px if it never does, so a long label needs a place that takes it. A side project's and a case study's badges are the same.
 - The body has exactly three sections, in this order: `## What it does`, `## How it's built`, `## How it's tested`.
 - Give every product its own `order`. The content check fails when two published products share one.
 - `draft: true`, the prompt comments and the `TODO(thomas)` placeholders work as they do for a case study.

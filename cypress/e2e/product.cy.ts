@@ -70,23 +70,25 @@ describe('Product', () => {
   // Another server draws a badge, and a slow one must not keep the page from being finished. The
   // window is tall enough to have the badge in view, so the browser asks for it at once.
   it('has loaded while a badge is still on its way, and nothing moves when it comes', () => {
-    siteActions.sendBadges(108, 5000);
+    siteActions.sendBadges(94, 5000);
     sitePage.viewportSize().then(({ width }) => siteActions.resizeTo(width, 8000));
     productActions.visit('fixture-app');
     sitePage.readyState().should('eq', 'complete');
     productPage.badgeNaturalWidth('release').should('eq', 0);
     productPage.leadNaturalWidth().should('be.greaterThan', 0);
     productPage.badgePlace('release').then((held) => {
-      productPage.badgeNaturalWidth('release', 15000).should('eq', 108);
+      // Still not there, so what was just read is the place as it is held for the badge.
+      productPage.badgeNaturalWidth('release').should('eq', 0);
+      productPage.badgeNaturalWidth('release', 15000).should('eq', 94);
       productPage.badgePlace('release').should('deep.equal', held);
     });
   });
 
   it('a badge that never comes leaves its text, on one line, in the place held for it', () => {
-    siteActions.sendBadges(108);
+    siteActions.sendBadges(94);
     sitePage.viewportSize().then(({ width }) => siteActions.resizeTo(width, 8000));
     productActions.visit('fixture-app');
-    productPage.badgeNaturalWidth('release').should('eq', 108);
+    productPage.badgeNaturalWidth('release').should('eq', 94);
     productPage.badgePlace('release').then((held) => {
       siteActions.refuseBadges();
       productActions.visit('fixture-app');
@@ -94,6 +96,8 @@ describe('Product', () => {
       productPage.badgeNaturalWidth('release').should('eq', 0);
       productPage.badgePlace('release').should('deep.equal', held);
       productPage.badgeText('release').should((text) => {
+        // Readable: the type is no smaller than 11 pixels as drawn, give or take a rounding.
+        expect(text.size, 'the type').to.be.at.least(10.99);
         expect(text.wraps, 'may wrap').to.equal(false);
         expect(text.lineHeight, 'the line').to.be.at.most(held.badge.height);
         // Room beside the text for the mark a browser draws for a picture that failed.
@@ -103,6 +107,22 @@ describe('Product', () => {
         expect(text.room, 'the box WebKit sees').to.be.at.most(16);
         expect(text.fontHeight + 2, 'the line WebKit sets').to.be.at.most(text.room);
       });
+    });
+  });
+
+  // The place is the badge's own width, 100 pixels for this one, so on a phone there is room for it
+  // beside the repository link, and what a finger or the keyboard finds there is the badge.
+  it('on a phone a badge stays beside the repository link, and its link is as wide as the badge', () => {
+    siteActions.resizeTo(390, 844);
+    productActions.visit('fixture-app');
+    productPage.badgeRow('release').should(({ repository, link, picture }) => {
+      expect(link.y + link.height / 2, 'on the line of the repository link').to.be.closeTo(
+        repository.y + repository.height / 2,
+        1,
+      );
+      expect(link.x, 'after it').to.be.greaterThan(repository.x + repository.width);
+      expect(link.width, 'the link').to.be.closeTo(100, 0.5);
+      expect(picture.width, 'the picture').to.be.closeTo(100, 0.5);
     });
   });
 

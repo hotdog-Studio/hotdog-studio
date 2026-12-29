@@ -16,6 +16,7 @@ badges:
   - label: PowerShell Gallery version
     src: https://img.shields.io/powershellgallery/v/CliScrollMenu
     href: https://www.powershellgallery.com/packages/CliScrollMenu
+    width: 160
 screenshots:
   - src: ./cli-scroll-menu/main-menu.png
     alt: 'The main menu of the demo in Windows Terminal: a yellow frame of # characters, the headings "kinda bad file browser" and "K.B.F.B", twelve numbered items with the first highlighted in green, and a footer box reading "Selected: No item selected".'

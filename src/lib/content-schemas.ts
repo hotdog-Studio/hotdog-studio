@@ -21,6 +21,10 @@ function isBadgeImageUrl(value: string): boolean {
   return protocol === 'https:' && BADGE_HOSTS.has(hostname);
 }
 
+/** The widest place for a badge: the source panel on the narrowest screen, 320px, has 254px. */
+const BADGE_WIDEST = 250;
+const BADGE_WIDTH_ERROR = `A badge needs its picture's width: whole pixels, from 1 to ${BADGE_WIDEST}`;
+
 export const badgeSchema = z.object({
   label: nonEmpty(),
   src: z.httpUrl({ error: WEB_URL_ERROR }).refine(isBadgeImageUrl, {
@@ -29,6 +33,11 @@ export const badgeSchema = z.object({
     when: ({ issues }) => issues.length === 0,
   }),
   href: z.httpUrl({ error: WEB_URL_ERROR }),
+  // The picture's own width. The page holds a place this wide before another server has drawn it.
+  width: z
+    .int({ error: BADGE_WIDTH_ERROR })
+    .min(1, { error: BADGE_WIDTH_ERROR })
+    .max(BADGE_WIDEST, { error: BADGE_WIDTH_ERROR }),
 });
 export type Badge = z.output<typeof badgeSchema>;
 

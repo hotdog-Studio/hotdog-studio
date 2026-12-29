@@ -119,7 +119,12 @@ describe('caseStudySchema: other fields', () => {
       period: '2021–2023',
       order: 4,
       badges: [
-        { label: 'tests', src: 'https://img.shields.io/badge/tests-passing-green', href: REPO },
+        {
+          label: 'tests',
+          src: 'https://img.shields.io/badge/tests-passing-green',
+          href: REPO,
+          width: 90,
+        },
       ],
       cover: 'cover.jpg',
       draft: false,
@@ -161,7 +166,7 @@ describe('caseStudySchema: badges', () => {
   const badge = (src: string) => ({
     source: 'public',
     repo: REPO,
-    badges: [{ label: 'tests', src, href: REPO }],
+    badges: [{ label: 'tests', src, href: REPO, width: 90 }],
   });
   it.each([
     'https://img.shields.io/badge/tests-passing-green',
@@ -176,7 +181,7 @@ describe('caseStudySchema: badges', () => {
     expect(
       issuePaths({
         source: 'private',
-        badges: [{ label: 'x', src: 'https://img.shields.io/x', href: REPO }],
+        badges: [{ label: 'x', src: 'https://img.shields.io/x', href: REPO, width: 90 }],
       }),
     ).toEqual(['badges']);
   });
@@ -189,7 +194,7 @@ describe('caseStudySchema: badges', () => {
         source: 'sanitized',
         repo: REPO,
         privateNote: 'note',
-        badges: [{ label: 'x', src: 'https://img.shields.io/x', href: REPO }],
+        badges: [{ label: 'x', src: 'https://img.shields.io/x', href: REPO, width: 90 }],
       }),
     ).toEqual([]);
   });
@@ -212,30 +217,46 @@ describe('caseStudySchema: badges', () => {
     expect(result.error?.issues.map((i) => i.path.join('.'))).toEqual(['badges.0.src']);
   });
   it('still reports the study-level rules next to a malformed badge src', () => {
-    const malformed = { label: 'tests', src: 'not a url', href: REPO };
+    const malformed = { label: 'tests', src: 'not a url', href: REPO, width: 90 };
     expect(issuePaths({ source: 'public', badges: [malformed] }).sort()).toEqual([
       'badges.0.src',
       'repo',
     ]);
   });
   it('names the badge that is wrong', () => {
-    const good = { label: 'tests', src: 'https://img.shields.io/x', href: REPO };
-    const bad = { label: 'tests', src: 'https://evil.example/x.svg', href: REPO };
+    const good = { label: 'tests', src: 'https://img.shields.io/x', href: REPO, width: 90 };
+    const bad = { label: 'tests', src: 'https://evil.example/x.svg', href: REPO, width: 90 };
     expect(issuePaths({ source: 'public', repo: REPO, badges: [good, bad] })).toEqual([
       'badges.1.src',
     ]);
   });
   it('rejects an empty badge label', () => {
-    const badges = [{ label: '', src: 'https://img.shields.io/x', href: REPO }];
+    const badges = [{ label: '', src: 'https://img.shields.io/x', href: REPO, width: 90 }];
     expect(issuePaths({ source: 'public', repo: REPO, badges })).toEqual(['badges.0.label']);
   });
+  // The place the page holds for the picture before it comes, so a badge cannot go without one.
+  const ofWidth = (width: unknown) => ({
+    source: 'public',
+    repo: REPO,
+    badges: [{ label: 'tests', src: 'https://img.shields.io/x', href: REPO, width }],
+  });
+  it.each([1, 108, 250])('accepts a badge %d pixels wide', (width) =>
+    expect(issuePaths(ofWidth(width))).toEqual([]),
+  );
+  it.each([undefined, 0, -20, 90.5, 251, '90'])('rejects a badge width of %j', (width) => {
+    const result = schema.safeParse({ ...base, ...ofWidth(width) });
+    expect(result.error?.issues.map((i) => [i.path.join('.'), i.message])).toEqual([
+      ['badges.0.width', "A badge needs its picture's width: whole pixels, from 1 to 250"],
+    ]);
+  });
+
   it('rejects a non-web badge href', () => {
     const src = 'https://img.shields.io/x';
     expect(
       issuePaths({
         source: 'public',
         repo: REPO,
-        badges: [{ label: 'tests', src, href: 'javascript:alert(1)' }],
+        badges: [{ label: 'tests', src, href: 'javascript:alert(1)', width: 90 }],
       }),
     ).toEqual(['badges.0.href']);
   });
@@ -368,6 +389,7 @@ const releaseBadge = {
   label: 'release',
   src: 'https://img.shields.io/badge/release-v1-blue',
   href: REPO,
+  width: 90,
 };
 
 describe('productSchema: required keys', () => {
