@@ -5,6 +5,7 @@ import * as clockActions from '../actions/clock';
 import * as deckActions from '../actions/deck';
 import * as shelvesActions from '../actions/shelves';
 import * as siteActions from '../actions/site';
+import * as slotBarActions from '../actions/slot-bar';
 import * as a11yPage from '../pages/a11y';
 import * as deckPage from '../pages/deck';
 import * as homePage from '../pages/home';
@@ -21,6 +22,8 @@ const TOP = 'introduction';
 
 const LAST_PRODUCT = 'Fixture app';
 const FIRST_SIDE = 'Fixture public study';
+// Behind the first, with two faces: it turns over as it comes to the front.
+const LAST_SIDE = 'Fixture script';
 
 // The home page in a window of this size, once its scripts have run.
 function open({ width = 1280, height = 800, path = '/', withoutScrollEnd = false } = {}): void {
@@ -348,21 +351,42 @@ describe('The shelves of the home page', () => {
   // The page's own script alone moves it for the focus where it is paged, to the shelf's stop; where
   // it is not, the deck's script keeps the card's link clear of the bar.
   it('come to their stop for the focus on a card, and no further', () => {
-    open();
-    deckActions.focusCard(SIDE, FIRST_SIDE);
+    // From where the card shows already, and the browser has nothing to scroll.
+    open({ path: `/#${SHELF_IDS[PRODUCTS]}` });
+    restsAt(SHELF_IDS[PRODUCTS]);
+    deckActions.focusCard(SIDE, LAST_SIDE);
     restsAt(SHELF_IDS[SIDE]);
-    shelvesPage.underTheBar(deckPage.link(SIDE, FIRST_SIDE)).should('be.lessThan', 0);
-    // Once the card has turned over, and come to rest, the page is where it was.
-    deckPage.faces(SIDE).its(0).should('equal', 'B');
+    // Once the card has come to the front, and turned over, the page is where it was.
+    deckPage.frontName(SIDE).should('equal', LAST_SIDE);
+    deckPage.faces(SIDE).its(6).should('equal', 'B');
+    siteActions.letThePageComeToRest();
     restsAt(SHELF_IDS[SIDE]);
+    shelvesPage.underTheBar(deckPage.link(SIDE, LAST_SIDE)).should('be.lessThan', 0);
+  });
+
+  // The card is still turning over as the wheel is turned, and no longer once the page is there. In a
+  // window as low as this one its link is then out of sight, below the bar.
+  it('go back with the wheel from a card that has the focus, and are not brought to it again', () => {
+    open({ height: 520, path: `/#${SHELF_IDS[SIDE]}` });
+    restsAt(SHELF_IDS[SIDE]);
+    deckActions.focusCard(SIDE, LAST_SIDE);
+    shelvesActions.letFramesPass();
+    shelvesActions.notch(-1, 1000);
+    deckPage.frontName(SIDE).should('equal', LAST_SIDE);
+    deckPage.faces(SIDE).its(6).should('equal', 'B');
+    siteActions.letThePageComeToRest();
+    restsAt(SHELF_IDS[PRODUCTS]);
   });
 
   it('leave a focused card clear of the bar where the page is not paged', () => {
     open({ width: 1280, height: 450 });
     shelvesPage.root().should('not.have.attr', 'data-paged');
-    deckActions.focusCard(SIDE, FIRST_SIDE);
-    deckPage.faces(SIDE).its(0).should('equal', 'B');
-    shelvesPage.underTheBar(deckPage.link(SIDE, FIRST_SIDE)).should('be.at.most', 0.5);
+    // All of the link in sight, so that only the card's coming to the front can take it under the bar.
+    slotBarActions.focusCardFromAboveTheBar(PRODUCTS, LAST_PRODUCT);
+    deckPage.frontName(PRODUCTS).should('equal', LAST_PRODUCT);
+    deckPage.faces(PRODUCTS).its(1).should('equal', 'B');
+    siteActions.letThePageComeToRest();
+    shelvesPage.underTheBar(deckPage.link(PRODUCTS, LAST_PRODUCT)).should('be.at.most', 0.5);
   });
 
   // The browser's own scroll to what takes the focus ends a move under way.
