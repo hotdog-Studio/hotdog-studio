@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { ANSWER_MS, UPLOAD_MS } from '../../scripts/ci/release-publish';
 import { verifySteps } from '../../scripts/verify/steps';
 
 /** What the file does, without what it says: every line that is not a comment. */
@@ -280,7 +281,7 @@ describe('the Jenkinsfile', () => {
 
   it('posts the status of the commit and then sends the message after the clean-up, whatever became of that', () => {
     expect(code).toMatch(
-      /\} finally \{\s*commitStatus\(commit, released \? version : '', current, releasePage\)\s*notifyNtfy\(\)\s*\}/,
+      /\} finally \{\s*commitStatus\(commit, released \? version : '', current, releasePage, weekly \? 'jenkins\/weekly' : 'jenkins'\)\s*notifyNtfy\(\)\s*\}/,
     );
     inOrder(code, "stage('Reports and clean-up')", 'finally {\n            commitStatus(');
   });
@@ -340,7 +341,7 @@ describe('the Jenkinsfile', () => {
     const lines = code.split('\n').filter((line) => /GITHUB_TOKEN(?!')/.test(line));
     expect(lines.map((line) => line.trim())).toEqual([
       'printf \'Authorization: Bearer %s\\\\n\' "$GITHUB_TOKEN" | curl -fsS -m 15 -H @- \\',
-      'docker exec --env GITHUB_TOKEN --env VERSION --env PREVIOUS_TAG --env JENKINS_URL --env BUILD_URL \\',
+      'timeout -k 10 520 docker exec --env GITHUB_TOKEN --env VERSION --env PREVIOUS_TAG --env JENKINS_URL --env BUILD_URL \\',
     ]);
     // printf is the shell's own, and starts no program.
     expect(status).toMatch(/sh '''\s+set \+x\s+printf /);
@@ -371,13 +372,28 @@ describe('the Jenkinsfile', () => {
     expect(release).not.toMatch(/\berror\b[ (]/);
   });
 
+  // The stage's own time running out is thrown as a person's stop is, and would end a build that has
+  // released as ABORTED. So the shell ends each docker command of the notice before that.
+  it('ends each docker command of the release notice in the shell, within the time of its stage', () => {
+    const release = stage('GitHub release');
+    const bounds = [...release.matchAll(/\btimeout -k (\d+) (\d+) docker (?:cp|exec)\b/g)];
+    expect(release.match(/\bdocker (?:cp|exec)\b/g)).toHaveLength(3);
+    expect(bounds).toHaveLength(3);
+    const longest = bounds.reduce((sum, [, kill, after]) => sum + Number(kill) + Number(after), 0);
+    // Half a minute is left for what no shell bound covers: git, the credential, the start of a step.
+    expect(longest).toBeLessThanOrEqual(10 * 60 - 30);
+    // The script's own limits are to end it first: three requests of GitHub and one upload.
+    const script = /\btimeout -k \d+ (\d+) docker exec --env GITHUB_TOKEN /.exec(release)?.[1];
+    expect(Number(script) * 1000).toBeGreaterThan(3 * ANSWER_MS + UPLOAD_MS);
+  });
+
   it('posts the status of the commit to GitHub, and says in it how the build went', () => {
     expect(status).toContain(
       '"https://api.github.com/repos/hotdog-Studio/hotdog-studio/statuses/$COMMIT"',
     );
     // A build whose checkout failed has no commit.
     expect(status).toMatch(/if \(!commit\) \{ return \}/);
-    expect(status).toContain('\\"context\\":\\"jenkins\\"');
+    expect(status).toContain('\\"context\\":\\"${context}\\"');
     inOrder(
       status,
       "def state = 'success'",
@@ -395,6 +411,16 @@ describe('the Jenkinsfile', () => {
     expect(status).toContain('|| echo "the commit status was not posted"');
     expect(status).toMatch(/\} catch \(Throwable e\) \{\s*echo [^\n]+\s*\}/);
     expect(status).not.toMatch(/\b(error|unstable)\b[ (]|throw /);
+  });
+
+  // GitHub shows one status of each context on a commit, and the weekly run builds a commit which a
+  // release build may have marked with its version and its link.
+  it('gives the status of the weekly run a context of its own', () => {
+    expect([...code.matchAll(/'jenkins(?:\/\w+)?'/g)].map(([context]) => context)).toEqual([
+      "'jenkins/weekly'",
+      "'jenkins'",
+    ]);
+    expect(code).toContain("weekly ? 'jenkins/weekly' : 'jenkins'");
   });
 
   // The Jenkins is private: nothing of where it is goes to GitHub.

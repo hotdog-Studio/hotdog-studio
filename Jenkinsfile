@@ -24,16 +24,18 @@
 // (scripts/ci/github-release.ts): the gates and their figures, the commits, and the reports as one file. It is
 // the notice of a release and not the release, so a credential that is missing or refused skips it and any
 // other failure makes the build unstable: nothing in it fails a build or takes anything back. For every build
-// that checked out its commit, the status "jenkins" of that commit, with the release's page as its link where
-// this build made one. Whatever goes wrong with the status is a line in the log.
+// that checked out its commit, a status of that commit, with the release's page as its link where this build
+// made one: "jenkins", or "jenkins/weekly" for the weekly run, which builds a commit that a release build may
+// have marked already and is not to take that mark's place. Whatever goes wrong with the status is a line in
+// the log.
 //
-// WHERE THE STAGES RUN: on the default node, which needs the Docker command line, git, bash and curl, and no
-// Node and no browser. Every npm stage runs inside one container of the CI image (docker/ci/Dockerfile:
-// Cypress's own image with WebKit's libraries and a Docker command line), on a copy of the checkout. No folder
-// of the workspace is mounted, because the node is itself a container and a mount's source is a path of the
-// host. The container is given the host's Docker socket, so the image scripts and the harness inside it drive
-// the host's engine, and CANDIDATE_NETWORK names a network of the build's own on which the harness starts the
-// candidate and reaches it by name.
+// WHERE THE STAGES RUN: on the default node, which needs the Docker command line, git, bash, curl and
+// timeout, and no Node and no browser. Every npm stage runs inside one container of the CI image
+// (docker/ci/Dockerfile: Cypress's own image with WebKit's libraries and a Docker command line), on a copy of
+// the checkout. No folder of the workspace is mounted, because the node is itself a container and a mount's
+// source is a path of the host. The container is given the host's Docker socket, so the image scripts and the
+// harness inside it drive the host's engine, and CANDIDATE_NETWORK names a network of the build's own on
+// which the harness starts the candidate and reaches it by name.
 //
 // DOCKER ENGINE 25 OR NEWER, on the host: the candidate's health check uses --start-interval.
 //
@@ -114,7 +116,7 @@ def resultOf(e) {
 
 // The tick or the cross that GitHub shows beside a commit. An unstable build counts as a success, which its
 // description says, because every gate passed. Whatever goes wrong here is a line in the log.
-def commitStatus(String commit, String release, String stoppedAt, String page) {
+def commitStatus(String commit, String release, String stoppedAt, String page, String context) {
     // A build whose checkout failed has no commit.
     if (!commit) { return }
     if (!env.HOTDOG_STUDIO_GITHUB_CREDENTIALS_ID) {
@@ -137,7 +139,7 @@ def commitStatus(String commit, String release, String stoppedAt, String page) {
         // Only a plain address goes into the JSON. Nothing else in it can hold a character that would need
         // escaping: the sentences above, the names of the stages and a version.
         def link = page ==~ /[\w.:\/-]+/ ? ",\"target_url\":\"${page}\"" : ''
-        def status = "{\"state\":\"${state}\",\"context\":\"jenkins\",\"description\":\"${description}\"${link}}"
+        def status = "{\"state\":\"${state}\",\"context\":\"${context}\",\"description\":\"${description}\"${link}}"
         withCredentials([usernamePassword(credentialsId: env.HOTDOG_STUDIO_GITHUB_CREDENTIALS_ID, usernameVariable: 'GITHUB_USER', passwordVariable: 'GITHUB_TOKEN')]) {
             withEnv(["COMMIT=${commit}", "STATUS=${status}"]) {
                 // The token reaches curl on its standard input and not as an argument. set +x: the shell would
@@ -376,7 +378,9 @@ node {
 
         // The notice of the release, on GitHub, with the reports. The tag and the image are the release, so
         // nothing in here fails the build: a credential that is missing or refused is a line in the log, and any
-        // other failure makes the build unstable. The script gives GitHub less time than this stage has.
+        // other failure makes the build unstable. The stage's own time running out is thrown as a person's stop
+        // is, and would end a released build as ABORTED, so the shell ends each docker command first: together
+        // they stay within the stage's time, and the script's own limits within that of the command it runs in.
         inStage('GitHub release') {
             timeout(time: 10, unit: 'MINUTES') {
                 if (!released) {
@@ -396,8 +400,8 @@ node {
                                 def code = sh(returnStatus: true, script: '''
                                     set -e
                                     git log --no-merges --format='%h%x09%s' "$PREVIOUS_TAG..HEAD" > "$WORKSPACE/.commits.txt"
-                                    docker cp "$WORKSPACE/.commits.txt" "$CI_RUN":/work/.commits.txt
-                                    docker exec --env GITHUB_TOKEN --env VERSION --env PREVIOUS_TAG --env JENKINS_URL --env BUILD_URL \
+                                    timeout -k 5 20 docker cp "$WORKSPACE/.commits.txt" "$CI_RUN":/work/.commits.txt
+                                    timeout -k 10 520 docker exec --env GITHUB_TOKEN --env VERSION --env PREVIOUS_TAG --env JENKINS_URL --env BUILD_URL \
                                       "$CI_RUN" npm run github:release
                                 ''')
                                 if (code == 3) {
@@ -405,7 +409,7 @@ node {
                                 } else if (code != 0) {
                                     unstable 'the GitHub release failed: the tag and the image are released all the same'
                                 }
-                                releasePage = sh(returnStdout: true, script: 'docker exec "$CI_RUN" cat /work/.release-page 2>/dev/null || true').trim()
+                                releasePage = sh(returnStdout: true, script: 'timeout -k 5 10 docker exec "$CI_RUN" cat /work/.release-page 2>/dev/null || true').trim()
                             }
                         }
                     } catch (Throwable e) {
@@ -470,7 +474,7 @@ node {
                 throw e
             }
         } finally {
-            commitStatus(commit, released ? version : '', current, releasePage)
+            commitStatus(commit, released ? version : '', current, releasePage, weekly ? 'jenkins/weekly' : 'jenkins')
             notifyNtfy()
         }
     }
