@@ -46,7 +46,7 @@ const release = (assets: { id: number; name: string }[] = []) => ({
   assets,
 });
 
-function run(
+async function run(
   input: {
     env?: NodeJS.ProcessEnv;
     args?: string[];
@@ -79,7 +79,7 @@ function run(
     const text = answer.status === 204 ? null : JSON.stringify(answer.body ?? {});
     return Promise.resolve(new Response(text, { status: answer.status }));
   };
-  const code = publishRelease({
+  const exit = await publishRelease({
     env: input.env ?? ENV,
     args: input.args ?? [],
     fetch: fake,
@@ -100,7 +100,7 @@ function run(
     note: (page) => notes.push(page),
     log: (line) => log.push(line),
   });
-  return code.then((exit) => ({ exit, calls, log, notes, packed }));
+  return { exit, calls, log, notes, packed };
 }
 
 const said = (log: readonly string[]) => log.join('\n');
