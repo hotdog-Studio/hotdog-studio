@@ -5,6 +5,7 @@ import * as homeActions from '../actions/home';
 import * as siteActions from '../actions/site';
 import * as aboutPage from '../pages/about';
 import * as servedPage from '../pages/served';
+import * as shelvesPage from '../pages/shelves';
 import * as sitePage from '../pages/site';
 
 describe('About', () => {
@@ -221,6 +222,13 @@ describe('About', () => {
 
   // None of the moving parts of a page of shelves: the owner found them too much here.
   it('is a page that scrolls like any other: no rail, no stops, nothing marked to move', () => {
+    // The same question finds every one of them on the home page, so finding none is an answer.
+    siteActions.resizeTo(1280, 800);
+    homeActions.visit();
+    shelvesPage.root().should('have.attr', 'data-paged');
+    aboutPage
+      .movingParts()
+      .should('deep.equal', { rails: 1, shelves: 4, paged: true, snap: 'y mandatory' });
     aboutActions.visit();
     aboutPage
       .movingParts()
