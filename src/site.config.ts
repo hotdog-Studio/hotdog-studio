@@ -1,7 +1,7 @@
 import { defineSiteConfig } from './lib/site-config-schema';
 
-// The job title, tagline, pitch and open-to-work line were drafted on 2026-12-28 from his CV and the
-// roles he named. Each is his to change.
+// The job title, tagline, pitch and open-to-work line were drafted on 2026-12-28 from Thomas's CV and the
+// roles they named. Each is theirs to change.
 export default defineSiteConfig({
   name: 'Thomas Southcott',
   // Used in the JSON-LD and the page metadata.

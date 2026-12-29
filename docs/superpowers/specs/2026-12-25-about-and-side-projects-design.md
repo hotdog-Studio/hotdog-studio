@@ -2,22 +2,22 @@
 
 2026-12-25. This replaces the "Work" section of the [original spec](2026-10-14-hotdog-studio-portfolio-design.md) and builds the About page that spec planned. It sits on top of the [product pages](2026-12-24-product-pages-design.md).
 
-Thomas gave the direction in two messages on 2026-12-25 and did not take part in a design conversation after them. §1 sets out what he said. Every decision below that is not in §1's list is Claude's, and §10 lists each one with what it costs if it is wrong. Nothing here is pushed or deployed without him.
+Thomas gave the direction in two messages on 2026-12-25 and did not take part in a design conversation after them. §1 sets out what they said. Every decision below that is not in §1's list is Claude's, and §10 lists each one with what it costs if it is wrong. Nothing here is pushed or deployed without them.
 
 ## 1. Intent
 
-What Thomas said, point by point and in his order. This is a summary of two chat messages, not a transcript:
+What Thomas said, point by point and in their order. This is a summary of two chat messages, not a transcript:
 
 1. The "Work" section is reworded to something else and holds only side projects, with one exception: a write-up of Reel Raffle's Cypress framework and of the hacks and improvements made to it.
 2. AutoStreamDeck can go.
 3. import-photos is reworded to make clear that it is the prototype for AIM.
-4. The TDD repository is clearly a university project. It is classic TDD, and it has a badge that he does not think much of.
-5. The C# CLI BDD framework and the other work from his time at Cubic are removed, because he has no code for them. They belong in a work-history section that is the equivalent of his CV.
-6. Since January 2025 he has worked at Volue, in the UK energy market, mainly on "the bm".
-7. So "Work", he supposed, becomes a work history with points of interest, and side projects are relegated to a new section below "Products".
+4. The TDD repository is clearly a university project. It is classic TDD, and it has a badge that they do not think much of.
+5. The C# CLI BDD framework and the other work from their time at Cubic are removed, because they have no code for them. They belong in a work-history section that is the equivalent of their CV.
+6. Since January 2025 they have worked at Volue, in the UK energy market, mainly on "the bm".
+7. So "Work", they supposed, becomes a work history with points of interest, and side projects are relegated to a new section below "Products".
 8. In a second message straight after, as a question: the work history probably belongs on the About page, along with skills and the like.
 
-The "Work" section was designed for case studies of work done for employers. He has no code to show for that work, so it belongs in a work history, as on a CV. What he can show is what he has shipped (the products) and what else he builds (the side projects). So the site's order of importance becomes: products, side projects, then who he is and where he has worked.
+The "Work" section was designed for case studies of work done for employers. They have no code to show for that work, so it belongs in a work history, as on a CV. What they can show is what they have shipped (the products) and what else they build (the side projects). So the site's order of importance becomes: products, side projects, then who they are and where they have worked.
 
 ## 2. Goals, non-goals and anti-goals
 
@@ -33,14 +33,14 @@ Non-goals:
 
 - The rest of roadmap step 3: the 404 page, `/quality`, SEO and metadata.
 - Redirects from `/work`. The site has never been deployed, so nothing links there.
-- Thomas's bio, job titles and dates. Those are his to give (§6).
+- Thomas's bio, job titles and dates. Those are theirs to give (§6).
 - Any change to a product page's design.
 - Showing the headshot. The schema keeps the optional `headshot` key it has today, and the page does not draw it yet (§12).
 
 Anti-goals:
 
-- A sentence about his employment that he did not say or write himself.
-- Text taken from the private Reel Raffle repository reaching git before he has read it.
+- A sentence about their employment that they did not say or write themselves.
+- Text taken from the private Reel Raffle repository reaching git before they have read it.
 - A placeholder shown as if it were content, as `/work` shows "TODO(thomas): one-liner" today.
 
 ## 3. Approaches
@@ -51,7 +51,7 @@ Anti-goals:
 - **B. A section at the foot of `/products`,** with no header item. It is the most literal reading of "a new section below Products". The write-up would then sit under an address whose index does not exist, and no header item would be current on it.
 - **C. Keep `/work` as an umbrella page** with a Products strip and a Side projects strip. With the work history on the About page, that page would hold nothing `/products` and the home page do not.
 
-A is chosen because the write-up needs a parent page and a header item to be current under, and because it keeps `/products` about products. On the home page, and in the header, side projects still come below the products, which is what he asked for.
+A is chosen because the write-up needs a parent page and a header item to be current under, and because it keeps `/products` about products. On the home page, and in the header, side projects still come below the products, which is what they asked for.
 
 ### 3.2 What a side project is, in the content
 
@@ -157,7 +157,7 @@ Nothing checks `about.md` or `side-projects.yaml` for placeholders. That was car
 
 ## 6. The words
 
-Claude writes the real content from what Thomas said on 2026-12-25, from his public repositories and from what he told the original spec. He reads all of it before it is published.
+Claude writes the real content from what Thomas said on 2026-12-25, from their public repositories and from what they told the original spec. They read all of it before it is published.
 
 ### 6.1 The side-project list
 
@@ -165,9 +165,9 @@ Claude writes the real content from what Thomas said on 2026-12-25, from his pub
 
 | Name | Description | From |
 |---|---|---|
-| import-photos | The Python prototype for AIM. A command-line tool that copies photos off a card or camera, reads each one's EXIF date and sorts them into folders by month. It has a pytest suite. | His words ("the prototype for AIM"); the repository's README and tests |
-| TTD-JUnit | University coursework in classic test-driven development: a small training-record manager in Java, written test first with JUnit. It is also the repository that got me GitHub's Arctic Code Vault badge, for being in the 2020 archive. | What he said of it (§1, point 4); the repository; his GitHub profile, which names this repository under that badge |
-| Keybrook | The hitbox for keyboard warriors. | Unchanged: his own line |
+| import-photos | The Python prototype for AIM. A command-line tool that copies photos off a card or camera, reads each one's EXIF date and sorts them into folders by month. It has a pytest suite. | Their words ("the prototype for AIM"); the repository's README and tests |
+| TTD-JUnit | University coursework in classic test-driven development: a small training-record manager in Java, written test first with JUnit. It is also the repository that got me GitHub's Arctic Code Vault badge, for being in the 2020 archive. | What they said of it (§1, point 4); the repository; their GitHub profile, which names this repository under that badge |
+| Keybrook | The hitbox for keyboard warriors. | Unchanged: their own line |
 | Elden-Ring-Fullscreen-Map | A browser extension that opens the Elden Ring wiki's interactive map and restyles the page so the map fills the screen. | The repository's README and manifest. It replaces the `TODO(thomas)` placeholder. |
 
 AutoStreamDeck is removed: it is Open Macro Builder under its old name.
@@ -176,18 +176,18 @@ AutoStreamDeck is removed: it is Open Macro Builder under its old name.
 
 What is known, and from where:
 
-- **Volue, January 2025 to now**, in the UK energy market, mainly on "the bm", which is read here as the Balancing Mechanism. His job title there and any points of interest are not known.
-- **Cubic Transportation**, as his TTD-JUnit README names it. The dates and his job title are not known. The points of interest are the four pieces of work whose case-study scaffolds he asked to have removed (§1, point 5), worded from what he told the original spec (§1 there) and from that README: a custom BDD framework in C#, run from the command line; C++ tested with GoogleTest, with protobuf and memory manipulation; BDD across several Spring frameworks; and coaching developers in test-driven development with his university coursework as the examples. Selenium in Java, which the original spec also lists, goes in the skills and not here: nothing he has said ties it to an employer.
+- **Volue, January 2025 to now**, in the UK energy market, mainly on "the bm", which is read here as the Balancing Mechanism. Their job title there and any points of interest are not known.
+- **Cubic Transportation**, as their TTD-JUnit README names it. The dates and their job title are not known. The points of interest are the four pieces of work whose case-study scaffolds they asked to have removed (§1, point 5), worded from what they told the original spec (§1 there) and from that README: a custom BDD framework in C#, run from the command line; C++ tested with GoogleTest, with protobuf and memory manipulation; BDD across several Spring frameworks; and coaching developers in test-driven development with their university coursework as the examples. Selenium in Java, which the original spec also lists, goes in the skills and not here: nothing they have said ties it to an employer.
 
 A required value that is not known is written as `TODO(thomas): …`, as `src/site.config.ts` does, so the page shows where it is missing. An optional one is left out.
 
 ### 6.3 The skills
 
-Drawn only from what his repositories and the product pages show him using, and from what he told the original spec. Three groups: test automation, languages, and build and delivery. It is a draft of how he presents himself, so it is his to cut.
+Drawn only from what their repositories and the product pages show them using, and from what they told the original spec. Three groups: test automation, languages, and build and delivery. It is a draft of how they present themselves, so it is theirs to cut.
 
 ### 6.4 The bio
 
-A draft of two short paragraphs from facts he has given: what he does, where he works now and since when, and that he ships his own software as hotdog.studio. A YAML comment at the top of the file says it is Claude's draft.
+A draft of two short paragraphs from facts they have given: what they do, where they work now and since when, and that they ship their own software as hotdog.studio. A YAML comment at the top of the file says it is Claude's draft.
 
 ### 6.5 The Cypress write-up
 
@@ -195,8 +195,8 @@ A draft of two short paragraphs from facts he has given: what he does, where he 
 
 - **Sources.** The private repository's Cypress code, its docs and its git history, read on 2026-12-25 as they stood on 10 November 2026. Every number is counted by a command or quoted from a dated comment or commit, and is given with its date.
 - **Left out.** Secrets, host names and addresses, and anything else that says how the live site is protected or how the tests are let into it. Code is shown only in short pieces that say nothing about the live site.
-- **AI assistance.** The page says how the suite was written, from the commit history, as the product pages do. The sentence is his to keep, reword or cut.
-- **Not committed by Claude.** The committed file is a draft that holds the title, a summary and one prompt line. The written text is kept outside git, in the git-ignored folder `.superpowers/research/side-projects/cypress-framework/`. It is not laid over the committed file: a changed tracked file is picked up by `git commit -a`, and git will not switch branches over it. He copies it over the committed file to read it under `npm run dev`, and commits it when he has, or says to. A `draft` flag would not be enough, for the reason the product-pages design gives in its §12.9: the file would be public in the repository's history the moment the branch is pushed.
+- **AI assistance.** The page says how the suite was written, from the commit history, as the product pages do. The sentence is theirs to keep, reword or cut.
+- **Not committed by Claude.** The committed file is a draft that holds the title, a summary and one prompt line. The written text is kept outside git, in the git-ignored folder `.superpowers/research/side-projects/cypress-framework/`. It is not laid over the committed file: a changed tracked file is picked up by `git commit -a`, and git will not switch branches over it. They copy it over the committed file to read it under `npm run dev`, and commit it when they have, or say to. A `draft` flag would not be enough, for the reason the product-pages design gives in its §12.9: the file would be public in the repository's history the moment the branch is pushed.
 
 ## 7. Tests
 
@@ -239,22 +239,22 @@ Browser (Cypress, fixture build):
 
 Each says what it costs if it is wrong.
 
-1. **His question about the About page was read as the decision.** He asked whether the work history belongs there; Claude agreed and built on it. Cost: if he wanted a page of its own for it, the section moves whole.
-2. **Side projects get a page and a header item** (§3.1), where he said "a new section below Products". Cost: folding the list into `/products` is a small change; the write-up's address would change with it.
+1. **Their question about the About page was read as the decision.** They asked whether the work history belongs there; Claude agreed and built on it. Cost: if they wanted a page of its own for it, the section moves whole.
+2. **Side projects get a page and a header item** (§3.1), where they said "a new section below Products". Cost: folding the list into `/products` is a small change; the write-up's address would change with it.
 3. **The address is `/side-projects`.** Cost: none before the first deploy.
 4. **"Work" leaves the header and `/work` is deleted.** Cost: none before the first deploy.
 5. **Only the Cypress framework keeps a page.** import-photos and TTD-JUnit become list entries that link to their repositories; their empty case-study scaffolds go. Cost: a write-up of either is a new file.
 6. **The Reel Raffle case-study scaffold goes too.** Its product page covers it. Cost: none; it was empty.
-7. **Keybrook stays as it is, and Elden-Ring-Fullscreen-Map gets a one-liner written from its README.** He named neither. Cost: one line each.
-8. **The side-project list is quiet**: a name and a line each, not cards. He said "relegated". Cost: cards are a component swap.
+7. **Keybrook stays as it is, and Elden-Ring-Fullscreen-Map gets a one-liner written from its README.** They named neither. Cost: one line each.
+8. **The side-project list is quiet**: a name and a line each, not cards. They said "relegated". Cost: cards are a component swap.
 9. **`featured` and the six fixed sections go** (§5.1). Cost: a second write-up has no outline to follow.
 10. **The hero's main button now reads "See what I've built" and leads to `/products`.** Cost: one line.
-11. **The About page's parts and their order** (§4.5), and the shape of its front matter (§5.3). Cost: this is his CV on the web, so it is the layout most worth his eye.
-12. **The words of §6**: the four descriptions, the work history's points, the skills and the bio are Claude's drafts. Cost: each is a line or two to change. The work history says only what he has said or written himself.
-13. **"the bm" was read as the Balancing Mechanism, the employer is named "Cubic Transportation"** as his README has it, **and all four employer scaffolds he had removed were read as Cubic's.** Cost: a word each, or a point moved to another employer.
-14. **Naming his current employer beside an open-to-work banner** is what he asked for when he gave the dates. It is worth a second look before the push, which makes the repository public before any deploy.
-15. **The Cypress write-up is not committed by Claude, and is not laid over the committed file** (§6.5). Cost: until he commits it, the real site lists four side projects and has no write-up, and he copies it in to read it as a page.
-16. **What the write-up says about AI assistance** (§6.5). Cost: as with the product pages, it is the wording most worth his attention.
+11. **The About page's parts and their order** (§4.5), and the shape of its front matter (§5.3). Cost: this is their CV on the web, so it is the layout most worth their eye.
+12. **The words of §6**: the four descriptions, the work history's points, the skills and the bio are Claude's drafts. Cost: each is a line or two to change. The work history says only what they have said or written themselves.
+13. **"the bm" was read as the Balancing Mechanism, the employer is named "Cubic Transportation"** as their README has it, **and all four employer scaffolds they had removed were read as Cubic's.** Cost: a word each, or a point moved to another employer.
+14. **Naming their current employer beside an open-to-work banner** is what they asked for when they gave the dates. It is worth a second look before the push, which makes the repository public before any deploy.
+15. **The Cypress write-up is not committed by Claude, and is not laid over the committed file** (§6.5). Cost: until they commit it, the real site lists four side projects and has no write-up, and they copy it in to read it as a page.
+16. **What the write-up says about AI assistance** (§6.5). Cost: as with the product pages, it is the wording most worth their attention.
 17. **The work is on a local branch, `about-and-side-projects`, on top of `product-pages`,** built by subagents task by task with a review after each. Nothing is pushed.
 
 ## 11. Left to the builder
@@ -269,7 +269,7 @@ Each says what it costs if it is wrong.
 - Drawing the headshot on the About page.
 - A content check for placeholders in `about.md` and `side-projects.yaml`.
 - The 404 page, `/quality`, SEO and metadata: the rest of roadmap step 3.
-- Thomas's inputs: his job titles, Cubic's dates, points of interest from Volue, whether education belongs, his own bio, and the CV as a PDF.
+- Thomas's inputs: their job titles, Cubic's dates, points of interest from Volue, whether education belongs, their own bio, and the CV as a PDF.
 
 ## 13. Amended after the whole-branch review
 

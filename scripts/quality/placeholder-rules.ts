@@ -1,6 +1,6 @@
 // What the placeholder gate looks for (spec §6.6): the texts and the files that were left for the
 // owner. A site with no CV is noted and is no placeholder: the owner may release the site before
-// he has one. The link gate asks the same rule which files are missing.
+// they have one. The link gate asks the same rule which files are missing.
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { PROMPT_MARKER, TODO_MARKER } from '../content/markdown-file';

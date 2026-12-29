@@ -3060,7 +3060,7 @@ Add this section to the end of `docs/superpowers/notes/2026-10-17-m1-followups.m
 
 From the [design](../specs/2026-12-24-product-pages-design.md), §11 and §14, and from building it.
 
-- **Reel Raffle's page is written and not in git.** `src/content/products/reel-raffle.md` and its screenshot folder sit in the working tree, untracked, for Thomas to read, change and add (the design, §12.9). The page is marked `draft: true`, so no build shows it, and it holds `TODO(thomas)` placeholders, so the content check refuses it once that flag comes off until he has dealt with each. Until then every build shows three products.
+- **Reel Raffle's page is written and not in git.** `src/content/products/reel-raffle.md` and its screenshot folder sit in the working tree, untracked, for Thomas to read, change and add (the design, §12.9). The page is marked `draft: true`, so no build shows it, and it holds `TODO(thomas)` placeholders, so the content check refuses it once that flag comes off until Thomas has dealt with each. Until then every build shows three products.
 - **Reel Raffle has no screenshots of the app itself.** Its pictures are of the public pages. The hat, a draw and a review are behind a login, and wait for a demo account or for Thomas to take them.
 - **The gates of roadmap step 6 should take in a product page**: visual regression, accessibility and Lighthouse, as they take in a case study.
 - **A product page's social image is its lead screenshot**, when the SEO work of roadmap step 3 adds social images.
@@ -3074,7 +3074,7 @@ From the [design](../specs/2026-12-24-product-pages-design.md), §11 and §14, a
 In `docs/superpowers/notes/2026-12-24-roadmap.md`, in the table under "The order now", the State cell of step 2 becomes:
 
 ```md
-Built on branch `product-pages` (2026-12-24). AIM, Open Macro Builder and CliScrollMenu are committed. Reel Raffle's page is written and left untracked for Thomas to read (the design's §12.9). Merging and pushing are his.
+Built on branch `product-pages` (2026-12-24). AIM, Open Macro Builder and CliScrollMenu are committed. Reel Raffle's page is written and left untracked for Thomas to read (the design's §12.9). Merging and pushing are theirs.
 ```
 
 - [ ] **Step 5: Run the static checks**

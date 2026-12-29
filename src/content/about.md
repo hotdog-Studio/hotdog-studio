@@ -1,6 +1,6 @@
 ---
-# Claude drafted this file on 2026-12-25 from what Thomas said that day, from his public
-# repositories and from the original design, and on 2026-12-28 from his CV. Every line is his to
+# Claude drafted this file on 2026-12-25 from what Thomas said that day, from their public
+# repositories and from the original design, and on 2026-12-28 from their CV. Every line is theirs to
 # change.
 history:
   - employer: Volue

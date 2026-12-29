@@ -1616,13 +1616,13 @@ Prettier decides the quotes round the second description. The words do not chang
 
 - [ ] **Step 2: Write the About page's content**
 
-`src/content/about.md`, whole file (§6.2 to §6.4). The work history says only what Thomas has said or written himself, so do not add to it:
+`src/content/about.md`, whole file (§6.2 to §6.4). The work history says only what Thomas has said or written themselves, so do not add to it:
 
 ```markdown
 ---
-# Claude drafted this file on 2026-12-25 from what Thomas said that day, from his public
-# repositories and from the original design. Every line is his to change. A value that starts
-# with TODO(thomas) is one only he can give, and the page shows it until he does.
+# Claude drafted this file on 2026-12-25 from what Thomas said that day, from their public
+# repositories and from the original design. Every line is theirs to change. A value that starts
+# with TODO(thomas) is one only they can give, and the page shows it until they do.
 history:
   - employer: Volue
     title: 'TODO(thomas): your job title at Volue'
@@ -1714,10 +1714,10 @@ When you edit the About page:
 
 In `docs/superpowers/notes/2026-12-24-roadmap.md`:
 
-- Row 3 of the table, "State" cell: `About is built, with the Side projects section that replaced Work, on branch about-and-side-projects (2026-12-25). See the [design](../specs/2026-12-25-about-and-side-projects-design.md): Thomas gave the direction, and the calls Claude made without him are in its §10. Merging and pushing are his. The 404 page, /quality, SEO and metadata remain.` Put the branch name and `/quality` in backticks.
+- Row 3 of the table, "State" cell: `About is built, with the Side projects section that replaced Work, on branch about-and-side-projects (2026-12-25). See the [design](../specs/2026-12-25-about-and-side-projects-design.md): Thomas gave the direction, and the calls Claude made without them are in its §10. Merging and pushing are theirs. The 404 page, /quality, SEO and metadata remain.` Put the branch name and `/quality` in backticks.
 - Row 7, "What it delivers" cell: `Thomas's own words: the job titles, dates and bio on the About page, and the Cypress write-up read and committed.`
-- After the "Step 2: product pages" section, add a section headed `## Step 3: the About page and side projects` that says, in this order: Thomas gave the direction on 2026-12-25 (the Work section holds only side projects, with a write-up of Reel Raffle's Cypress framework as the one exception; work for employers goes in a work history; the work history belongs on the About page with the skills); side projects have a page at `/side-projects` and follow Products in the header and on the home page, and `/work` is gone; the About page holds the bio, the work history, the skills, the CV link and the contact links; the list is import-photos (the prototype for AIM), TTD-JUnit, Keybrook and Elden-Ring-Fullscreen-Map, and AutoStreamDeck is removed; what Claude decided without him is in the design's §10.
-- "Step 4", the bullet about the bio becomes: `the About page in src/content/about.md: his job titles and Cubic's dates, which are TODO(thomas) values the page shows, and the bio, work history and skills that Claude drafted, read and corrected;` with the path and the placeholder in backticks.
+- After the "Step 2: product pages" section, add a section headed `## Step 3: the About page and side projects` that says, in this order: Thomas gave the direction on 2026-12-25 (the Work section holds only side projects, with a write-up of Reel Raffle's Cypress framework as the one exception; work for employers goes in a work history; the work history belongs on the About page with the skills); side projects have a page at `/side-projects` and follow Products in the header and on the home page, and `/work` is gone; the About page holds the bio, the work history, the skills, the CV link and the contact links; the list is import-photos (the prototype for AIM), TTD-JUnit, Keybrook and Elden-Ring-Fullscreen-Map, and AutoStreamDeck is removed; what Claude decided without them is in the design's §10.
+- "Step 4", the bullet about the bio becomes: `the About page in src/content/about.md: their job titles and Cubic's dates, which are TODO(thomas) values the page shows, and the bio, work history and skills that Claude drafted, read and corrected;` with the path and the placeholder in backticks.
 - "Step 4", the bullet about the side-project list becomes: `the side-project list in src/content/side-projects.yaml, read: Claude wrote three of its four descriptions;`
 - "Step 4", add after the Reel Raffle bullet: `the Cypress write-up, read and committed. It is written but left out of git, for the reason Reel Raffle's page is (the About design, §6.5). Until it is committed the site lists four side projects and no write-up;`
 - "Step 5", `the "Other things I build" list` becomes `the side-project list`.

@@ -2,13 +2,13 @@
 
 Written 2026-12-24. This is step 2 of the [roadmap](../notes/2026-12-24-roadmap.md). It adds to the [design spec](2026-10-14-hotdog-studio-portfolio-design.md), which stays the authority for everything this document does not mention; §11 lists what it changes there.
 
-Thomas asked for the pages and named the four products. He did not take part in a design conversation: asked three questions about direction, he answered "just merge and continue with the plan" (2026-12-24). So every decision below that he did not state himself is Claude's, and §12 lists each one with what it costs if it is wrong. Nothing here is pushed or deployed without him.
+Thomas asked for the pages and named the four products. They did not take part in a design conversation: asked three questions about direction, they answered "just merge and continue with the plan" (2026-12-24). So every decision below that they did not state themselves is Claude's, and §12 lists each one with what it costs if it is wrong. Nothing here is pushed or deployed without them.
 
 ## 1. Intent
 
-Thomas is job hunting as a QA automation engineer. Since the site was designed he has shipped four products: Reel Raffle is live, and AIM, Open Macro Builder and CliScrollMenu are public with releases. They are his best evidence, and the site says almost nothing about them: one card on the home page names Reel Raffle.
+Thomas is job hunting as a QA automation engineer. Since the site was designed they have shipped four products: Reel Raffle is live, and AIM, Open Macro Builder and CliScrollMenu are public with releases. They are Thomas's best evidence, and the site says almost nothing about them: one card on the home page names Reel Raffle.
 
-He asked for "product pages for reelraffle, AIM and OpenMacroPad" (2026-12-23), then added CliScrollMenu "since it has a package". Each page should let a hiring manager see, without installing anything, what the product is, that it is real, and how it is tested. The last part matters most: for this reader the tests are the point.
+They asked for "product pages for reelraffle, AIM and OpenMacroPad" (2026-12-23), then added CliScrollMenu "since it has a package". Each page should let a hiring manager see, without installing anything, what the product is, that it is real, and how it is tested. The last part matters most: for this reader the tests are the point.
 
 Once the site is deployed, every repository, package and README that describes a product will link to its page (roadmap step 5). So the pages' addresses are permanent from the day they are chosen.
 
@@ -314,20 +314,20 @@ For the plans that come later, and written into the follow-ups note: a product p
 
 Each says what it costs if it is wrong.
 
-1. **"Just merge and continue with the plan" was read as: go on to the product pages and settle the open questions without him.** The three questions he was asked are answered by calls 2, 8 and 11. Cost: everything below was built on Claude's judgment. All of it is on a local branch, so any of it can be changed before it is seen by anyone.
-2. **The direction.** A product page for a hiring manager: screenshots, what it does and a button first, then how it is built and tested. Offered three times, never objected to, never confirmed. Cost: if he wanted case studies for these, the body's three sections are the part to rewrite.
-3. **A Products section of its own, with "Products" second in the header.** Cost: moving the pages later breaks every link made in roadmap step 5, so this is the call to overrule before the deploy if he wants to.
+1. **"Just merge and continue with the plan" was read as: go on to the product pages and settle the open questions without them.** The three questions they were asked are answered by calls 2, 8 and 11. Cost: everything below was built on Claude's judgment. All of it is on a local branch, so any of it can be changed before it is seen by anyone.
+2. **The direction.** A product page for a hiring manager: screenshots, what it does and a button first, then how it is built and tested. Offered three times, never objected to, never confirmed. Cost: if they wanted case studies for these, the body's three sections are the part to rewrite.
+3. **A Products section of its own, with "Products" second in the header.** Cost: moving the pages later breaks every link made in roadmap step 5, so this is the call to overrule before the deploy if they want to.
 4. **The four addresses** in §4.1. Same cost.
 5. **The home page shows every published product**, with no limit and no "all products" link, in place of the Reel Raffle card. Cost: a fifth and sixth product make the section long, and a limit is a small change.
 6. **`/work` gains a Products strip.** Cost: it repeats the home page; removing it is one line.
 7. **The content model and the three fixed sections** (§5). Cost: a product that does not fit three sections needs the rule changed.
-8. **Reel Raffle's screenshots are of its public pages only** (§6.3). Cost: its page shows the least of the four, for his headline product.
-9. **Reel Raffle's page is written but not committed.** Its build and test sections, its stack and its sentence about AI assistance come from a private repository, and whether to publish them is his choice. A `draft` flag would not be enough: it keeps a page off the site, but the file would still be in this branch's history, and a push publishes the history to a public repository even if a later commit rewords it. So `src/content/products/reel-raffle.md` and its screenshot folder sit in the working tree, untracked, with a second copy outside git. He reads the page under `npm run dev`, changes what he likes, and `git add`s it. Cost: until he does, every build from git shows three products and the home page names Reel Raffle only in its footer. A `git add -A` would commit it unread.
+8. **Reel Raffle's screenshots are of its public pages only** (§6.3). Cost: its page shows the least of the four, for their headline product.
+9. **Reel Raffle's page is written but not committed.** Its build and test sections, its stack and its sentence about AI assistance come from a private repository, and whether to publish them is their choice. A `draft` flag would not be enough: it keeps a page off the site, but the file would still be in this branch's history, and a push publishes the history to a public repository even if a later commit rewords it. So `src/content/products/reel-raffle.md` and its screenshot folder sit in the working tree, untracked, with a second copy outside git. They read the page under `npm run dev`, change what they like, and `git add` it. Cost: until they do, every build from git shows three products and the home page names Reel Raffle only in its footer. A `git add -A` would commit it unread.
 10. **Which screenshots, and from where** (§6.2). AIM's are from its demo, with test patterns for thumbnails. Open Macro Builder's lead is the configurator, not the overlay in use. Cost: retaking them by the recipes.
 11. **Both unwritten case studies stay**: `reel-raffle.md` and `import-photos.md` in `src/content/work/`. Neither is touched. Cost: none; a draft is in no build.
 12. **The main button of each product** (§8). AIM's goes to its latest release, which serves the Windows installer and names the Docker image, and no button says "Download". Cost: one line each.
 13. **CliScrollMenu shows its version badge and not its download count.** The count was 27 on 2026-12-24. Cost: one line to add it.
-14. **What each page says about AI assistance** (§7). Cost: this is how he presents himself to an employer, so it is the wording most worth his attention. Each is a sentence or two in "How it's built".
+14. **What each page says about AI assistance** (§7). Cost: this is how they present themselves to an employer, so it is the wording most worth their attention. Each is a sentence or two in "How it's built".
 15. **No version numbers in prose, and dated test counts** (§7).
 16. **The source PNGs are committed**, about 5 MB for seventeen pictures, and Astro optimises them at build time. Cost: repository size; a build with an empty cache takes about a minute longer.
 17. **Screenshots are not kept current by any check** (§6.4).

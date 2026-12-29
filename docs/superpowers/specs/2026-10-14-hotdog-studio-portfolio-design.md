@@ -37,11 +37,11 @@ Anything chosen during design without Thomas's explicit confirmation is listed i
 Thomas is a QA engineer who mainly builds test automation. Professionally:
 Selenium/Java, C#, a custom C# CLI BDD tool, C++ GoogleTest with protobuf and
 memory manipulation, and Spring BDD across multiple frameworks. Personally: a
-Cypress stack whose source is private. hotdog.studio is his personal site.
+Cypress stack whose source is private. hotdog.studio is their personal site.
 
 - **Now — job hunting.** A hiring manager or recruiter should leave convinced to
-  interview him. Within about 30 seconds on the home page they can see his role,
-  three featured case studies, a CV link and how to contact him.
+  interview Thomas. Within about 30 seconds on the home page they can see Thomas's role,
+  three featured case studies, a CV link and how to contact Thomas.
 - **Later — personal presence.** Turning off one setting (`openToWork.enabled`)
   removes the job-hunting framing with no redesign.
 - **The site is evidence.** Its public repo carries a real test suite and quality
@@ -49,8 +49,8 @@ Cypress stack whose source is private. hotdog.studio is his personal site.
   current version. A QA portfolio without tests would undercut its own message.
 - **It references Reel Raffle** (https://reelraffle.org), a product Thomas built
   and runs: a group movie-night picker using the TMDB API.
-- **It hosts his photography** as albums.
-- **It fixes hotdog.studio,** which currently returns 503 and is linked from his
+- **It hosts their photography** as albums.
+- **It fixes hotdog.studio,** which currently returns 503 and is linked from their
   GitHub profile.
 
 ### Success criteria
@@ -122,7 +122,7 @@ One switch, `SITE_MODE`, selects every input:
 | `/quality/summary.json` | added later in the release image (§10.1) | copied from `fixtures/quality/summary.json` |
 
 Behaviour tests run against the fixture build, so they don't break when Thomas
-edits his content. Quality gates run against the real build, because that is what
+edits their content. Quality gates run against the real build, because that is what
 ships.
 
 **Drafts** (`draft: true` on case studies and albums) appear only in
@@ -572,7 +572,7 @@ Playwright against `dist-fixtures/` served by `astro preview` on `:4321`. Projec
 - **Each page at** 1280×800 and 390×844, in light and dark scheme.
 - Small `maxDiffPixelRatio`. Because fixture mode swaps in the fixture site config
   and content, baselines change only when the design changes, not when Thomas
-  edits his copy.
+  edits their copy.
 
 ### 8.5 Accessibility — real build, against the candidate container
 
@@ -923,7 +923,7 @@ These were chosen during design without Thomas's explicit sign-off:
    image** split.
 7. **No analytics and no contact form.**
 8. The public email is a **Cloudflare Email Routing alias** (e.g.
-   `hello@hotdog.studio`) forwarding to Thomas's inbox, so his personal address
+   `hello@hotdog.studio`) forwarding to Thomas's inbox, so their personal address
    isn't published.
 9. **Light and dark follow the system setting only**, with no toggle.
 10. **Lightbox deep-links** via the URL hash.

@@ -1,7 +1,7 @@
 # Browser tests on Cypress, with pages and actions kept apart: design
 
 - **Date:** 2026-12-24
-- **Status:** Built on branch `cypress-e2e` on 2026-12-24. Thomas approved the approach in conversation on 2026-12-23 and then said to get started, so he has not reviewed this document or the plan: the calls made without his explicit sign-off are listed in §11. Where the build proved this document wrong, or found a constraint it did not know, the text was corrected on 2026-12-24 and says so.
+- **Status:** Built on branch `cypress-e2e` on 2026-12-24. Thomas approved the approach in conversation on 2026-12-23 and then said to get started, so they have not reviewed this document or the plan: the calls made without their explicit sign-off are listed in §11. Where the build proved this document wrong, or found a constraint it did not know, the text was corrected on 2026-12-24 and says so.
 - **Owner:** Thomas Southcott
 - **Amends:** the [portfolio design spec](2026-10-14-hotdog-studio-portfolio-design.md). §10 lists the sections it replaces.
 
@@ -9,7 +9,7 @@
 
 Move the site's browser tests from Playwright to Cypress, and split the test code into three layers that never mix: pages, actions and specs.
 
-Why, as far as Thomas has said: he asked for Cypress "with a proper page / action separation model". Cypress is what he uses on his own products (Reel Raffle and AIM both carry Cypress suites). The suite is part of the portfolio's evidence (spec §1 and §8), so it should be in the tool he would be hired to use, structured the way he would defend in an interview. The second sentence onwards is Claude's reading, not his words.
+Why, as far as Thomas has said: they asked for Cypress "with a proper page / action separation model". Cypress is what they use on their own products (Reel Raffle and AIM both carry Cypress suites). The suite is part of the portfolio's evidence (spec §1 and §8), so it should be in the tool they would be hired to use, structured the way they would defend in an interview. The second sentence onwards is Claude's reading, not their words.
 
 Success looks like this:
 

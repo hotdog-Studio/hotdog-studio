@@ -517,7 +517,7 @@ Deploying is described in the [deploy notes](deploy/README.md).
 
 ## Placeholders
 
-Some of the site's words and files are still to come from its owner. `npm run check:placeholders` reads every page of `dist/` for the texts that were left for him: `TODO(thomas)`, the unfinished LinkedIn address (`linkedin.com/in/TODO`) and a scaffold's `<!-- prompt:` comment. It also names a file that the site links to and the build lacks. It needs a real build and no Docker, and it writes `reports/placeholders.json`.
+Some of the site's words and files are still to come from its owner. `npm run check:placeholders` reads every page of `dist/` for the texts that were left for them: `TODO(thomas)`, the unfinished LinkedIn address (`linkedin.com/in/TODO`) and a scaffold's `<!-- prompt:` comment. It also names a file that the site links to and the build lacks. It needs a real build and no Docker, and it writes `reports/placeholders.json`.
 
 A site with no CV is a choice and not a placeholder. While `src/site.config.ts` has no `cv`, "Download CV" is not a link: the gate notes that no CV is set (`placeholders: note: …`) and passes, and the site can be released so. When there is a CV, put the PDF in `public/cv/` and set `cv` to its path, `/cv/<name>.pdf`, and from then on the gate fails while the file is not there.
 
