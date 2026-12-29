@@ -500,16 +500,27 @@
 
 /*
  * While one of its cartridges is on its way to the slot, or home from it (scripts/plug-in.ts): the
- * deck lies above the page and under the bar, the others are gone, and that one shows its picture
- * side, stands on no floor and shrinks towards its foot. The stage goes on cutting off at its sides,
- * so that the hidden cards make the page no wider, and the cartridge flies down the middle of it.
+ * deck lies above the page and under the bar, and that cartridge above the others, shrinking towards
+ * its foot. Also in the plain grid, which a browser that can fly it and does not know the scripting
+ * query keeps.
+ */
+.deck[data-plugging] {
+  position: relative;
+  z-index: 30;
+}
+
+/* Named through the stage, to weigh more than the rules for where a card stands. */
+.deck .deck-stage .deck-card[data-plug-flying] {
+  z-index: 6;
+  transform-origin: 50% 100%;
+}
+
+/*
+ * On a stage the others are gone meanwhile, and that one shows its picture side and stands on no
+ * floor. The stage goes on cutting off at its sides, so that the hidden cards make the page no wider,
+ * and the cartridge flies down the middle of it.
  */
 @media screen and (scripting: enabled) {
-  .deck[data-plugging] {
-    position: relative;
-    z-index: 30;
-  }
-
   /*
    * WebKit cuts at a box with rounded corners in every direction, also one that clips its sides
    * alone, and the cartridge leaves the stage downwards. For the flight the corners are the
@@ -531,11 +542,6 @@
   }
 
   /* Named through the stage, to weigh more than the rules that turn the front card over. */
-  .deck .deck-stage .deck-card[data-plug-flying] {
-    z-index: 6;
-    transform-origin: 50% 100%;
-  }
-
   .deck .deck-stage .deck-card[data-plug-flying]::before {
     opacity: 0;
   }
