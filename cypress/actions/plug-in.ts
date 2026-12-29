@@ -140,6 +140,13 @@ export function finishEject(): void {
   });
 }
 
+/** The page is told that it is being left, and stays. */
+export function tellLeft(): void {
+  cy.window().then((page) => {
+    page.dispatchEvent(new page.PageTransitionEvent('pagehide'));
+  });
+}
+
 /** The same word to the page, with nothing done about what it starts in answer. */
 export function tellShownAgain(): void {
   cy.window().then((page) => {

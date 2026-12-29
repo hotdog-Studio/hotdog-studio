@@ -251,7 +251,15 @@ function arrive(): void {
   const card = cardToComeHomeTo();
   if (!bar || !slot || !card) return;
   const kept = keptScroll(history.state);
-  if (kept !== null) window.scrollTo({ top: kept, behavior: 'instant' });
+  if (kept !== null) {
+    // Chrome restores a place of its own once the page has loaded, not always the same one, and the
+    // snapping then moves the page again: under a flight already measured, the card would jump. The
+    // entry is the browser's to restore again once the page is left.
+    history.scrollRestoration = 'manual';
+    const hand = (): void => void (history.scrollRestoration = 'auto');
+    window.addEventListener('pagehide', hand, { once: true });
+    window.scrollTo({ top: kept, behavior: 'instant' });
+  }
   inStep(() => {
     // Not if a click has sent a cartridge in the meantime.
     if (!departure) void comeHome(slot, card);

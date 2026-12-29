@@ -333,6 +333,8 @@ function goThereAndBack(
 function comesHome(from: From, kept: number): void {
   flightPage.marks().should('deep.equal', marked(from, 'back'));
   flightPage.plays().should('deep.equal', [WHOLE]);
+  // The page keeps its own place: a browser that restored another one would move the card.
+  flightPage.scrollRestoration().should('eq', 'manual');
   flightPage.overTheSlot().should(({ off, wide }) => {
     expect(off, 'from the middle of the slot').to.be.closeTo(0, 1);
     expect(wide, 'of the slot’s width').to.be.closeTo(0.84, 0.005);
@@ -409,6 +411,9 @@ describe('Back to a list', () => {
       flightPage.plays().should('deep.equal', [WHOLE, WHOLE]);
       flightActions.finishFlights();
       flightPage.marks().should('deep.equal', flightPage.NOTHING_MARKED);
+      // The entry is the browser's again once the page is left.
+      plugInActions.tellLeft();
+      flightPage.scrollRestoration().should('eq', 'auto');
     });
     flightActions.goForward();
     sitePage.address().should('eq', SCRIPT_PAGE);
