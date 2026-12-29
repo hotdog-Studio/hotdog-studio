@@ -1,10 +1,10 @@
 // hotdog.studio: every step of the CI contract (design spec, section 9), in order, and for a build of main a
-// release: a git tag, and the image in a private registry.
+// release: a git tag, and the image in a private registry. The results go to GitHub, where the repository is.
 //
 // STAGES: Checkout -> Version -> CI image -> Install -> Lint -> Unit tests -> Fixture build -> Browser tests
 // -> Visual regression -> Real build -> Candidate image -> Gates against the candidate -> Placeholders ->
-// Quality summary -> Release image -> Release test -> Release (main only) -> Reports and clean-up. A stage that
-// fails stops the build, and the last one runs whatever happened. CI never passes --allow-placeholders, so no
+// Quality summary -> Release image -> Release test -> Release (main only) -> GitHub release -> Reports and
+// clean-up. A stage that fails stops the build, and the last one runs whatever happened. CI never passes --allow-placeholders, so no
 // release image is built while a placeholder is left on the site, or while it links to a file that is not in
 // the build. A site with no CV passes.
 //
@@ -18,6 +18,14 @@
 // <registry>/<repository>:<version> and then as :latest. A failure after the tag leaves a gap in the numbers,
 // and never two builds with one. With no registry named, nothing is tagged and nothing is pushed. The server
 // that runs the site follows :latest with a timer of its own: this file tells it nothing and starts nothing.
+//
+// WHAT IS POSTED TO GITHUB, which whoever can see the repository can see, and nothing that is posted names
+// this Jenkins or links to it. For a build that has released, a GitHub release of the tag
+// (scripts/ci/github-release.ts): the gates and their figures, the commits, and the reports as one file. It is
+// the notice of a release and not the release, so a credential that is missing or refused skips it and any
+// other failure makes the build unstable: nothing in it fails a build or takes anything back. For every build
+// that checked out its commit, the status "jenkins" of that commit, with the release's page as its link where
+// this build made one. Whatever goes wrong with the status is a line in the log.
 //
 // WHERE THE STAGES RUN: on the default node, which needs the Docker command line, git, bash and curl, and no
 // Node and no browser. Every npm stage runs inside one container of the CI image (docker/ci/Dockerfile:
@@ -42,7 +50,7 @@
 // WHAT A RELEASE LEAVES: the tag v<version> in the repository; <registry>/<repository>:<version> and :latest
 // in the registry; on the engine hotdog-studio:latest, so that the next build finds its layers, and neither of
 // the registry's two names; and in Jenkins the results of the last thirty builds and the reports of the last
-// five. Each release moves hotdog-studio:latest to its own image, and the image that the name was on is left
+// five. On GitHub, the release v<version> with the reports. Each release moves hotdog-studio:latest to its own image, and the image that the name was on is left
 // on the engine with no name. The engine's build cache holds a copy of dist/ and of the photos for every
 // build, which the engine's own garbage collection keeps within bounds. This file prunes nothing. hotdog-studio:<version> stays on the engine only where there is no registry to have it, after a build
 // of main that is not the weekly one with HOTDOG_STUDIO_REGISTRY unset. Nothing is tagged in git then, so the
@@ -68,9 +76,14 @@
 //                                     of the first that passes after one.
 //   HOTDOG_STUDIO_GIT_CREDENTIALS_ID  optional: the checkout's credential, where this file may not read it from
 //                                     the job.
+//   HOTDOG_STUDIO_GITHUB_CREDENTIALS_ID
+//                                     optional: the credential that posts to GitHub. Without it no GitHub
+//                                     release is made and no commit status is posted.
 // Credentials:
 //   the job's own SSH checkout credential, which must be allowed to push a tag;
-//   ntfy-ci-token, a secret text: the token for the ntfy topic.
+//   ntfy-ci-token, a secret text: the token for the ntfy topic;
+//   the one that HOTDOG_STUDIO_GITHUB_CREDENTIALS_ID names, a "Username with password": a GitHub user and a
+//   token that may write the repository's releases and commit statuses. Only the token is used.
 // One Docker volume, hotdog-studio-photo-cache, keeps the processed photos between builds. Nothing here
 // removes it.
 
@@ -96,6 +109,49 @@ def inCi(String container, int minutes, String command) {
 // What a build that an exception leaves has come to: stopped, or failed.
 def resultOf(e) {
     return e instanceof org.jenkinsci.plugins.workflow.steps.FlowInterruptedException ? 'ABORTED' : 'FAILURE'
+}
+
+// The tick or the cross that GitHub shows beside a commit. An unstable build counts as a success, which its
+// description says, because every gate passed. Whatever goes wrong here is a line in the log.
+def commitStatus(String commit, String release, String stoppedAt, String page) {
+    // A build whose checkout failed has no commit.
+    if (!commit) { return }
+    if (!env.HOTDOG_STUDIO_GITHUB_CREDENTIALS_ID) {
+        echo 'the Jenkins global HOTDOG_STUDIO_GITHUB_CREDENTIALS_ID is not set: GitHub is not told how this commit fared'
+        return
+    }
+    try {
+        def result = currentBuild.currentResult ?: 'SUCCESS'
+        def state = 'success'
+        def description = release ? "v${release}: every gate passed" : 'every gate passed, nothing released'
+        if (result == 'UNSTABLE') {
+            description = "${description}; the build is unstable"
+        } else if (result == 'ABORTED') {
+            state = 'error'
+            description = 'the build was stopped'
+        } else if (result != 'SUCCESS') {
+            state = 'failure'
+            description = "stopped at: ${stoppedAt}"
+        }
+        // Only a plain address goes into the JSON. Nothing else in it can hold a character that would need
+        // escaping: the sentences above, the names of the stages and a version.
+        def link = page ==~ /[\w.:\/-]+/ ? ",\"target_url\":\"${page}\"" : ''
+        def status = "{\"state\":\"${state}\",\"context\":\"jenkins\",\"description\":\"${description}\"${link}}"
+        withCredentials([usernamePassword(credentialsId: env.HOTDOG_STUDIO_GITHUB_CREDENTIALS_ID, usernameVariable: 'GITHUB_USER', passwordVariable: 'GITHUB_TOKEN')]) {
+            withEnv(["COMMIT=${commit}", "STATUS=${status}"]) {
+                // The token reaches curl on its standard input and not as an argument. set +x: the shell would
+                // print the line.
+                sh '''
+                    set +x
+                    printf 'Authorization: Bearer %s\\n' "$GITHUB_TOKEN" | curl -fsS -m 15 -H @- \
+                      -H 'Accept: application/vnd.github+json' -d "$STATUS" \
+                      "https://api.github.com/repos/hotdog-Studio/hotdog-studio/statuses/$COMMIT" >/dev/null || echo "the commit status was not posted"
+                '''
+            }
+        }
+    } catch (Throwable e) {
+        echo "the commit status was not posted: ${e}"
+    }
 }
 
 // Tells the ntfy topic of a build that fails, is stopped or is unstable, and of the first that passes after
@@ -145,21 +201,32 @@ node {
     def ciImage = null
     def commit = null
     def version = null
+    // The tag that the version was counted from. It is asked for before the new tag is made.
+    def previousTag = null
     def gitCred = null
     def noCredential = 'no checkout credential is visible to the pipeline, so the tag cannot be pushed and nothing is released: the job needs an SSH checkout credential, and where the pipeline may not read it from the job, approve scm.userRemoteConfigs or set HOTDOG_STUDIO_GIT_CREDENTIALS_ID'
     def started = false
     // The exception that the build failed or was stopped with.
     def failure = null
+    // True once this build has released its version, and the page of the GitHub release that it then made.
+    def released = false
+    def releasePage = ''
+    // The stage that runs, so that a build which fails can say where it stopped.
+    def current = ''
+    def inStage = { String name, Closure body ->
+        current = name
+        stage(name) { body() }
+    }
 
     try {
-        stage('Checkout') {
+        inStage('Checkout') {
             timeout(time: 5, unit: 'MINUTES') {
                 deleteDir()
                 commit = checkout(scm).GIT_COMMIT
             }
         }
 
-        stage('Version') {
+        inStage('Version') {
             timeout(time: 5, unit: 'MINUTES') {
                 // The checkout does not promise tags, so they are fetched with the job's own credential.
                 try { gitCred = scm.userRemoteConfigs[0].credentialsId } catch (ignored) { gitCred = env.HOTDOG_STUDIO_GIT_CREDENTIALS_ID }
@@ -176,6 +243,7 @@ node {
                 if (!(version ==~ /\d+\.\d+\.\d+/)) {
                     error "scripts/ci-version.sh did not print a version: '${version}'"
                 }
+                previousTag = sh(returnStdout: true, script: 'bash scripts/ci-version.sh --base').trim()
                 currentBuild.displayName = "#${env.BUILD_NUMBER} v${version}"
                 // Not in the weekly run, which tags nothing: the next release has this same version.
                 if (main && !weekly) {
@@ -196,7 +264,7 @@ node {
             }
         }
 
-        stage('CI image') {
+        inStage('CI image') {
             // The first build pulls Cypress's image, which is large. Later ones come from the cache.
             timeout(time: 45, unit: 'MINUTES') {
                 // The candidate's health check uses --start-interval, which came with Docker Engine 25.
@@ -217,7 +285,7 @@ node {
             }
         }
 
-        stage('Install') {
+        inStage('Install') {
             timeout(time: 30, unit: 'MINUTES') {
                 if (!env.HOTDOG_STUDIO_PHOTOS_DIR) {
                     error 'the Jenkins global HOTDOG_STUDIO_PHOTOS_DIR is not set: the real build needs the photo originals'
@@ -250,24 +318,24 @@ node {
             }
         }
 
-        stage('Lint') { inCi(ci, 20, 'npm run lint') }
-        stage('Unit tests') { inCi(ci, 20, 'npm run test:unit') }
-        stage('Fixture build') { inCi(ci, 20, 'npm run build:fixtures') }
-        stage('Browser tests') { inCi(ci, 75, 'npm run test:e2e') }
-        stage('Visual regression') { inCi(ci, 45, 'npm run test:visual') }
+        inStage('Lint') { inCi(ci, 20, 'npm run lint') }
+        inStage('Unit tests') { inCi(ci, 20, 'npm run test:unit') }
+        inStage('Fixture build') { inCi(ci, 20, 'npm run build:fixtures') }
+        inStage('Browser tests') { inCi(ci, 75, 'npm run test:e2e') }
+        inStage('Visual regression') { inCi(ci, 45, 'npm run test:visual') }
         // Through `npm run build`, never `astro build` on its own: it processes the photos first. And
         // NODE_ENV is set nowhere in this file: `development` switches off the refusal of a dev run's manifest.
         // The first build may have to encode every photo.
-        stage('Real build') { inCi(ci, 120, 'npm run build') }
+        inStage('Real build') { inCi(ci, 120, 'npm run build') }
         // Needs Docker Engine 25 or newer on the host, which the stage "CI image" has checked.
-        stage('Candidate image') { inCi(ci, 20, 'npm run image:candidate') }
-        stage('Gates against the candidate') { inCi(ci, 60, 'npm run test:prod') }
-        stage('Placeholders') { inCi(ci, 5, 'npm run check:placeholders') }
-        stage('Quality summary') { inCi(ci, 5, 'npm run quality:summary') }
-        stage('Release image') { inCi(ci, 15, 'npm run image:release') }
-        stage('Release test') { inCi(ci, 15, 'npm run test:release') }
+        inStage('Candidate image') { inCi(ci, 20, 'npm run image:candidate') }
+        inStage('Gates against the candidate') { inCi(ci, 60, 'npm run test:prod') }
+        inStage('Placeholders') { inCi(ci, 5, 'npm run check:placeholders') }
+        inStage('Quality summary') { inCi(ci, 5, 'npm run quality:summary') }
+        inStage('Release image') { inCi(ci, 15, 'npm run image:release') }
+        inStage('Release test') { inCi(ci, 15, 'npm run test:release') }
 
-        stage('Release') {
+        inStage('Release') {
             timeout(time: 30, unit: 'MINUTES') {
                 if (!main) {
                     echo "branch '${env.BRANCH_NAME}' releases nothing, only main does"
@@ -280,11 +348,10 @@ node {
                 } else {
                     // The tag first: a number is used up only once its tag exists.
                     withCredentials([sshUserPrivateKey(credentialsId: gitCred, keyFileVariable: 'TAG_KEY')]) {
-                        withEnv(['GIT_SSH_COMMAND=ssh -i "$TAG_KEY" -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new', "VERSION=${version}"]) {
+                        withEnv(['GIT_SSH_COMMAND=ssh -i "$TAG_KEY" -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new', "VERSION=${version}", "PREVIOUS_TAG=${previousTag}"]) {
                             sh '''
                                 set -e
-                                base=$(bash scripts/ci-version.sh --base)
-                                { echo "hotdog.studio v$VERSION"; echo; git log --no-merges --format='- %s' "$base..HEAD"; } > "$WORKSPACE/.tagmsg"
+                                { echo "hotdog.studio v$VERSION"; echo; git log --no-merges --format='- %s' "$PREVIOUS_TAG..HEAD"; } > "$WORKSPACE/.tagmsg"
                                 git -c user.name=Jenkins -c user.email=jenkins@ci.invalid tag -a "v$VERSION" -F "$WORKSPACE/.tagmsg"
                                 rm -f "$WORKSPACE/.tagmsg"
                                 git push origin "refs/tags/v$VERSION"
@@ -300,6 +367,54 @@ node {
                             docker tag "$BUILT" "$REMOTE:latest"
                             docker push "$REMOTE:latest"
                         '''
+                    }
+                    released = true
+                }
+            }
+        }
+
+        // The notice of the release, on GitHub, with the reports. The tag and the image are the release, so
+        // nothing in here fails the build: a credential that is missing or refused is a line in the log, and any
+        // other failure makes the build unstable. The script gives GitHub less time than this stage has.
+        inStage('GitHub release') {
+            timeout(time: 10, unit: 'MINUTES') {
+                if (!released) {
+                    echo 'this build has released nothing, so it makes no GitHub release'
+                } else if (!env.HOTDOG_STUDIO_GITHUB_CREDENTIALS_ID) {
+                    echo 'the Jenkins global HOTDOG_STUDIO_GITHUB_CREDENTIALS_ID is not set: no GitHub release is made'
+                } else {
+                    def bound = false
+                    try {
+                        withCredentials([usernamePassword(credentialsId: env.HOTDOG_STUDIO_GITHUB_CREDENTIALS_ID, usernameVariable: 'GITHUB_USER', passwordVariable: 'GITHUB_TOKEN')]) {
+                            bound = true
+                            withEnv(["CI_RUN=${ci}", "VERSION=${version}", "PREVIOUS_TAG=${previousTag}"]) {
+                                // The container has no git, so the commits are listed here. A name with no
+                                // value after --env hands the value over from this shell's own environment, so
+                                // that the token is on no command line. The two addresses of Jenkins are for
+                                // the script's guard, which lets neither of their host names out.
+                                def code = sh(returnStatus: true, script: '''
+                                    set -e
+                                    git log --no-merges --format='%h%x09%s' "$PREVIOUS_TAG..HEAD" > "$WORKSPACE/.commits.txt"
+                                    docker cp "$WORKSPACE/.commits.txt" "$CI_RUN":/work/.commits.txt
+                                    docker exec --env GITHUB_TOKEN --env VERSION --env PREVIOUS_TAG --env JENKINS_URL --env BUILD_URL \
+                                      "$CI_RUN" npm run github:release
+                                ''')
+                                if (code == 3) {
+                                    echo 'the GitHub release was skipped: the script says why above'
+                                } else if (code != 0) {
+                                    unstable 'the GitHub release failed: the tag and the image are released all the same'
+                                }
+                                releasePage = sh(returnStdout: true, script: 'docker exec "$CI_RUN" cat /work/.release-page 2>/dev/null || true').trim()
+                            }
+                        }
+                    } catch (Throwable e) {
+                        // A build that is being stopped stays stopped.
+                        if (resultOf(e) == 'ABORTED') { throw e }
+                        if (bound) {
+                            unstable "the GitHub release failed: ${e}"
+                        } else {
+                            echo "no GitHub release: the credential that HOTDOG_STUDIO_GITHUB_CREDENTIALS_ID names is not there (${e})"
+                        }
                     }
                 }
             }
@@ -349,10 +464,12 @@ node {
             if (failure != null) {
                 echo "the clean-up failed too: ${e}"
             } else {
+                current = 'Reports and clean-up'
                 currentBuild.result = resultOf(e)
                 throw e
             }
         } finally {
+            commitStatus(commit, released ? version : '', current, releasePage)
             notifyNtfy()
         }
     }

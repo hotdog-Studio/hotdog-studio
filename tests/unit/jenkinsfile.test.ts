@@ -7,11 +7,15 @@ const code = readFileSync('Jenkinsfile', 'utf8')
   .split(/\r?\n/)
   .filter((line) => !line.trim().startsWith('//'))
   .join('\n');
-const stages = code.split(/\bstage\('/).slice(1);
+// A stage is started by `inStage`, which keeps its name, and the clean-up's by `stage` itself.
+const stages = code.split(/\b(?:stage|inStage)\('/).slice(1);
 const nameOf = (text: string): string => text.split("'")[0] ?? '';
 /** One stage, from its name to the next stage. */
 const stage = (name: string): string => stages.find((text) => nameOf(text) === name) ?? '';
 const notify = code.slice(code.indexOf('def notifyNtfy()'), code.indexOf('\nnode {'));
+const status = code.slice(code.indexOf('def commitStatus('), code.indexOf('def notifyNtfy()'));
+const withGitHubToken =
+  "withCredentials([usernamePassword(credentialsId: env.HOTDOG_STUDIO_GITHUB_CREDENTIALS_ID, usernameVariable: 'GITHUB_USER', passwordVariable: 'GITHUB_TOKEN')])";
 
 /** That each part is there, and each after the one before it. */
 function inOrder(text: string, ...parts: string[]): void {
@@ -66,6 +70,7 @@ describe('the Jenkinsfile', () => {
       'Release image': 15,
       'Release test': 15,
       Release: 30,
+      'GitHub release': 10,
       'Reports and clean-up': 10,
     });
   });
@@ -162,13 +167,23 @@ describe('the Jenkinsfile', () => {
     );
   });
 
+  // After the new tag is pushed the script would name that one.
+  it('keeps the tag that the version was counted from, asked for in Version and nowhere else', () => {
+    inOrder(
+      stage('Version'),
+      "script: 'bash scripts/ci-version.sh'",
+      "previousTag = sh(returnStdout: true, script: 'bash scripts/ci-version.sh --base').trim()",
+    );
+    expect(code.match(/ci-version\.sh --base/g)).toHaveLength(1);
+  });
+
   // A number is used up only once its tag exists, and latest is what the server follows.
   it('pushes the git tag before the image, and the version before latest', () => {
     const release = stage('Release');
     inOrder(
       release,
-      'base=$(bash scripts/ci-version.sh --base)',
-      'git log --no-merges --format=\'- %s\' "$base..HEAD"',
+      '"PREVIOUS_TAG=${previousTag}"',
+      'git log --no-merges --format=\'- %s\' "$PREVIOUS_TAG..HEAD"',
       'git -c user.name=Jenkins -c user.email=jenkins@ci.invalid tag -a "v$VERSION" -F "$WORKSPACE/.tagmsg"',
       'git push origin "refs/tags/v$VERSION"',
       'docker tag "$BUILT" "$REMOTE:$VERSION"',
@@ -192,7 +207,7 @@ describe('the Jenkinsfile', () => {
   // The repository is public, and every address of the owner's comes from a Jenkins global.
   it('names no address', () => {
     expect(code.match(/\d+\.\d+\.\d+\.\d+/g)).toBeNull();
-    expect(code).not.toMatch(/:\/\/|localhost/);
+    expect(code.replaceAll('https://api.github.com/', '')).not.toMatch(/:\/\/|localhost/);
   });
 
   it('publishes the JUnit files, archives the reports, and removes only what is on the network of its own build', () => {
@@ -259,13 +274,24 @@ describe('the Jenkinsfile', () => {
 
   it('lets the error of a build that has failed leave, and not one of the clean-up after it', () => {
     expect(code).toMatch(
-      /catch \(Throwable e\) \{\s*if \(failure != null\) \{\s*echo "the clean-up failed too: \$\{e\}"\s*\} else \{\s*currentBuild\.result = resultOf\(e\)\s*throw e\s*\}/,
+      /catch \(Throwable e\) \{\s*if \(failure != null\) \{\s*echo "the clean-up failed too: \$\{e\}"\s*\} else \{\s*current = 'Reports and clean-up'\s*currentBuild\.result = resultOf\(e\)\s*throw e\s*\}/,
     );
   });
 
-  it('sends the message after the clean-up, whatever became of that', () => {
-    expect(code).toMatch(/\} finally \{\s*notifyNtfy\(\)\s*\}/);
-    inOrder(code, "stage('Reports and clean-up')", 'finally {\n            notifyNtfy()');
+  it('posts the status of the commit and then sends the message after the clean-up, whatever became of that', () => {
+    expect(code).toMatch(
+      /\} finally \{\s*commitStatus\(commit, released \? version : '', current, releasePage\)\s*notifyNtfy\(\)\s*\}/,
+    );
+    inOrder(code, "stage('Reports and clean-up')", 'finally {\n            commitStatus(');
+  });
+
+  it('starts every stage through the helper that keeps its name, but the clean-up', () => {
+    expect(code).toMatch(
+      /def inStage = \{ String name, Closure body ->\s*current = name\s*stage\(name\) \{ body\(\) \}\s*\}/,
+    );
+    expect([...code.matchAll(/\bstage\('([^']+)'/g)].map((found) => found[1])).toEqual([
+      'Reports and clean-up',
+    ]);
   });
 
   it('says nothing of a build that passes after one that passed', () => {
@@ -285,5 +311,96 @@ describe('the Jenkinsfile', () => {
       /try \{\s*withCredentials\(\[string\(credentialsId: 'ntfy-ci-token', variable: 'NTFY_TOKEN'\)\]\)/,
     );
     expect(code.match(/NTFY_TOKEN\b/g)).toHaveLength(2);
+  });
+
+  it('makes the GitHub release once the image is pushed, and only then', () => {
+    const names = stages.map(nameOf);
+    expect(names.indexOf('GitHub release')).toBe(names.indexOf('Release') + 1);
+    inOrder(stage('Release'), 'docker push "$REMOTE:latest"', 'released = true');
+    expect(code.match(/\breleased = true\b/g)).toHaveLength(1);
+    expect(stage('GitHub release')).toMatch(/if \(!released\) \{\s*echo [^\n]+\s*\} else if /);
+  });
+
+  it('asks nothing of GitHub without the global that names the credential', () => {
+    const release = stage('GitHub release');
+    expect(release).toMatch(
+      /\} else if \(!env\.HOTDOG_STUDIO_GITHUB_CREDENTIALS_ID\) \{\s*echo [^\n]+\s*\} else \{/,
+    );
+    inOrder(release, '} else {', withGitHubToken, 'npm run github:release');
+    expect(status).toMatch(
+      /if \(!env\.HOTDOG_STUDIO_GITHUB_CREDENTIALS_ID\) \{\s*echo [^\n]+\s*return\s*\}/,
+    );
+    inOrder(status, 'if (!env.HOTDOG_STUDIO_GITHUB_CREDENTIALS_ID) {', withGitHubToken, 'curl ');
+    // The two places that have the token, and no other.
+    expect(code.split(withGitHubToken)).toHaveLength(3);
+  });
+
+  // An argument can be read by every program on the machine, and a traced line is in the log.
+  it('puts the GitHub token on no command line', () => {
+    const lines = code.split('\n').filter((line) => /GITHUB_TOKEN(?!')/.test(line));
+    expect(lines.map((line) => line.trim())).toEqual([
+      'printf \'Authorization: Bearer %s\\\\n\' "$GITHUB_TOKEN" | curl -fsS -m 15 -H @- \\',
+      'docker exec --env GITHUB_TOKEN --env VERSION --env PREVIOUS_TAG --env JENKINS_URL --env BUILD_URL \\',
+    ]);
+    // printf is the shell's own, and starts no program.
+    expect(status).toMatch(/sh '''\s+set \+x\s+printf /);
+  });
+
+  // The script hands the commits in, because the container has no git.
+  it('hands the script the commits and the values by their names, and reads the page it wrote', () => {
+    inOrder(
+      stage('GitHub release'),
+      '"PREVIOUS_TAG=${previousTag}"',
+      'git log --no-merges --format=\'%h%x09%s\' "$PREVIOUS_TAG..HEAD" > "$WORKSPACE/.commits.txt"',
+      'docker cp "$WORKSPACE/.commits.txt" "$CI_RUN":/work/.commits.txt',
+      '"$CI_RUN" npm run github:release',
+      'docker exec "$CI_RUN" cat /work/.release-page',
+    );
+  });
+
+  // The tag and the image are the release: its notice fails no build.
+  it('takes a skip for a line in the log, and any other failure for unstable', () => {
+    const release = stage('GitHub release');
+    expect(release).toContain('sh(returnStatus: true, script:');
+    expect(release).toMatch(
+      /if \(code == 3\) \{\s*echo [^\n]+\s*\} else if \(code != 0\) \{\s*unstable /,
+    );
+    expect(release).toMatch(
+      /catch \(Throwable e\) \{\s*if \(resultOf\(e\) == 'ABORTED'\) \{ throw e \}\s*if \(bound\) \{\s*unstable [^\n]+\s*\} else \{\s*echo /,
+    );
+    expect(release).not.toMatch(/\berror\b[ (]/);
+  });
+
+  it('posts the status of the commit to GitHub, and says in it how the build went', () => {
+    expect(status).toContain(
+      '"https://api.github.com/repos/hotdog-Studio/hotdog-studio/statuses/$COMMIT"',
+    );
+    // A build whose checkout failed has no commit.
+    expect(status).toMatch(/if \(!commit\) \{ return \}/);
+    expect(status).toContain('\\"context\\":\\"jenkins\\"');
+    inOrder(
+      status,
+      "def state = 'success'",
+      'release ? "v${release}: every gate passed" : \'every gate passed, nothing released\'',
+      "if (result == 'UNSTABLE') {",
+      'description = "${description}; the build is unstable"',
+      "} else if (result == 'ABORTED') {",
+      "state = 'error'",
+      "description = 'the build was stopped'",
+      "} else if (result != 'SUCCESS') {",
+      "state = 'failure'",
+      'description = "stopped at: ${stoppedAt}"',
+    );
+    // Whatever goes wrong here is a line in the log.
+    expect(status).toContain('|| echo "the commit status was not posted"');
+    expect(status).toMatch(/\} catch \(Throwable e\) \{\s*echo [^\n]+\s*\}/);
+    expect(status).not.toMatch(/\b(error|unstable)\b[ (]|throw /);
+  });
+
+  // The Jenkins is private: nothing of where it is goes to GitHub.
+  it('sends GitHub no address of Jenkins, and the script gets it for its guard alone', () => {
+    expect(status).not.toMatch(/BUILD_URL|JENKINS_URL|JOB_URL|absoluteUrl/);
+    expect(status).toContain('page ==~ ');
+    expect(stage('GitHub release')).not.toMatch(/(BUILD|JENKINS)_URL[=}]|\$\{?(BUILD|JENKINS)_URL/);
   });
 });
