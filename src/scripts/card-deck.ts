@@ -21,6 +21,17 @@ function goLive(deck: HTMLElement): void {
   deck.toggleAttribute('data-deck-live', true);
 }
 
+// A browser scrolls to what takes the focus where that is at the time, and the card of what now has
+// it may be on its way to the front, which can carry it behind the bar at the foot of the window. So
+// once the card has come to rest the page is scrolled to it again, by no more than it needs.
+async function keepInSight(card: HTMLElement, focused: Element): Promise<void> {
+  const moving = card.getAnimations({ subtree: true });
+  if (moving.length === 0) return;
+  // A move that another turn cuts short is over too.
+  await Promise.allSettled(moving.map((animation) => animation.finished));
+  if (document.activeElement === focused) focused.scrollIntoView({ block: 'nearest' });
+}
+
 function enhance(deck: HTMLElement): void {
   const list = deck.querySelector<HTMLElement>('[data-deck-cards]');
   const toggle = deck.querySelector('[data-deck-toggle]');
@@ -103,8 +114,9 @@ function enhance(deck: HTMLElement): void {
     card.addEventListener('mousedown', (event) => {
       if (card.dataset.pos !== '0') event.preventDefault();
     });
-    card.addEventListener('focusin', () => {
+    card.addEventListener('focusin', (event) => {
       if (card.dataset.pos !== '0') turnTo(index);
+      void keepInSight(card, event.target as Element);
     });
   });
 

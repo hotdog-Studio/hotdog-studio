@@ -208,6 +208,20 @@ describe('The bar at the bottom of the page', () => {
     });
   }
 
+  // The focus on a card behind turns the deck to it, and the card is still where it was when the
+  // browser scrolls, or finds that it has nothing to scroll: the move to the front comes after.
+  it('leaves a card’s link above itself after the focus has turned the deck to it, on a phone', () => {
+    siteActions.resizeTo(390, 844);
+    homeActions.visit();
+    deckPage.controls('Built and shipped').should('be.visible');
+    deckPage.frontName('Built and shipped').should('not.eq', 'Fixture app');
+    slotBarActions.focusCardFromAboveTheBar('Built and shipped', 'Fixture app');
+    deckPage.frontName('Built and shipped').should('eq', 'Fixture app');
+    slotBarPage.focusedUnderBar().should(({ name, below }) => {
+      expect(below, name).to.be.at.most(0.5);
+    });
+  });
+
   // A polaroid's link is its picture, and the ring of its focus goes round the paper below it too.
   it('leaves the whole of a polaroid above itself once its link has the focus, on a phone', () => {
     siteActions.resizeTo(390, 844);
