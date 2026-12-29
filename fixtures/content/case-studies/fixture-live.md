@@ -4,7 +4,7 @@ summary: A private fixture study of a product with a live site and no repository
 source: private
 liveUrl: https://example.com/fixture-live
 stack: [Docker]
-order: 4
+order: 5
 ---
 
 ## Context

@@ -56,6 +56,7 @@ A is chosen because the write-up needs a parent page and a header item to be cur
 ### 3.2 What a side project is, in the content
 
 - **1. One list from two sources (chosen).** A side project is either a line in a YAML list (name, description, repository) or a case study with a page. The site shows them as one list: published case studies first, then the YAML list in file order.
+  - *2026-12-29:* the owner settled the order of the list. Case studies and side projects are now one list by `order` (lowest first, an entry with none after the numbered ones, a tie by name), and a case study no longer comes first for being one.
 - **2. Cards for case studies and a strip for the rest,** as `/work` did. With one case study that is a single card above a strip.
 - **3. One collection of Markdown files,** where a file with a body gets a page. It hides in a file's length whether a page exists.
 
@@ -93,6 +94,7 @@ In order: the open-to-work banner and the hero; "Built and shipped" (the product
 - Title "Side projects"; one `h1`, "Side projects".
 - One sentence under the heading: "Smaller things I have built for myself. Each links to its code, or to a write-up on this site."
 - The list. Published case studies come first, by `order` (lowest first, those with none last, ties by title), each linking to its page, with its title as the name and its summary as the description. Then the entries of `side-projects.yaml`, in file order, each linking to its repository.
+  - *2026-12-29:* no longer so. The case studies and the side projects are one list by `order`, lowest first, those with none last, ties by name.
 - The list uses the columns the site's cards use, so on the home page it lines up with the product cards above it.
 
 ### 4.4 `/side-projects/<slug>`
@@ -202,6 +204,7 @@ Unit (Vitest):
 
 - The schemas: a case study with `featured` is rejected as an unknown key; the About front matter with roles and groups, each required key missing in turn, an empty string, an unknown key, and no `history` or `skills` at all.
 - The list: published case studies first in `order`, then the YAML entries in file order; an empty list from no studies and no entries.
+  - *2026-12-29:* the test is now of one list by `order`, with a case study between two side projects.
 - The case-study rules: a published study with a prompt or a `TODO(thomas)` fails; any set of headings passes; a draft is ignored; an empty folder fails.
 - The header's items and which is current, including on a case study.
 - Each new component: its headings, what it hides when it has nothing to show, and its links.

@@ -16,7 +16,7 @@ screenshots:
   - src: ./fixture-tool/tool-shot.png
     alt: 'Fixture: a screenshot of the fixture tool'
     caption: The only screenshot of the fixture tool.
-order: 1
+order: 4
 ---
 
 ## What it does

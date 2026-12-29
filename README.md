@@ -104,7 +104,7 @@ When you write a case study:
 - Before a study leaves draft, remove every `<!-- prompt: … -->` comment and every `TODO(thomas)` placeholder. The content check fails the build while a published study still has either.
 - Front matter keys are strict. A misspelt key, such as `liveURL` for `liveUrl` or `Draft` for `draft`, fails the build instead of being ignored.
 - Quote any YAML value that contains `: `, as the scaffolded summaries are, for example `summary: 'Flaky tests: how I fixed them'`. Inside single quotes, write an apostrophe as `''`. An unquoted `: ` fails the build, which names the line and column.
-- The body has no required sections. `order` places the study in the side-project list, lowest first, ahead of the projects from `src/content/side-projects/`.
+- The body has no required sections. `order` places the study in the side-project list, which is one list of the studies and the projects from `src/content/side-projects/`: by `order`, lowest first, an entry with none after the numbered ones, and a tie by name.
 - Keep at least one file in `src/content/case-studies/`, even a draft. The content check fails on a folder with none.
 
 When you write a product page:
@@ -121,7 +121,7 @@ When you write a side-project page:
 - With a `repo` and no `action`, the button is "View the code" and leads to the repository. With neither there is no button.
 - A project with a `repo` and a `licence` is shown as open source, one with a `repo` alone as public source, and one with no `repo` as private source.
 - The body has a product page's three sections, in the same order.
-- Give every side project its own `order`. It places the project in the list, lowest first, after the case studies. The content check fails when two published side projects share one.
+- Give every side project its own `order`. It places the project in the list, lowest first, among the case studies too, which are numbered in the same run. The content check fails when two published side projects share one.
 - `draft: true`, the prompt comments and the `TODO(thomas)` placeholders work as they do for a case study. Screenshots work as they do for a product page, and the same unit test reads them.
 - A side project and a case study cannot have the same file name, drafts included, because both are pages under `/side-projects`. The build stops and names it.
 - Keep at least one file in `src/content/side-projects/`, even a draft. The content check fails on a folder with none.

@@ -5,7 +5,7 @@ summary: A Chrome extension that opens the Elden Ring wiki's interactive map and
 kind: Browser extension
 repo: https://github.com/thomassouthcott/Elden-Ring-Fullscreen-Map
 stack: [JavaScript]
-order: 4
+order: 5
 cover: ./elden-ring-fullscreen-map/cover.png
 ---
 

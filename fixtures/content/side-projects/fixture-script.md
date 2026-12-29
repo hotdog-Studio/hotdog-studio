@@ -5,7 +5,7 @@ summary: A made-up side project with a repository, no licence, no screenshot and
 kind: Fixture script
 repo: https://github.com/example/fixture-script
 stack: [PowerShell]
-order: 3
+order: 7
 cover: ./fixture-tool/tool-shot.png
 ---
 

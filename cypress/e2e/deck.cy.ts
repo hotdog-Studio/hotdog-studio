@@ -13,7 +13,7 @@ const FIRST = 'Fixture public study';
 const SECOND = 'Fixture sanitized study';
 const THIRD = 'Fixture private study';
 const LAST = 'Fixture script';
-const NAMES = [FIRST, SECOND, THIRD, 'Fixture live study', 'Fixture tool', 'Fixture gadget', LAST];
+const NAMES = [FIRST, SECOND, THIRD, 'Fixture tool', 'Fixture live study', 'Fixture gadget', LAST];
 const AT_THE_START = ['0', '1', '2', 'out', 'out', '-2', '-1'];
 
 // The home page with the clock in the test's hands and the deck in view, once it turns by itself.
@@ -95,8 +95,8 @@ describe('Card decks', () => {
     homeActions.visit();
     deckActions.next(SIDE);
     deckPage.status(SIDE).should('eq', 'Card 2 of 7: Fixture sanitized study');
-    deckActions.focusCard(SIDE, 'Fixture tool');
-    deckPage.frontName(SIDE).should('eq', 'Fixture tool');
+    deckActions.focusCard(SIDE, 'Fixture live study');
+    deckPage.frontName(SIDE).should('eq', 'Fixture live study');
     deckPage.status(SIDE).should('eq', 'Card 2 of 7: Fixture sanitized study');
   });
 
@@ -379,8 +379,8 @@ describe('Card decks', () => {
         'code code',
         'code',
         'code',
-        'code',
         'code code',
+        'code',
         'code',
         'code code',
       ]);
@@ -439,7 +439,7 @@ describe('Card decks', () => {
       deckPage.lyingFlat(PRODUCTS).should('deep.equal', [pictured, pictured]);
       deckPage
         .lyingFlat(SIDE)
-        .should('deep.equal', [pictured, bare, bare, bare, pictured, bare, pictured]);
+        .should('deep.equal', [pictured, bare, bare, pictured, bare, bare, pictured]);
     });
   });
 

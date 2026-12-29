@@ -120,8 +120,8 @@ describe('Side project', () => {
         'Fixture public study',
         'Fixture sanitized study',
         'Fixture private study',
-        'Fixture live study',
         'Fixture tool',
+        'Fixture live study',
         'Fixture script',
       ]);
     sideProjectPage
@@ -130,8 +130,8 @@ describe('Side project', () => {
         '/side-projects/fixture-public',
         '/side-projects/fixture-sanitized',
         '/side-projects/fixture-private',
-        '/side-projects/fixture-live',
         '/side-projects/fixture-tool',
+        '/side-projects/fixture-live',
         '/side-projects/fixture-script',
       ]);
   });

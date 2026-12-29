@@ -23,10 +23,10 @@ const plant = project('plant', 'Plant Pal', 'Waters the ferns.', 2);
 const names = (items: readonly { name: string }[]) => items.map((item) => item.name);
 
 describe('sideProjectItems', () => {
-  it('lists the case studies first, then the side projects, each with its summary and its page here', () => {
+  it('lists case studies and side projects as one, each with its summary and its page here', () => {
     const studies = [
-      study('second', 'Second study', 'About the second.', 2),
-      study('first', 'First study', 'About the first.', 1),
+      study('second', 'Second study', 'About the second.', 3),
+      study('first', 'First study', 'About the first.', 2),
     ];
     expect(
       sideProjectItems(studies, [tide]).map(({ name, description, href }) => ({
@@ -35,9 +35,9 @@ describe('sideProjectItems', () => {
         href,
       })),
     ).toEqual([
+      { name: 'Tide Tracker', description: 'A tide table.', href: '/side-projects/tide' },
       { name: 'First study', description: 'About the first.', href: '/side-projects/first' },
       { name: 'Second study', description: 'About the second.', href: '/side-projects/second' },
-      { name: 'Tide Tracker', description: 'A tide table.', href: '/side-projects/tide' },
     ]);
   });
   it('puts a case study with no order after the numbered ones', () => {
@@ -63,9 +63,31 @@ describe('sideProjectItems', () => {
     ];
     expect(names(sideProjectItems([], tied))).toEqual(['apple', '\u00c9clair', 'Zebra']);
   });
-  it('lists the case studies before every side project, whatever their orders', () => {
-    const late = study('late', 'Late study', 'Ordered last.', 99);
-    expect(names(sideProjectItems([late], [tide]))).toEqual(['Late study', 'Tide Tracker']);
+  it('shows a case study between two side projects when its order is between theirs', () => {
+    const middle = study('middle', 'Middle study', 'Ordered between.', 2);
+    const last = project('last', 'Last Project', 'Ordered last.', 3);
+    expect(names(sideProjectItems([middle], [last, tide]))).toEqual([
+      'Tide Tracker',
+      'Middle study',
+      'Last Project',
+    ]);
+  });
+  it('breaks a tie between a case study and a side project by name', () => {
+    const tied = [study('a', 'Zebra study', 'Z.', 1), study('b', 'Apple study', 'A.', 1)];
+    expect(names(sideProjectItems(tied, [tide]))).toEqual([
+      'Apple study',
+      'Tide Tracker',
+      'Zebra study',
+    ]);
+  });
+  it('counts an order of 0 as a number', () => {
+    const none = study('none', 'No order', 'None.');
+    const zero = study('zero', 'Zero', 'First.', 0);
+    expect(names(sideProjectItems([none, zero], [tide]))).toEqual([
+      'Zero',
+      'Tide Tracker',
+      'No order',
+    ]);
   });
   it('is empty when there is nothing to list', () => {
     expect(sideProjectItems([], [])).toEqual([]);

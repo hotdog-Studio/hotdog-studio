@@ -5,12 +5,13 @@ import * as servedPage from '../pages/served';
 import * as sideProjectsPage from '../pages/side-projects';
 import * as sitePage from '../pages/site';
 
+// Case studies and side projects, by `order`: a write-up stands between two of the side projects.
 const NAMES = [
   'Fixture public study',
   'Fixture sanitized study',
   'Fixture private study',
-  'Fixture live study',
   'Fixture tool',
+  'Fixture live study',
   'Fixture gadget',
   'Fixture script',
 ];
@@ -18,14 +19,14 @@ const TARGETS = [
   '/side-projects/fixture-public',
   '/side-projects/fixture-sanitized',
   '/side-projects/fixture-private',
-  '/side-projects/fixture-live',
   '/side-projects/fixture-tool',
+  '/side-projects/fixture-live',
   '/side-projects/fixture-gadget',
   '/side-projects/fixture-script',
 ];
 
 describe('Side projects', () => {
-  it('lists the published case studies in order, then the side projects by their order', () => {
+  it('lists the published case studies and side projects as one, by their order', () => {
     sideProjectsActions.visit();
     sideProjectsPage.names().should('deep.equal', NAMES);
   });
@@ -38,8 +39,8 @@ describe('Side projects', () => {
         'A public fixture study with a repository link, status badges and a highlighted code sample.',
         'A fixture study that links a repository and carries a note about what was changed.',
         'A private fixture study whose source stays closed, so it carries no code links.',
-        'A private fixture study of a product with a live site and no repository.',
         'A made-up side project with a repository, a licence, its own button, a link and a screenshot.',
+        'A private fixture study of a product with a live site and no repository.',
         'A made-up side project with no repository, no button, no link and no screenshot.',
         'A made-up side project with a repository, no licence, no screenshot and no button of its own.',
       ]);

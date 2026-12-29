@@ -4,7 +4,7 @@ tagline: Fixture tagline for a side project with no repository.
 summary: A made-up side project with no repository, no button, no link and no screenshot.
 kind: Fixture hardware project
 stack: [3D printing]
-order: 2
+order: 6
 ---
 
 ## What it does

@@ -32,7 +32,7 @@ describe('Home', () => {
     sitePage.h1Texts().should('deep.equal', ['Fixture private product']);
   });
 
-  it('lists the side projects under their heading: the case studies in order, then the side projects', () => {
+  it('lists the case studies and side projects under their heading as one, by their order', () => {
     homeActions.visit();
     homePage
       .sideProjectNames()
@@ -40,8 +40,8 @@ describe('Home', () => {
         'Fixture public study',
         'Fixture sanitized study',
         'Fixture private study',
-        'Fixture live study',
         'Fixture tool',
+        'Fixture live study',
         'Fixture gadget',
         'Fixture script',
       ]);
@@ -55,8 +55,8 @@ describe('Home', () => {
         '/side-projects/fixture-public',
         '/side-projects/fixture-sanitized',
         '/side-projects/fixture-private',
-        '/side-projects/fixture-live',
         '/side-projects/fixture-tool',
+        '/side-projects/fixture-live',
         '/side-projects/fixture-gadget',
         '/side-projects/fixture-script',
       ]);

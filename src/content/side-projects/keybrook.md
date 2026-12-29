@@ -12,7 +12,7 @@ screenshots:
   - src: ./keybrook/board.png
     alt: 'A render of both sides of the Keybrook circuit board, revision 1.0. The front has footprints for eighteen key switches and a USB-C socket. The back has a square of pin holes labelled "Brook PS3/PS4", where the fighting board is fitted.'
     caption: Both sides of the circuit board. The square on the back is where the Brook board goes.
-order: 3
+order: 1
 ---
 
 ## What it does

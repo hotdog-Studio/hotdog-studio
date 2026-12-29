@@ -1,7 +1,7 @@
 import type { ImageMetadata } from 'astro';
-import { caseStudyHref, sortCaseStudies, sourceLabel, type StudyLike } from './case-studies';
+import { caseStudyHref, sourceLabel, type StudyLike } from './case-studies';
 import type { Source } from './content-schemas';
-import { leadScreenshot, sortProducts } from './products';
+import { leadScreenshot } from './products';
 
 /** One side project or write-up: its line of the lists, and what its cartridge shows. */
 export type SideProjectItem = {
@@ -47,36 +47,54 @@ type ProjectEntry = {
  */
 export const sideProjectHref: (id: string) => string = caseStudyHref;
 
-/** By `order`, lowest first, with ties by name: the order of a list of products too. */
-const sortSideProjects = sortProducts;
+/** An item of the list, and the number that places it. Only a case study can be without one. */
+type Placed = { order: number | undefined; item: SideProjectItem };
 
-/** The case studies, sorted, then the side projects, sorted, each linking to its page. */
+// By `order`, lowest first, the entries with none after them; ties and the unnumbered by name.
+const byPlace = (a: Placed, b: Placed): number => {
+  if (a.order !== b.order) {
+    if (a.order === undefined) return 1;
+    if (b.order === undefined) return -1;
+    return a.order - b.order;
+  }
+  return a.item.name.localeCompare(b.item.name, 'en-GB');
+};
+
+/** The case studies and the side projects as one list, each linking to its page. */
 export function sideProjectItems(
   studies: readonly StudyEntry[],
   projects: readonly ProjectEntry[],
 ): SideProjectItem[] {
   return [
-    ...sortCaseStudies(studies).map(({ id, data }) => ({
-      name: data.title,
-      description: data.summary,
-      href: caseStudyHref(id),
-      badge: sourceLabel(data.source),
-      cover: data.cover,
-      coverIsShot: false,
+    ...studies.map(({ id, data }): Placed => ({
+      order: data.order,
+      item: {
+        name: data.title,
+        description: data.summary,
+        href: caseStudyHref(id),
+        badge: sourceLabel(data.source),
+        cover: data.cover,
+        coverIsShot: false,
+      },
     })),
-    ...sortSideProjects(projects).map(({ id, data }) => {
+    ...projects.map(({ id, data }): Placed => {
       const shot = data.screenshots && leadScreenshot(data.screenshots).src;
       return {
-        name: data.name,
-        description: data.summary,
-        href: sideProjectHref(id),
-        kind: data.kind,
-        badge: sideProjectSourceLabel(data.repo, data.licence),
-        cover: data.cover ?? shot,
-        coverIsShot: data.cover === undefined && shot !== undefined,
+        order: data.order,
+        item: {
+          name: data.name,
+          description: data.summary,
+          href: sideProjectHref(id),
+          kind: data.kind,
+          badge: sideProjectSourceLabel(data.repo, data.licence),
+          cover: data.cover ?? shot,
+          coverIsShot: data.cover === undefined && shot !== undefined,
+        },
       };
     }),
-  ];
+  ]
+    .sort(byPlace)
+    .map(({ item }) => item);
 }
 
 /** Every entry of the list but the one whose page this is, in the order given. */

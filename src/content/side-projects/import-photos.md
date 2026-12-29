@@ -6,7 +6,7 @@ kind: Python command-line tool
 repo: https://github.com/thomassouthcott/import-photos
 licence: GPL-3.0
 stack: [Python, Pillow, pytest]
-order: 1
+order: 3
 cover: ./import-photos/cover.png
 ---
 
