@@ -247,9 +247,20 @@ describe('the Jenkinsfile', () => {
     expect(code).toMatch(
       /def resultOf\(e\) \{\s*return e instanceof org\.jenkinsci\.plugins\.workflow\.steps\.FlowInterruptedException \? 'ABORTED' : 'FAILURE'\s*\}/,
     );
-    expect(
-      code.match(/catch \(e\) \{\s*currentBuild\.result = resultOf\(e\)\s*throw e\s*\}/g),
-    ).toHaveLength(2);
+    expect(code).toMatch(
+      /\} catch \(Throwable e\) \{\s*failure = e\s*currentBuild\.result = resultOf\(e\)\s*throw e\s*\} finally \{/,
+    );
+  });
+
+  // A step whose plugin is missing throws an Error, which is no Exception.
+  it('catches an Error as well as an exception', () => {
+    expect(code).not.toMatch(/catch \(e\)/);
+  });
+
+  it('lets the error of a build that has failed leave, and not one of the clean-up after it', () => {
+    expect(code).toMatch(
+      /catch \(Throwable e\) \{\s*if \(failure != null\) \{\s*echo "the clean-up failed too: \$\{e\}"\s*\} else \{\s*currentBuild\.result = resultOf\(e\)\s*throw e\s*\}/,
+    );
   });
 
   it('sends the message after the clean-up, whatever became of that', () => {

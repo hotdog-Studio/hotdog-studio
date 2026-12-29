@@ -121,8 +121,8 @@ def notifyNtfy() {
                 '''
             }
         }
-    } catch (ignored) {
-        echo 'the credential ntfy-ci-token is not there: nobody is told how this build went'
+    } catch (Throwable e) {
+        echo "the credential ntfy-ci-token is not there, or the message could not be handed over: nobody is told how this build went (${e})"
     }
 }
 
@@ -302,9 +302,10 @@ node {
                 }
             }
         }
-    } catch (e) {
-        // In a scripted pipeline the result is still empty while an exception is on its way, so it is set
-        // here, for the message below.
+    } catch (Throwable e) {
+        // Throwable, because a step whose plugin is missing throws an Error. In a scripted pipeline the result
+        // is still empty while it is on its way, so it is set here, for the message below.
+        failure = e
         currentBuild.result = resultOf(e)
         throw e
     } finally {
@@ -340,9 +341,15 @@ node {
                     }
                 }
             }
-        } catch (e) {
-            currentBuild.result = resultOf(e)
-            throw e
+        } catch (Throwable e) {
+            // The error of a build that has failed already is the one that leaves. A clean-up that threw
+            // would hide it, and one that ran out of time would turn FAILURE into ABORTED.
+            if (failure != null) {
+                echo "the clean-up failed too: ${e}"
+            } else {
+                currentBuild.result = resultOf(e)
+                throw e
+            }
         } finally {
             notifyNtfy()
         }
