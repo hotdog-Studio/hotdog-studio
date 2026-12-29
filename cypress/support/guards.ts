@@ -13,6 +13,16 @@ const PLACEHOLDER_IMAGE = '<svg xmlns="http://www.w3.org/2000/svg" width="1" hei
 // What a badge host answers in the running test, where that is not the placeholder.
 let badgeAnswer: Cypress.BadgeAnswer = {};
 
+// The answers to badges that are kept back, each waiting to be sent.
+let heldAnswers: (() => void)[] = [];
+
+function releaseBadges(): void {
+  for (const send of heldAnswers) send();
+  heldAnswers = [];
+  // One asked for from now on is answered at once.
+  badgeAnswer = { ...badgeAnswer, held: false };
+}
+
 // What the page has done wrong and no test has yet been failed for.
 let problems: string[] = [];
 
@@ -49,6 +59,7 @@ export function installGuards(): void {
   Cypress.Commands.add('answerBadges', (answer: Cypress.BadgeAnswer) => {
     badgeAnswer = answer;
   });
+  Cypress.Commands.add('releaseBadges', releaseBadges);
 
   // Every page load gets a wrapped console.error. It still prints. Nothing here may throw: the page
   // made the call, so it would be the page that broke.
@@ -84,15 +95,21 @@ export function installGuards(): void {
             }
           });
           break;
-        case 'badge':
-          req.reply({
-            statusCode: 200,
-            // Not stored, so that a second visit asks again and hears what the test says by then.
-            headers: { 'content-type': 'image/svg+xml', 'cache-control': 'no-store' },
-            body: PLACEHOLDER_IMAGE,
-            ...badgeAnswer,
-          });
-          break;
+        case 'badge': {
+          const { held, ...answer } = badgeAnswer;
+          const send = (): void => {
+            req.reply({
+              statusCode: 200,
+              // Not stored, so that a second visit asks again and hears what the test says by then.
+              headers: { 'content-type': 'image/svg+xml', 'cache-control': 'no-store' },
+              body: PLACEHOLDER_IMAGE,
+              ...answer,
+            });
+          };
+          if (!held) return send();
+          // Cypress waits for this promise for as long as the test's defaultCommandTimeout.
+          return new Promise<void>((resolve) => heldAnswers.push(resolve)).then(send);
+        }
         case 'unexpected':
           problems.push(`request to another origin: ${request}`);
           // A stubbed refusal, never req.destroy(): Firefox retries a destroyed request ten times.
@@ -104,6 +121,8 @@ export function installGuards(): void {
 
   // Once more, for whatever happened after the test's last command, and for what never happened.
   afterEach(() => {
+    // One still kept back would fail a later test, when Cypress gives up on it.
+    releaseBadges();
     problems.push(...expected.unmet());
     failIfAny();
   });

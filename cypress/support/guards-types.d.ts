@@ -5,11 +5,13 @@ declare namespace Cypress {
   interface BadgeAnswer {
     statusCode?: number;
     body?: string;
-    delay?: number;
+    /** Kept back until `cy.releaseBadges()`, or until the test is over. */
+    held?: boolean;
   }
 
   interface Chainable<Subject> {
     expectFailedResponse(status: number, path: string): Chainable<Subject>;
     answerBadges(answer: BadgeAnswer): Chainable<Subject>;
+    releaseBadges(): Chainable<Subject>;
   }
 }

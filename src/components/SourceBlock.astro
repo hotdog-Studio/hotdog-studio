@@ -92,9 +92,10 @@ const isSanitized = source === 'sanitized';
    * only above its mark for a broken picture, where there is room for a line: in a box 20px tall
    * there is none, and the mark is all it shows. The margin takes back the 40px that are over, so
    * they hold no space, and the link cuts them off: the mark goes (with the lower side of the frame
-   * WebKit draws round it), and nothing under the link can be pressed as if it were the link. A
-   * badge is drawn at the top left at its own size, so it is what a plain picture draws; one wider
-   * than its place is shrunk, and one taller than it would be cut.
+   * WebKit draws round it), and nothing under the link can be pressed as if it were the link. The
+   * link is 24px high and the picture begins 2px down in it, so the upper 22px of the picture's box
+   * show and the rest is cut. A badge is drawn at the top left at its own size, so it is what a
+   * plain picture draws; one wider than its place is shrunk, and only one higher than 22px is cut.
    *
    * The link cuts, not a clip path on the picture: the link can stand at a fraction of a pixel, and
    * Chrome blends the edge of a clip path there, which drew a faint line along a loaded badge.

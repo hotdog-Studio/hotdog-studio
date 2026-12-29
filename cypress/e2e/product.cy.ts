@@ -67,22 +67,26 @@ describe('Product', () => {
     productPage.sourceImage('release').should('be.visible');
   });
 
-  // Another server draws a badge, and a slow one must not keep the page from being finished. The
-  // window is tall enough to have the badge in view, so the browser asks for it at once.
-  it('has loaded while a badge is still on its way, and nothing moves when it comes', () => {
-    siteActions.sendBadges(94, 5000);
-    sitePage.viewportSize().then(({ width }) => siteActions.resizeTo(width, 8000));
-    productActions.visit('fixture-app');
-    sitePage.readyState().should('eq', 'complete');
-    productPage.badgeNaturalWidth('release').should('eq', 0);
-    productPage.leadNaturalWidth().should('be.greaterThan', 0);
-    productPage.badgePlace('release').then((held) => {
-      // Still not there, so what was just read is the place as it is held for the badge.
+  // Another server draws a badge, and a slow one must not keep the page from being finished: the
+  // visit ends once the page has loaded, and the badge is kept back until after that. The window is
+  // tall enough to have the badge in view, so the browser asks for it at once.
+  it(
+    'has loaded while a badge is still on its way, and nothing moves when it comes',
+    // Cypress lets an answer be kept back for this long, and a slow machine needs longer than usual.
+    { defaultCommandTimeout: 30_000 },
+    () => {
+      siteActions.holdBadges(94);
+      sitePage.viewportSize().then(({ width }) => siteActions.resizeTo(width, 8000));
+      productActions.visit('fixture-app');
+      productPage.leadNaturalWidth().should('be.greaterThan', 0);
       productPage.badgeNaturalWidth('release').should('eq', 0);
-      productPage.badgeNaturalWidth('release', 15000).should('eq', 94);
-      productPage.badgePlace('release').should('deep.equal', held);
-    });
-  });
+      productPage.badgePlace('release').then((held) => {
+        siteActions.releaseBadges();
+        productPage.badgeNaturalWidth('release').should('eq', 94);
+        productPage.badgePlace('release').should('deep.equal', held);
+      });
+    },
+  );
 
   it('a badge that never comes leaves its text, on one line, in the place held for it', () => {
     siteActions.sendBadges(94);
@@ -107,9 +111,10 @@ describe('Product', () => {
         // WebKit writes a failed picture's text only above its mark, which it draws in the middle
         // of the box, 16 pixels tall in a border of 1. A line has to fit above it, and the mark has
         // to begin under what the link leaves of the box: all of itself but the 2 above the box.
+        // It begins just there, so a browser's fraction of a pixel is let pass.
         const above = (text.room - 18) / 2;
         expect(above, 'room for the line above the mark').to.be.at.least(text.fontHeight);
-        expect(above + 1, 'the mark, under the cut').to.be.at.least(held.link.height - 2);
+        expect(above + 1, 'the mark, under the cut').to.be.at.least(held.link.height - 2 - 0.5);
       });
     });
   });

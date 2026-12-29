@@ -102,8 +102,8 @@ export function galleryTileShapes(): Cypress.Chainable<number[]> {
 
 // How wide the picture is that came for a badge of the source panel: 0 until one has, and for one
 // that never does.
-export function badgeNaturalWidth(name: string, timeout?: number): Cypress.Chainable<number> {
-  return sourceImage(name).its('0.naturalWidth', timeout === undefined ? {} : { timeout });
+export function badgeNaturalWidth(name: string): Cypress.Chainable<number> {
+  return sourceImage(name).its('0.naturalWidth');
 }
 
 // Whether the browser has finished with a badge, with a picture or without one.

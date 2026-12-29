@@ -490,7 +490,7 @@ A Cypress query yields every element that matches, so an assertion meant for one
 Every test gets two guards, from `cypress/support/guards.ts`:
 
 - It fails if its page calls `console.error`. Cypress itself fails a test on an uncaught error in the page.
-- It fails if its page asks another origin for anything, or gets a response of 400 or above from the site. An unexpected request never reaches the network: the test answers it. A badge image from `img.shields.io`, or an `.svg` from `github.com`, is answered with a 1×1 placeholder and is not a failure. A test can have badges answered otherwise: `siteActions.sendBadges(width, delay)` sends each as a picture of a badge's size, at once or late, and `siteActions.refuseBadges()` sends none.
+- It fails if its page asks another origin for anything, or gets a response of 400 or above from the site. An unexpected request never reaches the network: the test answers it. A badge image from `img.shields.io`, or an `.svg` from `github.com`, is answered with a 1×1 placeholder and is not a failure. A test can have badges answered otherwise: `siteActions.sendBadges(width)` sends each as a picture of a badge's size, `siteActions.holdBadges(width)` keeps them back until `siteActions.releaseBadges()`, and `siteActions.refuseBadges()` sends none.
 
 A test that needs a failed response says so first, with `siteActions.expectFailedResponse(status, path)`, where `path` includes any query. That one response passes, a second one does not, and the test fails if it never comes. A response that `cy.intercept` stubs counts as a real one.
 
