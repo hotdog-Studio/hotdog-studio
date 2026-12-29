@@ -119,6 +119,8 @@ describe('The shelves of the home page', () => {
       shelvesActions.notch(1, 1000);
       restsAt(SHELF_IDS[PRODUCTS]);
       shelvesPage.underTheBar(shelvesPage.shelf(SIDE)).should('be.greaterThan', 8);
+      // A card that is still turning over is edge on, and a press can go past it.
+      deckPage.faces(SIDE).its(0).should('equal', 'B');
       shelvesPage.stop(SHELF_IDS[PRODUCTS]).then((stop) => {
         shelvesActions.noteWhereThePageIsLeft();
         shelvesActions.clickWithTheMouse(deckPage.card(SIDE, FIRST_SIDE));
