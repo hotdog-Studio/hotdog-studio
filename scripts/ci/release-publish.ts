@@ -21,10 +21,10 @@ const VERSION = /^\d+\.\d+\.\d+$/;
 const COMMIT = /^[0-9a-f]{7,40}$/;
 const TAG = /^v\d+\.\d+\.\d+$/;
 
-// How long GitHub is given to answer. Together they stay within the ten minutes of the pipeline's
-// stage, so that a GitHub which hangs ends this script and not the build.
-const ANSWER_MS = 60_000;
-const UPLOAD_MS = 300_000;
+// How long GitHub is given to answer. Three answers and one upload stay within the time that the
+// pipeline gives this script, so that a GitHub which hangs ends in a line of this script's own.
+export const ANSWER_MS = 60_000;
+export const UPLOAD_MS = 300_000;
 
 export interface PublishDeps {
   readonly env: NodeJS.ProcessEnv;
@@ -95,15 +95,18 @@ function prepare(deps: PublishDeps, { version, commit, previousTag }: Build): Re
   }
 
   const name = archiveName(version);
+  const listed = parseCommits(commits.toString('utf8'));
   const body = releaseBody({
     repository: site.repository,
     version,
     previousTag,
     gates: summary.gates,
-    commits: parseCommits(commits.toString('utf8')),
+    commits: listed,
     archive: held ? undefined : name,
   });
-  const inBody = privateKinds(body, hosts);
+  // The subjects as they were written, too: the body escapes them, which a reader does not see and
+  // the patterns do.
+  const inBody = privateKinds([body, ...listed.map(({ subject }) => subject)].join('\n'), hosts);
   if (inBody.length > 0) {
     throw new Error(`the text of the release holds ${inBody.join(' and ')}, so nothing is posted`);
   }

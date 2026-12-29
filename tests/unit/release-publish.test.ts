@@ -281,6 +281,33 @@ describe('the guard on what leaves', () => {
     );
     for (const leak of LEAKS) expect(said(log)).not.toContain(leak);
   });
+
+  // What the body's escaping would hide from the guard, and not from a reader. Made up, and by their
+  // numbers in the names, for the reason at the top.
+  const HIDDEN = [
+    { sample: 'someone@jenkins', kind: "the CI server's host name" },
+    { sample: '/home/_svc/x', kind: "a path with a user's name" },
+  ];
+
+  it.each([...HIDDEN.keys()])(
+    'posts nothing for a subject that the body escapes, sample %i, and fails',
+    async (at) => {
+      const { sample = '', kind = '' } = HIDDEN[at] ?? {};
+      const { exit, calls, log, notes } = await run({
+        env: {
+          ...ENV,
+          JENKINS_URL: 'http://jenkins:8080/',
+          BUILD_URL: 'http://jenkins:8080/job/a/1/',
+        },
+        files: { '.commits.txt': `abc1234\tfix: stop asking ${sample}\n` },
+      });
+      expect([exit, calls.length, notes.length]).toEqual([1, 0, 0]);
+      expect(log.at(-1)).toBe(
+        `GitHub release FAILED: the text of the release holds ${kind}, so nothing is posted`,
+      );
+      expect(said(log)).not.toContain(sample);
+    },
+  );
 });
 
 describe('a GitHub that says no', () => {
