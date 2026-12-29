@@ -137,7 +137,7 @@ describe('A click on a card', () => {
   // size the second shelf is, at the first stop, still coming up from under the bar.
   it('sends a cartridge from a shelf that is only partly in view', () => {
     const [name, href] = ['Fixture sanitized study', '/side-projects/fixture-sanitized'];
-    siteActions.resizeTo(1280, 1000);
+    siteActions.resizeTo(1280, 880);
     open('/side-projects');
     listPage.wholeShelf(name).should('eq', false);
     if (listPage.inChrome()) listPage.stageScale(name).should('be.lessThan', 1);
@@ -216,7 +216,8 @@ describe('A click on a card', () => {
     flightActions.finishFlights();
     clockActions.passTime(1);
     sitePage.address().should('eq', `${SCRIPT_PAGE}#main`);
-    clockActions.passTime(4999);
+    // The wait began with the first millisecond of the clock: this stops one short of its end.
+    clockActions.passTime(4998);
     flightPage.marks().should('deep.equal', marked(from, 'out'));
     clockActions.passTime(1);
     flightPage.marks().should('deep.equal', flightPage.NOTHING_MARKED);
@@ -396,6 +397,10 @@ describe('Back to a list', () => {
     const from = { page: '/side-projects', href: SCRIPT_PAGE, stage: 'cart-shelves' };
     open(from.page);
     goThereAndBack(from, flightActions.clickShelfText, (kept) => {
+      // A click on a card while the cartridge is on its way home is the browser's.
+      plugInActions.watchNextClick();
+      flightActions.clickCardWhereItIs(SCRIPT_PAGE);
+      plugInPage.lastClickWasLeftToTheBrowser().should('eq', true);
       comesHome(from, kept);
       // As a page brought back from the back-forward cache does: it arrives again, at once.
       plugInActions.showAgain();
