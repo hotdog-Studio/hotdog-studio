@@ -87,7 +87,8 @@ describe('Home', () => {
 
   it('the front side project is centred on one line with the front product card', () => {
     siteActions.resizeTo(1280, 800);
-    // The first deck is in view as the page opens, and would soon turn by itself.
+    // A deck whose shelf is all in view soon turns by itself, and its front card is then on its way.
+    // The first shelf is all in view as the page opens at 1280 by 900, though not at this size.
     clockActions.takeClock();
     homeActions.visit();
     deckPage.frontCentre('Built and shipped').then((product) => {
@@ -132,6 +133,19 @@ describe('Home', () => {
     it(`sets the latest photos out in rows of ${inRows.join(' and ')} at ${width} wide, none over another's camera data`, () => {
       siteActions.resizeTo(width, height);
       homeActions.visit();
+      polaroidsPage.rows('home').should('deep.equal', inRows);
+      polaroidsPage.coveredData('home').should('deep.equal', []);
+    });
+  }
+
+  // As the site has it: the fixture's newest album has three photos.
+  for (const { width, height, inRows, holds } of [
+    { width: 1280, height: 800, inRows: [6], holds: 'one row' },
+    { width: 390, height: 844, inRows: [2, 2], holds: 'two rows, the last two left out,' },
+  ]) {
+    it(`sets six latest photos out in ${holds} at ${width} wide, none over another's camera data`, () => {
+      siteActions.resizeTo(width, height);
+      homeActions.visitWithSixLatestPhotos();
       polaroidsPage.rows('home').should('deep.equal', inRows);
       polaroidsPage.coveredData('home').should('deep.equal', []);
     });

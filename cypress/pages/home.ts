@@ -56,6 +56,11 @@ export function latestPhotosParagraphs(): Cypress.Chainable<JQuery<HTMLElement>>
   return latestPhotos().find<HTMLElement>('p');
 }
 
+/** The row of the latest photos, on a page that is still being read. */
+export function latestRow(page: Document): Element | null {
+  return page.querySelector('#latest-photos .photo-grid--row');
+}
+
 export function latestThumbnailHrefs(): Cypress.Chainable<string[]> {
   return read.attributes(latestPhotos().getByRole('list').getByRole('link'), 'href');
 }
