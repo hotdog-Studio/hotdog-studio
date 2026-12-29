@@ -38,6 +38,24 @@ describe('the accessibility of the real build', () => {
     });
   }
 
+  // Not left to the audit of the plain grid, which has no panel: there the description lies under its
+  // cartridge, on the page.
+  for (const scheme of SCHEMES) {
+    it(`the description on the front card of each deck passes on its panel, in the ${scheme} scheme`, () => {
+      chromeActions.showIn(scheme);
+      siteActions.visit('/');
+      a11yPage.scheme().should('equal', scheme);
+      a11yPage.frontDescriptions().should((found) => {
+        expect(found).to.have.length(2);
+        for (const { said, behind, label } of found) {
+          expect(said).to.equal('passes');
+          expect(behind).to.match(/^#[0-9a-f]{6}$/);
+          expect(behind, 'behind the words, not the label itself').not.to.equal(label);
+        }
+      });
+    });
+  }
+
   it('control: a picture with no text for it is reported', () => {
     chromeActions.showIn('light');
     siteActions.visit('/');

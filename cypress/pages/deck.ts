@@ -134,6 +134,83 @@ export function lyingFlat(name: DeckName): Cypress.Chainable<string[]> {
     .invoke('toArray') as Cypress.Chainable<string[]>;
 }
 
+/** The emblems of each card's cartridge, a word for each face, in the order of the page. */
+export function emblems(name: DeckName): Cypress.Chainable<string[]> {
+  return cards(name)
+    .invoke('map', (_index: number, item: HTMLElement) =>
+      [...item.querySelectorAll('.cart-emblem')]
+        .map((emblem) => emblem.getAttribute('data-emblem'))
+        .join(' '),
+    )
+    .invoke('toArray') as Cypress.Chainable<string[]>;
+}
+
+/** The colour that each card's cartridge says it has, in the order of the page. */
+export function cartridgeHues(name: DeckName): Cypress.Chainable<string[]> {
+  return read.attributes(deck(name).find<HTMLElement>('.cart'), 'data-hue');
+}
+
+/** The same of each backdrop. */
+export function backdropHues(name: DeckName): Cypress.Chainable<string[]> {
+  return read.attributes(deck(name).find<HTMLElement>('.deck-backdrop'), 'data-hue');
+}
+
+/** How the two faces of the front cartridge are laid out. Each pair is the A side, then the B side. */
+export type FrontSides = {
+  /** From the emblem to the nearer vertical edge of its face. */
+  emblem: [number, number];
+  /** From the top of the face to the top of the title, and to the top of the facts. */
+  title: [number, number];
+  facts: [number, number];
+  /** The background of the B side's description, and that of the label it lies on. */
+  panel: string;
+  label: string;
+  /** The colour of the description's words, and that of the page's. */
+  words: string;
+  pageWords: string;
+  /** The room round the words, inside the panel. */
+  inset: string;
+};
+
+/** Read once the deck has come to rest. */
+export function frontSides(name: DeckName): Cypress.Chainable<FrontSides> {
+  return deck(name)
+    .findOne('[data-deck-card][data-pos="0"] article')
+    .then(($cartridge) => {
+      const cartridge = $cartridge[0];
+      const page = cartridge?.ownerDocument.defaultView;
+      if (!cartridge || !page) throw new Error(`The deck ${name} has no front card`);
+      return settled(page).then((): FrontSides => {
+        const one = (selector: string): Element => {
+          const found = cartridge.querySelector(selector);
+          if (!found) throw new Error(`The front card of ${name} has no ${selector}`);
+          return found;
+        };
+        const both = (of: (face: string) => number): [number, number] => [
+          of('.cart-a'),
+          of('.cart-b'),
+        ];
+        const fromTheTop = (part: string) => (face: string) =>
+          one(`${face} ${part}`).getBoundingClientRect().top -
+          one(face).getBoundingClientRect().top;
+        return {
+          emblem: both((face) => {
+            const emblem = one(`${face} .cart-emblem`).getBoundingClientRect();
+            const edges = one(face).getBoundingClientRect();
+            return Math.min(emblem.left - edges.left, edges.right - emblem.right);
+          }),
+          title: both(fromTheTop('.title')),
+          facts: both(fromTheTop('.facts')),
+          panel: styleOf(one('.cart-b .cart-body')).backgroundColor,
+          label: styleOf(one('.cart-b .cart-label')).backgroundColor,
+          words: styleOf(one('.cart-b .summary')).color,
+          pageWords: styleOf(page.document.body).color,
+          inset: styleOf(one('.cart-b .summary')).padding,
+        };
+      });
+    });
+}
+
 /** The pictures a card holds: none for a cartridge of one face. */
 export function cardPictures(
   name: DeckName,
@@ -181,13 +258,15 @@ export function frontPicture(name: DeckName): Cypress.Chainable<string> {
     .invoke('get', 0) as Cypress.Chainable<string>;
 }
 
+/** These attributes of each source and of the img of a picture, in one line. */
+export const offered = (holder: Element, within: string, attributes: readonly string[]): string =>
+  [...holder.querySelectorAll(`${within} source, ${within} img`)]
+    .map((part) => attributes.map((name) => part.getAttribute(name) ?? '').join(' '))
+    .join(' | ');
+
 /** What a picture asks the browser for: each of its sources' files and sizes. */
 export const asked = (holder: Element, within: string): string =>
-  [...holder.querySelectorAll(`${within} source, ${within} img`)]
-    .map((part) =>
-      ['src', 'srcset', 'sizes'].map((name) => part.getAttribute(name) ?? '').join(' '),
-    )
-    .join(' | ');
+  offered(holder, within, ['src', 'srcset', 'sizes']);
 
 function askedOf(
   elements: Cypress.Chainable<JQuery<HTMLElement>>,

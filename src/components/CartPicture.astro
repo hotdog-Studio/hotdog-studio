@@ -1,7 +1,8 @@
 ---
 // The picture of a cartridge, which the backdrop behind the cartridges draws again. One component for
 // both, so that both ask for the same files at the same sizes: the browser then draws the file it
-// already has, larger, and a backdrop costs no download of its own.
+// already has, larger, and a backdrop costs no download of its own. The cartridge in the slot, which
+// is small and has no backdrop, gives a size of its own.
 import type { ImageMetadata } from 'astro';
 import { Picture } from 'astro:assets';
 import { SHOT_QUALITY, TILE_SIZES, TILE_WIDTHS } from '../lib/products';
@@ -10,9 +11,11 @@ interface Props {
   src: ImageMetadata;
   /** Cut from its middle, as a photograph of a thing is, and not from its top left corner. */
   centred?: boolean;
+  /** How wide the picture is drawn, where that is not a cell of the card grid. */
+  sizes?: string;
 }
 
-const { src, centred = false } = Astro.props;
+const { src, centred = false, sizes = TILE_SIZES } = Astro.props;
 ---
 
 {/* Decoration: the cartridge's one link is named by its title, so the alt is empty. */}
@@ -22,7 +25,7 @@ const { src, centred = false } = Astro.props;
   formats={['avif', 'webp']}
   fallbackFormat="webp"
   widths={TILE_WIDTHS}
-  sizes={TILE_SIZES}
+  sizes={sizes}
   quality={SHOT_QUALITY}
   loading="lazy"
   decoding="async"

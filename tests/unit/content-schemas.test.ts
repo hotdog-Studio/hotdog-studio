@@ -574,7 +574,7 @@ describe('sideProjectSchema: what it shares with a product', () => {
 });
 
 describe('sideProjectSchema: where it differs from a product', () => {
-  // The picture on its cartridge on the home page, declared as a case study's is.
+  // The picture on its cartridge, declared as a case study's is.
   it('takes a cover of its own, or none, checked with the schema it is given', () => {
     const parsed = sideProject.parse({ ...validSideProject, cover: './tide-tracker/cover.png' });
     expect(parsed.cover).toBe('./tide-tracker/cover.png');

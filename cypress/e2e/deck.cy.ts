@@ -369,6 +369,55 @@ describe('Card decks', () => {
   });
 
   // Only Chrome can be told that it is printing, which shows the plain grid as no scripting does.
+  it('wear the emblem of their kind, a window for a product and the code mark for the rest', () => {
+    homeActions.visit();
+    deckPage.emblems(PRODUCTS).should('deep.equal', ['window window', 'window window']);
+    // Two faces for a card with a picture, one for a card without.
+    deckPage
+      .emblems(SIDE)
+      .should('deep.equal', [
+        'code code',
+        'code',
+        'code',
+        'code',
+        'code code',
+        'code',
+        'code code',
+      ]);
+  });
+
+  it('show each card’s backdrop in the colour of its cartridge', () => {
+    homeActions.visit();
+    for (const deck of [PRODUCTS, SIDE] as const) {
+      deckPage.cartridgeHues(deck).then((hues) => {
+        deckPage.backdropHues(deck).should('deep.equal', hues);
+      });
+    }
+  });
+
+  for (const [width, height] of [
+    [1280, 720],
+    [390, 844],
+  ] as const) {
+    it(`lay the B side out as the A side, with the description on a panel, at ${width} wide`, () => {
+      siteActions.resizeTo(width, height);
+      homeActions.visit();
+      for (const deck of [PRODUCTS, SIDE] as const) {
+        deckPage.controls(deck).should('be.visible');
+        deckPage.frontSides(deck).should((sides) => {
+          const { emblem, title, facts, panel, label, words, pageWords, inset } = sides;
+          expect(emblem[1], 'emblem from its edge').to.be.closeTo(emblem[0], 0.5);
+          expect(title[1], 'title from the top').to.be.closeTo(title[0], 0.5);
+          expect(facts[1], 'facts from the top').to.be.closeTo(facts[0], 0.5);
+          expect(panel).not.to.equal(label);
+          expect(panel).not.to.equal('rgba(0, 0, 0, 0)');
+          expect(words).to.equal(pageWords);
+          expect(inset).to.equal('10px 12px');
+        });
+      }
+    });
+  }
+
   describe('on paper', { browser: { family: 'chromium' } }, () => {
     afterEach(() => chromeActions.showAsUsual());
 

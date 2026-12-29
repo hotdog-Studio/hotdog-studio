@@ -140,7 +140,7 @@ After editing, run `npm run format`. `npm run lint` checks the formatting too, M
 
 ## The home page's card decks
 
-"Built and shipped" and "Side projects" are each a deck: a cover-flow of flat game cartridges on a stage. A cartridge has two sides. The A side has the picture, the title, which is the card's link, and the facts, which are the kind and the source badge. The B side is the same size, with the description where the picture was, under a copy of the title and over a copy of the facts. A cartridge at the side shows its A side, turned away. The one in the highlight turns over to its B side as it is chosen, the cartridges beside it move apart, and its picture comes up as the backdrop of the stage. A cartridge with no picture has one side, with the title, the description and the facts, and does not turn over; behind it the stage has its colour alone.
+"Built and shipped" and "Side projects" are each a deck: a cover-flow of flat game cartridges on a stage. A cartridge has two sides. The A side has the picture, the title, which is the card's link, and the facts, which are the kind and the source badge. The B side is the same size, with the description where the picture was, on a panel tinted with the cartridge's own colour, and under it a copy of the title and a copy of the facts, where the A side has them. A cartridge at the side shows its A side, turned away. The one in the highlight turns over to its B side as it is chosen, the cartridges beside it move apart, and its picture comes up as the backdrop of the stage. A cartridge with no picture has one side, with the title, the description and the facts, and does not turn over; behind it the stage has its colour alone. In its top band a cartridge wears the mark of its kind: a window for a product, the code mark for a side project or a write-up, and a camera for an album of photos.
 
 The picture is a product's lead screenshot; a side project's `cover`, or else its lead screenshot; or a case study's `cover`. A backdrop asks for the same files, at the same sizes, as the picture on its cartridge (`src/components/CartPicture.astro` draws both), so it costs no download of its own.
 
@@ -150,7 +150,7 @@ A deck is still a list. Its order in the page never changes, no card is taken fr
 
 The script (`src/scripts/card-deck.ts`) sets no style, because the content policy forbids it: it gives each card and its backdrop a `data-pos` (`0`, `1`, `-1`, `2`, `-2` or `out`), and the geometry and the turning over are CSS keyed on it (`src/styles/deck.css`). How one cartridge is drawn, in a deck or out of one, is `src/styles/cartridge.css`. The server sends the first positions, and the stylesheet keeps room for the controls and sizes the stage from the cards alone, so nothing moves when the script starts and turns the first cartridge over.
 
-- **Without scripting**, and on paper, each deck is the plain card grid with every card, and no controls or backdrops. Each cartridge then lies flat, as wide as its cell: its A side drawn as a cartridge, and of its B side only the description, as text under it. The title's link covers both, and nothing is there twice.
+- **Without scripting**, and on paper, each deck is the plain card grid with every card, and no controls or backdrops. Each cartridge then lies flat, as wide as its cell: its A side drawn as a cartridge, and of its B side only the description, as text under it. The title's link covers both, and nothing is there twice. On paper a browser leaves backgrounds out unless it is told otherwise, so there it is not drawn as a cartridge: what shows is its emblem, picture, title and facts, and the description under them.
 - **With reduced motion** asked for, a deck never turns by itself and has no Pause button, and a turn does not animate: the cartridges are where they end up, with the same sides showing.
 
 The cards behind are shaded and partly covered, so the accessibility gate cannot judge their contrast as they lie. What it does instead, and what nothing judges, is under [The container](#the-container).
@@ -161,15 +161,15 @@ Every page ends in a narrow bar, fixed to the foot of the window, with a slot in
 
 The page of one item has that item's cartridge in the slot, all of it but the top band out of sight, and the light on. Every other page has an empty slot and the light off.
 
-| Page                       | The cartridge shows                                                     | Emblem |
-| -------------------------- | ----------------------------------------------------------------------- | ------ |
-| A product                  | name, kind, source badge and lead screenshot                            | chip   |
-| A side project or write-up | name, kind (a write-up has none), source badge and its picture, if any  | chip   |
-| An album                   | title, month, number of photos and the cover photo, cut from its middle | camera |
+| Page                       | The cartridge shows                                                     | Emblem    |
+| -------------------------- | ----------------------------------------------------------------------- | --------- |
+| A product                  | name, kind, source badge and lead screenshot                            | window    |
+| A side project or write-up | name, kind (a write-up has none), source badge and its picture, if any  | code mark |
+| An album                   | title, month, number of photos and the cover photo, cut from its middle | camera    |
 
 A cartridge's colour is one of five hues, taken in turn down its item's own list: the products in page order, the side projects and write-ups in theirs, the albums newest first. So a card and the page it leads to have the same colour. The content policy blocks inline styles, so the server writes the choice as `data-hue="1"` to `"5"` (`src/lib/cartridge.ts`), and `src/styles/global.css` says which colour each is.
 
-The cartridge in the slot is the one a deck draws (`src/components/Cartridge.astro`, its A side alone), made small as a whole with `zoom`: 0.4565 of its size, or 0.6 in a window narrower than 44rem.
+The cartridge in the slot is the one a deck draws (`src/components/Cartridge.astro`, its A side alone), made small as a whole with `zoom`: 0.4565 of its size, or 0.6 in a window narrower than 44rem. Its picture is asked for at that width, so it is a small file; an album's cover is asked for as the album's own grid asks for it, so it is a file the page fetches anyway.
 
 As the page loads, the cartridge starts just clear of the bar, waits 100ms and goes down into the slot in 190ms, and the light comes on as it arrives. The stylesheet does this alone. With reduced motion asked for there is no way in: the cartridge is in the slot and the light on from the start. On paper the bar is not drawn and no room is kept for it.
 

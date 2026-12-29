@@ -40,13 +40,15 @@
     --focus-ring: 3px solid var(--color-accent);
 
     /*
-   * A cartridge's shell: how light and how strong its colour is, its hue being its own
-   * (global.css). And the gold of its emblem and pins, with the line round the emblem.
-   */
+     * A cartridge's shell: how light and how strong its colour is, its hue being its own
+     * (global.css). And the gold of its emblem and pins, with the line round the emblem and the
+     * darker one of the code mark.
+     */
     --cart-l: 0.8;
     --cart-c: 0.105;
     --cart-pin: #d9a520;
     --cart-pin-line: #7a5a0a;
+    --cart-pin-mark: #5a4206;
 
     /* How tall the bar at the bottom of every page is (SlotBar.astro). */
     --slot-bar-size: 3rem;

@@ -9,6 +9,7 @@ const cart = {
   kind: 'Command-line tool',
   badge: 'Public source',
   hue: 4,
+  emblem: 'code',
 };
 const picture = '<img class="shot" src="/tide.png" alt="">';
 const body = '<p class="summary">A tide table for the east coast.</p>';
@@ -54,11 +55,12 @@ describe('Cartridge', () => {
     expect(label?.querySelector('.facts > .source-badge')?.textContent).toBe('Public source');
   });
 
-  // Copies for the eye: a screen reader reads picture, title, facts and body, each once.
-  it('copies the title and the facts to the B side, hidden from assistive technology', async () => {
+  // Copies for the eye: a screen reader reads picture, title, facts and body, each once. The body
+  // takes the picture's place, so the copies stand where the A side has what they copy.
+  it('has the body, the title and the facts on the B side, the two copies hidden', async () => {
     const doc = await render();
     const label = doc.querySelector('.cart-b .cart-label');
-    expect(parts(label)).toEqual(['title', 'cart-body', 'facts']);
+    expect(parts(label)).toEqual(['cart-body', 'title', 'facts']);
     const title = label?.querySelector('.cart-title-copy');
     expect([title?.textContent, title?.getAttribute('aria-hidden')]).toEqual([
       'Tide Tracker',
@@ -76,13 +78,12 @@ describe('Cartridge', () => {
     expect(summary?.closest('[aria-hidden]')).toBeNull();
   });
 
-  it('draws the contacts of a smart card in the top band of each face', async () => {
+  it('draws the emblem of its kind, and some ridges, in the top band of each face', async () => {
     const doc = await render();
     const tops = [...doc.querySelectorAll('.cart-face > .cart-top')];
     expect(tops).toHaveLength(2);
     for (const top of tops) {
-      expect(top.querySelectorAll('svg.cart-emblem > rect.emblem-body')).toHaveLength(1);
-      expect(top.querySelectorAll('svg.cart-emblem > path.emblem-lines')).toHaveLength(1);
+      expect(top.querySelectorAll('svg.cart-emblem[data-emblem="code"]')).toHaveLength(1);
       expect(top.querySelectorAll('.cart-ridges')).toHaveLength(1);
     }
   });

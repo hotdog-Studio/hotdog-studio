@@ -11,10 +11,12 @@ export type CartridgeFacts = {
   title: string;
   kind: string;
   badge: string;
-  emblem: 'chip' | 'camera';
+  emblem: string;
   hue: string;
-  /** What its picture asks the browser for: '' for a cartridge with none. */
+  /** The files its picture offers the browser: '' for a cartridge with none. */
   picture: string;
+  /** How wide it says the picture is drawn: each thing that any of its parts says, once. */
+  sizes: string[];
 };
 
 export type WayIn = {
@@ -63,9 +65,18 @@ function factsOf(cartridge: Element): CartridgeFacts {
     title: words('.title'),
     kind: words('.facts .kind'),
     badge: words('.facts .source-badge'),
-    emblem: cartridge.querySelector('.cart-a .cart-emblem .emblem-dot') ? 'camera' : 'chip',
+    emblem: cartridge.querySelector('.cart-a .cart-emblem')?.getAttribute('data-emblem') ?? '',
     hue: cartridge.getAttribute('data-hue') ?? '',
-    picture: picture ? deckPage.asked(picture, ':scope') : '',
+    picture: picture ? deckPage.offered(picture, ':scope', ['src', 'srcset']) : '',
+    sizes: picture
+      ? [
+          ...new Set(
+            [...picture.querySelectorAll('source, img')].flatMap(
+              (part) => part.getAttribute('sizes') ?? [],
+            ),
+          ),
+        ]
+      : [],
   };
 }
 
@@ -92,6 +103,14 @@ export function slotFaces(): Cypress.Chainable<JQuery<HTMLElement>> {
 
 export function slotPicture(): Cypress.Chainable<JQuery<HTMLElement>> {
   return slotCartridge().findOne<HTMLElement>('img');
+}
+
+/** What the slot's picture offers the browser, files and sizes, as deck.ts says it of a card's. */
+export function slotPictureRequest(): Cypress.Chainable<string> {
+  return slotCartridge()
+    .findOne<HTMLElement>('picture')
+    .invoke('map', (_index: number, picture: HTMLElement) => deckPage.asked(picture, ':scope'))
+    .invoke('get', 0) as unknown as Cypress.Chainable<string>;
 }
 
 /**

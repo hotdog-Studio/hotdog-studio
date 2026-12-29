@@ -7,12 +7,12 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
 import { withHues, type CartHue } from '../../lib/cartridge';
 import { loadPhotoManifest } from '../../lib/photo-manifest';
 import {
-  COVER_SIZES,
   coverPhoto,
   formatAlbumDate,
   formatPhotoCount,
   largestWebp,
   lightboxItems,
+  THUMB_SIZES,
 } from '../../lib/photos';
 import type { Album } from '../../lib/photos-schema';
 import '../../generated/photo-placeholders.css';
@@ -54,7 +54,7 @@ const cover = coverPhoto(album);
     <ThumbnailPicture
       slot="picture"
       photo={cover}
-      sizes={COVER_SIZES}
+      sizes={THUMB_SIZES}
       loading="lazy"
       class="shot cover-photo"
     />

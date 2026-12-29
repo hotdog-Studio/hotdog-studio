@@ -327,9 +327,11 @@
     overflow: hidden;
   }
 
+  /* Reversed, so its padding is too: the emblem stands as far from its edge as the A side's does. */
   .deck-card .cart .cart-b .cart-top {
     display: flex;
     flex-direction: row-reverse;
+    padding-inline: 1.75rem 0.125rem;
   }
 
   .deck-card .cart .cart-b .cart-title-copy,
@@ -341,12 +343,22 @@
     display: flex;
   }
 
-  .deck-card .cart-b .cart-body {
+  /*
+   * The description takes the picture's place, in a box of the picture's shape that grows only if the
+   * words need more, so the title and the facts under it stand where the A side has them. It lies on
+   * a panel tinted with the cartridge's own colour.
+   */
+  .deck-card .cart .cart-b .cart-body {
+    flex: none;
+    aspect-ratio: 16 / 10;
     margin-block-start: 0;
+    background: color-mix(in oklab, var(--cart-shell) 26%, var(--color-surface));
+    color: var(--color-text);
   }
 
-  .deck-card .cart-b .summary {
-    --cart-summary-inset: initial;
+  .deck-card .cart .cart-b .summary {
+    --cart-summary-inset: 0.625rem 0.75rem;
+    color: inherit;
   }
 
   /* A cartridge further round is further from the light. */

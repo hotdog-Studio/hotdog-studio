@@ -6,7 +6,7 @@ import CaseStudyHeader from '../../components/CaseStudyHeader.astro';
 import SideProjectDetail from '../../components/SideProjectDetail.astro';
 import SourceBlock from '../../components/SourceBlock.astro';
 import BaseLayout from '../../layouts/BaseLayout.astro';
-import { withHues, type CartHue } from '../../lib/cartridge';
+import { SLOT_SIZES, withHues, type CartHue } from '../../lib/cartridge';
 import { getVisibleCaseStudies } from '../../lib/case-study-entries';
 import { leadScreenshot } from '../../lib/products';
 import { getSideProjectItems, getVisibleSideProjects } from '../../lib/side-project-entries';
@@ -69,8 +69,18 @@ const image = study?.cover
   type={study ? 'article' : 'website'}
   image={image}
 >
-  <Cartridge slot="cartridge" front hue={hue} title={item.name} kind={item.kind} badge={item.badge}>
-    {item.cover && <CartPicture slot="picture" src={item.cover} centred={item.coverIsShot} />}
+  <Cartridge
+    slot="cartridge"
+    front
+    hue={hue}
+    emblem="code"
+    title={item.name}
+    kind={item.kind}
+    badge={item.badge}
+  >
+    {item.cover && (
+      <CartPicture slot="picture" src={item.cover} centred={item.coverIsShot} sizes={SLOT_SIZES} />
+    )}
   </Cartridge>
   {study && (
     <div class="detail-column">

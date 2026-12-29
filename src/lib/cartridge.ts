@@ -3,8 +3,17 @@
 
 /** One of the five colours a cartridge can have. The stylesheet knows what each looks like. */
 export type CartHue = 1 | 2 | 3 | 4 | 5;
-/** The mark in a cartridge's top band: a smart card's contacts, or a camera for an album of photos. */
-export type CartEmblem = 'chip' | 'camera';
+/**
+ * The mark in a cartridge's top band, which says what kind of thing the cartridge is: a product wears a
+ * window (a program), a side project and a case study the code mark, an album of photos the camera.
+ */
+export type CartEmblem = 'window' | 'code' | 'camera';
+
+/**
+ * How wide the picture of the cartridge in the slot is drawn, at its widest: SlotBar.astro draws that
+ * cartridge `--slot * 0.84` wide, and `--slot` is 12.5rem at the most.
+ */
+export const SLOT_SIZES = '10.5rem';
 
 const HUES: readonly CartHue[] = [1, 2, 3, 4, 5];
 

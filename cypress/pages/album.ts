@@ -1,5 +1,6 @@
 // An album page: the title, the month and count, and the grid of thumbnails.
 import { nextClickWasLeftToTheBrowser } from '../support/click-default';
+import { asked } from './deck';
 import * as read from './read';
 import * as servedPage from './served';
 import * as sitePage from './site';
@@ -56,6 +57,14 @@ export function photoAlts(): Cypress.Chainable<string[]> {
 
 export function photo(position: number): Cypress.Chainable<JQuery<HTMLElement>> {
   return at(images(), position);
+}
+
+/** What the grid's picture of a photo offers the browser, the photo being named by its alt text. */
+export function photoRequest(alt: string): Cypress.Chainable<string> {
+  return grid()
+    .findOne<HTMLElement>(`picture:has(img[alt="${alt}"])`)
+    .invoke('map', (_index: number, picture: HTMLElement) => asked(picture, ':scope'))
+    .invoke('get', 0) as unknown as Cypress.Chainable<string>;
 }
 
 // The format the browser drew a photo in, 'avif' or 'webp': the ending of the address it chose.

@@ -1,9 +1,10 @@
 ---
 // One item as a flat game cartridge, in the colour of its place in its list. It has two faces. The A
 // side has the picture, the title, which is the card's one link, and the facts. The B side has the
-// body, under a copy of the title and over a copy of the facts, both hidden from assistive
-// technology, so that a screen reader reads picture, title, facts and body once each, whichever side
-// is showing. One with no picture has one face, with title, body and facts, and never turns over.
+// body where the picture was, over a copy of the title and a copy of the facts, both hidden from
+// assistive technology, so that a screen reader reads picture, title, facts and body once each,
+// whichever side is showing. One with no picture has one face, with title, body and facts, and never
+// turns over.
 // Without an address it is a picture of a cartridge, for a caller that hides it from assistive
 // technology: no heading, no link and nothing that takes the focus.
 // src/styles/cartridge.css draws it, and src/styles/deck.css turns it over in a deck.
@@ -17,7 +18,8 @@ interface Props {
   title: string;
   /** The colour of the item's place in its own list. */
   hue: CartHue;
-  emblem?: CartEmblem | undefined;
+  /** What kind of thing the item is (src/lib/cartridge.ts). */
+  emblem: CartEmblem;
   /** The A side alone: nothing of the body is rendered, also when a body is given. */
   front?: boolean;
   /** The plain fact, on the left. */
@@ -60,12 +62,12 @@ const Root = linked ? 'article' : 'div';
     <div class="cart-face cart-b">
       <CartTop emblem={emblem} />
       <div class="cart-label">
-        <span class="title cart-title-copy" aria-hidden="true">
-          {title}
-        </span>
         <div class="cart-body">
           <slot />
         </div>
+        <span class="title cart-title-copy" aria-hidden="true">
+          {title}
+        </span>
         <CartFacts kind={kind} badge={badge} copy />
       </div>
       <div class="cart-pins" aria-hidden="true"></div>

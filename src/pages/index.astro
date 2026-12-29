@@ -44,6 +44,7 @@ const newest = (await loadPhotoManifest({ dev: import.meta.env.DEV })).albums[0]
           <Cartridge
             href={productHref(id)}
             hue={hue}
+            emblem="window"
             title={data.name}
             kind={data.kind}
             badge={productSourceLabel(data.repo)}
@@ -67,6 +68,7 @@ const newest = (await loadPhotoManifest({ dev: import.meta.env.DEV })).albums[0]
           <Cartridge
             href={item.href}
             hue={hue}
+            emblem="code"
             title={item.name}
             kind={item.kind}
             badge={item.badge}

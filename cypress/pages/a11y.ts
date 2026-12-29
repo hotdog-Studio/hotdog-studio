@@ -118,6 +118,39 @@ export function violations(audit: Audit): Cypress.Chainable<string> {
   return audited(audit).its('said', { log: false });
 }
 
+// What axe made of the colour contrast of the description on the front card of each deck, in the
+// deck's own layout: 'passes' and what it took to be behind the words, beside what the label that the
+// panel lies on is painted.
+export function frontDescriptions(): Cypress.Chainable<
+  { said: string; behind: string; label: string }[]
+> {
+  const painted = (colour: string): string =>
+    `#${(colour.match(/\d+/g) ?? [])
+      .slice(0, 3)
+      .map((part) => Number(part).toString(16).padStart(2, '0'))
+      .join('')}`;
+  return look().then((found) =>
+    cy.document({ log: false }).then((page) =>
+      [...page.querySelectorAll('[data-deck-card][data-pos="0"] .summary')].map((words) => {
+        const label = words.closest('.cart-label');
+        if (!label || !page.defaultView) throw new Error('A front card has no label');
+        const under = { label: painted(page.defaultView.getComputedStyle(label).backgroundColor) };
+        for (const said of ['passes', 'violations', 'incomplete'] as const) {
+          const node = found[said]
+            .filter(({ id }) => id === 'color-contrast')
+            .flatMap(({ nodes }) => nodes)
+            .find(({ element }) => element === words);
+          if (node) {
+            const data = node.any[0]?.data as { bgColor?: string } | undefined;
+            return { said, behind: data?.bgColor ?? '', ...under };
+          }
+        }
+        return { said: 'not looked at', behind: '', ...under };
+      }),
+    ),
+  );
+}
+
 // How many checks judge() set aside in an audit of the page as it stands.
 export function setAside(audit: Audit): Cypress.Chainable<number> {
   return audited(audit).its('setAside', { log: false });

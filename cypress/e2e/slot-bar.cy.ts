@@ -4,6 +4,7 @@ import * as homeActions from '../actions/home';
 import * as notFoundActions from '../actions/not-found';
 import * as siteActions from '../actions/site';
 import * as slotBarActions from '../actions/slot-bar';
+import * as albumPage from '../pages/album';
 import * as deckPage from '../pages/deck';
 import * as lightboxPage from '../pages/lightbox';
 import * as servedPage from '../pages/served';
@@ -13,6 +14,16 @@ import * as slotBarPage from '../pages/slot-bar';
 const OFF = 'rgb(92, 92, 92)';
 const ON = 'rgb(242, 194, 48)';
 const MISSING = '/no-such-page';
+
+// How wide a picture says it is drawn: on a card of the home page, in the slot, and in a grid of
+// photos.
+const ON_A_CARD = '(min-width: 62rem) 30vw, (min-width: 40rem) 45vw, 100vw';
+const IN_THE_SLOT = '10.5rem';
+const IN_A_GRID = '(min-width: 62rem) 25vw, (min-width: 34rem) 50vw, 100vw';
+
+// The stylesheet's numbers: how much of the cartridge stands above the bar, its top band of 46px made
+// smaller, by less where the window is narrow.
+const bandAt = (width: number): number => 46 * (width < 704 ? 0.6 : 0.4565);
 
 // The pages with no cartridge of their own.
 const EMPTY = ['/', '/products', '/side-projects', '/photos', '/about', '/quality', MISSING];
@@ -24,36 +35,36 @@ const ITEMS = [
     title: 'Fixture app',
     kind: 'Fixture desktop app',
     badge: 'Open source',
-    emblem: 'chip',
+    emblem: 'window',
     hue: '2',
-    pictured: true,
+    sizes: [IN_THE_SLOT],
   },
   {
     path: '/side-projects/fixture-script',
     title: 'Fixture script',
     kind: 'Fixture script',
     badge: 'Public source',
-    emblem: 'chip',
+    emblem: 'code',
     hue: '2',
-    pictured: true,
+    sizes: [IN_THE_SLOT],
   },
   {
     path: '/side-projects/fixture-private',
     title: 'Fixture private study',
     kind: '',
     badge: 'Private',
-    emblem: 'chip',
+    emblem: 'code',
     hue: '3',
-    pictured: false,
+    sizes: [],
   },
   {
     path: '/side-projects/fixture-gadget',
     title: 'Fixture gadget',
     kind: 'Fixture hardware project',
     badge: 'Private source',
-    emblem: 'chip',
+    emblem: 'code',
     hue: '1',
-    pictured: false,
+    sizes: [],
   },
   {
     path: '/photos/album-older',
@@ -62,9 +73,9 @@ const ITEMS = [
     badge: '2 photos',
     emblem: 'camera',
     hue: '2',
-    pictured: true,
+    sizes: [IN_A_GRID],
   },
-] as const;
+];
 
 function open(path: string): void {
   if (path === MISSING) notFoundActions.visitMissing(path);
@@ -92,14 +103,15 @@ describe('The bar at the bottom of the page', () => {
     });
   }
 
-  for (const { path, pictured, ...facts } of ITEMS) {
+  for (const { path, sizes, ...facts } of ITEMS) {
     it(`has the cartridge of ${facts.title} in the slot on its page`, () => {
       siteActions.visit(path);
       slotBarPage.plugged().should('eq', true);
       slotBarPage.inTheSlot().should((shown) => {
-        const { picture, ...rest } = shown;
+        const { picture, sizes: said, ...rest } = shown;
         expect(rest).to.deep.equal(facts);
-        expect(picture !== '', 'has a picture').to.equal(pictured);
+        expect(said).to.deep.equal(sizes);
+        expect(picture !== '', 'has a picture').to.equal(sizes.length > 0);
       });
       slotBarPage.slotFaces().should('have.length', 1);
     });
@@ -112,10 +124,12 @@ describe('The bar at the bottom of the page', () => {
     ] as const) {
       homeActions.visit();
       deckPage.controls(deck).should('be.visible');
-      slotBarPage.onTheHomePage(deck, name).then((card) => {
+      slotBarPage.onTheHomePage(deck, name).then(({ sizes: onACard, ...card }) => {
         expect(card.picture).not.to.equal('');
+        expect(onACard).to.deep.equal([ON_A_CARD]);
         siteActions.visit(path);
-        slotBarPage.inTheSlot().should('deep.equal', card);
+        // The same cartridge and the same files, said to be drawn at the slot's width.
+        slotBarPage.inTheSlot().should('deep.equal', { ...card, sizes: [IN_THE_SLOT] });
       });
     }
   });
@@ -129,6 +143,13 @@ describe('The bar at the bottom of the page', () => {
       .and('have.css', 'aspect-ratio', '16 / 10');
   });
 
+  it('asks for an album’s cover as the album’s own grid does, so it costs no file of its own', () => {
+    siteActions.visit('/photos/album-older');
+    albumPage.photoRequest('Fixture: older photo two').then((inTheGrid) => {
+      slotBarPage.slotPictureRequest().should('eq', inTheGrid);
+    });
+  });
+
   // The stylesheet's own animations, held at each end in turn: nothing here waits for them.
   it('lets the cartridge into the slot as the page loads, and lights the light as it arrives', () => {
     siteActions.visit('/products/fixture-app');
@@ -140,8 +161,7 @@ describe('The bar at the bottom of the page', () => {
     });
     slotBarActions.finishWayIn();
     sitePage.viewportSize().then(({ width }) => {
-      // The top band of the cartridge as it is drawn: smaller by less where the window is narrow.
-      const band = 46 * (width < 704 ? 0.6 : 0.4565);
+      const band = bandAt(width);
       slotBarPage.wayIn().should(({ barTop, cartTop, cartFoot, light }) => {
         expect(barTop - cartTop, 'of the cartridge above the bar').to.be.closeTo(band, 0.5);
         expect(cartFoot).to.be.greaterThan(barTop);
@@ -158,12 +178,15 @@ describe('The bar at the bottom of the page', () => {
       chromeActions.showIn('light');
       siteActions.visit('/products/fixture-app');
       slotBarPage.animationNames().should('deep.equal', []);
-      slotBarPage.wayIn().should(({ barTop, cartTop, cartFoot, light }) => {
-        expect(barTop - cartTop)
-          .to.be.greaterThan(0)
-          .and.lessThan(30);
-        expect(cartFoot).to.be.greaterThan(barTop);
-        expect(light).to.equal(ON);
+      sitePage.viewportSize().then(({ width }) => {
+        slotBarPage.wayIn().should(({ barTop, cartTop, cartFoot, light }) => {
+          expect(barTop - cartTop, 'of the cartridge above the bar').to.be.closeTo(
+            bandAt(width),
+            0.5,
+          );
+          expect(cartFoot).to.be.greaterThan(barTop);
+          expect(light).to.equal(ON);
+        });
       });
     });
   });

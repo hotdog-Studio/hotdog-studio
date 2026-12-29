@@ -78,6 +78,29 @@
   fill: var(--cart-pin-line);
 }
 
+.emblem-bar {
+  fill: var(--cart-pin-line);
+}
+
+.emblem-key {
+  fill: var(--cart-pin);
+}
+
+.emblem-text {
+  fill: none;
+  stroke: var(--cart-pin-line);
+  stroke-width: 1.75;
+  stroke-linecap: round;
+}
+
+.emblem-mark {
+  fill: none;
+  stroke: var(--cart-pin-mark);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
 .cart-label {
   display: flex;
   flex: 1;
@@ -120,8 +143,11 @@
   text-wrap: balance;
 }
 
+/* The B side's copy of the title is set as the heading is, so that its lines break as the heading's do. */
 .cart-title-copy {
   font-weight: 600;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
 }
 
 .cart-body {
