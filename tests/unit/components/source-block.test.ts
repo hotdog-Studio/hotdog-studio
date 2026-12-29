@@ -55,8 +55,7 @@ describe('SourceBlock', () => {
     ]);
   });
 
-  // Another server draws it: the page must not wait for one, and must not move when it comes. The
-  // picture is laid out at four fifths of its size, which the stylesheet draws it back up from.
+  // Another server draws it: the page must not wait for one, and must not move when it comes.
   it('loads each badge lazily, into a place of its own width that is known before it comes', async () => {
     const source = await renderSource({
       source: 'public',
@@ -69,8 +68,8 @@ describe('SourceBlock', () => {
       img.getAttribute('height'),
     ]);
     expect(places).toEqual([
-      ['lazy', '72', '16'],
-      ['lazy', '104', '16'],
+      ['lazy', '90', '20'],
+      ['lazy', '130', '20'],
     ]);
   });
 

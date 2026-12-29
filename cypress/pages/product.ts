@@ -111,12 +111,31 @@ export function badgeSettled(name: string): Cypress.Chainable<boolean> {
   return sourceImage(name).its('0.complete');
 }
 
-// Where a badge is drawn, and where what follows the source panel starts: what would move if a badge
-// took another place than the one held for it.
-export function badgePlace(name: string): Cypress.Chainable<{ badge: read.Box; below: number }> {
+// The box of a badge's picture, the link round it, which is the place held for the badge, and where
+// what follows the source panel starts: what would move if a badge took another place.
+export function badgePlace(
+  name: string,
+): Cypress.Chainable<{ badge: read.Box; link: read.Box; below: number }> {
   return sourceImage(name).then(($badge) =>
-    moreProducts().then(($below) => ({ badge: read.box($badge), below: read.box($below).y })),
+    moreProducts().then(($below) => ({
+      badge: read.box($badge),
+      link: read.box($badge.closest('a')),
+      below: read.box($below).y,
+    })),
   );
+}
+
+// Whether a pointer finds a badge's link in the middle of its place, and whether it does just under
+// the link, where the rest of the picture's box lies, cut off. The badge has to be in view.
+export function badgeReach(name: string): Cypress.Chainable<{ inPlace: boolean; under: boolean }> {
+  return sourceImage(name).then(($badge) => {
+    const link = $badge[0]?.closest('a');
+    if (!link) throw new Error('the badge has no link');
+    const { x, y, width, height, bottom } = link.getBoundingClientRect();
+    const finds = (at: number) =>
+      link.contains(link.ownerDocument.elementFromPoint(x + width / 2, at));
+    return { inPlace: finds(y + height / 2), under: finds(bottom + 8) };
+  });
 }
 
 // The source panel's row of links: where the repository's link, a badge's link and the badge's
@@ -133,10 +152,10 @@ export function badgeRow(
   );
 }
 
-// A badge's alternative text as the browser would set it where the picture is. As drawn, in pixels:
-// the size of its type, how wide the text is on one line, and how tall that line is. As laid out,
-// which is what WebKit judges by: the height of the box, and of the letters' own line. And whether
-// the text may break.
+// A badge's alternative text as the browser would set it where the picture is, in pixels: the size
+// of its type, how wide the text is on one line, how tall that line is, and how tall the letters' own
+// line is. Also the height of the picture's box, which is what WebKit judges by, and whether the text
+// may break.
 export function badgeText(name: string): Cypress.Chainable<{
   size: number;
   width: number;
@@ -154,12 +173,10 @@ export function badgeText(name: string): Cypress.Chainable<{
     const style = view.getComputedStyle(badge);
     pen.font = `${style.fontStyle} ${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
     const set = pen.measureText(badge.alt);
-    // More than 1 for a picture that is laid out small and drawn larger.
-    const scale = badge.getBoundingClientRect().height / badge.offsetHeight;
     return {
-      size: Number.parseFloat(style.fontSize) * scale,
-      width: set.width * scale,
-      lineHeight: Number.parseFloat(style.lineHeight) * scale,
+      size: Number.parseFloat(style.fontSize),
+      width: set.width,
+      lineHeight: Number.parseFloat(style.lineHeight),
       wraps: style.whiteSpace !== 'nowrap',
       room: badge.clientHeight,
       fontHeight: set.fontBoundingBoxAscent + set.fontBoundingBoxDescent,

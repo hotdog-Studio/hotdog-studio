@@ -34,7 +34,7 @@ const isSanitized = source === 'sanitized';
         <>
           {' '}
           <a class="badge" href={href}>
-            <img src={src} alt={label} width={(width * 4) / 5} height="16" loading="lazy" />
+            <img src={src} alt={label} width={width} height="20" loading="lazy" />
           </a>
         </>
       ))}
@@ -73,41 +73,36 @@ const isSanitized = source === 'sanitized';
     font-weight: 600;
   }
 
-  /*
-   * A badge's link is as wide as its picture and 20px tall. The picture is laid out at four fifths
-   * of that (see img, below), so a column a quarter as wide again beside it makes up the width.
-   * The padding lifts each 20px badge to a 24px target (WCAG 2.5.8).
-   */
+  /* A badge's link is as wide as its picture and 20px tall; the padding makes that a 24px target
+     (WCAG 2.5.8). */
   .badge {
-    display: grid;
-    grid-template-columns: 4fr 1fr;
-    grid-template-rows: 20px;
     padding-block: 0.125rem;
   }
 
   /*
    * Another server draws the badge, so the page does not wait for it (loading="lazy"), and its place
-   * is held from the start: the width its content gives, which the width attribute holds four fifths
-   * of, by 20px. Nothing moves when a badge comes, and one that never does leaves its alternative
-   * text there, on one line.
+   * is held from the start: the width its content gives, by 20px, the height of a badge. Nothing
+   * moves when a badge comes, and one that never does leaves its alternative text there, on one line.
    *
-   * The picture is laid out at four fifths of that place and drawn at five quarters of that. WebKit
-   * writes a failed picture's text only in a box of 16px or less: in a taller one its mark for a
-   * broken picture fits, and that is all it shows. As drawn, a badge has its own size (one wider
-   * than its place is shrunk) and the text is 11px.
+   * The picture's box is three times as tall as the place. WebKit writes a failed picture's text
+   * only above its mark for a broken picture, where there is room for a line: in a box 20px tall
+   * there is none, and the mark is all it shows. The margin takes back the 40px that are over, so
+   * they hold no space, and the clip cuts them off: the mark goes, and nothing under the link can be
+   * pressed as if it were the link. A badge is drawn at the top left at its own size, so it is what
+   * a plain picture draws; one wider than its place is shrunk, and one taller than 20px would be cut.
    */
   img {
     display: block;
     max-inline-size: none;
-    block-size: 16px;
-    transform: scale(1.25);
-    transform-origin: left top;
+    block-size: 60px;
+    margin-block-end: -40px;
+    clip-path: inset(0 0 40px);
     object-fit: scale-down;
-    object-position: left;
+    object-position: left top;
     overflow: hidden;
-    font-size: 8.8px;
+    font-size: 11px;
     font-weight: 400;
-    line-height: 16px;
+    line-height: 20px;
     white-space: nowrap;
   }
 </style>

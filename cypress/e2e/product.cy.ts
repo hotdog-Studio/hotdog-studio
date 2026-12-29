@@ -95,17 +95,21 @@ describe('Product', () => {
       productPage.badgeSettled('release').should('eq', true);
       productPage.badgeNaturalWidth('release').should('eq', 0);
       productPage.badgePlace('release').should('deep.equal', held);
+      // The place is the link: 20 pixels of badge, and 2 above and below to be pressed.
+      expect(held.link.height, 'the link').to.be.closeTo(24, 0.5);
       productPage.badgeText('release').should((text) => {
-        // Readable: the type is no smaller than 11 pixels as drawn, give or take a rounding.
-        expect(text.size, 'the type').to.be.at.least(10.99);
+        // Readable: the type is no smaller than 11 pixels.
+        expect(text.size, 'the type').to.be.at.least(11);
         expect(text.wraps, 'may wrap').to.equal(false);
-        expect(text.lineHeight, 'the line').to.be.at.most(held.badge.height);
+        expect(text.lineHeight, 'the line').to.be.at.most(20);
         // Room beside the text for the mark a browser draws for a picture that failed.
-        expect(text.width + 24, 'the text').to.be.at.most(held.badge.width);
-        // WebKit draws a failed picture's text only where its mark does not fit, which is a box of
-        // 16 pixels or less on any screen, and only where a line of the text then does fit.
-        expect(text.room, 'the box WebKit sees').to.be.at.most(16);
-        expect(text.fontHeight + 2, 'the line WebKit sets').to.be.at.most(text.room);
+        expect(text.width + 24, 'the text').to.be.at.most(held.link.width);
+        // WebKit writes a failed picture's text only above its mark, which it draws in the middle
+        // of the box, 16 pixels tall in a border of 1. A line has to fit above it, and the mark has
+        // to begin under the 20 pixels that are shown.
+        const above = (text.room - 18) / 2;
+        expect(above, 'room for the line above the mark').to.be.at.least(text.fontHeight);
+        expect(above, 'the mark, under the cut').to.be.at.least(20);
       });
     });
   });
@@ -113,7 +117,8 @@ describe('Product', () => {
   // The place is the badge's own width, 100 pixels for this one, so on a phone there is room for it
   // beside the repository link, and what a finger or the keyboard finds there is the badge.
   it('on a phone a badge stays beside the repository link, and its link is as wide as the badge', () => {
-    siteActions.resizeTo(390, 844);
+    // A phone's width, and tall enough to have the badge in view, to try what a pointer finds there.
+    siteActions.resizeTo(390, 8000);
     productActions.visit('fixture-app');
     productPage.badgeRow('release').should(({ repository, link, picture }) => {
       expect(link.y + link.height / 2, 'on the line of the repository link').to.be.closeTo(
@@ -122,8 +127,14 @@ describe('Product', () => {
       );
       expect(link.x, 'after it').to.be.greaterThan(repository.x + repository.width);
       expect(link.width, 'the link').to.be.closeTo(100, 0.5);
+      expect(link.height, 'a target tall enough to press').to.be.closeTo(24, 0.5);
       expect(picture.width, 'the picture').to.be.closeTo(100, 0.5);
     });
+    // The link goes by the badge's text, and ends where its place does.
+    productPage
+      .sourceLink('release')
+      .should('have.attr', 'href', 'https://github.com/example/fixture-app/releases/latest');
+    productPage.badgeReach('release').should('deep.equal', { inPlace: true, under: false });
   });
 
   it('without a repository: says the source is private and links no repository anywhere', () => {

@@ -13,7 +13,7 @@ links:
     href: https://github.com/hotdog-Studio/cliScrollMenu/wiki
 stack: [PowerShell, 'C#', Pester, Jenkins]
 badges:
-  - label: PowerShell Gallery version
+  - label: PowerShell Gallery
     src: https://img.shields.io/powershellgallery/v/CliScrollMenu
     href: https://www.powershellgallery.com/packages/CliScrollMenu
     width: 160
