@@ -56,6 +56,12 @@ const hundredth = (value: number): number => Math.round(value * 100) / 100;
 // A size to a tenth of a pixel: browsers differ by less than that on a fluid one.
 const tenth = (value: number): number => Math.round(value * 10) / 10;
 
+// An element that is not drawn, as the copy of a title on a cartridge's back face is not, may give
+// its line height as the bare number, which is the share already.
+function lineShare(lineHeight: string, size: number): number {
+  return share(lineHeight.endsWith('px') ? parseFloat(lineHeight) / size : parseFloat(lineHeight));
+}
+
 const words = (element: Element): string =>
   (element.textContent ?? '').replace(/\s+/g, ' ').trim().slice(0, 40);
 
@@ -71,7 +77,7 @@ export function settings(): Cypress.Chainable<Setting[]> {
         text: words(element),
         size: tenth(size),
         weight: Number(style.fontWeight),
-        lineHeight: share(parseFloat(style.lineHeight) / size),
+        lineHeight: lineShare(style.lineHeight, size),
         spacing: share((parseFloat(style.letterSpacing) || 0) / size),
         wrap: style.getPropertyValue('text-wrap-style') || style.getPropertyValue('text-wrap'),
         colour: style.color,

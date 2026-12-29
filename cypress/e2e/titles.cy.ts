@@ -70,11 +70,20 @@ function visit(path: string): void {
   else siteActions.visit(path);
 }
 
+// A browser rounds a length to a unit of its own, so a share worked out from it may be out by a
+// thousandth or two, the more for a title drawn small, as the slot's cartridge is. No two roles are
+// closer than five thousandths.
+const NEAR = 0.0025;
+
 // What of `one` is not as its role asks, a line for each.
 function notAsSet(one: titlesPage.Setting): string[] {
   return Object.entries(SET[one.role]).flatMap(([what, asked]) => {
     const has = one[what as keyof titlesPage.Setting];
-    return has === asked ? [] : [`${one.role} "${one.text}": ${what} ${has}, not ${asked}`];
+    const same =
+      typeof has === 'number' && typeof asked === 'number'
+        ? Math.abs(has - asked) < NEAR
+        : has === asked;
+    return same ? [] : [`${one.role} "${one.text}": ${what} ${has}, not ${asked}`];
   });
 }
 
