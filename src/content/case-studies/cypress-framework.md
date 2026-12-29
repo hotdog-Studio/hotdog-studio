@@ -10,7 +10,7 @@ order: 4
 cover: ./cypress-framework/cover.png
 ---
 
-[Reel Raffle](https://reelraffle.org) is my web app for film clubs, built with Next.js. Its repository is private, so this page describes its browser tests instead of linking to them: what they cover, how they are put together, what I changed as they grew, and what is still wrong. Every figure here is from the repository as it stood on 10 November 2026.
+[Reel Raffle](https://reelraffle.org) is my web app for film clubs, built with Next.js. Its repository is private, so this page describes its browser tests instead of linking to them: what they cover, how they are put together, what I changed as they grew, and what is still wrong. Every figure here is from the repository as it stood on 10 November 2026. Much of the Cypress code was written with an AI assistant, and [the last section](#how-it-was-written) says how much.
 
 ## What it tests
 
@@ -38,7 +38,7 @@ it('REQ-LG-02: has a login form', () => {
 
 Almost every end-to-end test's title starts with a requirement id, and a requirements file lists them all. The title is the requirement.
 
-Each run builds its own world. Testcontainers starts PostgreSQL, Redis, a mail catcher, nginx and two copies of the app's image on a private network. It waits until both copies answer through nginx, and removes everything afterwards. So the tests run against the image that ships. A test checks more than the page: it reads the saved row back, and where the app sends an email it fetches that email from the mail catcher.
+Each run builds its own world. Testcontainers starts PostgreSQL, Redis, a mail catcher, nginx and two copies of the app's image on a private network. It waits until both copies answer through nginx, and removes everything afterwards. So the tests run against the image that ships. A test checks more than the page: it also checks what was saved, and where the app sends an email it reads that email in the mail catcher.
 
 ## What I changed, and why
 
@@ -68,7 +68,7 @@ In the same month I added component tests, and there were 62 spec files of them 
 
 ### Test data without the wait
 
-At the end of June 2026 the tests began to set up their data through the Node side: a spec asks for a row to be made, or for one to be read back. At first each request started a new process. With about 15 requests in a spec file, the first test in every file took about 90 seconds. One long-lived worker for the whole run, which started in two or three seconds, removed that wait.
+At the end of June 2026 the tests began to set up their data through the Node side: a spec asks for data to be made, or to be read back. At first each request started a new process. With about 15 requests in a spec file, the first test in every file took about 90 seconds. One long-lived worker for the whole run, which started in two or three seconds, removed that wait.
 
 By September 2026 the worker had become slow to start. After a timeout I could not explain, I added timing to it and found a start-up of 56 seconds against a limit of 60. It was being compiled file by file as it started. It is now bundled once when the configuration loads, and starts in one or two seconds.
 
@@ -88,11 +88,11 @@ In July 2026 about 59 tests took around 48 seconds each, while tests of the same
 
 In August 2026 several tests failed now and then in the same way, and passed when they were tried again. A local run had four of them fail and then pass, and its report said there were no failures.
 
-I added a diagnostic lane that the normal run never includes. It has no retries. It repeats one action many times, and each time it records what the server answered and what the page showed. The server's answer was right every time. The page was dropping a correct refresh, in about 5% of the actions measured over three runs. A visitor would have met that fault too, so the fix went into the app and not into the tests. The first diagnostic run after the fix was clean 20 times out of 20.
+I added a diagnostic lane that the normal run never includes. It has no retries. It repeats one action many times, and each time it records what the server answered and what the page showed. The server's answer was right every time. The page was dropping a correct refresh, in about 5% of the actions measured over three runs. A visitor would have met that fault too, so the fix went into the app and not into the tests. The first diagnostic run after the fix was clean 20 times out of 20, which at that rate is a good sign and not a proof.
 
 ### Test data that failed by chance
 
-Two faults came from random test data. A generated value sometimes broke one of the app's own validation rules, about one run in ten, and the generator now always includes the character that the rule asks for. The other was the ids, which are under the hacks.
+One fault came from random test data. A generated value sometimes broke one of the app's own validation rules, about one run in ten. The generator now always produces a valid one.
 
 ### Fixed film data
 
@@ -121,15 +121,11 @@ export const beHydrated = ($el: JQuery<HTMLElement>) => {
 
 Chromium cuts the timers of a page it thinks is in the background to about one a second, and Cypress runs on timers. I measured a 300 ms wait taking 1,935 ms while the machine sat at 14% CPU. The switches that turn this off did nothing when passed the documented way, because Cypress drops launch arguments for Electron with only a warning. They now arrive in an environment variable that Cypress reads as it starts, set by the script that launches each lane. Run Cypress without that script and it warns that the protection is off.
 
-### The one sleep I could not remove
+### A sleep I could not remove
 
 The editor is built on Slate, which notices a selection made by a test only through a handler throttled to 100 ms. Where the selection holds text, the test waits until the editor reports that text. A bare caret holds none. Two attempts at an assertion failed. The first waited for a change that never comes when the caret is already in place. The second compared the editor's selection with the browser's, which often disagree, and it caused 23 of the 24 failures in a full run. Both are written up in the helper so that nobody tries them a third time, and the helper sleeps for 300 ms, three times the throttle.
 
 The selections themselves are built in code and announced with a `selectionchange` event, because typed shortcuts did not select reliably. So these tests do not prove that a person can select text with a mouse.
-
-### Ids that cannot spell a swear word
-
-The tests name their fixtures with random ids. About once in 500, an id tripped the app's own filter for offensive usernames, and the fixture failed. Ids now come from a narrower alphabet, and a unit test pins it.
 
 ### Retries
 
@@ -163,7 +159,7 @@ The last row's 63 is the 62 that the pipeline runs and the diagnostic one. About
 As of 10 November 2026:
 
 - Retries have only ever gone up. The editor lane still allows three.
-- The end-to-end tests run at one desktop window size. A fault on a phone is found by my using a phone.
+- The end-to-end tests run at one desktop window size. A fault on a phone is found only by using one.
 - The lanes run one after another, and the whole pipeline takes about an hour.
 - A timeout I marked as temporary in July 2026 is still there.
 - The docs promise more than the code keeps. They say every test has a requirement id, and most component tests use another scheme. They say specs never use raw selectors, and 32 of the 63 end-to-end spec files do.
@@ -171,4 +167,4 @@ As of 10 November 2026:
 
 ## How it was written
 
-Cypress came into the repository in June 2025, and the first real specs date from August 2025. Since June 2026 most of the work has been done with Claude Code, Anthropic's coding assistant, working under my direction: on 10 November 2026, 235 of the 354 commits that touch the Cypress folder carried its co-author line. Where a commit says so, the assistant wrote the specs without running them, and I ran them.
+Cypress came into the repository in June 2025, and the first real specs date from August 2025. Since June 2026 most of the work has been done with Claude Code, Anthropic's coding assistant, working under my direction: on 10 November 2026, 235 of the 354 commits that touch the Cypress folder carried its co-author line. Some of those commits say that the assistant wrote the specs without running them; I ran those myself.
