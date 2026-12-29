@@ -204,6 +204,14 @@ describe("Leaving an entry's page", () => {
     sitePage.address().should('eq', '/photos');
   });
 
+  it('leaves a page shown again as it is in a browser that cannot say which animations play', () => {
+    openAndSettle(PRODUCT);
+    plugInActions.forgetGetAnimations();
+    plugInActions.tellShownAgain();
+    slotBarPage.plugged().should('eq', true);
+    plugInPage.seen().its('name').should('eq', 'main-comes-in');
+  });
+
   // Only Chrome can be asked for reduced motion.
   describe('with reduced motion wanted', { browser: { family: 'chromium' } }, () => {
     afterEach(() => chromeActions.showAsUsual());

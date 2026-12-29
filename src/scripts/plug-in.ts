@@ -259,6 +259,8 @@ function putBack(): void {
 // The way in, played again as when the page loaded: the cartridge goes into the slot, the light
 // comes on, and what the page holds comes in after them.
 function comeInAgain(bar: HTMLElement): void {
+  // Where the animations cannot be asked for, nothing has left the page either: it stays as it is.
+  if (!canPlay(Element.prototype)) return;
   // Taken off and put back, with the styles read in between, an attribute starts its animations
   // afresh. getAnimations() reads them.
   bar.removeAttribute('data-plugged');

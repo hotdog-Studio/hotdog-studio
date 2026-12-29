@@ -140,6 +140,13 @@ export function finishEject(): void {
   });
 }
 
+/** The same word to the page, with nothing done about what it starts in answer. */
+export function tellShownAgain(): void {
+  cy.window().then((page) => {
+    page.dispatchEvent(new page.PageTransitionEvent('pageshow', { persisted: true }));
+  });
+}
+
 /**
  * The page is told that it is shown again from the back-forward cache, which no page inside a frame,
  * as these are, ever is. What starts in answer is stopped where it is, before a frame has passed.
