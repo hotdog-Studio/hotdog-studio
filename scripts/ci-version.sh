@@ -13,7 +13,7 @@
 #   any `feat:` / `feat(scope):`                       -> MINOR+1 .0
 #   anything else (fix, chore, docs, test, ci, ...)    -> PATCH+1
 # HEAD sitting exactly on the tag -> the next patch version, and never the tag's own: the photos are not in git,
-# so a new build of the same commit can hold other photos, and two builds never share a number.
+# so a new build of the same commit can hold other photos, and two releases never share a number.
 # Merge commits carry no type and are skipped. Output: `1.4.2` (no `v`).
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"

@@ -85,7 +85,7 @@ The job is a multibranch pipeline that scans the repository itself and checks it
 
 **A release.** Once the release image has passed its test, a build of `main` pushes the git tag `v<version>` (see [Versions](#versions)) and then the image to a private registry, as `<registry>/<repository>:<version>` and then as `:latest`. The tag goes first, because a number is used up only once its tag exists. Nothing is started on the build machine: the server that runs the site follows `:latest` by itself. A build of another branch releases nothing. A release that fails part of the way fails the build, and can leave a gap in the numbers.
 
-**The weekly run.** Once a week `main` is built to find links that have rotted. It checks and releases nothing. New photos do not touch git, so they go out with a build that is started by hand, which releases like any other.
+**The weekly run.** Once a week `main` is built to find links that have rotted. It checks and releases nothing, and its images are numbered `main-<n>`, as a branch's are, so it takes no name of a release. Jenkins folds builds that wait into one, so a run is the weekly one only where the timer is all that asked for it: one that a push or a person also asked for releases. New photos do not touch git, so they go out with a build that is started by hand, which releases like any other.
 
 The job has no parameters. Its settings are Jenkins globals, of which only the first is required. Where an optional one is missing, the step that needs it is skipped with a line in the log, or its default is used:
 

@@ -34,22 +34,27 @@
 // removes, by id, the containers on the build's own network, and nothing else: never a container by a name.
 // It prunes nothing.
 //
-// IMAGES: a build of main numbers its images by the version, and a build of another branch by
-// <branch>-<Jenkins' number>, so that it never takes a name of main's. Two branches whose names differ only in
-// a character that Docker does not take in a tag (feature/a and feature-a) can make the same one.
+// IMAGES: a build of main that is not the weekly one numbers its images by the version. The weekly run and a
+// build of another branch number theirs <branch>-<Jenkins' number>, as in main-12, so that neither takes a
+// name of a release. Two branches whose names differ only in a character that Docker does not take in a tag
+// (feature/a and feature-a) can make the same one.
 //
-// WHAT A BUILD OF MAIN LEAVES: the tag v<version> in the repository; <registry>/<repository>:<version> and
-// :latest in the registry; on the engine hotdog-studio:latest, so that the next build finds its layers, and
-// neither of the registry's two names; and in Jenkins the results of the last thirty builds and the reports of
-// the last five. hotdog-studio:<version> stays on the engine only where there is no registry to have it, after
-// a build of main that is not the weekly one with HOTDOG_STUDIO_REGISTRY unset, and nothing here removes it.
+// WHAT A RELEASE LEAVES: the tag v<version> in the repository; <registry>/<repository>:<version> and :latest
+// in the registry; on the engine hotdog-studio:latest, so that the next build finds its layers, and neither of
+// the registry's two names; and in Jenkins the results of the last thirty builds and the reports of the last
+// five. hotdog-studio:<version> stays on the engine only where there is no registry to have it, after a build
+// of main that is not the weekly one with HOTDOG_STUDIO_REGISTRY unset. Nothing is tagged in git then, so the
+// version does not advance and the next such build takes the name for its own image; and once a registry is
+// named, a build of that version removes the name.
 //
 // THE JOB: a multibranch pipeline that scans the repository itself, and checks it out over SSH. The repository
 // is public, so never build a pull request from a fork: in GitHub Branch Source, set the trust for pull
 // requests from forks to Nobody, or discover branches only. This file refuses one as well, but a pull request
 // can change this file, so the job's setting is the one that counts. Once a week main is built to find links
-// that have rotted: that run checks and releases nothing. Adding photos does not touch git, so new ones go out
-// with a build that is started by hand, which releases like any other.
+// that have rotted: that run checks and releases nothing. It is the weekly run only where the timer is all that
+// asked for it: Jenkins folds builds that wait into one, and one that a push or a person also asked for
+// releases. Adding photos does not touch git, so new ones go out with a build that is started by hand, which
+// releases like any other.
 //
 // Jenkins globals:
 //   HOTDOG_STUDIO_PHOTOS_DIR          the folder of photo originals, as a path on the Docker host. Required:
@@ -123,10 +128,14 @@ def notifyNtfy() {
 
 node {
     def main = (env.BRANCH_NAME == 'main')
-    def weekly = !currentBuild.getBuildCauses('hudson.triggers.TimerTrigger$TimerTriggerCause').isEmpty()
+    // The weekly run is one that the timer alone asked for. Jenkins folds builds that are waiting into one,
+    // which keeps the causes of them all, and one that a push or a person also asked for releases.
+    def timed = currentBuild.getBuildCauses('hudson.triggers.TimerTrigger$TimerTriggerCause').size()
+    def weekly = timed > 0 && timed == currentBuild.getBuildCauses().size()
     // Docker's own characters for a name and for a tag.
     def safe = { String text -> text.replaceAll(/[^A-Za-z0-9_.-]/, '-') }
-    // What the images are numbered by. On main the stage "Version" makes it the version.
+    // What the images are numbered by. The stage "Version" makes it the version for a build of main that is
+    // not the weekly one.
     def number = "${safe(env.BRANCH_NAME ?: 'branch')}-${env.BUILD_NUMBER}"
     def ci = "hotdog-studio-ci-${safe(env.BUILD_TAG)}".toLowerCase()
     // The release image as the registry names it, or nothing where no registry is named.
@@ -163,7 +172,8 @@ node {
                     error "scripts/ci-version.sh did not print a version: '${version}'"
                 }
                 currentBuild.displayName = "#${env.BUILD_NUMBER} v${version}"
-                if (main) {
+                // Not in the weekly run, which tags nothing: the next release has this same version.
+                if (main && !weekly) {
                     number = version
                 }
             }

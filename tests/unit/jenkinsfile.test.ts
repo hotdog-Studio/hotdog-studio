@@ -87,9 +87,16 @@ describe('the Jenkinsfile', () => {
       "pipelineTriggers(env.BRANCH_NAME == 'main' ? [cron('H 4 * * 1')] : [])",
     );
     expect(code.match(/\bcron\(/g)).toHaveLength(1);
-    expect(code).toContain(
-      "def weekly = !currentBuild.getBuildCauses('hudson.triggers.TimerTrigger$TimerTriggerCause').isEmpty()",
+  });
+
+  // Jenkins folds builds that are waiting into one, which then has the causes of them all.
+  it('calls a run the weekly one only where the timer is all that asked for it', () => {
+    inOrder(
+      code,
+      "def timed = currentBuild.getBuildCauses('hudson.triggers.TimerTrigger$TimerTriggerCause').size()",
+      'def weekly = timed > 0 && timed == currentBuild.getBuildCauses().size()',
     );
+    expect(code.match(/\bweekly = /g)).toHaveLength(1);
   });
 
   it("works out the version straight after the checkout, from tags that it fetches with the job's own credential", () => {
@@ -109,11 +116,12 @@ describe('the Jenkinsfile', () => {
     );
   });
 
-  it('numbers the images of main by the version, and those of another branch by the branch', () => {
+  // A weekly run tags nothing, so the next release has the version that it would have taken.
+  it('numbers by the version the images of a build of main that is not the weekly one, and others by the branch', () => {
     expect(code).toContain(
       'def number = "${safe(env.BRANCH_NAME ?: \'branch\')}-${env.BUILD_NUMBER}"',
     );
-    expect(stage('Version')).toMatch(/if \(main\) \{\s*number = version\s*\}/);
+    expect(stage('Version')).toMatch(/if \(main && !weekly\) \{\s*number = version\s*\}/);
     expect(code.match(/\bnumber = /g)).toHaveLength(2);
   });
 
