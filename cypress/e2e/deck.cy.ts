@@ -74,12 +74,15 @@ describe('Card decks', () => {
     deckPage.status(SIDE).should('eq', 'Card 7 of 7: Fixture script');
     sitePage.address().should('eq', '/');
     deckActions.clickCard(PRODUCTS, 'Fixture app');
+    // The cartridge goes to the slot first, and the link is followed from a timer, which is the test's.
+    clockActions.passTime(10_000);
     sitePage.address().should('eq', '/products/fixture-app');
   });
 
   it('leave a click that no pointer made to the link it is on, on a card behind too', () => {
     open();
     deckActions.activateLink(SIDE, LAST);
+    clockActions.passTime(10_000);
     sitePage.address().should('eq', '/side-projects/fixture-script');
   });
 
