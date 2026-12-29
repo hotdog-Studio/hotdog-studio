@@ -121,7 +121,8 @@ main:has([data-shelf-over]) {
 @media (width < 40rem) {
   .shelf-line {
     flex-wrap: wrap;
-    gap: 0.375rem 0.625rem;
+    /* What wraps under the heading stands half a rem under it. */
+    gap: 0.5rem 0.625rem;
   }
 
   .shelf-rule {
