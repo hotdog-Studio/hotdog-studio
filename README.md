@@ -530,7 +530,7 @@ A unit test (`tests/unit/ci-image.test.ts`) holds the Dockerfile to the versions
 
 ## Visual regression
 
-`npm run test:visual` compares 48 pictures of the fixture build with the ones that were kept. The pages are home, the products index, a product page, the side-projects index, a side-project page, a case study, the photos index, an album, the lightbox open, About, the 404 page and `/quality`, each at 1280 by 800 and at 390 by 844, in the light and the dark scheme, in Chrome. A picture is of the viewport: what is further down a page is not in it.
+`npm run test:visual` compares 64 pictures of the fixture build with the ones that were kept. The pages are home at each of the four places it comes to rest (the top and each shelf), the products index, a product page, the side-projects index, a side-project page and its foot, a case study, the photos index, an album, the lightbox open, About, the 404 page and `/quality`, each at 1280 by 800 and at 390 by 844, in the light and the dark scheme, in Chrome. A picture is of the viewport: what is further down a page is not in it.
 
 It runs in [the CI image](#the-ci-image) on any machine, so that a picture does not depend on the machine's own browser and fonts. It does depend on that machine's build of the image, and the baselines belong to the build they were made in. The command copies the checkout into the image, builds the fixtures there and takes the pictures there.
 

@@ -2,7 +2,11 @@
 // because the spec that takes them runs in the browser and can import nothing of Node's.
 
 export const PAGES = [
+  // The home page rests on one shelf at a time, so it is pictured at each of its stops.
   'home',
+  'home-built-and-shipped',
+  'home-side-projects',
+  'home-latest-photos',
   'products',
   'product',
   'side-projects',
