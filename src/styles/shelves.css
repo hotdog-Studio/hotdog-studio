@@ -276,8 +276,9 @@ html[data-swiped] :is([data-shelf-over], [data-shelf-tall])::after {
 
 /*
  * Row by row, a flick is held by the next title, by the end of the introduction and by that of a shelf
- * far too tall, unless the finger itself has gone past them. The stop at the title is a mark just above the shelf: were it the title line, Chrome would
- * take the page back to it from anywhere in the shelf where a part of the line is in view.
+ * far too tall, unless the finger itself has gone past them. The stop at the title is a mark just above
+ * the shelf: were it the title line, Chrome would take the page back to it from anywhere in the shelf
+ * where a part of the line is in view.
  */
 html[data-swiped='each'] [data-shelf]:not([data-shelf-under])::before {
   inset-block-start: -1px;
@@ -318,6 +319,15 @@ html[data-swiped='each'] [data-shelf]:not([data-shelf-under])::before {
         exit 0% exit 100%;
     }
 
+    /*
+     * Under a finger a stage comes up at its full strength, and only grows. A phone's tall window can
+     * have the first shelf's title in view at the top of the page and its stage not yet: on its way,
+     * and so faint, where nobody sees it.
+     */
+    html[data-swiped] .shelf-stage {
+      --comes-up-at: 1;
+    }
+
     html[data-paged] [data-shelf-over] {
       transform-origin: 50% 0;
       animation-name: shelf-out;
@@ -339,7 +349,7 @@ html[data-swiped='each'] [data-shelf]:not([data-shelf-under])::before {
 
 @keyframes shelf-in {
   from {
-    opacity: 0.45;
+    opacity: var(--comes-up-at, 0.45);
     scale: 0.92;
   }
 }

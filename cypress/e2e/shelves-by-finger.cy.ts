@@ -71,6 +71,19 @@ describe('A page of shelves under a finger', () => {
       sitePage.scrolled().should('equal', 0);
     });
 
+    // At the top of the page the first title is in view here and its stage is not yet. What reads the
+    // page without scrolling it, as Lighthouse does, judges the contrast of its words.
+    it('has a stage on its way up small, and at its full strength', () => {
+      open('/', 390, 844, {});
+      shelvesPage.root().should('have.attr', 'data-paged');
+      shelvesPage.swiped().should('equal', 'each');
+      sitePage.scrolled().should('equal', 0);
+      shelvesPage
+        .looks()
+        .its(1)
+        .should('match', /^1 0\.9\d*$/);
+    });
+
     it('goes a row for each flick on a list whose shelves are a little too tall', () => {
       open('/projects', 390, 663, PROJECTS);
       shelvesPage.root().should('not.have.attr', 'data-paged');
