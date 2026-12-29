@@ -76,6 +76,17 @@ export function makesItsTurn(deck: {
   return !deck.hovered && !deck.holdsFocus && !deck.reducedMotion;
 }
 
+/**
+ * Whether a cartridge is put on its new side at once, turn and faces, and not turned over to it: when
+ * it would turn right round (cardSpins), and when it is still `turning` over to the side of `before`
+ * and `after` has another. A turn cut short so could take it nearly the whole way round, and would
+ * change its faces at a time that is no longer when it passes the quarter. Where `after` has the same
+ * angle the turn that runs goes on to the same end, and is left to it.
+ */
+export function cardJumps(before: DeckPosition, after: DeckPosition, turning: boolean): boolean {
+  return cardSpins(before, after) || (turning && TURNED[before] !== TURNED[after]);
+}
+
 /** Which way a finished touch drag turns the deck: 1 (next) for a drag to the left, -1 for one to the right, 0 for none. */
 export function swipeTurn(dx: number, dy: number): -1 | 0 | 1 {
   const across = Math.abs(dx);

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   arrowTurn,
+  cardJumps,
   cardSpins,
   deckPosition,
   makesItsTurn,
@@ -75,6 +76,41 @@ describe('cardSpins', () => {
 
   it('covers every pair of positions', () => {
     expect([crossing.length, rest.length]).toEqual([12, 24]);
+  });
+});
+
+// A cartridge that is still turning over when its card is given another side is put on that side at
+// once: turned on from where it is, it could go nearly the whole way round, or change its faces at a
+// time that is no longer when it passes the quarter.
+describe('cardJumps', () => {
+  const ALL: DeckPosition[] = ['0', '1', '-1', '2', '-2', 'out'];
+  // Positions of one angle: a turn to one of these goes on to the same end as before.
+  const ONE_ANGLE: DeckPosition[][] = [['0'], ['-1', '-2'], ['1', '2', 'out']];
+  const pairs = ALL.flatMap((before) =>
+    ALL.map((after): [DeckPosition, DeckPosition] => [before, after]),
+  );
+  const sameAngle = ([before, after]: [DeckPosition, DeckPosition]): boolean =>
+    ONE_ANGLE.some((angle) => angle.includes(before) && angle.includes(after));
+  const another = pairs.filter((pair) => !sameAngle(pair));
+  const same = pairs.filter(sameAngle);
+
+  it.each(another)('is true from %s to %s of a cartridge still turning', (before, after) => {
+    expect(cardJumps(before, after, true)).toBe(true);
+  });
+
+  it.each(same)('is false from %s to %s, which leaves the turn to go on', (before, after) => {
+    expect(cardJumps(before, after, true)).toBe(false);
+  });
+
+  it.each(pairs)(
+    'says of a cartridge at rest what cardSpins says, from %s to %s',
+    (before, after) => {
+      expect(cardJumps(before, after, false)).toBe(cardSpins(before, after));
+    },
+  );
+
+  it('covers every pair of positions', () => {
+    expect([another.length, same.length]).toEqual([22, 14]);
   });
 });
 

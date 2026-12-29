@@ -140,6 +140,23 @@ export function swipeBack(deck: DeckName): void {
 }
 
 /**
+ * The home page with every transition of the decks held where it starts from the moment they go live,
+ * which is the deck's first turn by itself.
+ */
+export function visitHoldingTheFirstTurn(): void {
+  cy.visit('/', {
+    onBeforeLoad: (page) => {
+      new (page as Window & typeof globalThis).MutationObserver((changes) => {
+        for (const { target } of changes) {
+          const section = target as Element;
+          for (const animation of section.getAnimations({ subtree: true })) animation.pause();
+        }
+      }).observe(page.document, { subtree: true, attributeFilter: ['data-deck-live'] });
+    },
+  });
+}
+
+/**
  * From the next click on, every transition that a deck has on its way is held where it starts, to be
  * looked at: heard after the deck's own script has, in the same turn of the browser.
  */
@@ -163,6 +180,13 @@ export function showTheTurnAt(deck: DeckName, milliseconds: number): void {
     for (const animation of $deck[0]?.getAnimations({ subtree: true }) ?? []) {
       animation.currentTime = milliseconds;
     }
+  });
+}
+
+/** Brings everything that the deck has on its way to its end. */
+export function endTheTurn(deck: DeckName): void {
+  deckPage.deck(deck).then(($deck) => {
+    for (const animation of $deck[0]?.getAnimations({ subtree: true }) ?? []) animation.finish();
   });
 }
 

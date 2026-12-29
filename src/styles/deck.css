@@ -381,8 +381,9 @@
   }
 
   /* A card that crosses the deck does not turn over on its way (data-deck-jump, from the script): the
-     whole turn it would make ends where it began. Its way across is as long as ever. Its faces change at
-     once too, also where a turn that this one cuts short still had them to change. */
+     whole turn it would make ends where it began. Nor does one that is still turning over when it is
+     given another side: it is on that side at once. The way across is as long as ever. The faces change
+     at once too, also where a turn that this one cuts short still had them to change. */
   .deck-card[data-deck-jump] .cart {
     transition-duration: 0s, 650ms;
   }

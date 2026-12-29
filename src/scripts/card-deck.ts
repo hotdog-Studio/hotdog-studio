@@ -10,7 +10,7 @@
  */
 import {
   arrowTurn,
-  cardSpins,
+  cardJumps,
   deckPosition,
   makesItsTurn,
   oneTurnOnShelf,
@@ -27,6 +27,14 @@ import type { ShelfChange } from '../lib/shelves';
 function goLive(deck: HTMLElement): void {
   void deck.offsetWidth;
   deck.toggleAttribute('data-deck-live', true);
+}
+
+// Whether a card's cartridge is still on its way to the side that the card's position gives it.
+function stillTurning(card: HTMLElement): boolean {
+  const moving = card.querySelector('.cart')?.getAnimations() ?? [];
+  return moving.some(
+    (animation) => animation instanceof CSSTransition && animation.transitionProperty === 'rotate',
+  );
 }
 
 // A browser scrolls to what takes the focus where that is at the time, and the card of what now has
@@ -67,11 +75,14 @@ function enhance(deck: HTMLElement): void {
 
   const turnTo = (index: number): void => {
     front = index;
+    // All are asked first: an answer works out the page's styles, which should be those from before
+    // the turn.
+    const turning = cards.map(stillTurning);
     cards.forEach((card, at) => {
       const before = card.dataset.pos as DeckPosition;
       const position = deckPosition(at, front, cards.length);
-      // A card that crosses the deck has its turn-over given no time (styles/deck.css).
-      card.toggleAttribute('data-deck-jump', cardSpins(before, position));
+      // A card that must not turn over on its way has the turn given no time (styles/deck.css).
+      card.toggleAttribute('data-deck-jump', cardJumps(before, position, turning[at] === true));
       card.dataset.pos = position;
       const backdrop = backdrops[at];
       if (backdrop) backdrop.dataset.pos = position;

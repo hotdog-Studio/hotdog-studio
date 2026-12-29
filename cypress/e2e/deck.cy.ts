@@ -510,6 +510,91 @@ describe('Card decks', () => {
       }
     });
 
+    // A cartridge that is still turning over when its card is given another side. The fixture's cards
+    // with two faces are the first, the fourth and the last.
+    function expectNoFaceBackwards(): void {
+      for (const moment of MOMENTS) {
+        deckActions.showTheTurnAt(SIDE, moment);
+        deckPage.readingBackwards(SIDE).should('deep.equal', []);
+      }
+    }
+
+    function expectAtRest(faces: string[]): void {
+      deckActions.endTheTurn(SIDE);
+      deckPage.faces(SIDE).should('deep.equal', faces);
+    }
+
+    const ALL_ON_A = ['A', 'A', 'A', 'A', 'A', 'A', 'A'];
+
+    // The fourth card comes to the front, and before it is half over the sixth is clicked, which takes
+    // it to the left: turned on from where it is, it would go nearly the whole way round.
+    it('show no face backwards when a card on its way to the front is sent to the left', () => {
+      siteActions.resizeTo(1280, 800);
+      open();
+      deckActions.swipeOn(SIDE);
+      deckActions.swipeOn(SIDE);
+      deckPage.frontName(SIDE).should('eq', THIRD);
+      deckActions.holdTurnOversAtTheNextClick(SIDE);
+      deckActions.clickCardBehind(SIDE, 'Fixture tool');
+      deckPage.frontName(SIDE).should('eq', 'Fixture tool');
+      deckActions.showTheTurnAt(SIDE, 100);
+      deckActions.holdTurnOversAtTheNextClick(SIDE);
+      // Hardly in sight yet, so the click is sent to it.
+      deckActions.tapCard(SIDE, GADGET);
+      deckPage.frontName(SIDE).should('eq', GADGET);
+      expectNoFaceBackwards();
+      expectAtRest(ALL_ON_A);
+    });
+
+    // The first card's faces have changed when it is sent back, and the way back is shorter than a
+    // whole turn-over: the faces would change after it is past the quarter.
+    it('show no face backwards when a turn is taken back after its faces have changed', () => {
+      siteActions.resizeTo(1280, 800);
+      open();
+      deckActions.holdTurnOversAtTheNextClick(SIDE);
+      deckActions.clickCardBehind(SIDE, SECOND);
+      deckPage.frontName(SIDE).should('eq', SECOND);
+      deckActions.showTheTurnAt(SIDE, 500);
+      deckActions.holdTurnOversAtTheNextClick(SIDE);
+      deckActions.clickCardBehind(SIDE, FIRST);
+      deckPage.frontName(SIDE).should('eq', FIRST);
+      expectNoFaceBackwards();
+      expectAtRest(['B', 'A', 'A', 'A', 'A', 'A', 'A']);
+    });
+
+    it('show no face backwards for a click while the deck makes its first turn by itself', () => {
+      siteActions.resizeTo(1280, 800);
+      deckActions.visitHoldingTheFirstTurn();
+      deckPage.deck(SIDE).should('have.attr', 'data-deck-live');
+      deckPage.turnOvers(SIDE).should((cards) => {
+        expect(cards[0], 'the card in front').to.equal('turning');
+      });
+      deckActions.showTheTurnAt(SIDE, 100);
+      deckActions.holdTurnOversAtTheNextClick(SIDE);
+      deckActions.clickCardBehind(SIDE, SECOND);
+      deckPage.frontName(SIDE).should('eq', SECOND);
+      expectNoFaceBackwards();
+      expectAtRest(ALL_ON_A);
+    });
+
+    // Left of the front by one place or by two is one side: the turn that runs ends where it should.
+    it('let a card turn on whose side a second turn does not change', () => {
+      siteActions.resizeTo(1280, 800);
+      open();
+      deckActions.holdTurnOversAtTheNextClick(SIDE);
+      deckActions.clickCardBehind(SIDE, SECOND);
+      deckPage.frontName(SIDE).should('eq', SECOND);
+      deckActions.showTheTurnAt(SIDE, 100);
+      deckActions.holdTurnOversAtTheNextClick(SIDE);
+      deckActions.clickCardBehind(SIDE, THIRD);
+      deckPage.frontName(SIDE).should('eq', THIRD);
+      deckPage.turnOvers(SIDE).should((cards) => {
+        expect(cards[0], 'the card that goes on to the left').to.equal('turning');
+      });
+      expectNoFaceBackwards();
+      expectAtRest(ALL_ON_A);
+    });
+
     for (const width of [320, 390, 768, 1280]) {
       it(`let nothing of the home page stick out sideways at ${width} wide`, () => {
         siteActions.resizeTo(width, 800);
