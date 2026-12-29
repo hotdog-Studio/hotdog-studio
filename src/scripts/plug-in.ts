@@ -304,13 +304,13 @@ window.addEventListener('click', (event) => {
   const to = { href, target, download: followed.hasAttribute('download') };
   if (!leavesForAnotherPage(to, location.href)) return;
 
+  // The animation first: whatever should fail in it, the browser still has the click and follows the link.
   if (onCard) {
     const slot = document.querySelector('[data-slot]');
     if (!slot) return;
-    event.preventDefault();
     plugIn(bar, slot, onCard, href);
+    event.preventDefault();
   } else if (cart) {
-    // The eject first: whatever should fail in it, the browser still has the click and follows the link.
     const out = eject(bar, cart);
     event.preventDefault();
     goTo(href, out.finished, LEAVE_PAUSE_MS, LEAVE_GIVE_UP_MS);
