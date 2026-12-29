@@ -159,11 +159,7 @@ describe('Search engines and link previews', () => {
           name: 'Thomas Southcott',
           url: 'https://hotdog.studio/',
           jobTitle: 'Fixture QA Engineer',
-          sameAs: [
-            'https://github.com/thomassouthcott',
-            'https://www.linkedin.com/in/fixture',
-            'https://reelraffle.org',
-          ],
+          sameAs: ['https://github.com/thomassouthcott', 'https://www.linkedin.com/in/fixture'],
         },
       ]);
     });

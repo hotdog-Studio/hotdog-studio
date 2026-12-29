@@ -71,14 +71,14 @@ describe('personJsonLd', () => {
     aim: 'https://aim.example',
   };
 
-  it("is schema.org's Person, with the address given and the three profiles in order, and no product", () => {
+  it("is schema.org's Person, with the address given and the two profiles in order, and no product", () => {
     expect(personJsonLd({ ...owner, links }, 'https://hotdog.studio/')).toStrictEqual({
       '@context': 'https://schema.org',
       '@type': 'Person',
       name: 'Ada Lovelace',
       url: 'https://hotdog.studio/',
       jobTitle: 'Analyst',
-      sameAs: [links.github, links.linkedin, links.reelRaffle],
+      sameAs: [links.github, links.linkedin],
     });
   });
 });

@@ -27,14 +27,14 @@ export function personJsonLd(
   site: Pick<SiteConfig, 'name' | 'jobTitle' | 'links'>,
   url: string,
 ): Record<string, unknown> {
-  const { github, linkedin, reelRaffle } = site.links;
+  const { github, linkedin } = site.links;
   return {
     '@context': 'https://schema.org',
     '@type': 'Person',
     name: site.name,
     url,
     jobTitle: site.jobTitle,
-    sameAs: [github, linkedin, reelRaffle],
+    sameAs: [github, linkedin],
   };
 }
 
