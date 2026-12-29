@@ -87,17 +87,11 @@
      * drawn at the share of its size, --z, that leaves a shelf that much of the room between header
      * and bar. 26.7rem is a deck's stage at its full size as built, measured in a window at least
      * 40rem wide (427px, the same for both decks), and 5.25rem what a shelf has beside it: the title
-     * line, the gap under it and the gap to the next shelf. tan(atan2(a, b)) is a / b as a plain
-     * number. Where a browser cannot work it out, the stage is full size.
+     * line, the gap under it and the gap to the next shelf. It is worked out at the foot of this
+     * file, for the browsers that can; elsewhere the stage is full size.
      */
     --rows: 1.8;
-    --z: clamp(
-      0.7,
-      tan(
-        atan2(calc((100svh - var(--head) - var(--slot-bar-size)) / var(--rows) - 5.25rem), 26.7rem)
-      ),
-      1
-    );
+    --z: 1;
 
     /*
      * The way of a page's own cartridge into the slot: how long it waits, and then takes to go down
@@ -128,6 +122,25 @@
       --head: 2.75rem;
       --head-size: 6.5rem;
       --rows: 1.5;
+    }
+  }
+
+  /*
+   * tan(atan2(a, b)) is a / b as a plain number. A browser without them would take the whole of any
+   * declaration that --z is in for invalid, and not only the size, so it is not given this one.
+   */
+  @supports (width: calc(1px * tan(atan2(1px, 1px)))) {
+    :root {
+      --z: clamp(
+        0.7,
+        tan(
+          atan2(
+            calc((100svh - var(--head) - var(--slot-bar-size)) / var(--rows) - 5.25rem),
+            26.7rem
+          )
+        ),
+        1
+      );
     }
   }
 

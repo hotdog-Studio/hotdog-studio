@@ -42,7 +42,7 @@
 
 .cart-shelf-stage {
   display: grid;
-  grid-template-columns: calc(23rem * var(--z, 1)) minmax(0, 1fr);
+  grid-template-columns: calc(23rem * var(--z)) minmax(0, 1fr);
   align-items: center;
   gap: 1rem 2.5rem;
   padding: 1.125rem 1.5rem 1.375rem;
@@ -52,7 +52,7 @@
 }
 
 .cart-shelf-stage .cart {
-  zoom: var(--z, 1);
+  zoom: var(--z);
   filter: drop-shadow(0 0.625rem 0.625rem rgb(0 0 0 / 0.2));
   transition: translate 200ms ease;
 }
