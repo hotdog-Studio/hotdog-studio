@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  atStop,
   currentShelf,
   fitsRoom,
   hand,
@@ -67,6 +68,17 @@ describe('stops', () => {
       { top: 88, margin: 0 },
     ];
     expect(pageStops({ ...unshared, over: undefined, shelves })).toEqual([0, 412, 1095]);
+  });
+});
+
+describe('atStop', () => {
+  it.each([
+    ['on one', 453, true],
+    ['a few pixels from one, which is there already', 456.5, true],
+    ['between two', 600, false],
+    ['a little short of one', 440, false],
+  ])('says of a page %s that it is at a stop: %s', (_where, here, there) => {
+    expect(atStop(HOME, here)).toBe(there);
   });
 });
 
@@ -464,6 +476,24 @@ describe('a move under way', () => {
     expect(pages.bound()).toBeUndefined();
   });
 
+  // A scroll that another replaced is said to have ended too, with the page still on its way.
+  it.each([
+    ['where it was bound', 836, true],
+    ['a pixel short of there, as a zoomed page rests', 835.2, true],
+    ['on its way there', 612, false],
+    ['somewhere else', 0, false],
+  ])('is ended by the end of a scroll %s: %s', (_where, here, ends) => {
+    expect(underWay().ends(here)).toBe(ends);
+  });
+
+  it('takes the end of a scroll to end nothing under way', () => {
+    const pages = pager();
+    expect(pages.ends(612)).toBe(true);
+    pages.go(836, 453);
+    pages.ended(true);
+    expect(pages.ends(612)).toBe(true);
+  });
+
   it('asks for no scroll to where a resting page is', () => {
     expect(pager().go(453, 453.4)).toBe(false);
     expect(pager().go(453, 455)).toBe(true);
@@ -537,6 +567,16 @@ describe('a shelf led to by a light or the focus', () => {
     expect(pages.leads(1095)).toBeUndefined();
   });
 
+  // A link within the page, followed on the page: the browser jumps, and that ends a move.
+  it('is the one the page has jumped to by itself, and no move is under way after that', () => {
+    const pages = pager();
+    pages.go(453, 0);
+    pages.jumped(1, 1095);
+    expect(pages.bound()).toBeUndefined();
+    expect(pages.leads(1095)).toBe(1);
+    expect(pages.ended(true)).toBe(0);
+  });
+
   it('is kept through a key or a press that moves nothing', () => {
     const pages = led();
     pages.drop();
@@ -568,6 +608,13 @@ describe('the focus a window gives back', () => {
     pages.away(link);
     happen(pages);
     expect(pages.back(link)).toBe(false);
+  });
+
+  // Browsers give the focus back to what had it on a page they bring back from their cache, too.
+  it('is waited for where the page is left with something focused', () => {
+    const pages = pager();
+    pages.reset(link);
+    expect([pages.back(link), pages.back(link)]).toEqual([true, false]);
   });
 
   it('is nothing where nothing had the focus', () => {

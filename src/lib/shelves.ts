@@ -30,7 +30,7 @@ export type Layout = {
 const FITS_PX = 0.5;
 // A stop this close is where the page is already.
 const HERE_PX = 4;
-// Less than this is no scroll at all.
+// Less than this is no scroll at all, and a page this close to where a scroll was bound is there.
 const SCROLL_PX = 1;
 // The header ends the lead above where a shelf rests, so a shelf a few pixels high of its place is
 // still seen whole, and so is one a pixel under the bar.
@@ -57,6 +57,11 @@ export function pageStops(layout: Layout): number[] {
     end,
   ];
   return [...new Set(stops)].sort((a, b) => a - b);
+}
+
+/** Whether a page at `here` rests at one of its stops. */
+export function atStop(stops: readonly number[], here: number): boolean {
+  return stops.some((stop) => Math.abs(stop - here) <= HERE_PX);
 }
 
 /** The next stop from `here` that way, if there is one. */
@@ -236,6 +241,13 @@ export function pager() {
       return target;
     },
     /**
+     * Whether the browser's word that a scroll has ended, with the page at `here`, ends the move
+     * under way. A scroll that another replaced may say so too, with the page still on its way.
+     */
+    ends(here: number): boolean {
+      return target === undefined || Math.abs(here - target) <= SCROLL_PX;
+    },
+    /**
      * Asks for the page at `to`, when it is at `here`: a step of the wheel, the rail or the focus.
      * Says whether it must scroll, and if so a move is under way until it has `ended`. With a move
      * under way it must scroll even to where that one was bound: the browser's own scrolling may
@@ -251,6 +263,15 @@ export function pager() {
     /** A light or the focus has led to the shelf at `index`, the page being at `here`. */
     lead(index: number, here: number): void {
       led = { index, to: heading(here), arrived: false };
+    },
+    /**
+     * The browser has jumped to the shelf at `index` by itself, to rest at `to`, as for a link
+     * within the page: that ends a move under way.
+     */
+    jumped(index: number, to: number): void {
+      waiting = 0;
+      target = undefined;
+      led = { index, to, arrived: false };
     },
     /**
      * The shelf led to, while the page rests where that took it: none on the way there, and none
@@ -297,13 +318,14 @@ export function pager() {
     },
     /**
      * Forgets what was under way, as when the page is left. The shelf led to is kept: a page back
-     * from the browser's cache is where it was, and `leads` drops it if it is not.
+     * from the browser's cache is where it was, and `leads` drops it if it is not. So is what has
+     * the focus, `focused`, which the browser may then give the focus again.
      */
-    reset(): void {
+    reset(focused?: unknown): void {
       read = hand();
       waiting = 0;
       target = undefined;
-      left = undefined;
+      left = focused;
     },
   };
 }

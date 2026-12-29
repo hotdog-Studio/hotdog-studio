@@ -6,6 +6,7 @@
  * lib/shelves.ts, and this wires them to the page.
  */
 import {
+  atStop,
   currentShelf,
   fitsRoom,
   GIVE_UP_MS,
@@ -141,24 +142,36 @@ function enhance(holder: Element): void {
   };
 
   addEventListener('scroll', () => later(false), { passive: true });
-  addEventListener('scrollend', () => restIn(SETTLE_MS));
+  addEventListener('scrollend', () => {
+    if (pages.ends(scrollY)) restIn(SETTLE_MS);
+  });
   addEventListener('resize', () => later(true));
-  // A page that is left, or comes back from the browser's cache, has no move under way.
+  // The frame in which the page is to follow the focus (below).
+  let following = 0;
+  // A page that is left, or comes back from the browser's cache, has no move under way or to make.
   const forget = (): void => {
     window.clearTimeout(release);
-    pages.reset();
+    cancelAnimationFrame(following);
+    pages.reset(document.activeElement);
   };
   addEventListener('pagehide', forget);
+  // The browser has jumped to what the address names. Where that is a shelf, the page is on it, also
+  // where the next shares its stop.
+  const jumped = (): void => {
+    const index = shelves.findIndex((shelf) => `#${shelf.id}` === location.hash);
+    const named = shelves[index];
+    if (named) pages.jumped(index, jumpsTo(index, named));
+  };
+  // A link within the page, followed on the page.
+  addEventListener('hashchange', () => {
+    jumped();
+    later(false);
+  });
   // By now the page may have gone to the shelf its address names, and one the browser brings back
   // from its cache may be in a window of another size.
   addEventListener('pageshow', ({ persisted }) => {
     if (persisted) forget();
-    else {
-      // A page opened at a shelf's address is on that shelf, also where the next shares its stop.
-      const index = shelves.findIndex((shelf) => `#${shelf.id}` === location.hash);
-      const named = shelves[index];
-      if (named) pages.lead(index, jumpsTo(index, named));
-    }
+    else jumped();
     later(true);
   });
 
@@ -178,9 +191,6 @@ function enhance(holder: Element): void {
     { passive: false },
   );
 
-  // Elements do not send their blur up to the window, so this is the window losing the focus.
-  addEventListener('blur', () => pages.away(document.activeElement));
-
   // What the focus on `target` asks to have in view, and the stop that shows it: its shelf, or in
   // what is over the shelves and in the footer the thing itself.
   const askedFor = (target: Element) => {
@@ -198,7 +208,10 @@ function enhance(holder: Element): void {
     if (!asked) return;
     const { seen, stop, index } = asked;
     const bound = pages.bound();
-    if (!pages.sees(seen.getBoundingClientRect(), measure().view, scrollY)) go(stop());
+    // The browser's own scroll to what has the focus may have left the page between two stops, which
+    // the snapping has yet to see to: what is in view there may not be in view at the stop.
+    const astray = bound === undefined && !atStop(pageStops(layout()), scrollY);
+    if (astray || !pages.sees(seen.getBoundingClientRect(), measure().view, scrollY)) go(stop());
     // The browser's own scroll to what has the focus has ended the move under way.
     else if (bound !== undefined) go(bound);
     if (index !== undefined) pages.lead(index, scrollY);
@@ -212,7 +225,6 @@ function enhance(holder: Element): void {
   // click is made: moving then would slide the link from under the pointer. A browser scrolls to what
   // takes the focus after it has said so, which would end a scroll of ours begun at once: so the page
   // is asked at the next frame, for whatever took the focus last.
-  let following = 0;
   document.addEventListener('focusin', ({ target }) => {
     if (pages.back(target)) return;
     if (!(target instanceof Element) || !target.matches(':focus-visible')) return;
@@ -243,6 +255,8 @@ function enhance(holder: Element): void {
       // under way first, so that the focus is judged by where it ends.
       target.tabIndex = -1;
       target.focus({ preventScroll: true });
+      // The page is on its way there, so there is nothing left to follow the focus for.
+      cancelAnimationFrame(following);
     });
   });
 
