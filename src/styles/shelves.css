@@ -53,9 +53,12 @@ main:has([data-shelf-over]) {
   min-block-size: 2.75rem;
 }
 
+/* One line where there is room for it beside the tag, the rule and the way to the list. A long title,
+   or large text, takes a second rather than leaving the window. */
 .shelf-line :is(h1, h2, h3) {
+  min-inline-size: 0;
   margin: 0;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 
 .shelf-tag {

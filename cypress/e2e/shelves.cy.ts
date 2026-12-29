@@ -555,6 +555,20 @@ describe('The shelves of the home page', () => {
     });
   });
 
+  // Only Chrome can be set to another text size.
+  describe('with text at twice the size', { browser: { family: 'chromium' } }, () => {
+    afterEach(() => chromeActions.setTextSize(16));
+
+    for (const width of [390, 320]) {
+      it(`let nothing stick out sideways at ${width} wide, a title taking a second line`, () => {
+        chromeActions.setTextSize(32);
+        open({ width, height: 844 });
+        shelvesPage.titleLines(PRODUCTS).should('be.greaterThan', 1);
+        sitePage.scrollWidth().should('be.at.most', width);
+      });
+    }
+  });
+
   // With motion allowed, as a visitor at rest has it: the next shelf is partly in view.
   describe('at every stop', () => {
     function keepsContrast(width: number, height: number): void {

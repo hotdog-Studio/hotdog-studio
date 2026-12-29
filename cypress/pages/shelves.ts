@@ -138,6 +138,15 @@ export function shareOfTheRoom(name: ShelfName): Cypress.Chainable<number> {
   });
 }
 
+/** How many lines a shelf's title takes. */
+export function titleLines(name: ShelfName): Cypress.Chainable<number> {
+  return measure(`#${SHELF_IDS[name]} .shelf-line h2`, (title, page) =>
+    Math.round(
+      title.getBoundingClientRect().height / pixels(page.getComputedStyle(title).lineHeight),
+    ),
+  );
+}
+
 /** The share of its full size at which a shelf's stage is drawn. */
 export function stageZoom(name: ShelfName): Cypress.Chainable<number> {
   return measure(`#${SHELF_IDS[name]} .shelf-stage`, (stage, page) =>

@@ -16,14 +16,6 @@
   isolation: isolate;
 }
 
-/* A long name takes a second line rather than leaving the window. */
-.cart-shelf .shelf-line h2 {
-  min-inline-size: 0;
-  overflow-wrap: anywhere;
-  white-space: normal;
-  text-wrap: balance;
-}
-
 .cart-shelf .shelf-line h2 a {
   color: inherit;
   text-decoration-line: none;

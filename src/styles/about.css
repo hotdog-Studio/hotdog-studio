@@ -3,11 +3,6 @@
  * line and tags are the shelves' (shelves.css).
  */
 
-/* A long heading takes a second line: a shelf's is held to one, and would widen a phone's page. */
-.about-row .shelf-line h2 {
-  white-space: normal;
-}
-
 .about-panel {
   padding: 1.5rem;
   border-radius: 1rem;
