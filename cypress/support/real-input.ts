@@ -1,6 +1,6 @@
-// A real key press, mouse click and turn of the wheel, for what a simulated event cannot do: Esc
-// closing a dialog, a click moving focus, and a page scrolling. The DevTools protocol sends each to
-// the browser itself.
+// A real key press, a real mouse and a turn of its wheel, for what a simulated event cannot do: Esc
+// closing a dialog, a click moving focus, a pointer being over something, and a page scrolling. The
+// DevTools protocol sends each to the browser itself.
 
 function devtools(command: string, params: Record<string, unknown>): void {
   cy.then(() => Cypress.automation('remote:debugger:protocol', { command, params }));
@@ -38,6 +38,41 @@ function frameOf(pageWindow: Window | null): { box: DOMRect; scale: number } {
   return { box, scale: box.width / frame.offsetWidth };
 }
 
+// The element, and where the middle of what the window shows of it is in the runner's own window,
+// which is where the protocol counts from. Chromium only (design §4.2).
+function middleOf($element: JQuery<HTMLElement>): { element: HTMLElement; x: number; y: number } {
+  if (Cypress.browser.family !== 'chromium') {
+    throw new Error(`A real mouse needs a Chromium browser, not ${Cypress.browser.name}`);
+  }
+  const element = $element[0];
+  const pageWindow = element?.ownerDocument.defaultView;
+  if (!element || !pageWindow) throw new Error('A real mouse was given no element');
+  const { box: frameBox, scale } = frameOf(pageWindow);
+  const box = element.getBoundingClientRect();
+  // Of a thing part of which is outside the window, the middle of the part that is in it.
+  const middle = (from: number, to: number, room: number) =>
+    (Math.max(from, 0) + Math.min(to, room)) / 2;
+  return {
+    element,
+    x: frameBox.left + middle(box.left, box.right, pageWindow.innerWidth) * scale,
+    y: frameBox.top + middle(box.top, box.bottom, pageWindow.innerHeight) * scale,
+  };
+}
+
+/** A real mouse moved over the middle of what shows of the element. Chromium only. */
+export function realHover(target: Cypress.Chainable<JQuery<HTMLElement>>): void {
+  target.then(($element) => {
+    const { x, y } = middleOf($element);
+    devtools('Input.dispatchMouseEvent', { type: 'mouseMoved', x, y });
+  });
+}
+
+/** A real mouse taken to the corner of the runner's window, which is off the page. */
+export function realPointerAway(): void {
+  if (Cypress.browser.family !== 'chromium') return;
+  devtools('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 0, y: 0 });
+}
+
 /**
  * A real turn of the mouse wheel over the middle of the window, `deltaY` downwards, and the wait for
  * the scroll that it starts to end: the page says when that is. Chromium only.
@@ -63,20 +98,12 @@ export function realWheel(deltaY: number): void {
 }
 
 /**
- * A real mouse click on the middle of the element, which has to receive it. Chromium only
- * (design §4.2).
+ * A real mouse click on the middle of what shows of the element, which has to receive it. Chromium
+ * only (design §4.2).
  */
 export function realClick(target: Cypress.Chainable<JQuery<HTMLElement>>): void {
   target.then(($element) => {
-    if (Cypress.browser.family !== 'chromium') {
-      throw new Error(`realClick() needs a Chromium browser, not ${Cypress.browser.name}`);
-    }
-    const element = $element[0];
-    if (element === undefined) throw new Error('realClick() was given no element to click');
-    const { box: frameBox, scale } = frameOf(element.ownerDocument.defaultView);
-    const box = element.getBoundingClientRect();
-    const x = frameBox.left + (box.left + box.width / 2) * scale;
-    const y = frameBox.top + (box.top + box.height / 2) * scale;
+    const { element, x, y } = middleOf($element);
     // The protocol clicks a point, whatever is there: unlike a Cypress click, it does not refuse a
     // target that is covered or has no box. A click that misses can leave a test green, as one
     // anywhere in the lightbox's dialog moves focus to it. So the element itself has to see it.

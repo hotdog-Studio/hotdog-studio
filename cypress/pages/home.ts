@@ -12,8 +12,9 @@ function latestPhotos(): Cypress.Chainable<JQuery<HTMLElement>> {
   return sitePage.region('Latest photos');
 }
 
+/** The banner's message: the tag before it is for the eye alone. */
 export function bannerText(): Cypress.Chainable<string> {
-  return read.text(sitePage.region('Open to work'));
+  return read.text(sitePage.region('Open to work').findOne<HTMLElement>('p'));
 }
 
 /** A link in the hero, by its exact name. */
@@ -37,20 +38,26 @@ function sideProjects(): Cypress.Chainable<JQuery<HTMLElement>> {
   return sitePage.region('Side projects');
 }
 
+// The links of the cards, and not the one in the shelf's title line.
+function sideProjectLinks(): Cypress.Chainable<JQuery<HTMLElement>> {
+  return sideProjects().oneByRole('list').getByRole('link');
+}
+
 export function sideProjectNames(): Cypress.Chainable<string[]> {
-  return read.texts(sideProjects().getByRole('link'));
+  return read.texts(sideProjectLinks());
 }
 
 export function sideProjectTargets(): Cypress.Chainable<string[]> {
-  return read.attributes(sideProjects().getByRole('link'), 'href');
+  return read.attributes(sideProjectLinks(), 'href');
 }
 
 export function sideProjectLink(name: string): Cypress.Chainable<JQuery<HTMLElement>> {
   return sideProjects().oneByRole('link', { name });
 }
 
-export function latestPhotosLink(name: string): Cypress.Chainable<JQuery<HTMLElement>> {
-  return latestPhotos().oneByRole('link', { name });
+/** Any paragraph under Latest photos: there is none. */
+export function latestPhotosParagraphs(): Cypress.Chainable<JQuery<HTMLElement>> {
+  return latestPhotos().find<HTMLElement>('p');
 }
 
 export function latestThumbnailHrefs(): Cypress.Chainable<string[]> {

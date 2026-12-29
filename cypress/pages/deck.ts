@@ -22,7 +22,7 @@ function cards(name: DeckName): Cypress.Chainable<JQuery<HTMLElement>> {
 
 /** The names on the cards, in the order of the page. */
 export function cardNames(name: DeckName): Cypress.Chainable<string[]> {
-  return read.texts(deck(name).getByRole('link'));
+  return read.texts(list(name).getByRole('link'));
 }
 
 /** Where each card sits, in the order of the page: '0' is in front. */

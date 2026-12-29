@@ -4,6 +4,7 @@ import * as deckPage from '../pages/deck';
 import * as homePage from '../pages/home';
 import * as polaroidsPage from '../pages/polaroids';
 import * as servedPage from '../pages/served';
+import * as shelvesPage from '../pages/shelves';
 import * as sitePage from '../pages/site';
 
 describe('Home', () => {
@@ -91,12 +92,21 @@ describe('Home', () => {
     });
   });
 
-  it('shows the latest photos from the newest published album', () => {
+  it('leads from each shelf to its whole list', () => {
     homeActions.visit();
-    // The whole name: the third thumbnail's fallback alt also contains the album title.
-    homePage
-      .latestPhotosLink('Fixture newer album')
-      .should('have.attr', 'href', '/photos/album-newer');
+    for (const [shelf, link, to] of [
+      ['Built and shipped', 'All products', '/products'],
+      ['Side projects', 'All side projects', '/side-projects'],
+      ['Latest photos', 'All photos', '/photos'],
+    ] as const) {
+      shelvesPage.shelfLink(shelf, link).should('have.attr', 'href', to);
+    }
+    shelvesPage.shelfNumbers().should('deep.equal', ['01 / 03', '02 / 03', '03 / 03']);
+  });
+
+  it('shows the latest photos from the newest published album, with no line under the heading', () => {
+    homeActions.visit();
+    homePage.latestPhotosParagraphs().should('not.exist');
     homePage.latestThumbnailHrefs().should((hrefs) => {
       expect(hrefs).to.have.length(3);
       for (const href of hrefs) {
@@ -124,11 +134,11 @@ describe('Home', () => {
     });
   }
 
-  it("declares en-GB and ships the decks' script as a file, with no inline script or style", () => {
+  it('declares en-GB and ships its scripts as files, with no inline script or style', () => {
     servedPage.lang('/').should('eq', 'en-GB');
-    // One script for both decks, and it is the module in a file of its own: none is inline.
-    servedPage.moduleScripts('/').should('have.length', 1);
-    servedPage.scripts('/').should('have.length', 1);
+    // For the decks and the shelves together, and each a module in a file of its own: none is inline.
+    servedPage.moduleScripts('/').should('have.length', 2);
+    servedPage.scripts('/').should('have.length', 2);
     servedPage.styleAttributes('/').should('have.length', 0);
     servedPage.styleElements('/').should('have.length', 0);
   });

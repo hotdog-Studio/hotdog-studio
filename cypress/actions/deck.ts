@@ -175,30 +175,10 @@ export function lengthenDescription(deck: DeckName, card: string): void {
   });
 }
 
-// Until the page has been told that the deck's cards are in view. Observers hear in the order they
-// were made, so anything of the page's own that waits for this, as a timer would, has heard by then.
-export function waitUntilSeen(deck: DeckName): void {
-  deckPage.list(deck).then(
-    ($list) =>
-      new Cypress.Promise<void>((resolve) => {
-        const list = $list[0] as HTMLElement;
-        const page = list.ownerDocument.defaultView as Window & typeof globalThis;
-        const observer = new page.IntersectionObserver(
-          (entries) => {
-            if (!entries.some((entry) => entry.intersectionRatio >= 0.5)) return;
-            observer.disconnect();
-            resolve();
-          },
-          { threshold: 0.5 },
-        );
-        observer.observe(list);
-      }),
-  );
-}
-
-// The clock is the test's from the next page load on: nothing waits for real.
+// The page's timers are the test's from the next page load on: a deck that would turn by itself waits
+// until the test says that the time has passed.
 export function takeClock(): void {
-  cy.clock();
+  cy.clock(0, ['setTimeout', 'clearTimeout']);
 }
 
 export function passTime(milliseconds: number): void {

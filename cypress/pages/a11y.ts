@@ -1,5 +1,5 @@
 // What axe finds on the page in front of it.
-import type { AxeResults, NodeResult, Result, RunOptions } from 'axe-core';
+import type { AxeResults, ElementContext, NodeResult, Result, RunOptions } from 'axe-core';
 import { judge } from '../support/a11y-audit';
 import { emulateMedia, type Scheme } from '../support/emulate-media';
 import { settled } from '../support/settled';
@@ -12,7 +12,7 @@ const OPTIONS: RunOptions = { runOnly: { type: 'tag', values: TAGS }, elementRef
 
 type WithAxe = Window & {
   eval(code: string): void;
-  axe?: { run(context: Document, options: RunOptions): Promise<AxeResults> };
+  axe?: { run(context: ElementContext, options: RunOptions): Promise<AxeResults> };
 };
 
 export interface Audit {
@@ -52,16 +52,19 @@ const reasons = (node: NodeResult) =>
 const inWords = ({ rule, elements }: ReturnType<typeof finding>, said = '') =>
   `${rule}${said}: ${elements.map(({ target }) => target).join(', ')}`;
 
-// axe on the page as it is shown now. It is put into the page from node_modules: cypress-axe would do
-// it, and does not take Cypress 16.
-function look(): Cypress.Chainable<AxeResults> {
+// axe on the page as it is shown now: all of it, or what `of` picks. It is put into the page from
+// node_modules: cypress-axe would do it, and does not take Cypress 16.
+function look(
+  of: (page: Window) => ElementContext = (page) => page.document,
+  options: RunOptions = OPTIONS,
+): Cypress.Chainable<AxeResults> {
   return cy.readFile(AXE, { log: false }).then((source: string) =>
     cy.window({ log: false }).then((window) => {
       const page = window as WithAxe;
       if (page.axe === undefined) page.eval(source);
       const { axe } = page;
       if (axe === undefined) throw new Error('axe did not load into the page');
-      return settled(page).then(() => axe.run(page.document, OPTIONS));
+      return settled(page).then(() => axe.run(of(page), options));
     }),
   );
 }
@@ -154,4 +157,49 @@ export function frontDescriptions(): Cypress.Chainable<
 // How many checks judge() set aside in an audit of the page as it stands.
 export function setAside(audit: Audit): Cypress.Chainable<number> {
   return audited(audit).its('setAside', { log: false });
+}
+
+// The introduction and the shelves of which the window shows anything.
+function shelvesInView(page: Window): HTMLElement[] {
+  return [...page.document.querySelectorAll<HTMLElement>('[data-shelf-over], [data-shelf]')].filter(
+    (element) => {
+      const { top, bottom } = element.getBoundingClientRect();
+      return bottom > 0 && top < page.innerHeight;
+    },
+  );
+}
+
+/**
+ * What fails axe's check of colour contrast in the introduction and the shelves that are in view,
+ * with the page as it is shown, motion and all. Of what axe cannot decide, a deck's card is left to
+ * the gate, which judges every card's words in the plain grid, and so is what lies out of view,
+ * under the header or the bar.
+ */
+export function faintWordsInView(): Cypress.Chainable<string[]> {
+  const contrast: RunOptions = {
+    runOnly: { type: 'rule', values: ['color-contrast'] },
+    elementRef: true,
+  };
+  return look((page) => ({ include: shelvesInView(page) }), contrast).then(
+    ({ violations, incomplete }) => {
+      const nodes = [
+        ...violations.flatMap((result) => result.nodes),
+        ...incomplete
+          .flatMap((result) => result.nodes)
+          .filter((node) => !node.element?.closest('[data-deck-card]'))
+          .filter((node) => {
+            const element = node.element;
+            const page = element?.ownerDocument.defaultView;
+            if (!element || !page) return true;
+            const { top, bottom } = element.getBoundingClientRect();
+            const style = page.getComputedStyle(page.document.documentElement);
+            return (
+              top >= Number.parseFloat(style.scrollPaddingTop) &&
+              bottom <= page.innerHeight - Number.parseFloat(style.scrollPaddingBottom)
+            );
+          }),
+      ];
+      return nodes.map((node) => `${node.target.join(' ')}: ${summary(node) ?? reasons(node)}`);
+    },
+  );
 }
