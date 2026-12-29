@@ -128,12 +128,38 @@ describe('the Jenkinsfile', () => {
   it('releases main alone, never in the weekly run, only to a registry that is named, and not without a credential', () => {
     const release = stage('Release');
     expect(release).toMatch(
-      /if \(!main\) \{\s*echo [^\n]+\s*\} else if \(weekly\) \{\s*echo [^\n]+\s*\} else if \(!env\.HOTDOG_STUDIO_REGISTRY\) \{\s*echo [^\n]+\s*\} else if \(!gitCred\) \{\s*error [^\n]+\s*\} else \{/,
+      /if \(!main\) \{\s*echo [^\n]+\s*\} else if \(weekly\) \{\s*echo [^\n]+\s*\} else if \(!env\.HOTDOG_STUDIO_REGISTRY\) \{\s*echo [^\n]+\s*\} else if \(!gitCred\) \{\s*error noCredential\s*\} else \{/,
     );
     // Nothing is tagged in git or pushed anywhere outside that last branch.
     const writes = /docker push|git push|git [^\n]*\btag -a\b/;
     expect(code.replace(release, '')).not.toMatch(writes);
     expect(release.slice(0, release.indexOf('} else {'))).not.toMatch(writes);
+  });
+
+  // Release is hours away, and what Version knows already would stop it there.
+  it('stops in Version a build that releases and has no credential, with the sentence of Release', () => {
+    const version = stage('Version');
+    inOrder(
+      version,
+      'if (main && !weekly && env.HOTDOG_STUDIO_REGISTRY) {',
+      'if (!gitCred) {',
+      'error noCredential',
+    );
+    expect(stage('Release')).toMatch(/else if \(!gitCred\) \{\s*error noCredential\s*\}/);
+    expect(code).toMatch(/def noCredential = 'no checkout credential is visible to the pipeline,/);
+  });
+
+  it('stops in Version a build that releases, where a tag of its number is there already', () => {
+    // The number is counted from the tags that HEAD reaches: one of that number is out of its reach.
+    inOrder(
+      stage('Version'),
+      'if (main && !weekly && env.HOTDOG_STUDIO_REGISTRY) {',
+      'if (sh(returnStatus: true, script: "git rev-parse --quiet --verify refs/tags/v${version}") == 0) {',
+      'error "the tag v${version} exists already',
+    );
+    expect(/error "the tag v[^\n]+/.exec(stage('Version'))?.[0]).toMatch(
+      /merge .*or delete the tag/,
+    );
   });
 
   // A number is used up only once its tag exists, and latest is what the server follows.

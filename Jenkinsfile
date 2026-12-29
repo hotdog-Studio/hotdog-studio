@@ -144,7 +144,10 @@ node {
     def commit = null
     def version = null
     def gitCred = null
+    def noCredential = 'no checkout credential is visible to the pipeline, so the tag cannot be pushed and nothing is released: the job needs an SSH checkout credential, and where the pipeline may not read it from the job, approve scm.userRemoteConfigs or set HOTDOG_STUDIO_GIT_CREDENTIALS_ID'
     def started = false
+    // The exception that the build failed or was stopped with.
+    def failure = null
 
     try {
         stage('Checkout') {
@@ -175,6 +178,18 @@ node {
                 // Not in the weekly run, which tags nothing: the next release has this same version.
                 if (main && !weekly) {
                     number = version
+                }
+                // What would stop a release hours from now stops the build here.
+                if (main && !weekly && env.HOTDOG_STUDIO_REGISTRY) {
+                    if (!gitCred) {
+                        error noCredential
+                    }
+                    // The version is counted from the tags that HEAD reaches, so a tag of it that is there
+                    // already is on a commit that HEAD does not come after: main was rewritten, or this is a
+                    // build of an old commit.
+                    if (sh(returnStatus: true, script: "git rev-parse --quiet --verify refs/tags/v${version}") == 0) {
+                        error "the tag v${version} exists already, on a commit that this one does not come after, so its release would fail: merge that commit into main and build again, or delete the tag if nothing was released from it"
+                    }
                 }
             }
         }
@@ -259,7 +274,7 @@ node {
                 } else if (!env.HOTDOG_STUDIO_REGISTRY) {
                     echo 'the Jenkins global HOTDOG_STUDIO_REGISTRY is not set: nothing is tagged and nothing is released'
                 } else if (!gitCred) {
-                    error 'no checkout credential is visible to the pipeline, so the tag cannot be pushed and nothing is released: the job needs an SSH checkout credential, and where the pipeline may not read it from the job, approve scm.userRemoteConfigs or set HOTDOG_STUDIO_GIT_CREDENTIALS_ID'
+                    error noCredential
                 } else {
                     // The tag first: a number is used up only once its tag exists.
                     withCredentials([sshUserPrivateKey(credentialsId: gitCred, keyFileVariable: 'TAG_KEY')]) {
