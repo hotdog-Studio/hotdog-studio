@@ -83,7 +83,7 @@ A deploy needs no purge: a file with a hash in its name does not change under th
 
 ## After a deploy
 
-The container should show as `(healthy)`:
+The container should show as `(healthy)`. Its own health check asks for the front page. For a monitor outside there is `/healthz`, which answers 200 with `ok`, is never cached and writes no line in the log.
 
 ```
 docker ps --filter name=hotdog-studio
@@ -91,9 +91,10 @@ docker ps --filter name=hotdog-studio
 
 The filter also lists a candidate that a test run left behind, whose name begins `hotdog-studio-candidate-`.
 
-The first of these should answer 200 with the four security headers (`Content-Security-Policy`, `X-Content-Type-Options`, `Referrer-Policy` and `Permissions-Policy`), and the second 301 with a `location` of `/about`:
+The first of these should print `ok`. The second should answer 200 with the four security headers (`Content-Security-Policy`, `X-Content-Type-Options`, `Referrer-Policy` and `Permissions-Policy`), and the third 301 with a `location` of `/about`:
 
 ```
+curl -s https://hotdog.studio/healthz
 curl -sI https://hotdog.studio/
 curl -sI https://hotdog.studio/about/
 ```

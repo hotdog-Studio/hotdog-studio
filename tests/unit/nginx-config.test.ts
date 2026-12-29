@@ -6,6 +6,7 @@ const snippet = readFileSync('docker/nginx/snippets/security-headers.conf', 'utf
 const INCLUDE = 'include /etc/nginx/conf.d/snippets/security-headers.conf;';
 const YEAR = 'add_header Cache-Control "public, max-age=31536000, immutable";';
 const NO_CACHE = 'add_header Cache-Control "no-cache" always;';
+const NO_STORE = 'add_header Cache-Control "no-store" always;';
 const count = (text: string, part: string): number => text.split(part).length - 1;
 /** The body of each `location` block, by what it matches. No location in the file holds another. */
 const locations = new Map(
@@ -27,7 +28,7 @@ it('every location includes the security headers once, and says once how long it
       match,
       count(body, INCLUDE),
       count(body, 'add_header '),
-      count(body, YEAR) + count(body, NO_CACHE),
+      count(body, YEAR) + count(body, NO_CACHE) + count(body, NO_STORE),
     ]).toEqual([match, 1, 1, 1]);
   }
 });
@@ -49,6 +50,18 @@ it('the snippet sets the four headers and nothing else, each on every status', (
     'Permissions-Policy',
   ]);
   expect(headers.every((line) => line.endsWith(' always;'))).toBe(true);
+});
+
+it('answers /healthz itself with ok, never kept and not logged', () => {
+  const body = locations.get('= /healthz') ?? '';
+  for (const line of [
+    NO_STORE,
+    'default_type text/plain;',
+    'access_log off;',
+    'return 200 "ok\\n";',
+  ]) {
+    expect(body).toContain(line);
+  }
 });
 
 it('a year is for a file, never for an error about one: the long header has no `always`', () => {

@@ -19,6 +19,7 @@ describe('security headers', () => {
     ['a page', 200, '/about', {}],
     ['a hashed file', 200, asset, {}],
     ['a photo', 200, photo, {}],
+    ['the health answer', 200, '/healthz', {}],
     ['an unknown address', 404, '/no-such-page', {}],
     ['a redirect', 301, '/about/', {}],
     ['a HEAD request for a page', 200, '/about', { method: 'HEAD' }],

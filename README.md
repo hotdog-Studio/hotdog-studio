@@ -429,6 +429,7 @@ The `container` stage is Vitest files in `tests/container/`, with a config of th
 - **Headers:** each of the four security headers, once, on a 200, 204, 206, 301, 304, 400, 404 and 405, HEAD requests among them.
 - **Caching:** a year for files with a hash in their name and for photo files, `no-cache` for every other file of the build, and no year for a 404 or a 405.
 - **Compression:** gzip for text, and never for a photo.
+- **Health:** `/healthz` answers 200 with `ok`, is never kept and writes no line in the access log, and an address below it is a page that is not there. No page links to it and no sitemap names it. The image's own health check goes on asking for the front page.
 
 The `a11y` and `smoke` stages are Cypress specs in `cypress/candidate/`, in the same three layers as [the browser tests](#three-layers). Both run in Chrome against the candidate, over every page of `dist/`, which they find by walking it, and both fail if they find none.
 
