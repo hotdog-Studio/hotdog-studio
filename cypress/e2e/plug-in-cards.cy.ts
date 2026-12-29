@@ -312,15 +312,27 @@ describe('A click on a card', () => {
       flightPage.marks().should('deep.equal', flightPage.NOTHING_MARKED);
       flightPage.carrierIsInACard().should('eq', false);
       flightPage.playing().should('eq', 0);
+      // The place that the click kept has gone with it: the page may be scrolled elsewhere now.
+      flightPage.historyState().should('not.exist');
       // The give-up time of the flight that was called off comes and goes.
       clockActions.passTime(2500);
       sitePage.address().should('eq', '/#latest-photos');
       flightActions.clickCard(first);
       flightPage.plays().should('have.length', 4);
       flightPage.marks().its('flying').should('deep.equal', ['out']);
+      flightPage.historyState().should('exist');
     });
   });
 });
+
+/** The flight of the card just clicked ends, and the entry's page loads. */
+function opensTheEntry(href: string): void {
+  flightPage.plays().should('deep.include', HALF);
+  flightActions.finishFlights();
+  clockActions.passTime(1);
+  sitePage.address().should('eq', href);
+  slotBarActions.finishWayIn();
+}
 
 /**
  * Clicks a card, lets the flight end and the entry's page load, and goes Back. Where the browser says
@@ -334,11 +346,7 @@ function goThereAndBack(
 ): void {
   click(from.href);
   flightPage.position().then(({ scrollY }) => {
-    flightPage.plays().should('deep.include', HALF);
-    flightActions.finishFlights();
-    clockActions.passTime(1);
-    sitePage.address().should('eq', from.href);
-    slotBarActions.finishWayIn();
+    opensTheEntry(from.href);
     flightActions.goBack();
     sitePage.address().should('eq', from.page);
     flightPage.tellsTraversals().then((tells) => {
@@ -431,6 +439,38 @@ describe('Back to a list', () => {
       plugInActions.tellLeft();
       flightPage.scrollRestoration().should('eq', 'auto');
       flightPage.historyState().should('not.exist');
+    });
+  });
+
+  it('gives the entry back to the browser where the flight home cannot be started', () => {
+    open('/side-projects');
+    flightActions.clickShelfText(STUDY_PAGE);
+    opensTheEntry(STUDY_PAGE);
+    plugInActions.breakAnimateFromTheNextPageOn();
+    flightActions.goBack();
+    sitePage.address().should('eq', '/side-projects');
+    flightPage.scrollRestoration().should('eq', 'auto');
+    flightPage.historyState().should('not.exist');
+  });
+
+  // Only Chrome can be asked for reduced motion.
+  describe('with reduced motion wanted', { browser: { family: 'chromium' } }, () => {
+    afterEach(() => chromeActions.showAsUsual());
+
+    it('is the browser’s to put where it was, with no place of the script’s kept', () => {
+      open('/side-projects');
+      siteActions.scrollDownTo(100_000);
+      flightActions.activateCard(SCRIPT_PAGE);
+      flightPage.historyState().should('exist');
+      flightPage.position().then(({ scrollY }) => {
+        opensTheEntry(SCRIPT_PAGE);
+        chromeActions.showIn('light');
+        flightActions.goBack();
+        sitePage.address().should('eq', '/side-projects');
+        flightPage.historyState().should('not.exist');
+        sitePage.scrolled().should('be.closeTo', scrollY, 1);
+        flightPage.plays().should('deep.equal', []);
+      });
     });
   });
 

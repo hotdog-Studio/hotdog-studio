@@ -73,13 +73,23 @@ export function forgetGetAnimations(): void {
   });
 }
 
+function failToAnimate(page: Window): void {
+  const element = (page as unknown as typeof globalThis).Element.prototype;
+  element.animate = () => {
+    throw new Error('No animation here');
+  };
+}
+
 /** From now on the page is as in a browser that fails at the animation it is asked for. */
 export function breakAnimate(): void {
-  cy.window().then((page) => {
-    const element = (page as unknown as typeof globalThis).Element.prototype;
-    element.animate = () => {
-      throw new Error('No animation here');
-    };
+  cy.window().then(failToAnimate);
+}
+
+/** The same from the next page load on, before any script of the page has run. */
+export function breakAnimateFromTheNextPageOn(): void {
+  // Listened for once the test has come this far, not as its commands are lined up.
+  cy.window().then(() => {
+    cy.on('window:before:load', failToAnimate);
   });
 }
 

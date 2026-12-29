@@ -168,17 +168,23 @@ function keepPlace(): void {
   }
 }
 
-// The history entry is the browser's to restore again, with no place of this script's in it: a place
-// kept is good for one way home, and where the visitor then goes on to is the browser's to know.
-function handBack(): void {
-  if (!holding) return;
-  holding = false;
-  history.scrollRestoration = 'auto';
+// A place kept is good for one way home: where the visitor then goes on to is the browser's to know.
+function forgetPlace(): void {
+  if (keptScroll(history.state) === null) return;
   try {
     history.replaceState(withoutKeptScroll(history.state), '');
   } catch {
     // As above: the place stays in the entry, and the next click writes over it.
   }
+}
+
+// The history entry is the browser's to restore again, with no place of this script's in it. Only
+// where the script holds it: a page left by a click on a card keeps the place for the way back.
+function handBack(): void {
+  if (!holding) return;
+  holding = false;
+  history.scrollRestoration = 'auto';
+  forgetPlace();
 }
 
 /** A click on a card: its cartridge flies to just above the slot, and the page is left. */
@@ -269,7 +275,10 @@ function cardToComeHomeTo(): HTMLElement | undefined {
 function arrive(): void {
   const slot = document.querySelector('[data-slot]');
   const card = cardToComeHomeTo();
-  if (!bar || !slot || !card) return;
+  if (!bar || !slot || !card) {
+    forgetPlace();
+    return;
+  }
   // Listened for now: the page may have loaded by the time the flight is over.
   const loaded = new Promise((done) => window.addEventListener('load', done, { once: true }));
   const kept = keptScroll(history.state);
@@ -283,8 +292,9 @@ function arrive(): void {
   inStep(() => {
     // Not if a click has sent a cartridge in the meantime.
     if (departure) return;
-    // Two frames after both, the browser has had its turn to restore, and has been told not to.
-    void Promise.all([comeHome(slot, card), loaded]).then(() =>
+    // Two frames after both, the browser has had its turn to restore, and has been told not to. Also
+    // after a flight that failed: the entry is handed back whatever became of it.
+    void Promise.allSettled([comeHome(slot, card), loaded]).then(() =>
       requestAnimationFrame(() => requestAnimationFrame(handBack)),
     );
   });
@@ -300,6 +310,8 @@ function takeBack(): void {
   started.clear();
   unmark();
   handBack();
+  // The place that the click kept, too: the page is here, and the way home it was for is over.
+  forgetPlace();
 }
 
 // A page that was not left after all. The cartridge is in the slot and the light on, with nothing
