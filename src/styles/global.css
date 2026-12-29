@@ -374,7 +374,8 @@
     display: inline-flex;
     align-items: center;
     min-block-size: 2.75rem;
-    padding: 0.375rem 1.25rem;
+    /* Less at the sides of a narrow window, so that a long word of large text still has room. */
+    padding: 0.375rem min(1.25rem, 6vw);
     border: 1px solid var(--color-text-muted);
     border-radius: 0.375rem;
     color: var(--color-text);
