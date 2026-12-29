@@ -78,7 +78,7 @@ describe('The lists', () => {
         cartridge: {
           title: 'Fixture public study',
           kind: '',
-          badge: 'Public',
+          badge: 'Public source',
           emblem: 'code',
           hue: '1',
         },
@@ -112,7 +112,7 @@ describe('The lists', () => {
         cartridge: {
           title: 'Fixture private study',
           kind: '',
-          badge: 'Private',
+          badge: 'Private source',
           emblem: 'code',
           hue: '3',
         },
@@ -145,7 +145,7 @@ describe('The lists', () => {
         cartridge: {
           title: 'Fixture live study',
           kind: '',
-          badge: 'Private',
+          badge: 'Private source',
           emblem: 'code',
           hue: '5',
         },

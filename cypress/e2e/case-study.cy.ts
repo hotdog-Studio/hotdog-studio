@@ -125,7 +125,7 @@ describe('Case study', () => {
     caseStudyPage.terms().should('deep.equal', ['Role', 'Period']);
     caseStudyPage.definitions().should('deep.equal', ['QA engineer', '2024–2025']);
     caseStudyPage.stackNames().should('deep.equal', ['Playwright', 'TypeScript']);
-    caseStudyPage.mainText('Public').should('be.visible');
+    caseStudyPage.mainText('Public source').should('be.visible');
     caseStudyPage
       .mainLink('Repository')
       .should('have.attr', 'href', 'https://github.com/example/fixture-public');

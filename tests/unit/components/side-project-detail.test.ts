@@ -24,7 +24,7 @@ const OWN = '/side-projects/tide-tracker';
 const entry = (name: string, slug: string) => ({
   name,
   href: `/side-projects/${slug}`,
-  badge: 'Private',
+  badge: 'Private source',
   coverIsShot: false,
 });
 // The whole list, with the page's own entry between the two others.

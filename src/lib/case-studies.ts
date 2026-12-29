@@ -13,13 +13,13 @@ export type StudyLike = {
 };
 
 const SOURCE_LABELS = {
-  public: 'Public',
+  public: 'Public source',
   sanitized: 'Public edition',
-  private: 'Private',
+  private: 'Private source',
 } as const satisfies Record<Source, string>;
 
 /** The badge text for how a case study relates to its source code. */
-export function sourceLabel(source: Source): 'Public' | 'Public edition' | 'Private' {
+export function sourceLabel(source: Source): 'Public source' | 'Public edition' | 'Private source' {
   return SOURCE_LABELS[source];
 }
 

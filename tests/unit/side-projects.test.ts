@@ -130,9 +130,9 @@ describe('sideProjectItems: what a cartridge of the list shows', () => {
   });
 
   it.each([
-    ['public', 'Public'],
+    ['public', 'Public source'],
     ['sanitized', 'Public edition'],
-    ['private', 'Private'],
+    ['private', 'Private source'],
   ] as const)('badges a %s case study as its page does: %s', (source, badge) => {
     const one = { id: 's', data: { title: 'Study', summary: 'S.', source, stack: ['Go'] } };
     expect(only(sideProjectItems([one], [])).badge).toBe(badge);

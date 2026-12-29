@@ -52,7 +52,7 @@ const ITEMS = [
     path: '/side-projects/fixture-private',
     title: 'Fixture private study',
     kind: '',
-    badge: 'Private',
+    badge: 'Private source',
     emblem: 'code',
     hue: '3',
     sizes: [],

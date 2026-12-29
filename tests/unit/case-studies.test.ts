@@ -3,9 +3,9 @@ import { caseStudyHref, sourceLabel } from '../../src/lib/case-studies';
 
 describe('sourceLabel', () => {
   it.each([
-    ['public', 'Public'],
+    ['public', 'Public source'],
     ['sanitized', 'Public edition'],
-    ['private', 'Private'],
+    ['private', 'Private source'],
   ] as const)('labels %s as %s', (source, label) => {
     expect(sourceLabel(source)).toBe(label);
   });

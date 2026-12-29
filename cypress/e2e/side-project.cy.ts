@@ -145,11 +145,11 @@ describe('Side project', () => {
       expect(
         cartridges.map(({ title, kind, badge, emblem, hue }) => [title, kind, badge, emblem, hue]),
       ).to.deep.equal([
-        ['Fixture public study', '', 'Public', 'code', '1'],
+        ['Fixture public study', '', 'Public source', 'code', '1'],
         ['Fixture sanitized study', '', 'Public edition', 'code', '2'],
-        ['Fixture private study', '', 'Private', 'code', '3'],
+        ['Fixture private study', '', 'Private source', 'code', '3'],
         ['Fixture tool', 'Fixture command-line tool', 'Open source', 'code', '4'],
-        ['Fixture live study', '', 'Private', 'code', '5'],
+        ['Fixture live study', '', 'Private source', 'code', '5'],
         ['Fixture script', 'Fixture script', 'Public source', 'code', '2'],
       ]);
       // A cartridge with no picture is one with none, and not one with a broken one.
