@@ -140,6 +140,16 @@ describe('Search engines and link previews', () => {
     });
   }
 
+  // The content policy the site is served with refuses all three.
+  it('no page is sent with an inline script that runs, a style element or a style attribute, and each declares en-GB', () => {
+    for (const path of [...PAGES, '/404.html']) {
+      servedPage.inlineScripts(path).should('have.length', 0);
+      servedPage.styleElements(path).should('have.length', 0);
+      servedPage.styleAttributes(path).should('have.length', 0);
+      servedPage.lang(path).should('eq', 'en-GB');
+    }
+  });
+
   it('the sitemap lists every page once, and neither the 404 page nor a draft, and robots.txt is served as text', () => {
     servedPage
       .sitemapAddresses('/sitemap-index.xml')
@@ -150,7 +160,7 @@ describe('Search engines and link previews', () => {
     servedPage.contentType('/robots.txt').should('include', 'text/plain');
   });
 
-  it('only the home page describes the person, in one block of JSON-LD, and no page carries an inline script that runs', () => {
+  it('only the home page describes the person, in one block of JSON-LD', () => {
     servedPage.dataBlocks('/').should((blocks) => {
       expect(blocks.map((block) => JSON.parse(block) as unknown)).to.deep.equal([
         {
@@ -165,9 +175,6 @@ describe('Search engines and link previews', () => {
     });
     for (const path of [...PAGES.slice(1), '/404.html']) {
       servedPage.dataBlocks(path).should('have.length', 0);
-    }
-    for (const path of [...PAGES, '/404.html']) {
-      servedPage.inlineScripts(path).should('have.length', 0);
     }
   });
 });
