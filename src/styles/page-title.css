@@ -1,6 +1,7 @@
 /*
- * The large title of a page in the new look, the block at the head of the page that holds it, and
- * where such a page starts. Apart from shelves.css, for a page that only wants its title.
+ * A page in the new look: its large title, with no room of its own under it, the block at the head
+ * of the page that holds it, and where such a page starts. Apart from shelves.css, for a page that
+ * only wants its title. How a title is set is global.css's.
  */
 main:has(.page-title) {
   padding-block-start: var(--lead);
@@ -12,8 +13,4 @@ main:has(.page-title) {
 
 .page-title {
   margin: 0;
-  font-size: clamp(2.5rem, 1.6rem + 3.6vw, 4rem);
-  font-weight: 800;
-  line-height: 0.95;
-  letter-spacing: -0.04em;
 }

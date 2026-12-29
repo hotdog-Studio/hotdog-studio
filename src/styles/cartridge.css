@@ -131,23 +131,12 @@
   margin: 0;
   padding: 0.625rem 0.75rem 0;
   font-size: var(--step-1);
-  line-height: 1.25;
   overflow-wrap: anywhere;
 }
 
 /* A title with no link stands as the heading would. */
 .cart-a span.title {
   display: block;
-  font-weight: 600;
-  letter-spacing: -0.01em;
-  text-wrap: balance;
-}
-
-/* The B side's copy of the title is set as the heading is, so that its lines break as the heading's do. */
-.cart-title-copy {
-  font-weight: 600;
-  letter-spacing: -0.01em;
-  text-wrap: balance;
 }
 
 .cart-body {

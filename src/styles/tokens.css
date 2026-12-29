@@ -31,6 +31,10 @@
     --step-3: clamp(1.728rem, 1.5716rem + 0.7821vw, 2.1973rem);
     --step-4: clamp(2.0736rem, 1.8493rem + 1.1216vw, 2.7466rem);
 
+    /* What every title is set in, and how close the letters of the smaller ones stand (global.css). */
+    --title-weight: 800;
+    --title-spacing: -0.02em;
+
     --measure: 70ch;
     --wide: 1400px;
     --gutter: 16px;

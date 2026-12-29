@@ -20,7 +20,7 @@ const { Content } = await render(entry);
   <div class="sections rows">
     <div class="stack page-head top">
       <h1 class="page-title">About</h1>
-      <div class="bio prose">
+      <div class="bio prose lead-opening">
         <Content />
       </div>
     </div>
@@ -43,13 +43,5 @@ const { Content } = await render(entry);
 
   .top {
     gap: 1rem;
-  }
-
-  /* The first paragraph of what he says of himself carries the weight. */
-  .bio > :global(p:first-child) {
-    font-size: var(--step-1);
-    font-weight: 700;
-    line-height: 1.3;
-    letter-spacing: -0.015em;
   }
 </style>
