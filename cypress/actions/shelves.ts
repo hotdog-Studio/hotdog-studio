@@ -95,11 +95,25 @@ export function sayItScrolled(): void {
   });
 }
 
+// What a browser tells a page that a pinch has brought to `scale`. The page of a test is in a frame,
+// which no pinch enlarges.
+function pinchTo(scale: number): void {
+  cy.window().then((page) => {
+    const seen = page.visualViewport;
+    if (!seen) throw new Error('The browser does not say how far a pinch has enlarged the page');
+    Object.defineProperty(seen, 'scale', { configurable: true, value: scale });
+    seen.dispatchEvent(new page.Event('resize'));
+  });
+}
+
 /** The page enlarged to twice its size by a pinch, as far as its script can tell. */
 export function enlargeWithAPinch(): void {
-  cy.window().then((page) => {
-    Object.defineProperty(page, 'visualViewport', { configurable: true, value: { scale: 2 } });
-  });
+  pinchTo(2);
+}
+
+/** The page brought back to its own size by a pinch, as far as its script can tell. */
+export function pinchBackToItsOwnSize(): void {
+  pinchTo(1);
 }
 
 export function pressLight(name: ShelfName): void {

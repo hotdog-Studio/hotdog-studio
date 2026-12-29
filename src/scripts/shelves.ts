@@ -1,14 +1,15 @@
 /*
  * A page of shelves. It marks the shelf the page is on, lights that shelf's light in the rail and
- * says so with a `shelfchange` event on the document. Where all of it fits (data-paged on <html>)
- * it also moves the page a shelf at a time for the wheel, the keyboard's focus and the rail. It
- * writes attributes and scrolls the window, and touches no `style`. The decisions are in
- * lib/shelves.ts, and this wires them to the page.
+ * says so with a `shelfchange` event on the document. Where all of it fits, and no pinch has
+ * enlarged the page (data-paged on <html>), it also moves the page a shelf at a time for the wheel,
+ * the keyboard's focus and the rail. It writes attributes and scrolls the window, and touches no
+ * `style`. The decisions are in lib/shelves.ts, and this wires them to the page.
  */
 import {
   atStop,
   currentShelf,
   fitsRoom,
+  isEnlarged,
   litLight,
   nextStop,
   pager,
@@ -67,7 +68,11 @@ function enhance(holder: Element): void {
   const jumpsTo = (index: number, shelf: Element): number =>
     paged() ? shelfStop(layout(), index) : restAt(place(shelf), measure().lead, pageEnd());
 
+  // Whether a pinch had enlarged the page when it was last fitted.
+  let enlarged = false;
+  const enlargedNow = (): boolean => isEnlarged(window.visualViewport?.scale);
   const fit = (): void => {
+    enlarged = enlargedNow();
     const { lead, bar } = measure();
     // Of the height the page is laid out in, which a phone's toolbar that comes and goes leaves alone.
     const room = root.clientHeight - lead - bar;
@@ -79,7 +84,7 @@ function enhance(holder: Element): void {
     // offsetHeight is the height as laid out, even of something drawn smaller as it goes.
     const above = over ? { height: over.offsetHeight, margin: place(over).margin } : undefined;
     const heights = shelves.map((shelf) => shelf.offsetHeight);
-    root.toggleAttribute('data-paged', fitsRoom(heights, room, above));
+    root.toggleAttribute('data-paged', !enlarged && fitsRoom(heights, room, above));
     // What can still be read at the page's end does not fade (styles/shelves.css).
     const end = pageEnd();
     for (const element of over ? [over, ...shelves] : shelves) {
@@ -163,6 +168,10 @@ function enhance(holder: Element): void {
   );
   addEventListener('scrollend', () => heard('scrollend'));
   addEventListener('resize', () => later(true));
+  // This comes at every frame of a pinch.
+  window.visualViewport?.addEventListener('resize', () => {
+    if (enlargedNow() !== enlarged) later(true);
+  });
   // The frame in which the page is to follow the focus (below).
   let following = 0;
   // A page that is left, or comes back from the browser's cache, has no move under way or to make.
@@ -201,7 +210,7 @@ function enhance(holder: Element): void {
     'wheel',
     (event) => {
       const held = plugging();
-      if (!takesWheel(event, paged(), held, window.visualViewport?.scale)) return;
+      if (!takesWheel(event, paged(), held)) return;
       event.preventDefault();
       if (held) return;
       // When the event was made, not when it is dealt with: a busy page is not a hand at rest.

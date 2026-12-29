@@ -3,8 +3,8 @@
  * holding its title line (ShelfLine.astro) and under it a .shelf-stage, and the element that holds
  * them has data-shelves. What stands over the first of them, such as an introduction, has
  * data-shelf-over. The rail (ShelfRail.astro) is the lights at the side of the window. Which shelf
- * the page is on, and whether all of it fits so that it can move a shelf at a time (data-paged on
- * <html>), is written by the script (src/scripts/shelves.ts). The sizes are in tokens.css.
+ * the page is on, and whether it moves a shelf at a time (data-paged on <html>: all of it fits, and no
+ * pinch has enlarged it), is written by the script (src/scripts/shelves.ts). The sizes are in tokens.css.
  */
 [data-shelves] {
   gap: 1.75rem;

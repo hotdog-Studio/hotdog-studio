@@ -4,6 +4,7 @@ import {
   currentShelf,
   fitsRoom,
   hand,
+  isEnlarged,
   isWhole,
   litLight,
   nextStop,
@@ -273,21 +274,18 @@ describe('takesWheel', () => {
   ])('leaves an event %s alone, also then', (_what, change) => {
     expect(takesWheel({ ...notch, ...change }, true, true)).toBe(false);
   });
+});
 
-  // The fingers then move the window about over the enlarged page, which has no other way down it. A
-  // browser may give the scale of a page that is not zoomed with an error of rounding in it.
+describe('isEnlarged', () => {
+  // A browser may give the scale of a page at its own size with an error of rounding in it.
   it.each([
-    ['not zoomed', 1, true],
-    ['not zoomed, but for a rounding', 1.0000001, true],
-    ['zoomed a little', 1.1, false],
-    ['zoomed to twice its size', 2, false],
-    ['in a browser that does not say', undefined, true],
-  ])('on a paged page that a pinch has %s, takes a notch or not', (_how, scale, taken) => {
-    expect(takesWheel(notch, true, false, scale)).toBe(taken);
-  });
-
-  it('takes a notch while a cartridge is on its way, also on a zoomed page', () => {
-    expect(takesWheel(notch, true, true, 2)).toBe(true);
+    ['at its own size', 1, false],
+    ['at its own size, but for a rounding', 1.0000001, false],
+    ['enlarged a little', 1.1, true],
+    ['enlarged to twice its size', 2, true],
+    ['in a browser that does not say', undefined, false],
+  ])('of a page %s', (_how, scale, enlarged) => {
+    expect(isEnlarged(scale)).toBe(enlarged);
   });
 });
 

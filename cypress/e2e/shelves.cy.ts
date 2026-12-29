@@ -337,15 +337,34 @@ describe('The shelves of the home page', () => {
     isCurrent(SIDE);
   });
 
-  // The fingers then move the window about over the enlarged page.
-  it('leave the wheel to the browser while a pinch has enlarged the page', () => {
-    open();
-    shelvesPage.root().should('have.attr', 'data-paged');
-    shelvesActions.watchMoves();
+  // The wheel and the fingers then move the window about over the enlarged page, and it has to stay
+  // where they leave it.
+  it('are not paged while a pinch has enlarged the page, which stays where it is put, and are again at its own size', () => {
+    open({ path: `/#${SHELF_IDS[SIDE]}` });
+    restsAt(SHELF_IDS[SIDE]);
     shelvesActions.enlargeWithAPinch();
+    shelvesPage.root().should('not.have.attr', 'data-paged');
+    shelvesPage.snapping().should('equal', 'none');
+    siteActions.letThePageComeToRest();
+    restsAt(SHELF_IDS[SIDE]);
+    shelvesPage.stop(SHELF_IDS[SIDE]).then((stop) => {
+      siteActions.scrollDownTo(Math.round(stop) - 100);
+      siteActions.letThePageComeToRest();
+      shelvesPage.offStop(SHELF_IDS[SIDE]).should('be.closeTo', -100, 1);
+    });
+    shelvesActions.watchMoves();
     shelvesActions.notch(1, 1000);
     shelvesPage.wheelsTaken().should('equal', 0);
+    siteActions.focus(shelvesPage.shelfLink(PHOTOS, 'All photos'));
+    shelvesActions.letFramesPass();
     shelvesPage.movesAsked().should('equal', 0);
+    siteActions.focus(shelvesPage.shelfLink(SIDE, 'All side projects'));
+    shelvesActions.pinchBackToItsOwnSize();
+    shelvesPage.root().should('have.attr', 'data-paged');
+    shelvesActions.notch(-1, 2000);
+    shelvesPage.wheelsTaken().should('equal', 1);
+    shelvesPage.movesAsked().should('equal', 1);
+    restsAt(SHELF_IDS[PRODUCTS]);
   });
 
   // The page's own script alone moves it for the focus where it is paged, to the shelf's stop; where

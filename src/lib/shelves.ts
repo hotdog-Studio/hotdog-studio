@@ -151,24 +151,28 @@ export function litLight(lights: readonly number[], current: number): number {
   return lights.findLastIndex((shelf) => shelf >= 0 && shelf <= current);
 }
 
-// A page that is not zoomed may be said to be at a scale a hair over 1.
+// A page at its own size may be said to be at a scale a hair over 1.
 const ZOOMED = 1.01;
+
+/**
+ * Whether a pinch has enlarged the page, which is at `scale`. The window then shows a part of what it
+ * did, and is moved about over the page to see the rest. That page is not paged: it would snap back
+ * to a stop from wherever the visitor had moved it.
+ */
+export const isEnlarged = (scale = 1): boolean => scale >= ZOOMED;
 
 /**
  * Whether a wheel event is the page's to take: on a paged page to act on, and on any page to drop
  * while a cartridge is on its way (`plugging`). With Control it zooms, with Shift it goes sideways,
- * and those are left to the browser. So is every one on a page that a pinch has enlarged to `scale`:
- * it moves the window about over the page, and nothing else would show the rest of a shelf.
+ * and those are left to the browser.
  */
 export function takesWheel(
   event: { deltaX: number; deltaY: number; ctrlKey: boolean; shiftKey: boolean },
   paged: boolean,
   plugging = false,
-  scale = 1,
 ): boolean {
   const { deltaX, deltaY, ctrlKey, shiftKey } = event;
-  const acts = paged && scale < ZOOMED;
-  return (acts || plugging) && !ctrlKey && !shiftKey && Math.abs(deltaY) > Math.abs(deltaX);
+  return (paged || plugging) && !ctrlKey && !shiftKey && Math.abs(deltaY) > Math.abs(deltaX);
 }
 
 // What the hand on the wheel or trackpad is doing, told from its events alone.
