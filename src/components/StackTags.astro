@@ -1,14 +1,16 @@
 ---
 interface Props {
   stack: readonly string[];
+  /** What a screen reader calls the list: `null` where its place already says what it holds. */
+  label?: string | null;
 }
 
-const { stack } = Astro.props;
+const { stack, label = 'Stack' } = Astro.props;
 
 // role="list" keeps the list a list in Safari, which drops the role from a list with no bullets.
 ---
 
-<ul class="stack-tags bare-list" role="list" aria-label="Stack">
+<ul class="stack-tags bare-list" role="list" aria-label={label}>
   {stack.map((item) => (
     <li>{item}</li>
   ))}
@@ -31,5 +33,7 @@ const { stack } = Astro.props;
     border-radius: 0.25rem;
     background: var(--color-bg);
     color: var(--color-text-muted);
+    /* A name longer than the list is wide wraps inside its chip. */
+    overflow-wrap: anywhere;
   }
 </style>

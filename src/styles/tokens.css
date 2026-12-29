@@ -63,6 +63,9 @@
     --polaroid-ink: #1c1c1c;
     --polaroid-ink-muted: #5a5a5a;
 
+    /* How far under the header a page of the new look starts and a shelf comes to rest. */
+    --lead: 1rem;
+
     /* How tall the bar at the bottom of every page is (SlotBar.astro). */
     --slot-bar-size: 3rem;
 

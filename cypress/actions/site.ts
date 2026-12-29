@@ -1,5 +1,6 @@
 // What a visitor does on any page of the site.
 import * as sitePage from '../pages/site';
+import { realWheel } from '../support/real-input';
 
 export function visit(path: string): void {
   cy.visit(path);
@@ -25,6 +26,11 @@ export function followHomeLink(): void {
 
 export function resizeTo(width: number, height: number): void {
   cy.viewport(width, height);
+}
+
+// One notch of a mouse wheel, downwards, and the scroll it starts seen to its end. Chromium only.
+export function wheelOneNotch(): void {
+  realWheel(100);
 }
 
 // cy.press() sends the key through the browser itself, so focus moves as it would for a visitor.

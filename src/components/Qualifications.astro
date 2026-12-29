@@ -1,44 +1,58 @@
 ---
 import type { Qualification } from '../lib/content-schemas';
+import '../styles/shelves.css';
+import AboutRow from './AboutRow.astro';
 
 interface Props {
   qualifications: readonly Qualification[];
+  no: number;
+  of: number;
 }
 
-const { qualifications } = Astro.props;
+const { qualifications, no, of } = Astro.props;
 
 // role="list" keeps the list a list in Safari, which drops the role from a list with no bullets.
 ---
 
 {qualifications.length > 0 && (
-  <section aria-labelledby="qualifications-heading">
-    <h2 id="qualifications-heading">Education and certificates</h2>
+  <AboutRow id="qualifications-heading" heading="Education and certificates" no={no} of={of}>
     <ol class="bare-list" role="list">
       {qualifications.map(({ title, issuer, period }) => (
         <li>
           <h3>{title}</h3>
-          <p class="meta">
-            {issuer}, {period}
-          </p>
+          <p class="shelf-tag about-tag">{period}</p>
+          <p class="meta">{issuer}</p>
         </li>
       ))}
     </ol>
-  </section>
+  </AboutRow>
 )}
 
 <style>
-  section {
-    max-inline-size: var(--measure);
-  }
-
+  /* Cards side by side, as many as fit. */
   ol {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-stack);
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+    gap: 1rem;
   }
 
-  /* The issuer and period sit close under the title they belong to. */
+  li {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+    justify-items: start;
+    gap: 0.5rem;
+    padding: 1rem 1.125rem 1.125rem;
+    border: 1px solid var(--color-border);
+    border-radius: 0.75rem;
+    background: var(--color-bg);
+  }
+
   h3 {
-    margin-block-end: 0.25rem;
+    margin: 0;
+    font-size: var(--step-1);
+    font-weight: 800;
+    line-height: 1.1;
+    letter-spacing: -0.02em;
   }
 </style>

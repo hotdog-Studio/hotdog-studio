@@ -168,7 +168,7 @@ When you write a side-project page:
 
 When you edit the About page:
 
-- `history` is a list of roles, shown in file order, so put the newest first. A role needs `employer`, `title` and `period`. `summary` and `points`, a list, are optional.
+- `history` is a list of roles, shown in file order, so put the newest first. A role needs `employer`, `title` and `period`. `summary` and `points`, a list, are optional. A `period` that ends in the word "now" marks the job you are in: the light in its tag is on.
 - `skills` is a list of groups. A group needs a `group` name and at least one of `items`.
 - `qualifications` is the list under "Education and certificates", degrees and certificates alike, shown in file order. Each needs `title`, `issuer` and `period`, and the page has no such section while the list is empty.
 - The keys are strict, as a case study's are.
@@ -185,6 +185,12 @@ Every page begins with the header (`src/components/SiteHeader.astro`): the home 
 Its height is fixed, and two tokens in `src/styles/tokens.css` give it: `--head-size`, how tall it is, and `--head`, how much of it stays in view. In a window at least 40rem wide both are 4.5rem. In a narrower one the header has two rows, the name's and under it the links', it is 6.5rem tall, and only the 2.75rem of the links stay: the name's row leaves with the page. Fixed heights let the stylesheet know them with no script measuring anything, and they are in rem, so they grow with the reader's text size. Where that text is too large for the links to fit on one line of a narrow window, the line scrolls sideways in itself.
 
 `html` keeps a scroll padding of `--head` and a rem more, so that what takes the focus, or is jumped to, comes to rest clear of the header. The header's own links take that room back with a negative `scroll-margin`, because Chrome would otherwise move the page each time one of them got the focus. While the keyboard's focus is on the home link, the name's row comes down into view.
+
+## The About page's look
+
+The About page takes the look of a page of shelves (`src/styles/shelves.css`) and none of its moving parts. It has the title lines (`src/components/ShelfLine.astro`) with their tags: each section is a numbered row, its matter on a panel under the line (`src/components/AboutRow.astro`), and the sections that are there are what the numbers count. The period of a job or a certificate is in a tag too, above its heading to the eye and after it in the page, so that a screen reader going from heading to heading hears the employer first.
+
+It has no rail, no stops, no light that follows the page, nothing that grows or shrinks as it scrolls, and no script: the owner found them too much on a page that is read from top to bottom. No row has a `data-shelf`, so the engine has nothing to move there. The large title is `src/styles/page-title.css`, for any page to use without the shelves, and it starts such a page `--lead` under the header.
 
 ## The home page's card decks
 
@@ -349,9 +355,9 @@ A Cypress query yields every element that matches, so an assertion meant for one
 - Cypress simulates clicks, and a simulated click does not always move focus where a visitor's would.
 - Real keys come from `cy.press()`, which WebKit does not support, so the six tests that need a real key are pending there. In Chrome, Esc goes through the DevTools protocol instead, because Chrome does not close a dialog on the Esc that `cy.press()` sends.
 - The test of a held arrow key sends synthetic `keydown` events.
-- One test needs a real click, two need reduced motion asked of the browser, three need it told that it is printing, one asks it for each colour scheme in turn and three set its text size. Only Chromium browsers can be given any of these, so all ten are pending in Firefox and WebKit.
+- One test needs a real click, one a real turn of the mouse wheel, two need reduced motion asked of the browser, three need it told that it is printing, one asks it for each colour scheme in turn and three set its text size. Only Chromium browsers can be given any of these, so all eleven are pending in Firefox and WebKit.
 - The card decks' swipes, and their arrow keys in all but one test, are made of synthetic events.
-- That makes 10 tests pending in `firefox` and 16 in `webkit`, out of more than a hundred in each pass. So nothing here tests Safari's keyboard behaviour, or what it does with focus on a real click. The runner holds those two numbers (`scripts/e2e/passes.ts`), so a test that dropped out of a browser would fail the run.
+- That makes 11 tests pending in `firefox` and 17 in `webkit`, out of more than a hundred in each pass. So nothing here tests Safari's keyboard behaviour, or what it does with focus on a real click. The runner holds those two numbers (`scripts/e2e/passes.ts`), so a test that dropped out of a browser would fail the run.
 - The checks that pages ship no JavaScript or inline styles read the HTML as served, because Cypress adds a script of its own to every page it loads. A block of JSON-LD is data, which no browser runs, so it is not counted as a script, and `servedPage.dataBlocks()` yields the text of each block.
 - Chrome runs with its scrollbars hidden (`--hide-scrollbars`), and Firefox is told to draw overlay scrollbars (`ui.useOverlayScrollbars`), both in `cypress.config.ts`, so a page is as wide as its viewport, as it was in Playwright's Chromium. Every sideways-scroll test asserts that first.
 

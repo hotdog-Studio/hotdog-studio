@@ -1,0 +1,26 @@
+---
+// One row of the About page: a shelf's title line, with no light, and the section's matter on a
+// panel under it. It takes a shelf's look and is none to the engine: it has no data-shelf.
+import ShelfLine from './ShelfLine.astro';
+import '../styles/about.css';
+
+interface Props {
+  /** The heading's id, which also names the section. */
+  id: string;
+  heading: string;
+  /** This row's number, and how many rows there are. */
+  no: number;
+  of: number;
+}
+
+const { id, heading, no, of } = Astro.props;
+---
+
+<section class="shelf about-row" aria-labelledby={id}>
+  <ShelfLine no={no} of={of} light={false}>
+    <h2 id={id}>{heading}</h2>
+  </ShelfLine>
+  <div class="panel about-panel">
+    <slot />
+  </div>
+</section>

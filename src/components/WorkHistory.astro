@@ -1,63 +1,91 @@
 ---
 import type { Role } from '../lib/content-schemas';
+import { isPresent } from '../lib/period';
+import '../styles/shelves.css';
+import AboutRow from './AboutRow.astro';
 
 interface Props {
   roles: readonly Role[];
+  no: number;
+  of: number;
 }
 
-const { roles } = Astro.props;
+const { roles, no, of } = Astro.props;
 
 // role="list" keeps the list a list in Safari, which drops the role from a list with no bullets.
 ---
 
 {roles.length > 0 && (
-  <section aria-labelledby="work-history-heading">
-    <h2 id="work-history-heading">Work history</h2>
+  <AboutRow id="work-history-heading" heading="Work history" no={no} of={of}>
     <ol class="bare-list" role="list">
       {roles.map(({ employer, title, period, summary, points = [] }) => (
-        <li>
-          <h3>{employer}</h3>
-          <p class="meta">
-            {title}, {period}
-          </p>
-          {summary && <p>{summary}</p>}
-          {points.length > 0 && (
-            <ul>
-              {points.map((point) => (
-                <li>{point}</li>
-              ))}
-            </ul>
+        <li class="about-columns">
+          <div class="job-head">
+            <h3>{employer}</h3>
+            {/* The light is for the eye: the word "now" says the same. */}
+            <p class="shelf-tag about-tag">
+              <span class:list={['shelf-led', { 'shelf-led--on': isPresent(period) }]} />
+              {period}
+            </p>
+            <p class="meta">{title}</p>
+          </div>
+          {(summary || points.length > 0) && (
+            <div class="job-body">
+              {summary && <p>{summary}</p>}
+              {points.length > 0 && (
+                <ul>
+                  {points.map((point) => (
+                    <li>{point}</li>
+                  ))}
+                </ul>
+              )}
+            </div>
           )}
         </li>
       ))}
     </ol>
-  </section>
+  </AboutRow>
 )}
 
 <style>
-  section {
-    max-inline-size: var(--measure);
+  ol > li + li {
+    margin-block-start: 1.5rem;
+    padding-block-start: 1.5rem;
+    border-block-start: 1px solid var(--color-border);
   }
 
-  ol {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-stack);
+  /* One column that may be narrower than its longest word, so that nothing pushes the panel open. */
+  .job-head {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: start;
+    gap: 0.625rem;
   }
 
-  /* The job title and period sit close under the employer they belong to. */
   h3 {
-    margin-block-end: 0.25rem;
+    margin: 0;
+    font-size: var(--step-2);
+    font-weight: 800;
+    line-height: 1;
+    letter-spacing: -0.03em;
   }
 
-  p:not(.meta),
+  .meta {
+    font-weight: 600;
+  }
+
+  .job-body p,
   ul {
-    margin-block: 0.75rem 0;
+    margin: 0;
   }
 
   ul {
-    padding-inline-start: 1.25rem;
-    /* A list inside a list defaults to hollow circles. */
+    padding-inline-start: 1.125rem;
+    /* A list inside a list with no bullets would have none either. */
     list-style-type: disc;
+  }
+
+  ul li + li {
+    margin-block-start: 0.375rem;
   }
 </style>

@@ -1,4 +1,5 @@
 import * as aboutActions from '../actions/about';
+import * as caseStudyActions from '../actions/case-study';
 import * as homeActions from '../actions/home';
 import * as siteActions from '../actions/site';
 import * as aboutPage from '../pages/about';
@@ -32,19 +33,16 @@ describe('About', () => {
     aboutActions.visit();
     aboutPage.qualificationTitles().should('deep.equal', ['Fixture degree', 'Fixture certificate']);
     aboutPage
-      .qualificationLines()
-      .should('deep.equal', ['Fixture University, 2016 to 2019', 'Fixture Institute, 2022']);
+      .qualificationIssuers()
+      .should('deep.equal', ['Fixture University', 'Fixture Institute']);
+    aboutPage.qualificationPeriods().should('deep.equal', ['2016 to 2019', '2022']);
   });
 
-  it('lists the roles in file order, each with its job title and period on one line', () => {
+  it('lists the roles in file order, each with its job title and period', () => {
     aboutActions.visit();
     aboutPage.employers().should('deep.equal', ['Fixture Employer Two', 'Fixture Employer One']);
-    aboutPage
-      .roleLines()
-      .should('deep.equal', [
-        'Fixture senior engineer, March 2023 to now',
-        'Fixture engineer, 2019 to 2023',
-      ]);
+    aboutPage.jobTitles().should('deep.equal', ['Fixture senior engineer', 'Fixture engineer']);
+    aboutPage.periods().should('deep.equal', ['March 2023 to now', '2019 to 2023']);
   });
 
   it('a role shows its summary and its points of interest', () => {
@@ -52,7 +50,8 @@ describe('About', () => {
     aboutPage
       .roleParagraphs('Fixture Employer Two')
       .should('deep.equal', [
-        'Fixture senior engineer, March 2023 to now',
+        'March 2023 to now',
+        'Fixture senior engineer',
         'A fixture summary of the newer role.',
       ]);
     aboutPage
@@ -63,24 +62,28 @@ describe('About', () => {
       ]);
   });
 
-  it('a role with neither shows only its employer and its line', () => {
+  it('a role with neither shows only its employer, period and job title', () => {
     aboutActions.visit();
     aboutPage
       .roleParagraphs('Fixture Employer One')
-      .should('deep.equal', ['Fixture engineer, 2019 to 2023']);
-    // The same question finds two points in the other role, so finding none here is an answer.
+      .should('deep.equal', ['2019 to 2023', 'Fixture engineer']);
+    // The same questions find a text and two points in the other role, so finding none here is an
+    // answer.
     aboutPage.rolePointItems('Fixture Employer Two').should('have.length', 2);
     aboutPage.rolePointItems('Fixture Employer One').should('have.length', 0);
+    aboutPage.roleText('Fixture Employer Two').should('have.length', 1);
+    aboutPage.roleText('Fixture Employer One').should('have.length', 0);
   });
 
-  it('names each skill group, with its items on one line', () => {
+  it('names each skill group, with its skills in order', () => {
     aboutActions.visit();
     aboutPage.skillGroups().should('deep.equal', ['Fixture tools', 'Fixture languages']);
+    aboutPage.skillsIn('Fixture tools').should('deep.equal', ['Alpha', 'Beta', 'Gamma']);
     aboutPage
-      .skillItems()
+      .skillsIn('Fixture languages')
       .should('deep.equal', [
-        'Alpha, Beta, Gamma',
-        'Delta, Averyveryverylongunbrokenfixtureskillnamethatmustwrapinsteadofscrollingsideways',
+        'Delta',
+        'Averyveryverylongunbrokenfixtureskillnamethatmustwrapinsteadofscrollingsideways',
       ]);
   });
 
@@ -140,4 +143,96 @@ describe('About', () => {
     // And that means something only because the table is wider than its box.
     aboutPage.bioTableBoxOverflows().should('eq', true);
   });
+
+  it('numbers its title lines for the eye, and names each section by its heading alone', () => {
+    aboutActions.visit();
+    aboutPage.titleLineNumbers().should('deep.equal', ['01 / 04', '02 / 04', '03 / 04', '04 / 04']);
+    aboutPage.titleLineTagsHidden().should('deep.equal', ['true', 'true', 'true', 'true']);
+    // region() takes a whole name, so a number in one would not be found.
+    for (const name of ['Work history', 'Skills', 'Education and certificates', 'CV and contact']) {
+      sitePage.region(name).should('exist');
+    }
+  });
+
+  it('lights the period of the job he has now, and no other', () => {
+    aboutActions.visit();
+    aboutPage.jobLights().should('deep.equal', ['rgb(242, 194, 48)', 'rgb(92, 92, 92)']);
+    aboutPage.certificateLights().should('have.length', 0);
+  });
+
+  it('draws each period above the heading it follows in the page', () => {
+    aboutActions.visit();
+    // Two jobs and two certificates.
+    aboutPage.periodsAboveHeadings().should('deep.equal', [true, true, true, true]);
+  });
+
+  it("sets its title in a list page's type, a rem under the header", () => {
+    siteActions.resizeTo(1280, 720);
+    aboutActions.visit();
+    aboutPage.titleType().should('deep.equal', {
+      size: '64px',
+      weight: '800',
+      lineHeight: '60.8px',
+      spacing: '-2.56px',
+    });
+    aboutPage.mainTopPadding().should('eq', '16px');
+  });
+
+  it("sets a job's name beside its text, and a skill group's, in a wide window", () => {
+    siteActions.resizeTo(1280, 720);
+    aboutActions.visit();
+    for (const sides of [
+      () => aboutPage.jobSides('Fixture Employer Two'),
+      () => aboutPage.skillSides('Fixture languages'),
+    ]) {
+      sides().should(({ name, text }) => {
+        expect(text.x).to.be.at.least(name.x + name.width);
+        expect(text.y).to.be.closeTo(name.y, 1);
+      });
+    }
+  });
+
+  it('sets the one under the other on a phone, and nothing leaves the window sideways', () => {
+    for (const width of [390, 320]) {
+      siteActions.resizeTo(width, 720);
+      aboutActions.visit();
+      for (const sides of [
+        () => aboutPage.jobSides('Fixture Employer Two'),
+        () => aboutPage.skillSides('Fixture languages'),
+      ]) {
+        sides().should(({ name, text }) => {
+          expect(text.y, `${width}px`).to.be.at.least(name.y + name.height);
+          expect(text.x, `${width}px`).to.be.closeTo(name.x, 0.5);
+        });
+      }
+      // The long skill name and the wide table of the fixtures are on the page.
+      aboutPage.skillPlates().should('deep.equal', { plates: 5, outside: [] });
+      sitePage.layoutWidth().should('eq', width);
+      sitePage.scrollWidth().should('be.at.most', width);
+    }
+  });
+
+  // None of the moving parts of a page of shelves: the owner found them too much here.
+  it('is a page that scrolls like any other: no rail, no stops, nothing marked to move', () => {
+    aboutActions.visit();
+    aboutPage
+      .movingParts()
+      .should('deep.equal', { rails: 0, shelves: 0, paged: false, snap: 'none' });
+  });
+
+  // Only Chromium can be given a real turn of the wheel.
+  it(
+    'one notch of the wheel moves it as far as it moves a plain page',
+    { browser: { family: 'chromium' } },
+    () => {
+      caseStudyActions.visit('fixture-public');
+      siteActions.wheelOneNotch();
+      sitePage.scrolled().then((plain) => {
+        expect(plain).to.be.greaterThan(0);
+        aboutActions.visit();
+        siteActions.wheelOneNotch();
+        sitePage.scrolled().should('eq', plain);
+      });
+    },
+  );
 });

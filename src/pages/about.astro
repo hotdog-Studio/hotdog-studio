@@ -1,11 +1,9 @@
 ---
 import { getEntry, render } from 'astro:content';
 import site from '@site-config';
-import ContactSection from '../components/ContactSection.astro';
-import Qualifications from '../components/Qualifications.astro';
-import SkillGroups from '../components/SkillGroups.astro';
-import WorkHistory from '../components/WorkHistory.astro';
+import AboutSections from '../components/AboutSections.astro';
 import BaseLayout from '../layouts/BaseLayout.astro';
+import '../styles/page-title.css';
 
 const entry = await getEntry('about', 'about');
 if (!entry) {
@@ -19,16 +17,39 @@ const { Content } = await render(entry);
   title="About"
   description={`${site.name}'s work history, skills, CV and contact details.`}
 >
-  <div class="sections">
-    <div class="stack">
-      <h1>About</h1>
+  <div class="sections rows">
+    <div class="stack page-head top">
+      <h1 class="page-title">About</h1>
       <div class="bio prose">
         <Content />
       </div>
     </div>
-    <WorkHistory roles={history} />
-    <SkillGroups groups={skills} />
-    <Qualifications qualifications={qualifications} />
-    <ContactSection cv={site.cv} email={site.email} links={site.links} />
+    <AboutSections
+      history={history}
+      skills={skills}
+      qualifications={qualifications}
+      cv={site.cv}
+      email={site.email}
+      links={site.links}
+    />
   </div>
 </BaseLayout>
+
+<style>
+  /* Closer than the sections of other pages: a numbered title line already parts each from the last. */
+  .rows {
+    gap: 2.5rem;
+  }
+
+  .top {
+    gap: 1rem;
+  }
+
+  /* The first paragraph of what he says of himself carries the weight. */
+  .bio > :global(p:first-child) {
+    font-size: var(--step-1);
+    font-weight: 700;
+    line-height: 1.3;
+    letter-spacing: -0.015em;
+  }
+</style>

@@ -4,6 +4,8 @@ import { renderHtml } from '../../support/render';
 
 // Not the fixtures' values, so a component that hard-codes them can't pass.
 const contact = {
+  no: 4,
+  of: 4,
   cv: '/cv/alex-example.pdf',
   email: 'alex@example.com',
   links: {
@@ -35,7 +37,7 @@ describe('ContactSection', () => {
   });
 
   it('keeps the button, switched off, while there is no CV, and the links beside it', async () => {
-    const doc = await renderHtml(ContactSection, { email: contact.email, links: contact.links });
+    const doc = await renderHtml(ContactSection, { ...contact, cv: undefined });
     const buttons = [...doc.querySelectorAll('a.button')];
     expect(buttons.map((button) => button.textContent?.trim())).toEqual(['Download CV']);
     const [cv] = buttons;

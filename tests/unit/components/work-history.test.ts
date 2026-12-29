@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import WorkHistory from '../../../src/components/WorkHistory.astro';
+import { textOf } from '../../support/product-shots';
 import { renderHtml } from '../../support/render';
 
 // Not the fixtures' values, so a component that hard-codes them can't pass.
@@ -11,14 +12,14 @@ const full = {
   points: ['Built the buoy simulator.', 'Cut the nightly run to ten minutes.'],
 };
 const bare = { employer: 'Lighthouse Board', title: 'Tester', period: '2015 to 2021' };
-const text = (element: Element | null | undefined) =>
-  element?.textContent?.replace(/\s+/g, ' ').trim();
-const ownParagraphs = (role: Element) =>
-  [...role.children].filter((child) => child.localName === 'p').map(text);
+const render = (roles: readonly object[]) => renderHtml(WorkHistory, { roles, no: 2, of: 3 });
+const jobs = (doc: Document) => [...doc.querySelectorAll('ol > li')];
+const children = (element: Element | null | undefined) =>
+  [...(element?.children ?? [])].map((child) => child.localName);
 
 describe('WorkHistory', () => {
   it('is a section labelled by its heading, "Work history"', async () => {
-    const doc = await renderHtml(WorkHistory, { roles: [full] });
+    const doc = await render([full]);
     const section = doc.querySelector('section');
     const heading = section?.querySelector('h2');
     expect(heading?.textContent).toBe('Work history');
@@ -27,65 +28,95 @@ describe('WorkHistory', () => {
   });
 
   it('lists the roles in the order given, each headed by its employer at level 3', async () => {
-    const doc = await renderHtml(WorkHistory, { roles: [full, bare] });
-    expect([...doc.querySelectorAll('ol > li > h3')].map(text)).toEqual([
+    const doc = await render([full, bare]);
+    expect(jobs(doc).map((job) => textOf(job.querySelector('h3')))).toEqual([
       'Harbour Authority',
       'Lighthouse Board',
     ]);
   });
 
-  it('puts the job title and the period on one line', async () => {
-    const doc = await renderHtml(WorkHistory, { roles: [full, bare] });
+  // The heading first, so that a reader going from heading to heading hears the employer and then
+  // the rest; the stylesheet lifts the period above it.
+  it('heads a role with its employer, then the period in a tag, then the job title', async () => {
+    const doc = await render([full, bare]);
     expect(
-      [...doc.querySelectorAll('ol > li')].map((role) => text(role.querySelector('p'))),
-    ).toEqual(['Principal tester, May 2021 to now', 'Tester, 2015 to 2021']);
-  });
-
-  it('orders a role: the employer, the line, the summary, then the points', async () => {
-    const doc = await renderHtml(WorkHistory, { roles: [full, bare] });
-    expect(
-      [...doc.querySelectorAll('ol > li')].map((role) =>
-        [...role.children].map((child) => child.localName),
-      ),
+      jobs(doc).map((job) => {
+        const head = job.firstElementChild;
+        return [...(head?.children ?? [])].map((child) => [child.localName, textOf(child)]);
+      }),
     ).toEqual([
-      ['h3', 'p', 'p', 'ul'],
-      ['h3', 'p'],
+      [
+        ['h3', 'Harbour Authority'],
+        ['p', 'May 2021 to now'],
+        ['p', 'Principal tester'],
+      ],
+      [
+        ['h3', 'Lighthouse Board'],
+        ['p', '2015 to 2021'],
+        ['p', 'Tester'],
+      ],
     ]);
+    for (const job of jobs(doc)) {
+      expect(job.querySelectorAll('.shelf-tag')).toHaveLength(1);
+      expect(job.querySelector('.shelf-tag')?.nextElementSibling?.classList.contains('meta')).toBe(
+        true,
+      );
+    }
   });
 
-  it('shows the summary and the points of interest of a role that has them', async () => {
-    const doc = await renderHtml(WorkHistory, { roles: [full] });
-    const role = doc.querySelector('ol > li');
-    expect(role && ownParagraphs(role)).toEqual([
-      'Principal tester, May 2021 to now',
-      'Testing the tide tables.',
-    ]);
-    expect([...(role?.querySelectorAll('ul > li') ?? [])].map(text)).toEqual([
+  it('lights the tag of the role he has now, and of no other', async () => {
+    const doc = await render([full, bare]);
+    expect(
+      jobs(doc).map((job) => {
+        const lights = [...job.querySelectorAll('.shelf-tag > .shelf-led')];
+        return lights.map((light) => light.classList.contains('shelf-led--on'));
+      }),
+    ).toEqual([[true], [false]]);
+  });
+
+  it('puts the summary and then the points of interest on the other side', async () => {
+    const doc = await render([full]);
+    const body = doc.querySelector('ol > li > .job-body');
+    expect(children(body)).toEqual(['p', 'ul']);
+    expect(textOf(body?.querySelector('p'))).toBe('Testing the tide tables.');
+    expect([...(body?.querySelectorAll('ul > li') ?? [])].map(textOf)).toEqual([
       'Built the buoy simulator.',
       'Cut the nightly run to ten minutes.',
     ]);
   });
 
-  it('leaves out the summary and the points list of a role that has neither', async () => {
-    const noPoints = { ...bare, employer: 'Pier Trust', points: [] };
-    const doc = await renderHtml(WorkHistory, { roles: [bare, noPoints] });
-    const roles = [...doc.querySelectorAll('ol > li')];
-    expect(roles).toHaveLength(2);
-    // The test above finds both in a role that has them, so finding neither here is an answer.
-    for (const role of roles) {
-      expect(ownParagraphs(role)).toHaveLength(1);
-      expect(role.querySelector('ul')).toBeNull();
+  it('shows the one of the two that a role has', async () => {
+    const doc = await render([
+      { ...bare, summary: 'Lamps.' },
+      { ...bare, points: ['Trimmed the wicks.'] },
+    ]);
+    expect(jobs(doc).map((job) => children(job.querySelector('.job-body')))).toEqual([
+      ['p'],
+      ['ul'],
+    ]);
+  });
+
+  it('gives a role with neither no other side and no empty element', async () => {
+    const doc = await render([bare, { ...bare, employer: 'Pier Trust', points: [] }]);
+    expect(jobs(doc)).toHaveLength(2);
+    for (const job of jobs(doc)) {
+      expect(children(job)).toEqual(['div']);
+      const empty = [...job.querySelectorAll('*')].filter(
+        (element) => element.textContent.trim() === '',
+      );
+      // The light is the one element with nothing in it: it is drawn, not written.
+      expect(empty.map((element) => element.classList.contains('shelf-led'))).toEqual([true]);
     }
   });
 
   // Safari drops the list role from a list with no bullets.
   it('keeps the list of roles a list', async () => {
-    const doc = await renderHtml(WorkHistory, { roles: [full] });
+    const doc = await render([full]);
     expect(doc.querySelector('ol')?.getAttribute('role')).toBe('list');
   });
 
   it('renders nothing when there are no roles', async () => {
-    const doc = await renderHtml(WorkHistory, { roles: [] });
+    const doc = await render([]);
     expect(doc.querySelector('section')).toBeNull();
     expect(doc.body.textContent.trim()).toBe('');
   });

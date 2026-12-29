@@ -1,0 +1,30 @@
+---
+// The About page's sections, numbered among those that are there: each leaves itself out when it
+// has nothing to show, and the CV and contact links are always there.
+import type { Qualification, Role, SkillGroup } from '../lib/content-schemas';
+import type { SiteConfig } from '../lib/site-config-schema';
+import ContactSection from './ContactSection.astro';
+import Qualifications from './Qualifications.astro';
+import SkillGroups from './SkillGroups.astro';
+import WorkHistory from './WorkHistory.astro';
+
+interface Props {
+  history: readonly Role[];
+  skills: readonly SkillGroup[];
+  qualifications: readonly Qualification[];
+  cv?: string | undefined;
+  email: string;
+  links: SiteConfig['links'];
+}
+
+const { history, skills, qualifications, cv, email, links } = Astro.props;
+
+const shown = [history.length > 0, skills.length > 0, qualifications.length > 0];
+const numberAfter = (before: number): number => shown.slice(0, before).filter(Boolean).length + 1;
+const of = numberAfter(shown.length);
+---
+
+<WorkHistory roles={history} no={1} of={of} />
+<SkillGroups groups={skills} no={numberAfter(1)} of={of} />
+<Qualifications qualifications={qualifications} no={numberAfter(2)} of={of} />
+<ContactSection cv={cv} email={email} links={links} no={of} of={of} />
