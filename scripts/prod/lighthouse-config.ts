@@ -43,7 +43,12 @@ export interface LighthouseRc {
     readonly collect: {
       readonly url: string[];
       readonly numberOfRuns: number;
-      readonly settings: { readonly chromeFlags: string; readonly enableErrorReporting: boolean };
+      readonly settings: {
+        readonly chromeFlags: string;
+        readonly enableErrorReporting: boolean;
+        readonly disableFullPageScreenshot: boolean;
+        readonly skipAudits: string[];
+      };
     };
     readonly assert: { readonly assertMatrix: Assertions[] };
     readonly upload: { readonly target: 'filesystem'; readonly outputDir: string };
@@ -96,8 +101,16 @@ export function lighthouseConfig(origin: string, pages: readonly Measured[]): Li
       collect: {
         url: pages.map(address),
         numberOfRuns: 3,
-        // Root in a container cannot use Chrome's sandbox.
-        settings: { chromeFlags: '--no-sandbox', enableErrorReporting: false },
+        settings: {
+          // Root in a container cannot use Chrome's sandbox.
+          chromeFlags: '--no-sandbox',
+          enableErrorReporting: false,
+          // No picture of a page. The HTML reports are attached to a public release, and would hold
+          // the whole of each page, its last screenshot and a strip of thumbnails: the pages that
+          // are measured show the owner's photos. None of this weighs in a score.
+          disableFullPageScreenshot: true,
+          skipAudits: ['final-screenshot', 'screenshot-thumbnails'],
+        },
       },
       assert: {
         assertMatrix: [

@@ -1,5 +1,7 @@
 // The archive that a GitHub release carries: which reports of a build go into it, and the tar that
-// holds them. Screenshots and Lighthouse's JSON stay behind.
+// holds them. Screenshots and Lighthouse's JSON stay behind, and no picture of a page is in what goes:
+// Lighthouse is told to take none (scripts/prod/lighthouse-config.ts), and the guard
+// (release-guard.ts) keeps back an archive with one in it.
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -56,7 +58,7 @@ function readme(version: string): string {
     const name = ending ? `${path}/` : path;
     return `${name.padEnd(22)}${says}`;
   });
-  return `The test reports of hotdog.studio v${version}.\n\n${lines.join('\n')}\n`;
+  return `The test reports of hotdog.studio v${version}.\n\n${lines.join('\n')}\n\nNo picture of a page is in this archive.\n`;
 }
 
 /** The files of the archive, the README first, and what is not there to be put into it. */

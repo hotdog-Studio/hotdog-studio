@@ -1,6 +1,8 @@
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
+import { defaultSettings } from 'lighthouse/core/config/constants.js';
+import defaultConfig from 'lighthouse/core/config/default-config.js';
 import { afterAll, describe, expect, it } from 'vitest';
 import { builtPages, lighthouseConfig, measuredPages } from '../../scripts/prod/lighthouse-config';
 
@@ -58,9 +60,32 @@ describe('lighthouseConfig', () => {
         '/quality',
       ].map((path) => `${ORIGIN}${path}`),
       numberOfRuns: 3,
-      settings: { chromeFlags: '--no-sandbox', enableErrorReporting: false },
+      settings: {
+        chromeFlags: '--no-sandbox',
+        enableErrorReporting: false,
+        disableFullPageScreenshot: true,
+        skipAudits: ['final-screenshot', 'screenshot-thumbnails'],
+      },
     });
     expect(upload).toEqual({ target: 'filesystem', outputDir: 'reports/lighthouse' });
+  });
+
+  // Its reports are attached to a public release, and the pages show the owner's photos. A name that
+  // the installed Lighthouse does not know would be passed over in silence, so each is asked of it.
+  it('has no picture of a page taken, by the names that the installed Lighthouse has for them, and none of them weighs in a score', () => {
+    const { skipAudits } = collect.settings;
+    expect(Object.keys(defaultSettings)).toEqual(
+      expect.arrayContaining(['disableFullPageScreenshot', 'skipAudits']),
+    );
+    const audits = (defaultConfig.audits ?? []).filter((audit) => typeof audit === 'string');
+    expect(audits.filter((audit) => audit.includes('screenshot')).sort()).toEqual(
+      [...skipAudits].sort(),
+    );
+    const weights = Object.values(defaultConfig.categories ?? {})
+      .flatMap(({ auditRefs }) => auditRefs)
+      .filter(({ id }) => skipAudits.includes(id))
+      .map(({ weight }) => weight);
+    expect(weights).toEqual([0, 0]);
   });
 
   it('holds every page to the four budgets that all pages share, by the median of its runs', () => {

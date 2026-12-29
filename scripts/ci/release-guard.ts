@@ -24,6 +24,17 @@ const WINDOWS_HOME = /[A-Za-z]:(?:\\+|\/)Users(?:\\+|\/)\w/i;
  */
 const UNIX_HOME = /(?<![A-Za-z0-9+])(?:(?:\/mnt)?\/[a-z])?\/(?:home|Users)\/\w/;
 
+/**
+ * A raster picture as data, with something after the comma: a report of Lighthouse can hold pictures
+ * of the page that it measured, and the pages show the owner's photos. With nothing after the comma
+ * it is no picture: the report's own renderer writes the start of such an address. A drawing in SVG
+ * is what the report's own icons are. A slash can stand with a backslash before it, as in JSON.
+ */
+const RASTER =
+  /data:image\\*\/(?:jpe?g|png|webp|avif|gif)(?:;[\w.+=-]+)*;base64,(?:[A-Za-z0-9+/]|\\+\/)/i;
+/** The full-page picture among the results of such a report, where there is anything in it. */
+const FULL_PAGE = /"fullPageScreenshot"\s*:\s*\{(?!\s*\})/;
+
 const escaped = (text: string): string => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 /**
@@ -58,6 +69,7 @@ export function privateKinds(text: string, hosts: readonly string[]): string[] {
     ['a private address', ADDRESS.test(text)],
     ["the CI server's host name", hosts.some((host) => hostPattern(host).test(text))],
     ["a path with a user's name", WINDOWS_HOME.test(text) || UNIX_HOME.test(text)],
+    ['a picture', RASTER.test(text) || FULL_PAGE.test(text)],
   ];
   return kinds.filter(([, there]) => there).map(([kind]) => kind);
 }

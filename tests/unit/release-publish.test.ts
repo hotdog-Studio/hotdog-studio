@@ -253,6 +253,20 @@ describe('the guard on what leaves', () => {
     expect(notes).toEqual([PAGE]);
   });
 
+  it('keeps back the archive for a picture in a report, and prints none of it', async () => {
+    const data = '/9j/4AAQSkZJRgABAQAAAQ';
+    const { exit, log, packed } = await run({
+      files: {
+        'reports/lighthouse/a.report.html': `<script>"data:image/jpeg;base64,${data}"</script>`,
+      },
+    });
+    expect([exit, packed.length]).toEqual([1, 0]);
+    expect(said(log)).toContain(
+      'reports/lighthouse/a.report.html holds a picture: the archive is not attached',
+    );
+    expect(said(log)).not.toContain(data);
+  });
+
   it('takes the archive of an earlier run off a release that it keeps this one from', async () => {
     const old = release([{ id: 41, name: ARCHIVE }]);
     const { exit, calls } = await run({

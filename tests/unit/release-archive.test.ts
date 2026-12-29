@@ -95,6 +95,11 @@ describe('the reports of a release', () => {
       expect(readme).toContain(part);
     }
   });
+
+  it('say in the README that no picture of a page is in them', () => {
+    const readme = collectReports('0.2.0', reader(...WHOLE)).files[0]?.content.toString() ?? '';
+    expect(readme).toContain('No picture of a page is in this archive.');
+  });
 });
 
 describe('the archive', () => {
