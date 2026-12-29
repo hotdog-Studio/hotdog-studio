@@ -40,6 +40,8 @@ const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 let departure: object | undefined;
 // The wait, after an address has been asked for, to see whether the page goes there.
 let staying: number | undefined;
+// The frame that a flight waits for before it is measured.
+let framing: number | undefined;
 // Every animation this script has started, so that the page can be rid of them.
 const started = new Set<Animation>();
 // The carriers that stand in a card, and where each belongs.
@@ -53,6 +55,15 @@ function play(
   const animation = element.animate(keyframes, options);
   started.add(animation);
   return animation;
+}
+
+// What a stylesheet drives by the scroll position, a shelf's size among it, follows a scroll a frame
+// late in some browsers, and has not begun to before the page's first frame. Two frames on it is in
+// step, and a flight can be measured.
+function inStep(then: () => void): void {
+  framing = requestAnimationFrame(() => {
+    framing = requestAnimationFrame(then);
+  });
 }
 
 /** Goes to `href` once: `pause` after `ready`, and `limit` from now at the latest. */
@@ -158,7 +169,8 @@ function keepPlace(): void {
 function plugIn(bar: HTMLElement, slot: Element, card: HTMLElement, href: string): void {
   keepPlace();
   // A scroll still on its way would carry the card from under the flight.
-  window.scrollTo({ top: scrollY, behavior: 'instant' });
+  const from = scrollY;
+  window.scrollTo({ top: from, behavior: 'instant' });
   // The cartridge that is in comes out at the same time, and is gone before the other arrives.
   if (cart) eject(bar, cart);
   const going = load(card);
@@ -166,11 +178,18 @@ function plugIn(bar: HTMLElement, slot: Element, card: HTMLElement, href: string
   // A carrier was not there to be seen: it appears where it stands, while it flies.
   const [shown] = going.carrier?.children ?? [];
   if (shown) play(shown, appearKeyframes(), { duration: APPEAR_MS, easing: 'ease-out' });
-  const flight = play(going.flyer, firstHalfKeyframes(measure(going.flyer, slot)), {
-    duration: FLY_MS * FLY_HALF,
-    fill: 'forwards',
+  const landed = new Promise<unknown>((land) => {
+    const fly = (): void => {
+      const keyframes = firstHalfKeyframes(measure(going.flyer, slot));
+      land(
+        play(going.flyer, keyframes, { duration: FLY_MS * FLY_HALF, fill: 'forwards' }).finished,
+      );
+    };
+    // At once, unless stopping a scroll moved the page: to a stop that it snaps to, or on a little.
+    if (scrollY === from) fly();
+    else inStep(fly);
   });
-  goTo(href, flight.finished, 0, CLICK_GIVE_UP_MS);
+  goTo(href, landed, 0, CLICK_GIVE_UP_MS);
 }
 
 /** A cartridge comes home from the slot to its card. */
@@ -225,7 +244,7 @@ function cardToComeHomeTo(): HTMLElement | undefined {
 }
 
 // A page loaded anew is first put where it was when its card was clicked, which the browser may not
-// have done yet, and a frame passes, so that what the scroll position drives is in step before
+// have done yet, and two frames pass, so that what the scroll position drives is in step before
 // anything is measured. With no card to fly to, the browser's own place stands.
 function arrive(): void {
   const slot = document.querySelector('[data-slot]');
@@ -233,7 +252,7 @@ function arrive(): void {
   if (!bar || !slot || !card) return;
   const kept = keptScroll(history.state);
   if (kept !== null) window.scrollTo({ top: kept, behavior: 'instant' });
-  requestAnimationFrame(() => {
+  inStep(() => {
     // Not if a click has sent a cartridge in the meantime.
     if (!departure) void comeHome(slot, card);
   });
@@ -243,6 +262,7 @@ function arrive(): void {
 function takeBack(): void {
   window.clearTimeout(staying);
   staying = undefined;
+  window.cancelAnimationFrame(framing ?? 0);
   departure = undefined;
   for (const animation of started) animation.cancel();
   started.clear();
