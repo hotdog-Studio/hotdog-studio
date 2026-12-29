@@ -232,7 +232,8 @@ html[data-paged] .site-footer {
 
 /*
  * A stage grows as it comes up from under the bar, and it and what stands over the first shelf shrink
- * and fade as they go under the header. Title lines do neither.
+ * and fade as they go under the header. Title lines do neither. What is still in view when the page
+ * rests at its end (data-shelf-stays) only shrinks: it can be read there.
  */
 @supports (animation-timeline: view()) {
   @media screen and (prefers-reduced-motion: no-preference) {
@@ -258,6 +259,14 @@ html[data-paged] .site-footer {
       animation-timeline: --shelf;
       animation-range: exit 0% exit 100%;
     }
+
+    html[data-paged] [data-shelf-stays] .shelf-stage {
+      animation-name: shelf-in, shelf-shrink;
+    }
+
+    html[data-paged] [data-shelf-over][data-shelf-stays] {
+      animation-name: shelf-shrink;
+    }
   }
 }
 
@@ -271,6 +280,12 @@ html[data-paged] .site-footer {
 @keyframes shelf-out {
   to {
     opacity: 0.2;
+    scale: 0.96;
+  }
+}
+
+@keyframes shelf-shrink {
+  to {
     scale: 0.96;
   }
 }

@@ -13,9 +13,11 @@ import {
   nextStop,
   pager,
   pageStops,
+  restAt,
   SETTLE_MS,
   sharesStop,
   shelfStop,
+  staysInView,
   takesWheel,
   type Layout,
   type Place,
@@ -29,6 +31,7 @@ function enhance(holder: Element): void {
   const shelves = [...holder.querySelectorAll<HTMLElement>('[data-shelf]')];
   const [first] = shelves;
   if (!first) return;
+  const footer = document.querySelector<HTMLElement>('.site-footer');
   const lights = [...document.querySelectorAll<HTMLAnchorElement>('.shelf-rail a')];
   const lightShelves = lights.map((light) =>
     shelves.findIndex((shelf) => light.getAttribute('href') === `#${shelf.id}`),
@@ -39,7 +42,7 @@ function enhance(holder: Element): void {
     const style = getComputedStyle(root);
     const lead = parseFloat(style.scrollPaddingTop) || 0;
     const bar = parseFloat(style.scrollPaddingBottom) || 0;
-    return { lead, view: { top: lead, bottom: innerHeight - bar } };
+    return { lead, bar, view: { top: lead, bottom: innerHeight - bar } };
   };
   const place = (element: Element): Place => ({
     top: element.getBoundingClientRect().top + scrollY,
@@ -56,17 +59,31 @@ function enhance(holder: Element): void {
   const paged = (): boolean => root.hasAttribute('data-paged');
   const pages = pager();
 
+  // Where a jump to a shelf's address puts the page. Where it is paged, that is the shelf's stop, on
+  // which the snapping puts the jump too. Where it is not, the jump goes to the shelf itself, also to
+  // one that shares its stop with what is over it.
+  const jumpsTo = (index: number, shelf: Element): number =>
+    paged() ? shelfStop(layout(), index) : restAt(place(shelf), measure().lead, pageEnd());
+
   const fit = (): void => {
-    const { view } = measure();
-    const room = view.bottom - view.top;
+    const { lead, bar } = measure();
+    // Of the height the page is laid out in, which a phone's toolbar that comes and goes leaves alone.
+    const room = root.clientHeight - lead - bar;
     first.toggleAttribute(
       'data-shelf-under',
       over !== null &&
         sharesStop(place(over), first.getBoundingClientRect().bottom + scrollY, room),
     );
     // offsetHeight is the height as laid out, even of something drawn smaller as it goes.
-    const heights = [...(over ? [over] : []), ...shelves].map((element) => element.offsetHeight);
-    root.toggleAttribute('data-paged', fitsRoom(heights, room));
+    const above = over ? { height: over.offsetHeight, margin: place(over).margin } : undefined;
+    const heights = shelves.map((shelf) => shelf.offsetHeight);
+    root.toggleAttribute('data-paged', fitsRoom(heights, room, above));
+    // What can still be read at the page's end does not fade (styles/shelves.css).
+    const end = pageEnd();
+    for (const element of over ? [over, ...shelves] : shelves) {
+      const bottom = place(element).top + element.offsetHeight;
+      element.toggleAttribute('data-shelf-stays', staysInView(bottom, end, lead));
+    }
   };
 
   let at = -1;
@@ -114,7 +131,8 @@ function enhance(holder: Element): void {
   };
   const go = (to: number): void => {
     if (!pages.go(to, scrollY)) return;
-    restIn(GIVE_UP_MS);
+    // A scroll to where the page is already may end with nothing said.
+    restIn(Math.abs(to - scrollY) < 1 ? SETTLE_MS : GIVE_UP_MS);
     window.scrollTo({ top: to, behavior: reduced.matches ? 'auto' : 'smooth' });
   };
   const step = (way: Way): void => {
@@ -135,6 +153,12 @@ function enhance(holder: Element): void {
   // from its cache may be in a window of another size.
   addEventListener('pageshow', ({ persisted }) => {
     if (persisted) forget();
+    else {
+      // A page opened at a shelf's address is on that shelf, also where the next shares its stop.
+      const index = shelves.findIndex((shelf) => `#${shelf.id}` === location.hash);
+      const named = shelves[index];
+      if (named) pages.lead(index, jumpsTo(index, named));
+    }
     later(true);
   });
 
@@ -157,18 +181,44 @@ function enhance(holder: Element): void {
   // Elements do not send their blur up to the window, so this is the window losing the focus.
   addEventListener('blur', () => pages.away(document.activeElement));
 
-  // Only focus that shows. A press of the mouse or a finger on a link focuses it too, before the
-  // click is made: moving then would slide the link from under the pointer.
-  document.addEventListener('focusin', ({ target }) => {
-    if (pages.back(target)) return;
-    if (!paged() || !(target instanceof Element) || !target.matches(':focus-visible')) return;
+  // What the focus on `target` asks to have in view, and the stop that shows it: its shelf, or in
+  // what is over the shelves and in the footer the thing itself.
+  const askedFor = (target: Element) => {
     const index = shelves.findIndex((shelf) => shelf.contains(target));
     const shelf = shelves[index];
-    if (!shelf) return;
-    if (pages.sees(shelf.getBoundingClientRect(), measure().view, scrollY)) pages.drop();
-    else go(shelfStop(layout(), index));
-    pages.lead(index, scrollY);
+    if (shelf) return { seen: shelf, stop: () => shelfStop(layout(), index), index };
+    if (over?.contains(target)) {
+      return { seen: target, stop: () => restAt(place(over), measure().lead, pageEnd()) };
+    }
+    if (footer?.contains(target)) return { seen: target, stop: pageEnd };
+    return undefined;
+  };
+  const follow = (target: Element): void => {
+    const asked = paged() ? askedFor(target) : undefined;
+    if (!asked) return;
+    const { seen, stop, index } = asked;
+    const bound = pages.bound();
+    if (!pages.sees(seen.getBoundingClientRect(), measure().view, scrollY)) go(stop());
+    // The browser's own scroll to what has the focus has ended the move under way.
+    else if (bound !== undefined) go(bound);
+    if (index !== undefined) pages.lead(index, scrollY);
     later(false);
+  };
+
+  // Elements do not send their blur up to the window, so this is the window losing the focus.
+  addEventListener('blur', () => pages.away(document.activeElement));
+
+  // Only focus that shows. A press of the mouse or a finger on a link focuses it too, before the
+  // click is made: moving then would slide the link from under the pointer. A browser scrolls to what
+  // takes the focus after it has said so, which would end a scroll of ours begun at once: so the page
+  // is asked at the next frame, for whatever took the focus last.
+  let following = 0;
+  document.addEventListener('focusin', ({ target }) => {
+    if (pages.back(target)) return;
+    if (!(target instanceof Element) || !target.matches(':focus-visible')) return;
+    pages.drop();
+    cancelAnimationFrame(following);
+    following = requestAnimationFrame(() => follow(target));
   });
 
   lights.forEach((light, index) => {
@@ -178,9 +228,9 @@ function enhance(holder: Element): void {
       if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
       const target = shelves[shelf];
       if (!target) return;
-      const to = shelfStop(layout(), shelf);
+      const to = jumpsTo(shelf, target);
       if (!paged()) {
-        // The browser's own jump goes to the same place.
+        // Left to the browser's own jump.
         pages.lead(shelf, to);
         later(false);
         return;

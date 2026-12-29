@@ -401,6 +401,11 @@
   /* The fan, where there is room: the cartridges close together, each behind the one before it, so
      that two to each side are in view. */
   @container (inline-size >= 40rem) {
+    /* Less room over and under the cards than a narrower deck has: a shelf is the shorter for it. */
+    .deck-cards {
+      padding-block: 1.5rem 2rem;
+    }
+
     .deck:not(.deck--pile) > *,
     .deck:not(.deck--pile) .deck-stage > * {
       --deck-x1: 19cqi;

@@ -38,7 +38,8 @@ const ABOVE_PX = 8;
 const BELOW_PX = 1;
 const WHOLE = 0.995;
 
-const restAt = ({ top, margin }: Place, lead: number, end: number): number =>
+/** Where the page rests for an element by itself: its top at the lead, as far as the page scrolls. */
+export const restAt = ({ top, margin }: Place, lead: number, end: number): number =>
   Math.max(0, Math.min(end, Math.round(top - lead - margin)));
 
 /** Where the page rests for the shelf at `index`. */
@@ -65,9 +66,25 @@ export function nextStop(stops: readonly number[], here: number, way: Way): numb
     : stops.findLast((stop) => stop < here - HERE_PX);
 }
 
-/** Whether the page can move a shelf at a time: each of them must fit in the room. */
-export function fitsRoom(heights: readonly number[], room: number): boolean {
-  return heights.length > 0 && heights.every((height) => height <= room + FITS_PX);
+/**
+ * Whether the page can move a shelf at a time: each shelf must fit in the room, and what stands over
+ * the first with its margin, which is room the header takes up where the page rests with it.
+ */
+export function fitsRoom(
+  heights: readonly number[],
+  room: number,
+  over?: { height: number; margin: number },
+): boolean {
+  const all = over ? [over.height + over.margin, ...heights] : heights;
+  return heights.length > 0 && all.every((height) => height <= room + FITS_PX);
+}
+
+/**
+ * Whether anything of what ends at `bottom` in the document is still in view under the lead when the
+ * page rests at its end: it can then be read there, so it must not fade on its way out.
+ */
+export function staysInView(bottom: number, end: number, lead: number): boolean {
+  return bottom - end > lead;
 }
 
 /**
@@ -214,6 +231,10 @@ export function pager() {
       if (starts) waiting = way;
       return 0;
     },
+    /** Where the move under way is bound, if one is. */
+    bound(): number | undefined {
+      return target;
+    },
     /**
      * Asks for the page at `to`, when it is at `here`: a step of the wheel, the rail or the focus.
      * Says whether it must scroll, and if so a move is under way until it has `ended`. With a move
@@ -274,12 +295,14 @@ export function pager() {
       waiting = 0;
       return way;
     },
-    /** Forgets everything, as when the page is left. */
+    /**
+     * Forgets what was under way, as when the page is left. The shelf led to is kept: a page back
+     * from the browser's cache is where it was, and `leads` drops it if it is not.
+     */
     reset(): void {
       read = hand();
       waiting = 0;
       target = undefined;
-      led = undefined;
       left = undefined;
     },
   };

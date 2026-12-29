@@ -10,6 +10,7 @@ import {
   pageStops,
   sharesStop,
   shelfStop,
+  staysInView,
   takesWheel,
   type Layout,
   type Way,
@@ -168,6 +169,27 @@ describe('fitsRoom', () => {
     ['there is nothing', [], false],
   ])('is paged or not when %s', (_when, heights, paged) => {
     expect(fitsRoom(heights, 664)).toBe(paged);
+  });
+
+  // What stands over the first shelf rests with the whole header in view: on a phone the header is
+  // then taller than its stuck part by its scroll margin, which is that much less room.
+  it.each([
+    ['fits under the whole header', 604, true],
+    ['is a pixel too tall under it', 605, false],
+  ])('counts what stands over the first shelf with its margin: it %s', (_how, height, paged) => {
+    expect(fitsRoom([356], 664, { height, margin: 60 })).toBe(paged);
+  });
+});
+
+describe('staysInView', () => {
+  // The page's end is 1095px down, and the header's foot and the lead take 88px.
+  it.each([
+    ['ends under the lead there', 1184, true],
+    ['ends at the lead', 1183, false],
+    ['has gone before then', 900, false],
+    ['is below the end altogether', 2000, true],
+  ])('says whether a shelf that %s is still in view at the end', (_how, bottom, stays) => {
+    expect(staysInView(bottom, 1095, 88)).toBe(stays);
   });
 });
 
@@ -433,6 +455,15 @@ describe('a move under way', () => {
     expect(underWay().go(to, 460)).toBe(true);
   });
 
+  it('says where it is bound, while it is under way', () => {
+    const pages = pager();
+    expect(pages.bound()).toBeUndefined();
+    pages.go(836, 453);
+    expect(pages.bound()).toBe(836);
+    pages.ended(true);
+    expect(pages.bound()).toBeUndefined();
+  });
+
   it('asks for no scroll to where a resting page is', () => {
     expect(pager().go(453, 453.4)).toBe(false);
     expect(pager().go(453, 455)).toBe(true);
@@ -488,13 +519,21 @@ describe('a shelf led to by a light or the focus', () => {
     expect(pages.leads(1095)).toBe(1);
   });
 
-  it.each<[string, (pages: ReturnType<typeof pager>) => void]>([
-    ['another move', (pages) => pages.go(453, 1095)],
-    ['the page being left', (pages) => pages.reset()],
-  ])('is forgotten with %s', (_what, happen) => {
+  it('is forgotten with another move', () => {
     const pages = led();
     expect(pages.leads(1095)).toBe(2);
-    happen(pages);
+    pages.go(453, 1095);
+    expect(pages.leads(1095)).toBeUndefined();
+  });
+
+  // A page back from the browser's cache is where it was left.
+  it('is kept through the page being left, and named where the page is back there', () => {
+    const pages = led();
+    expect(pages.leads(1095)).toBe(2);
+    pages.reset();
+    expect(pages.leads(1095)).toBe(2);
+    pages.reset();
+    expect(pages.leads(0)).toBeUndefined();
     expect(pages.leads(1095)).toBeUndefined();
   });
 

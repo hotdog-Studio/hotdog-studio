@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { Album } from '../../src/lib/photos-schema';
 import Home from '../../src/pages/index.astro';
 import { makeAlbum } from '../support/photo-manifest';
@@ -62,11 +62,6 @@ const lights = (doc: Document) =>
   ]);
 
 describe('the home page', () => {
-  beforeEach(() => {
-    content.products = 0;
-    content.albums = [];
-  });
-
   it('has its three shelves, numbered, each with the way to its whole list', async () => {
     expect(shelves(await home())).toEqual([
       {
