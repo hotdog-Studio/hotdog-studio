@@ -149,13 +149,8 @@ export function pose(
     });
 }
 
-/**
- * The stage of the shelf a card stands on or in: how large and how strong it is drawn, and whether
- * any of it is still out of view below.
- */
-export function stage(
-  href: string,
-): Cypress.Chainable<{ scale: number; opacity: number; partly: boolean; paged: boolean }> {
+/** The stage of the shelf a card stands on or in: how large and how strong it is drawn. */
+export function stage(href: string): Cypress.Chainable<{ scale: number; opacity: number }> {
   return cardLink(href)
     .closest<HTMLElement>('[data-shelf]')
     .findOne<HTMLElement>('.shelf-stage')
@@ -164,12 +159,9 @@ export function stage(
       const page = element?.ownerDocument.defaultView;
       if (!element || !page) throw new Error(`There is no stage for ${href}`);
       const style = page.getComputedStyle(element);
-      const bar = page.document.querySelector('[data-slot-bar]')?.getBoundingClientRect();
       return {
         scale: style.scale === 'none' ? 1 : Number.parseFloat(style.scale),
         opacity: Number(style.opacity),
-        partly: element.getBoundingClientRect().bottom > (bar?.top ?? page.innerHeight),
-        paged: page.document.documentElement.hasAttribute('data-paged'),
       };
     });
 }

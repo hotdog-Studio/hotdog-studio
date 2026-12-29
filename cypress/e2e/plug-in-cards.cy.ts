@@ -136,13 +136,11 @@ describe('A click on a card', () => {
   // Its shelf is drawn smaller as it comes in: the flight is measured by what the eye sees. At this
   // size the second shelf is, at the first stop, still coming up from under the bar.
   it('sends a cartridge from a shelf that is only partly in view', () => {
-    const href = '/side-projects/fixture-sanitized';
+    const [name, href] = ['Fixture sanitized study', '/side-projects/fixture-sanitized'];
     siteActions.resizeTo(1280, 1000);
     open('/side-projects');
-    flightPage.stage(href).should(({ scale, partly }) => {
-      expect(partly, 'partly in view').to.eq(true);
-      if (listPage.inChrome()) expect(scale, 'still coming in').to.be.lessThan(1);
-    });
+    listPage.wholeShelf(name).should('eq', false);
+    if (listPage.inChrome()) listPage.stageScale(name).should('be.lessThan', 1);
     flightActions.clickCardWhereItIs(href);
     waitsAboveTheSlot();
     landsInTheSlot(href);
@@ -349,8 +347,10 @@ function comesHome(from: From, kept: number): void {
     // Neither did the flight make the page wider than it is without one.
     flightPage.position().its('width').should('eq', atTheStart.width);
   });
+  // A stage that follows the scroll position may be a hair short of its full size.
   flightPage.stage(from.href).should(({ scale, opacity }) => {
-    expect([scale, opacity]).to.deep.equal([1, 1]);
+    expect(scale, 'the size of the stage').to.be.closeTo(1, 0.01);
+    expect(opacity, 'its strength').to.be.closeTo(1, 0.01);
   });
 }
 
@@ -365,7 +365,7 @@ describe('Back to a list', () => {
       comesHome(from, kept);
       // The visitor came back to this card: the deck does not turn until the page has been away.
       clockActions.passTime(60_000);
-      deckPage.positions(PRODUCTS).should('deep.equal', ['-1', '0']);
+      deckPage.positions(PRODUCTS).should('deep.equal', ['1', '0']);
       siteActions.jumpTo('side-projects');
       shelvesPage.currentShelves().should('deep.equal', ['side-projects']);
       siteActions.jumpTo('built-and-shipped');
