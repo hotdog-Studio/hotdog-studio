@@ -140,6 +140,11 @@ function enhance(holder: Element): void {
     cancelAnimationFrame(drawn);
   };
   const rested = (): void => {
+    const again = plugging() ? undefined : pages.again(scrollY, paged());
+    if (again !== undefined) {
+      ask(again);
+      return;
+    }
     const way = pages.ended(paged());
     if (way !== 0) step(way);
   };
@@ -153,10 +158,12 @@ function enhance(holder: Element): void {
       else rested();
     }, over.ms);
   };
-  const go = (to: number): void => {
-    if (plugging() || !pages.go(to, scrollY)) return;
+  const ask = (to: number): void => {
     heard('asked');
     window.scrollTo({ top: to, behavior: reduced.matches ? 'auto' : 'smooth' });
+  };
+  const go = (to: number): void => {
+    if (!plugging() && pages.go(to, scrollY)) ask(to);
   };
   const step = (way: Way): void => {
     if (plugging()) return;

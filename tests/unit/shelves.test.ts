@@ -250,6 +250,29 @@ describe('stepFrom', () => {
     expect(stepFrom(layout, { here, current, fromRest: true }, way)).toEqual(expected);
   });
 
+  // What stands over the first shelf is alone at the top, and the current shelf there is the first,
+  // not all of it in view: the next one after that is the second.
+  it('leads past a first shelf that rests at the end with others', () => {
+    const layout = { ...page([500, 800, 1100], 300), together: false };
+    expect(stepFrom(layout, { here: 0, current: 0, fromRest: true }, 1)).toEqual({
+      to: 300,
+      shelf: 1,
+    });
+  });
+
+  // Its top and its end are one place, where all of the shelves rest.
+  it.each([
+    [1, 0, 1],
+    [4, 0, 1],
+    [4, 2, none],
+  ])(
+    'on a page that scrolls by %ipx only passes the light on: from %i to %s',
+    (end, current, shelf) => {
+      const from = { here: 0, current, fromRest: true };
+      expect(stepFrom(page([0, 300, 600], end), from, 1)).toEqual({ to: none, shelf });
+    },
+  );
+
   // A hand that holds on, or a gesture that waited for the end of a move.
   it.each<[string, Step, { to: number | undefined; shelf: number | undefined }]>([
     ['moves the page, and leads to where that goes', [0, 0, 1], { to: 600, shelf: 1 }],
@@ -874,6 +897,61 @@ describe('a move under way', () => {
   });
 });
 
+// WebKit drops a scroll that is asked for before it has done with the jump to a page's address.
+describe('a move that the page never made', () => {
+  const lost = () => {
+    const pages = pager();
+    pages.go(836, 453);
+    pages.lead(1, 453);
+    return pages;
+  };
+
+  it('is asked for once more, and only once', () => {
+    const pages = lost();
+    expect(pages.again(453, true)).toBe(836);
+    expect(pages.bound()).toBe(836);
+    expect(pages.again(453, true)).toBeUndefined();
+  });
+
+  it('may be asked for once more each time there is a new one', () => {
+    const pages = lost();
+    pages.again(453, true);
+    pages.ended(true);
+    pages.go(1095, 453);
+    expect(pages.again(453, true)).toBe(1095);
+  });
+
+  it('keeps what it led to, and the gesture that waits for its end', () => {
+    const pages = lost();
+    pages.wheel(0, 100);
+    pages.again(453, true);
+    expect(pages.leads(453)).toBeUndefined();
+    expect(pages.leads(836)).toBe(1);
+    expect(pages.ended(true)).toBe(1);
+  });
+
+  it.each<[string, (pages: ReturnType<typeof pager>) => unknown, number, boolean]>([
+    ['a scroll has been heard since', (pages) => pages.overIn('scroll', 453), 453, true],
+    ['the end of one has, wherever it was', (pages) => pages.overIn('scrollend', 453), 453, true],
+    ['the page is there all the same', () => undefined, 834.5, true],
+    ['a key has scrolled the page elsewhere', (pages) => pages.drop('Home'), 453, true],
+    ['the page is no longer paged', () => undefined, 453, false],
+    ['it is over', (pages) => pages.ended(true), 453, true],
+    ['the page has been left', (pages) => pages.reset(), 453, true],
+    ['the browser has jumped to a shelf', (pages) => pages.jumped(2, 1095), 453, true],
+  ])('is not asked for again where %s', (_when, happen, here, paged) => {
+    const pages = lost();
+    happen(pages);
+    expect(pages.again(here, paged)).toBeUndefined();
+  });
+
+  it('is asked for again after a key that scrolls nothing', () => {
+    const pages = lost();
+    pages.drop('Tab');
+    expect(pages.again(453, true)).toBe(836);
+  });
+});
+
 describe('a shelf led to by a light or the focus', () => {
   // The third shelf, led to from the second's stop: a move to the end of the page.
   const led = () => {
@@ -917,6 +995,13 @@ describe('a shelf led to by a light or the focus', () => {
     expect(pages.leads(1095)).toBe(2);
     pages.go(453, 1095);
     expect(pages.leads(1095)).toBeUndefined();
+  });
+
+  // The focus may ask for that, when it goes to a link in the header during the move.
+  it('is kept where the page is asked for the place it is on its way to', () => {
+    const pages = led();
+    pages.go(1095, 900);
+    expect(pages.leads(1095)).toBe(2);
   });
 
   // A page back from the browser's cache is where it was left.

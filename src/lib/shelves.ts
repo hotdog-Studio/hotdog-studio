@@ -254,7 +254,7 @@ const SETTLE_MS = 60;
 // where the visitor has taken the page elsewhere (longer, because a page still on its way is silent
 // too, between two frames of a busy one);
 const STILL_MS = 150;
-// and after it was asked for, should the page never scroll.
+// and after it was asked for, should the page never scroll: it is then asked for once more (`again`).
 const GIVE_UP_MS = 1400;
 
 // The keys with which a browser scrolls the page.
@@ -274,6 +274,7 @@ export function pager() {
   let waiting: Way | 0 = 0;
   let target: number | undefined; // where the move under way will end
   let taken = false; // whether the visitor has scrolled the page elsewhere with a key since it began
+  let unheard = false; // whether it has been asked for once, and nothing has been heard of it since
   let led: { index: number; to: number; arrived: boolean } | undefined;
   let left: unknown; // what had the focus when the window lost it
   const heading = (here: number): number => target ?? here;
@@ -327,6 +328,7 @@ export function pager() {
       here: number,
     ): { ms: number; drawn: boolean } | undefined {
       if (target === undefined) return undefined;
+      if (what !== 'asked') unheard = false;
       if (what === 'scroll') return { ms: STILL_MS, drawn: true };
       const off = Math.abs(here - target);
       // A scroll to where the page is already may end with nothing said.
@@ -341,15 +343,29 @@ export function pager() {
      * Asks for the page at `to`, when it is at `here`: a step of the wheel, the rail or the focus.
      * Says whether it must scroll, and if so a move is under way until it has `ended`. With a move
      * under way it must scroll even to where that one was bound: the browser's own scrolling may
-     * have taken the page elsewhere since.
+     * have taken the page elsewhere since. What that move led to is then kept.
      */
     go(to: number, here: number): boolean {
       waiting = 0;
-      led = undefined;
+      if (to !== target) led = undefined;
       if (target === undefined && Math.abs(to - here) < SCROLL_PX) return false;
       target = to;
       taken = false;
+      unheard = true;
       return true;
+    },
+    /**
+     * Where the page is to be asked for once more, as the time of the move under way is up with the
+     * page at `here`: where that was bound, if the page has not scrolled at all since. A browser may
+     * drop a scroll without a word: WebKit does, until it has done with loading a page that it has
+     * opened at the part its address names. It is the same move, so what it led to and the gesture that
+     * waits for it are kept.
+     */
+    again(here: number, paged: boolean): number | undefined {
+      const lost = unheard && !taken && paged;
+      unheard = false;
+      if (!lost || target === undefined || Math.abs(here - target) <= ARRIVED_PX) return undefined;
+      return target;
     },
     /** The wheel, a light or the focus has led to the shelf at `index`, the page being at `here`. */
     lead(index: number, here: number): void {

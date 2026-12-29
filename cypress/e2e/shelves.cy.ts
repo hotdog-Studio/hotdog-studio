@@ -38,14 +38,17 @@ function restsAt(id: string): void {
 }
 
 // The home page with its timers held: a move is over when the test says that its time has passed.
-// With `makeNone` the page asks for its moves and stays where it is.
+// With `makeNone` the page asks for its moves and stays where it is, with `loseTheFirst` for the first
+// of them alone.
 function openHeld({
   makeNone = false,
+  loseTheFirst = false,
   ...options
-}: NonNullable<Parameters<typeof open>[0]> & { makeNone?: boolean } = {}): void {
+}: NonNullable<Parameters<typeof open>[0]> &
+  NonNullable<Parameters<typeof shelvesActions.watchMoves>[0]> = {}): void {
   clockActions.takeClock();
   open(options);
-  shelvesActions.watchMoves({ makeNone });
+  shelvesActions.watchMoves({ makeNone, loseTheFirst });
 }
 
 // With the timers held: lets the page come to rest and any move be over, and a gesture that waited for
@@ -628,13 +631,46 @@ describe('The shelves of the home page', () => {
       shelvesPage.movesAsked().should('equal', 2);
     });
 
-    it('are over after 1400ms where the page never scrolls', () => {
+    it('are asked for once more after 1400ms where the page never scrolls, and not a third time', () => {
       openHeld({ makeNone: true });
-      withOneWaiting();
+      shelvesActions.notch(1, 0);
       clockActions.passTime(1399);
       shelvesPage.movesAsked().should('equal', 1);
       clockActions.passTime(1);
       shelvesPage.movesAsked().should('equal', 2);
+      clockActions.passTime(60_000);
+      shelvesPage.movesAsked().should('equal', 2);
+    });
+
+    it('are over 1400ms after they were asked for the second time, where the page never scrolls', () => {
+      openHeld({ makeNone: true });
+      withOneWaiting();
+      clockActions.passTime(1400);
+      shelvesPage.movesAsked().should('equal', 2);
+      clockActions.passTime(1399);
+      shelvesPage.movesAsked().should('equal', 2);
+      clockActions.passTime(1);
+      shelvesPage.movesAsked().should('equal', 3);
+    });
+
+    // Two shelves rest at the end, and the light is on the one that the notch led to.
+    it('come to their stop, and light the shelf, for the second asking where the first was lost', () => {
+      openHeld({ height: 1300, loseTheFirst: true });
+      shelvesActions.notch(1, 0);
+      clockActions.passTime(1400);
+      siteActions.letThePageComeToRest();
+      shelvesPage.movesAsked().should('equal', 2);
+      shelvesPage.offEnd().should('be.closeTo', 0, 1);
+      isOn(SIDE);
+    });
+
+    it('light the shelf the wheel led to, also where a link in the header takes the focus on the way', () => {
+      openHeld({ height: 1300 });
+      shelvesActions.notchAndAsThePageMoves('focus', sitePage.navLink('About'));
+      sitePage.navLink('About').should('have.focus');
+      letTheMoveBeOver();
+      shelvesPage.offEnd().should('be.closeTo', 0, 1);
+      isOn(SIDE);
     });
 
     it('forget the wheel that waits when a light is pressed', () => {

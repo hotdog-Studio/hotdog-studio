@@ -81,12 +81,15 @@ export function keepTurningToTheEnd(): void {
 
 /**
  * Notes every move that the page's script asks of the window from here on. With `makeNone` the page
- * stays where it is, and hears of a scroll only what `sayItScrolled` says.
+ * stays where it is, and hears of a scroll only what `sayItScrolled` says. With `loseTheFirst` it
+ * does so for the first of them alone.
  */
-export function watchMoves({ makeNone = false } = {}): void {
+export function watchMoves({ makeNone = false, loseTheFirst = false } = {}): void {
   cy.window().then((page) => {
     if (makeNone) cy.stub(page, 'scrollTo').as('moves');
-    else cy.spy(page, 'scrollTo').as('moves');
+    else if (loseTheFirst) {
+      cy.stub(page, 'scrollTo').as('moves').callThrough().onFirstCall().returns(undefined);
+    } else cy.spy(page, 'scrollTo').as('moves');
   });
 }
 
