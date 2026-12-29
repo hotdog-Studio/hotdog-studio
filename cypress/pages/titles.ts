@@ -155,10 +155,20 @@ function under(page: Window, title: Element): Element | undefined {
   return undefined;
 }
 
-/** The room under each heading of the page that has something under it. */
+// A cartridge turned away at a deck's side is the front one seen at a slant.
+const turnedAway = (element: Element): boolean =>
+  element.closest('[data-deck-card]:not([data-pos="0"])') !== null;
+
+/**
+ * The room under each heading of the page that has something under it, at the heading's own size: a
+ * shelf that is not yet in view is drawn smaller.
+ */
 export function room(): Cypress.Chainable<Room[]> {
-  return ofPage((page) =>
-    [...page.document.querySelectorAll(`main :is(${HEADINGS})`)].filter(drawn).flatMap((title) => {
+  return ofPage((page) => {
+    const headings = [...page.document.querySelectorAll(`main :is(${HEADINGS})`)].filter(
+      (title) => drawn(title) && !turnedAway(title),
+    );
+    return headings.flatMap((title) => {
       const next = under(page, title);
       if (!next) return [];
       const bottom =
@@ -167,9 +177,13 @@ export function room(): Cypress.Chainable<Room[]> {
       const gap = contentHead(page, next) - bottom;
       const head = wordsHead(page, next);
       const tails = head === undefined ? gap : head - tailFoot(page, title);
-      return [{ title: words(title), gap: hundredth(gap), tails: hundredth(tails) }];
-    }),
-  );
+      const drawnAt =
+        title.getBoundingClientRect().height / parseFloat(page.getComputedStyle(title).height);
+      return [
+        { title: words(title), gap: hundredth(gap / drawnAt), tails: hundredth(tails / drawnAt) },
+      ];
+    });
+  });
 }
 
 /**
