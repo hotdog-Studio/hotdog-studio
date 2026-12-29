@@ -11,6 +11,16 @@ export function openMoreProductByItsCartridge(name: string): void {
   productPage.moreProductCartridge(name).click('top');
 }
 
+/**
+ * Brings the foot of a badge's picture into view, which lies below its link: what a script or a screen
+ * reader may do.
+ */
+export function scrollToFootOfBadge(name: string): void {
+  productPage.sourceImage(name).then(($badge) => {
+    $badge[0]?.scrollIntoView({ block: 'end' });
+  });
+}
+
 export function focusMoreProduct(name: string): void {
   productPage.moreProductLink(name).focus();
 }

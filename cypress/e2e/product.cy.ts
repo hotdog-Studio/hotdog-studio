@@ -106,10 +106,10 @@ describe('Product', () => {
         expect(text.width + 24, 'the text').to.be.at.most(held.link.width);
         // WebKit writes a failed picture's text only above its mark, which it draws in the middle
         // of the box, 16 pixels tall in a border of 1. A line has to fit above it, and the mark has
-        // to begin under the 21 pixels that the clip leaves.
+        // to begin under what the link leaves of the box: all of itself but the 2 above the box.
         const above = (text.room - 18) / 2;
         expect(above, 'room for the line above the mark').to.be.at.least(text.fontHeight);
-        expect(above, 'the mark, under the cut').to.be.at.least(21);
+        expect(above + 1, 'the mark, under the cut').to.be.at.least(held.link.height - 2);
       });
     });
   });
@@ -135,6 +135,11 @@ describe('Product', () => {
       .sourceLink('release')
       .should('have.attr', 'href', 'https://github.com/example/fixture-app/releases/latest');
     productPage.badgeReach('release').should('deep.equal', { inPlace: true, under: false });
+    // The rest of the picture's box lies under the link, and must not be scrolled up into it.
+    productActions.scrollToFootOfBadge('release');
+    productPage.badgeRow('release').should(({ link, picture }) => {
+      expect(picture.y - link.y, 'the picture, at the top of its place').to.be.closeTo(2, 0.5);
+    });
   });
 
   it('without a repository: says the source is private and links no repository anywhere', () => {

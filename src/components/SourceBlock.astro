@@ -73,9 +73,13 @@ const isSanitized = source === 'sanitized';
     font-weight: 600;
   }
 
-  /* A badge's link is as wide as its picture and 20px tall; the padding makes that a 24px target
-     (WCAG 2.5.8). */
+  /*
+   * A badge's link is as wide as its picture and 20px tall; the padding makes that a 24px target
+   * (WCAG 2.5.8). The link cuts off what of the picture's box runs on below it (see img): `clip`,
+   * not `hidden`, so that nothing can scroll the badge out of its place.
+   */
   .badge {
+    overflow: clip;
     padding-block: 0.125rem;
   }
 
@@ -87,21 +91,19 @@ const isSanitized = source === 'sanitized';
    * The picture's box is three times as tall as the place. WebKit writes a failed picture's text
    * only above its mark for a broken picture, where there is room for a line: in a box 20px tall
    * there is none, and the mark is all it shows. The margin takes back the 40px that are over, so
-   * they hold no space, and the clip cuts them off: the mark goes (with the lower side of the frame
+   * they hold no space, and the link cuts them off: the mark goes (with the lower side of the frame
    * WebKit draws round it), and nothing under the link can be pressed as if it were the link. A
    * badge is drawn at the top left at its own size, so it is what a plain picture draws; one wider
-   * than its place is shrunk, and one taller than 20px would be cut.
+   * than its place is shrunk, and one taller than it would be cut.
    *
-   * The clip's edges lie 1px outside the badge's. The link can stand at a fraction of a pixel, and
-   * Chrome blends the edge of a clip path there: an edge along the picture's own would leave a faint
-   * line of the panel's colour down the side of a badge and under it.
+   * The link cuts, not a clip path on the picture: the link can stand at a fraction of a pixel, and
+   * Chrome blends the edge of a clip path there, which drew a faint line along a loaded badge.
    */
   img {
     display: block;
     max-inline-size: none;
     block-size: 60px;
     margin-block-end: -40px;
-    clip-path: inset(-1px -1px 39px);
     object-fit: scale-down;
     object-position: left top;
     overflow: hidden;
