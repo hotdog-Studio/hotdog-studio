@@ -82,7 +82,7 @@ IMAGE_TAG=<tag> docker compose -f deploy/docker-compose.yml up -d
 
 Browser Cache TTL is a change from Cloudflare's defaults. Everything in this list is taken from Cloudflare's documentation (read 2026-12-25, and the two pages about `no-transform` on 2026-12-29), and only what is said to have been seen has been tried.
 
-A deploy needs no purge: a file with a hash in its name does not change under that name, and everything else is `no-cache`, which Cloudflare does not keep. The exception is a photo that has been encoded again. Its hash is of the original, so it keeps its address ([finishing design](../docs/superpowers/specs/2026-12-25-finishing-design.md), §5), and Cloudflare and a visitor may hold the older encoding for up to a year. Purge `/photos/` where that matters. A purge empties Cloudflare's copy only, and a browser that already has the file keeps it for its year.
+A deploy needs no purge: a file with a hash in its name does not change under that name, and everything else is `no-cache, no-transform`, which Cloudflare does not keep. The exception is a photo that has been encoded again. Its hash is of the original, so it keeps its address ([finishing design](../docs/superpowers/specs/2026-12-25-finishing-design.md), §5), and Cloudflare and a visitor may hold the older encoding for up to a year. Purge `/photos/` where that matters. A purge empties Cloudflare's copy only, and a browser that already has the file keeps it for its year. Until Browser Cache TTL is set, a browser may also keep an icon for four hours, which a purge does not change.
 
 ## After a deploy
 
