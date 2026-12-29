@@ -103,7 +103,8 @@ function prepare(deps: PublishDeps, { version, commit, previousTag }: Build): Re
     const kinds = privateKinds(content.toString('utf8'), hosts);
     if (kinds.length === 0) continue;
     held = true;
-    deps.log(`${source} holds ${kinds.join(' and ')}: the archive is not attached`);
+    const found = kinds.join(' and ');
+    deps.log(`${source} holds ${found}: neither the archive nor the summary is attached`);
   }
 
   const name = archiveName(version);
@@ -226,7 +227,13 @@ async function send(
     for (const { name, type, ms, content } of files) {
       if (!content) continue;
       const body = new Uint8Array(content);
-      await ask(deps, `${assets}?name=${name}`, { method: 'POST', body, type, ms });
+      try {
+        await ask(deps, `${assets}?name=${name}`, { method: 'POST', body, type, ms });
+      } catch (error) {
+        // Every upload is at one address in a message, so the file is named here.
+        const said = `${name} did not go up: ${why(error)}`;
+        throw error instanceof Refused ? new Refused(said) : new Error(said);
+      }
     }
   } catch (error) {
     // The body is written, and says that the reports are attached. Nothing runs this again.

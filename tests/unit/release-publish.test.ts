@@ -196,33 +196,45 @@ describe('a release that is there', () => {
 describe('an archive or a summary that cannot be attached', () => {
   const PATCH = `PATCH ${API}/releases/7`;
   const KEPT = 'The reports of this build are kept on the build server';
-
-  it.each([
+  // What an upload can come to. The time running out is thrown by `fetch` as a DOMException.
+  const FAILURES = [
     ['a status of GitHub', { status: 502 }, 'answered 502'],
     ['a refusal', { status: 403 }, 'answered 403'],
-    ['no answer in time', new Error('the upload took too long'), 'the upload took too long'],
-  ])('has the body written again without it, after %s', async (_what, answer, why) => {
-    const { exit, calls, log, notes } = await run({ answers: { [UPLOAD]: answer } });
-    expect(asked(calls)).toEqual([
-      `GET ${API}/releases/tags/v0.2.0`,
-      `POST ${API}/releases`,
-      UPLOAD,
-      PATCH,
-    ]);
-    expect(Object.keys(sent(calls[3]))).toEqual(['body']);
-    expect(sent(calls[3])['body']).toContain(KEPT);
-    expect(sent(calls[3])['body']).not.toContain('attached');
-    expect(sent(calls[3])['body']).toContain('- feat: a new page (abc1234)');
-    expect([exit, notes]).toEqual([1, [PAGE]]);
-    expect(log.at(-1)).toMatch(/^GitHub release FAILED: /);
-    expect(log.at(-1)).toContain(why);
-  });
+    [
+      'no answer in time',
+      new DOMException('the upload took too long', 'TimeoutError'),
+      'the upload took too long',
+    ],
+    [
+      'an error that names the token',
+      new TypeError(`"Bearer ${TOKEN}" is no header`),
+      'Bearer ***',
+    ],
+  ] as const;
 
-  it.each([
-    ['a status of GitHub', { status: 502 }, 'answered 502'],
-    ['a refusal', { status: 403 }, 'answered 403'],
-    ['no answer in time', new Error('the upload took too long'), 'the upload took too long'],
-  ])(
+  it.each(FAILURES)(
+    'has the body written again without it, after %s',
+    async (_what, answer, why) => {
+      const { exit, calls, log, notes } = await run({ answers: { [UPLOAD]: answer } });
+      expect(asked(calls)).toEqual([
+        `GET ${API}/releases/tags/v0.2.0`,
+        `POST ${API}/releases`,
+        UPLOAD,
+        PATCH,
+      ]);
+      expect(Object.keys(sent(calls[3]))).toEqual(['body']);
+      expect(sent(calls[3])['body']).toContain(KEPT);
+      expect(sent(calls[3])['body']).not.toContain('attached');
+      expect(sent(calls[3])['body']).toContain('- feat: a new page (abc1234)');
+      expect([exit, notes]).toEqual([1, [PAGE]]);
+      // Both uploads go to one address, and leave the release in two states: the line names the file.
+      expect(log.at(-1)).toContain(`GitHub release FAILED: ${ARCHIVE} did not go up: `);
+      expect(log.at(-1)).toContain(why);
+      expect(said(log)).not.toContain(TOKEN);
+    },
+  );
+
+  it.each(FAILURES)(
     'has the body written again when the summary does not go up, after %s',
     async (_what, answer, why) => {
       const { exit, calls, log, notes } = await run({ answers: { [SUMMARY_UPLOAD]: answer } });
@@ -237,8 +249,9 @@ describe('an archive or a summary that cannot be attached', () => {
       expect(sent(calls[4])['body']).toContain(KEPT);
       expect(sent(calls[4])['body']).not.toContain('attached');
       expect([exit, notes]).toEqual([1, [PAGE]]);
-      expect(log.at(-1)).toMatch(/^GitHub release FAILED: /);
+      expect(log.at(-1)).toContain('GitHub release FAILED: summary.json did not go up: ');
       expect(log.at(-1)).toContain(why);
+      expect(said(log)).not.toContain(TOKEN);
     },
   );
 
@@ -391,9 +404,22 @@ describe('the guard on what leaves', () => {
     });
     expect([exit, packed.length]).toEqual([1, 0]);
     expect(said(log)).toContain(
-      'reports/lighthouse/a.report.html holds a picture: the archive is not attached',
+      'reports/lighthouse/a.report.html holds a picture: neither the archive nor the summary is attached',
     );
     expect(said(log)).not.toContain(data);
+  });
+
+  // The summary is sent by itself too, and is searched as every report is.
+  it('keeps back both files for a hit in the summary itself, and fails', async () => {
+    const summary = SUMMARY.replace('"ci": "Jenkins"', `"ci": "${LEAKS[1]}"`);
+    expect(summary).not.toBe(SUMMARY);
+    const { exit, calls, log, packed } = await run({
+      files: { 'reports/quality/summary.json': summary },
+    });
+    expect([exit, packed.length]).toEqual([1, 0]);
+    expect(asked(calls)).toEqual([`GET ${API}/releases/tags/v0.2.0`, `POST ${API}/releases`]);
+    expect(said(log)).toContain('reports/quality/summary.json holds a tailnet name');
+    expect(said(log)).not.toContain(LEAKS[1]);
   });
 
   it('takes both files of an earlier run off a release that it keeps this one from', async () => {
