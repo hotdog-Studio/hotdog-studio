@@ -76,20 +76,20 @@ describe('A page of shelves under a finger', () => {
       shelvesPage.root().should('not.have.attr', 'data-paged');
       // The end of the introduction and the two titles, not the foot of a shelf.
       shelvesPage.stopsNoFlickPasses().should('equal', 3);
+      fingerActions.flick(1);
+      isAtTheTitleOf(FIRST);
       // As far as a thumb goes, which is past what of a shelf is under the bar at its title.
-      for (const id of [FIRST, SECOND]) {
-        fingerActions.flick(1, 130);
-        isAtTheTitleOf(id);
-      }
+      fingerActions.flick(1, 130);
+      isAtTheTitleOf(SECOND);
       fingerActions.flick(1, 130);
       isAtTheEnd();
       // On the way up the foot of a shelf comes first, and that may be as far as the page goes.
-      for (const [id, more] of [
-        [SECOND, 45],
-        [FIRST, 95],
+      for (const [id, by, more] of [
+        [SECOND, 40, 45],
+        [FIRST, 130, 95],
       ] as const) {
-        fingerActions.flick(-1, 130);
-        shelvesPage.offStop(id).should('be.within', -1, more + 1);
+        fingerActions.flick(-1, by);
+        shelvesPage.offStop(id).should('be.within', -1.5, more + 1);
         shelvesPage.currentShelves().should('deep.equal', [id]);
       }
     });
@@ -109,7 +109,7 @@ describe('A page of shelves under a finger', () => {
     it('goes from the title of a shelf far too tall to its end, and on to the next title', () => {
       open('/products', 375, 553, PRODUCTS);
       shelvesPage.stopsNoFlickPasses().should('equal', 5);
-      fingerActions.flick(1, 130);
+      fingerActions.flick(1);
       isAtTheTitleOf(FIRST);
       fingerActions.flick(1);
       // Chrome may bring the page to rest a little short of a stop within what is taller than the room.

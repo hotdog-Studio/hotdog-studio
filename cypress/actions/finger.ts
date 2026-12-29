@@ -71,9 +71,11 @@ function swipe(by: number, takes: number, held?: number): void {
 /**
  * A quick flick that takes the page down (1) or back up (-1), seen to its end: the finger itself goes
  * `by` pixels. No stop holds the page that it passes itself, nor one in the next 75 or so, as the page
- * is that much further on when a browser begins to look for one. Chromium only.
+ * is that much further on when a browser begins to look for one, and some 130 on a busy computer. So a
+ * stop that a test counts on is 160 or more past where the finger leaves off. Only the end of the page,
+ * which nothing goes past, may be nearer. Chromium only.
  */
-export function flick(way: 1 | -1, by = 90): void {
+export function flick(way: 1 | -1, by = 40): void {
   swipe(way * by, by / QUICK);
 }
 
