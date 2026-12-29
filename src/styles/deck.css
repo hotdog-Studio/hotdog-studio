@@ -48,7 +48,6 @@
     --deck-back1: -5rem;
     --deck-back2: -11rem;
     --flip-ms: 700ms;
-    --hold-ms: 0ms;
     /*
      * A cartridge turned by half or a whole turn lies in the plane of its card, and the rounding of
      * the angle puts part of it a hair behind: a click there would land on the card and miss the link.
@@ -65,7 +64,6 @@
     .deck > *,
     .deck-stage > * {
       --flip-ms: 0ms;
-      --hold-ms: 0ms;
     }
   }
 
@@ -145,7 +143,7 @@
 
   .deck[data-deck-live] .deck-backdrop[data-pos='0'] picture {
     opacity: 1;
-    transition: opacity 600ms ease calc(var(--hold-ms) + var(--flip-ms) / 2);
+    transition: opacity 600ms ease calc(var(--flip-ms) / 2);
   }
 
   /* The row of cartridges, all in one cell. */
@@ -368,27 +366,22 @@
 
   .deck[data-deck-live] .deck-card[data-pos='0'] .cart {
     rotate: y 180deg;
-    transition-delay: var(--hold-ms), 0s;
   }
 
   .deck[data-deck-live] .deck-card[data-pos='0'] .cart-a {
     opacity: 0;
-    transition-delay: calc(var(--hold-ms) + var(--flip-ms) / 2);
   }
 
   .deck[data-deck-live] .deck-card[data-pos='0'] .cart-b {
     opacity: 1;
-    transition-delay: calc(var(--hold-ms) + var(--flip-ms) / 2);
   }
 
   .deck[data-deck-live] .deck-card:is([data-pos='1'], [data-pos='2']) .cart {
     translate: var(--deck-part) 0 var(--cart-lift);
-    transition-delay: 0s, var(--hold-ms);
   }
 
   .deck[data-deck-live] .deck-card:is([data-pos='-1'], [data-pos='-2']) .cart {
     translate: calc(-1 * var(--deck-part)) 0 var(--cart-lift);
-    transition-delay: 0s, var(--hold-ms);
   }
 
   /* A card that crosses the deck does not turn over on its way (data-deck-jump, from the script): the

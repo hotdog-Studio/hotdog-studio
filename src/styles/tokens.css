@@ -29,7 +29,6 @@
     --step-1: clamp(1.2rem, 1.1312rem + 0.3438vw, 1.4063rem);
     --step-2: clamp(1.44rem, 1.3341rem + 0.5297vw, 1.7578rem);
     --step-3: clamp(1.728rem, 1.5716rem + 0.7821vw, 2.1973rem);
-    --step-4: clamp(2.0736rem, 1.8493rem + 1.1216vw, 2.7466rem);
 
     /* What every title is set in, and how close the letters of the smaller ones stand (global.css). */
     --title-weight: 800;

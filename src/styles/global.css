@@ -382,11 +382,6 @@
   /* A card whose title link covers it, so the whole card is one target. Its look and layout are its own. */
   .link-card {
     position: relative;
-    transition: border-color 150ms ease-out;
-  }
-
-  .link-card:hover {
-    border-color: var(--color-text-muted);
   }
 
   .link-card .title {
