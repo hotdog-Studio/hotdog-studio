@@ -325,3 +325,39 @@ Each task of the gates had a review, and the whole branch had one more. What the
 - An address that was asked and that redirects to LinkedIn is recorded as skipped, where the report and the README call what is skipped "never asked". Left: it is in no count, and nothing is skipped that should be checked.
 - When the sitemap itself cannot be loaded, the link gate fails with linkinator's message and writes no `reports/links.json`, so the summary reads the gate as missing. Left: it was so before the fixes, and the run fails either way.
 - That no release name is given after an interruption which comes once the release stage has passed is held by a unit test and by reading. No run has shown it.
+
+## Draft 1: the new look and the release path (2026-12-29)
+
+The look (cartridges, the slot bar, numbered rows, polaroids), the flights and the path from a push to a release were built in separate tasks with a review each, and the whole branch was then reviewed in four parts: the pipeline, the texts, the front end and the tests. What the reviews rated Minor and did not ask to have fixed is listed here, with the reason it was left.
+
+**Tried by nobody yet**
+
+- Safari itself (the suite drives Playwright's WebKit), a real phone with its collapsing toolbar and a finger, a pinch with two fingers or on a trackpad (measured in Chrome with made-up input only), Windows' contrast themes and a screen reader. The tests stand in for each as far as a browser on a build server can.
+
+**The pages**
+
+- The write-up's cartridge has no type line ("Hardware project", "Java coursework" on the others), so its badge stands alone at the right. A `kind` for a case study would fill the place. Left: a matter of looks, and of a word for Thomas to choose.
+- Back pressed while a cartridge is on its way to the slot loses if the page gone back to is slow to arrive. A touch or a key can scroll the page during a flight, and the cartridge then ends beside the slot. Left: neither can be seen reliably from the page, and both cost looks only.
+- `src/scripts/plug-in.ts` keeps the place of a click on a card for the way back. Three rare cases are left. A link within the page followed in the second or so before the history entry is handed back leaves the entry with `scrollRestoration` on `manual`. A page that takes over five seconds to answer loses the kept place. And a flight home that throws leaves its marks on the page, so that a click on a card is the browser's until the page is left; nothing is known to throw. Left: the page still works in each of them.
+- On a phone, Back to a list that was left at its foot may put the page one stop too high in Chrome when no cartridge flies home (with reduced motion). It does so without this site's script writing anything too.
+- In WebKit an address with a section in it (`/#side-projects`) brings Back to the section and not to where the visitor stood. It does so without the site's scripts too. Left as the browser's own way.
+- `src/scripts/shelves.ts`: three rare cases around the header are left. `Tab` onto the header within about 60ms of `Home`, while the page still moves, leaves it between two rows. What a visitor asks for in the two frames after the focus has gone into the header is overridden. And the skip link followed during a smooth scroll that is not the script's own (`End`, then `Enter`), or clicked with a mouse during a move, can leave Chrome short of the top. Left: the next notch or key puts each right.
+- `src/scripts/card-deck.ts`: a move of the page to a focused card that is cut short by another turn of the deck goes on to a card that is leaving, and a visitor's own scroll during that move can be undone once. Left: rare, and right again at the next turn.
+- In Firefox 113 to 120, which have no `:has()`, the focused front card of a deck shows no ring.
+- `src/components/AboutSections.astro` asks for each section "is there anything to show?" a second time, to number them. Left: four sections, and a test holds the numbers.
+- A badge's `width` that is no multiple of 5 gives the `<img>` a fraction of a pixel (the README asks for a multiple of 10), and a work period of one very long word would not wrap in its tag. Left: no content has either.
+
+**The browser tests**
+
+- Some of the functions in `cypress/pages/` are read once and look like those that Cypress asks again until they hold. Those that this work touched say which they are; the rest should follow the same way.
+- `cypress/e2e/deck.cy.ts`, the test of a deck with only part of its shelf in view: at 1280 by 800 that holds by about 3px, so a small change to the introduction's height would turn it red for no fault of the deck. 1280 by 720 hides 80px more.
+- `cypress/pages/without-scripting.ts` has a `reading()` of its own beside the one in `cypress/pages/read.ts`, and three actions still hold a selector (`actions/a11y.ts`, `actions/deck.ts`, `actions/shelves.ts`), where the README keeps selectors in the pages.
+- Three tests say less than their names. The two that "forget the wheel that waits" end at the page's last stop, where the wheel could do nothing more anyway. The test of a flight home that cannot be started does not ask whether one was tried. And that a browser keeps what a page writes to its history entry while it is being left is shown with a made-up `pagehide`, not a real one.
+- In Cypress, Firefox at times lays a page out before any of its stylesheets is there, and jumps to the section that the address names then; the page shrinks as they come and is left at its end. `cypress/support/first-jump.ts` has the jump made again in that case. What sets the early layout off was not found. Left: Firefox by itself came to the right place in all 212 loads that were tried.
+- `cypress/pages/deck.ts` is long. The two layouts, or the readers of the geometry, would split off.
+
+**The pipeline and the release**
+
+- `scripts/quality/summary.ts` tells a side project from a write-up by its file name, where Astro makes a slug of it: a file name that is no slug would be counted as a write-up on `/quality`. Left: every name is a slug today.
+- `scripts/ci/release-guard.ts` knows home folders under `/home` and `/Users`, not under `/var/home`. Left: the container that runs the gates works in `/work`.
+- When the read of the release's address hangs, the commit status has no link and the log does not say why. Left: only the link is lost.
