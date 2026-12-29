@@ -133,10 +133,10 @@ describe('toOutcome', () => {
 
   it('a run of the whole suite is held to the number of tests its pass leaves pending', () => {
     const onePending = result({ totalPassed: 65, totalPending: 1 });
-    expect(toOutcome(firefox, onePending, { wholeSuite: true }).problem).toBe('1 pending, not 25');
+    expect(toOutcome(firefox, onePending, { wholeSuite: true }).problem).toBe('1 pending, not 24');
     // One spec has a number of its own, which the pass does not know.
     expect(toOutcome(firefox, onePending).problem).toBeUndefined();
-    const allOfThem = result({ totalPassed: 55, totalPending: 38 });
+    const allOfThem = result({ totalPassed: 55, totalPending: 37 });
     expect(toOutcome(webkit, allOfThem, { wholeSuite: true }).problem).toBeUndefined();
   });
 
