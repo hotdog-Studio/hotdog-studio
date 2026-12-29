@@ -105,7 +105,7 @@ describe('Home', () => {
     });
   });
 
-  it('shows the latest photos as polaroids with their camera data, five at the most', () => {
+  it('shows the latest photos as polaroids with their camera data, six at the most', () => {
     homeActions.visit();
     const line = 'FixtureCam X1 | Fixture 35mm F1.8 | 35 mm · f/1.8 · 1/250 s · ISO 100';
     // The fixture album has three.

@@ -7,11 +7,11 @@ import type { Album, Photo, PhotoExif, PhotoSource } from './photos-schema';
 export const THUMB_SIZES = '(min-width: 62rem) 25vw, (min-width: 34rem) 50vw, 100vw';
 export const COVER_SIZES = '(min-width: 62rem) 33vw, (min-width: 40rem) 50vw, 100vw';
 /**
- * The `sizes` of a polaroid in the home page's row (PhotoGrid.astro): a fifth of the page's frame,
+ * The `sizes` of a polaroid in the home page's row (PhotoGrid.astro): a sixth of the page's frame,
  * at its widest and then as it narrows, a third of it, and half the window, each less the paper.
  */
 export const LATEST_SIZES =
-  '(min-width: 95.5rem) 15rem, (min-width: 75rem) calc(20vw - 4rem), (min-width: 62rem) calc(17vw - 1.5rem), (min-width: 40rem) calc(28vw - 1rem), calc(50vw - 2.75rem)';
+  '(min-width: 95.5rem) 12.5rem, (min-width: 75rem) calc(16.7vw - 3.5rem), (min-width: 62rem) calc(14vw - 1.5rem), (min-width: 40rem) calc(28vw - 1rem), calc(50vw - 2.75rem)';
 
 /** The `sizes` of a photo on an album's page: as tall as the table allows, as wide as its proportions make it. */
 export function collageSizes(photo: Pick<Photo, 'width' | 'height'>): string {

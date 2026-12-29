@@ -7,7 +7,7 @@ import Polaroid from './Polaroid.astro';
 
 interface Props {
   items: readonly PhotoGridItem[];
-  /** A row of cut photos, five to a wide window, or photos at their own proportions, wrapping. */
+  /** A row of cut photos, six to a wide window, or photos at their own proportions, wrapping. */
   layout: 'row' | 'collage';
   label?: string | undefined;
   /** How many of the first photos load eagerly; the rest are lazy. */
@@ -65,50 +65,63 @@ const row = layout === 'row';
   }
 
   /*
-   * The home page's latest photos: five to a row, then three and two, then two and two. Fewer than
-   * five keep the size they would have among five and stand in the middle.
+   * The home page's latest photos: six to a row, then three and three, then two and two. Fewer than
+   * six keep the size they would have among six and stand in the middle.
    */
   .photo-grid--row {
-    gap: 1rem;
+    gap: 0.75rem;
     padding: 1.25rem 0.5rem 1.5rem;
   }
 
   .photo-grid--row > li {
-    flex: 0 0 calc((100% - 4rem) / 5);
+    flex: 0 0 calc((100% - 3.75rem) / 6);
   }
 
-  .photo-grid--row > li:nth-child(5n + 1) {
+  .photo-grid--row > li:nth-child(6n + 1) {
     --tilt: -2.5deg;
     --shift: 0 0.375rem;
   }
 
-  .photo-grid--row > li:nth-child(5n + 2) {
+  .photo-grid--row > li:nth-child(6n + 2) {
     --tilt: 1.75deg;
     --shift: 0 -0.5rem;
   }
 
-  .photo-grid--row > li:nth-child(5n + 3) {
+  .photo-grid--row > li:nth-child(6n + 3) {
     --tilt: -1deg;
     --shift: 0 0.625rem;
   }
 
-  .photo-grid--row > li:nth-child(5n + 4) {
+  .photo-grid--row > li:nth-child(6n + 4) {
     --tilt: 2.75deg;
     --shift: 0 -0.25rem;
   }
 
-  .photo-grid--row > li:nth-child(5n + 5) {
+  .photo-grid--row > li:nth-child(6n + 5) {
     --tilt: -1.75deg;
     --shift: 0 0.5rem;
   }
 
+  .photo-grid--row > li:nth-child(6n + 6) {
+    --tilt: 1.25deg;
+    --shift: 0 -0.375rem;
+  }
+
+  /* Further apart between the two rows: the ends of the upper one lean towards the one under it. */
   @media (width < 62rem) {
+    .photo-grid--row {
+      gap: 1.5rem 1rem;
+    }
+
     .photo-grid--row > li {
       flex-basis: calc((100% - 2rem) / 3);
     }
   }
 
-  /* The fifth would be alone in its row. It is lazy, so a photo that is not shown is not fetched. */
+  /*
+   * Three rows of two would be taller than the window, so the row stops at four. The photos are
+   * lazy, so one that is not shown is not fetched.
+   */
   @media (width < 40rem) {
     .photo-grid--row {
       gap: 0.875rem 0.75rem;

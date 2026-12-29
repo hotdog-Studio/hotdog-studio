@@ -15,5 +15,5 @@ const { album } = Astro.props;
   <p>
     From <a href={albumHref(album.slug)}>{album.title}</a>, {formatAlbumDate(album.date)}.
   </p>
-  <PhotoGrid items={latestItems(album, 5)} layout="row" />
+  <PhotoGrid items={latestItems(album)} layout="row" />
 </section>
