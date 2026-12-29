@@ -155,7 +155,7 @@ describe('About', () => {
     }
   });
 
-  it('lights the period of the job he has now, and no other', () => {
+  it('lights the period of the job they have now, and no other', () => {
     aboutActions.visit();
     aboutPage.jobLights().should('deep.equal', ['rgb(242, 194, 48)', 'rgb(92, 92, 92)']);
     aboutPage.certificateLights().should('have.length', 0);

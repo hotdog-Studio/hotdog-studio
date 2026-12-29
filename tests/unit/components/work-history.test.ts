@@ -64,7 +64,7 @@ describe('WorkHistory', () => {
     }
   });
 
-  it('lights the tag of the role he has now, and of no other', async () => {
+  it('lights the tag of the role they have now, and of no other', async () => {
     const doc = await render([full, bare]);
     expect(
       jobs(doc).map((job) => {
