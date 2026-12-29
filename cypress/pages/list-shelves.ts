@@ -53,8 +53,12 @@ export function cartridge(name: string): Cypress.Chainable<JQuery<HTMLElement>> 
   return shelf(name).findOne<HTMLElement>('.cart');
 }
 
+/**
+ * The link on an entry's shelf. The rail has a link of the same name, which goes to the shelf and
+ * not to the entry's page.
+ */
 export function entryLink(name: string): Cypress.Chainable<JQuery<HTMLElement>> {
-  return sitePage.main().oneByRole('link', { name });
+  return sitePage.main().findOne<HTMLElement>('ul.cart-shelves').oneByRole('link', { name });
 }
 
 export function names(): Cypress.Chainable<string[]> {

@@ -365,7 +365,7 @@ describe('The lists', () => {
     // At the first stop the second shelf is still coming up from under the bar.
     for (const part of ['title line', 'text'] as const) {
       it(`opens it from the ${part} of a shelf that is only partly in view`, () => {
-        siteActions.resizeTo(1280, 1000);
+        siteActions.resizeTo(1280, 880);
         listActions.visit('/side-projects');
         listPage.wholeShelf('Fixture sanitized study').should('eq', false);
         // Its stage is then drawn smaller, which paints it above an ordinary cover of the link.
