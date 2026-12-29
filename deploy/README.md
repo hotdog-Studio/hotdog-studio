@@ -77,7 +77,7 @@ IMAGE_TAG=<tag> docker compose -f deploy/docker-compose.yml up -d
 - Set the SSL mode to Full (strict).
 - Turn Always Use HTTPS on. It moves a visit over plain HTTP to HTTPS; HSTS reaches only a browser that has already come over HTTPS.
 - Turn HSTS on. It is set here and not in the container, because TLS ends before the container. Turn it on once the site answers over HTTPS, and begin with a short max age, because Cloudflare's page on HSTS warns that a site whose HTTPS is taken away while HSTS is on cannot be reached until the max age has run out.
-- Turn Email Address Obfuscation off. It rewrites the e-mail addresses in a page and adds a script of Cloudflare's own to it, and the About page, which shows one, is tested to ship no script at all.
+- Turn Email Address Obfuscation off. It rewrites the e-mail addresses in a page and adds a script of Cloudflare's own to it. Every page has an address in its footer, and the About and 404 pages are tested to ship no script at all.
 - Set Browser Cache TTL to "Respect Existing Headers". Its default of four hours replaces a shorter time that the origin gives.
 
 Email Address Obfuscation and Browser Cache TTL are changes from Cloudflare's defaults. Everything in this list is taken from Cloudflare's documentation (read 2026-12-25) and has not been tried.
@@ -112,7 +112,7 @@ It needs Node and the dependencies that `npm ci` installs (see the [prerequisite
 
 ## Rolling back
 
-Where the image came from a registry, stop the timer first, or it undoes the step back: it follows `:latest`, which is still the newer image. Then start the version that ran before, from the registry. Start the timer again once a release that is good to run is `:latest`.
+Where the image came from a registry, start the version that ran before, from the registry. A timer that acts only on a changed digest leaves it in place until the next release. Stop the timer first if the next release must not replace it.
 
 Where it was built on the server, to list the tags the machine has:
 

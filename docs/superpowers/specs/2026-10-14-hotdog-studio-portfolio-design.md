@@ -39,11 +39,10 @@ Selenium/Java, C#, a custom C# CLI BDD tool, C++ GoogleTest with protobuf and
 memory manipulation, and Spring BDD across multiple frameworks. Personally: a
 Cypress stack whose source is private. hotdog.studio is their personal site.
 
-- **Now — job hunting.** A hiring manager or recruiter should leave convinced to
-  interview Thomas. Within about 30 seconds on the home page they can see Thomas's role,
-  three featured case studies, a CV link and how to contact Thomas.
+- **Now.** Within about 30 seconds on the home page a hiring manager or recruiter can
+  see Thomas's role, three featured case studies, a CV link and how to contact Thomas.
 - **Later — personal presence.** Turning off one setting (`openToWork.enabled`)
-  removes the job-hunting framing with no redesign.
+  removes the open-to-work message with no redesign.
 - **The site is evidence.** Its public repo carries a real test suite and quality
   gates, and `/quality` shows the results of the pipeline run that shipped the
   current version. A QA portfolio without tests would undercut its own message.
