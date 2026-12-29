@@ -4,6 +4,8 @@ import site from '../../src/site.config';
 
 const lines = (file: string): string[] => readFileSync(file, 'utf8').split(/\r?\n/);
 const dockerfile = lines('docker/Dockerfile');
+/** The stage that the image is made of: from its FROM to the end of the file. */
+const finalStage = dockerfile.slice(dockerfile.findLastIndex((line) => line.startsWith('FROM ')));
 /** The value the Dockerfile gives the label `org.opencontainers.image.<name>`. */
 const label = (name: string): string | undefined =>
   dockerfile
@@ -37,11 +39,10 @@ it('every stage starts from a full version of the unprivileged nginx image, held
 
 // The photos are nearly the whole weight of the image and seldom change: in a layer of their own,
 // a release with new pages pushes and pulls the pages alone.
-it('the photo files have a layer of their own, and everything else of the site is in the next one', () => {
-  const last = dockerfile.slice(dockerfile.findLastIndex((line) => line.startsWith('FROM ')));
-  expect(last.filter((line) => line.startsWith('COPY '))).toEqual([
-    'COPY --chmod=755 docker/nginx/ /etc/nginx/conf.d/',
+it('the photo files have a layer of their own, and everything else of the site is in a later one', () => {
+  expect(finalStage.filter((line) => line.startsWith('COPY '))).toEqual([
     'COPY --chmod=755 --from=split /photo-files/ /usr/share/nginx/html/',
+    'COPY --chmod=755 docker/nginx/ /etc/nginx/conf.d/',
     'COPY --chmod=755 --from=split /site/ /usr/share/nginx/html/',
   ]);
   const split = dockerfile.join('\n');
@@ -49,6 +50,13 @@ it('the photo files have a layer of their own, and everything else of the site i
   // Every build writes dist/ anew, and a layer holds the times of its files and folders.
   expect(split).toContain('find /photo-files -exec touch -h -d @0 {} +');
   expect(split).toContain("-name '*.avif' -o -name '*.webp'");
+});
+
+// The servers keep their images in Docker's classic store, which knows a layer by itself together with
+// everything under it. A layer under the photos that changes has all of them fetched again.
+it('the photos are copied straight after FROM, so that their layer depends on the pinned base alone', () => {
+  const [, first] = finalStage.filter((line) => /^[A-Z]+ /.test(line));
+  expect(first).toBe('COPY --chmod=755 --from=split /photo-files/ /usr/share/nginx/html/');
 });
 
 it('the image is labelled as this site, and takes its build number and commit from the build', () => {
@@ -72,10 +80,19 @@ it('the image says when it was made, in the last lines of the file, so that the 
   ]);
 });
 
-it("the server's configuration is given to root, which the base image gives to the server's own user", () => {
-  expect(dockerfile).toContain(
-    'RUN rm -rf /usr/share/nginx/html/* && chown -R root:root /etc/nginx',
+// By name, because the photos are in that folder by then: and before the site, which has an index.html.
+it("the base image's two pages are removed by name, after the photos and before the site", () => {
+  const removal =
+    'RUN rm /usr/share/nginx/html/index.html /usr/share/nginx/html/50x.html && chown -R root:root /etc/nginx';
+  expect(finalStage).toContain(removal);
+  expect(finalStage.indexOf(removal)).toBeLessThan(
+    finalStage.indexOf('COPY --chmod=755 --from=split /site/ /usr/share/nginx/html/'),
   );
+  expect(finalStage.join('\n')).not.toContain('rm -rf');
+});
+
+it("the server's configuration is given to root, which the base image gives to the server's own user", () => {
+  expect(dockerfile.join('\n')).toContain('&& chown -R root:root /etc/nginx');
 });
 
 it('the release image is the candidate and one file, copied from a context that holds nothing else', () => {

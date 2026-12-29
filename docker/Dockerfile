@@ -19,6 +19,11 @@ RUN mkdir /photo-files && cd /site \
 
 FROM nginxinc/nginx-unprivileged:1.30.6-alpine@sha256:f5116ed4606f3eb015dd4a8e28cb9b351476dc0ad4bc6e9f93b19cec130cdf03
 
+# First, straight after FROM. The servers keep their images in Docker's classic store, which knows a
+# layer by itself together with everything under it: under the photos is the pinned base and nothing
+# else, so no change to this file or to the site has them fetched again.
+COPY --chmod=755 --from=split /photo-files/ /usr/share/nginx/html/
+
 ARG VERSION=local
 ARG REVISION=unknown
 
@@ -30,17 +35,17 @@ LABEL org.opencontainers.image.title="hotdog.studio" \
       org.opencontainers.image.version="${VERSION}" \
       org.opencontainers.image.revision="${REVISION}"
 
-# The base image's welcome page and error page are no part of the site. They belong to root, and so
-# from here does the server's configuration, which the base image gives to the server's own user:
-# a server that can rewrite its configuration is held back only by a read-only root.
+# The base image's welcome page and error page are no part of the site, and go by name: the photos
+# are beside them by now. They belong to root, and so from here does the server's configuration,
+# which the base image gives to the server's own user: a server that can rewrite its configuration is
+# held back only by a read-only root.
 USER root
-RUN rm -rf /usr/share/nginx/html/* && chown -R root:root /etc/nginx
+RUN rm /usr/share/nginx/html/index.html /usr/share/nginx/html/50x.html && chown -R root:root /etc/nginx
 USER 101
 
 # 755 on everything: a build on Windows and one on Linux then make the same image, and a strict
 # umask on a build machine cannot leave a file that the server may not read.
 COPY --chmod=755 docker/nginx/ /etc/nginx/conf.d/
-COPY --chmod=755 --from=split /photo-files/ /usr/share/nginx/html/
 COPY --chmod=755 --from=split /site/ /usr/share/nginx/html/
 
 # The first check comes a second after the start, so a test run does not wait half a minute.
