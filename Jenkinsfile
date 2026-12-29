@@ -22,10 +22,11 @@
 //
 // WHAT IS POSTED TO GITHUB, which whoever can see the repository can see, and nothing that is posted names
 // this Jenkins or links to it. For a build that has released, a GitHub release of the tag
-// (scripts/ci/github-release.ts): the gates and their figures, the commits, and the reports as one file. It is
-// the notice of a release and not the release, so a credential that is missing or refused skips it and any
-// other failure makes the build unstable: nothing in it fails a build or takes anything back. For every build
-// that checked out its commit, a status of that commit, with the release's page as its link where this build
+// (scripts/ci/github-release.ts): the gates and their figures, the commits, the reports as one file, and the
+// quality summary once more as a file of its own, which the README's badge reads. It is the notice of a
+// release and not the release, so a credential that is missing or refused skips it and any other failure
+// makes the build unstable: nothing in it fails a build or takes anything back. For every build that checked
+// out its commit, a status of that commit, with the release's page as its link where this build
 // made one: "jenkins" for main, "jenkins/<branch>" for another branch and "jenkins/weekly" for the weekly run.
 // The last two can build a commit that a release build of main has marked already, and are not to take that
 // mark's place. Whatever goes wrong with the status is a line in the log.

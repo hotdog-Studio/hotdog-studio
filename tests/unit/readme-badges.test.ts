@@ -1,7 +1,9 @@
-// The two badges under the README's title. The second reads a figure out of the live site's own
-// summary, by a query that shields.io evaluates and that nothing else here would notice breaking.
+// The two badges under the README's title. The second reads a figure out of the quality summary that
+// is attached to the latest release, by a query that shields.io evaluates and that nothing else here
+// would notice breaking.
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { SUMMARY_ASSET } from '../../scripts/ci/release-publish';
 import {
   a11yGate,
   containerGate,
@@ -48,12 +50,12 @@ describe("the README's badges", () => {
     expect(release?.link).toBe(`${site.repository}/releases`);
   });
 
-  it("read the browser tests from the live site's summary, and lead to its page", () => {
+  it("read the browser tests from the latest release's summary, and lead to the site's page", () => {
     expect(tests?.picture.origin + (tests?.picture.pathname ?? '')).toBe(
       'https://img.shields.io/badge/dynamic/json',
     );
     expect(tests?.picture.searchParams.get('url')).toBe(
-      `${import.meta.env.SITE}/quality/summary.json`,
+      `${site.repository}/releases/latest/download/${SUMMARY_ASSET}`,
     );
     expect(tests?.picture.searchParams.get('label')).toBe('browser tests');
     expect(tests?.link).toBe(`${import.meta.env.SITE}/quality`);

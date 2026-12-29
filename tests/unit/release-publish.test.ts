@@ -4,8 +4,13 @@
 // No test's name may hold a sample of what the guard looks for: the names go into
 // reports/junit/unit.xml, which is attached to the next release.
 import { readFileSync } from 'node:fs';
-import { describe, expect, it } from 'vitest';
-import { publishRelease } from '../../scripts/ci/release-publish';
+import { describe, expect, it, vi } from 'vitest';
+import {
+  ANSWER_MS,
+  publishRelease,
+  SUMMARY_ASSET,
+  UPLOAD_MS,
+} from '../../scripts/ci/release-publish';
 
 const API = 'https://api.github.com/repos/hotdog-Studio/hotdog-studio';
 const UPLOADS = 'https://uploads.github.com/repos/hotdog-Studio/hotdog-studio';
@@ -13,6 +18,8 @@ const PAGE = 'https://github.com/hotdog-Studio/hotdog-studio/releases/tag/v0.2.0
 const ARCHIVE = 'hotdog-studio-v0.2.0-test-reports.tar.gz';
 const COMMIT = '0123456789abcdef0123456789abcdef01234567';
 const TOKEN = 'made-up-token';
+const UPLOAD = `POST ${UPLOADS}/releases/7/assets?name=${ARCHIVE}`;
+const SUMMARY_UPLOAD = `POST ${UPLOADS}/releases/7/assets?name=summary.json`;
 
 const SUMMARY = readFileSync('fixtures/quality/summary.json', 'utf8');
 const FILES: Record<string, string> = {
@@ -109,13 +116,14 @@ const sent = (call: Call | undefined): Record<string, unknown> =>
   JSON.parse(String(call?.body)) as Record<string, unknown>;
 
 describe('a release that is not there yet', () => {
-  it('is created for the tag, with its name and its body, and the archive is attached', async () => {
+  it('is created for the tag, with its name and body, and the archive and the summary are attached', async () => {
     const { exit, calls, log, notes, packed } = await run();
     expect(exit).toBe(0);
     expect(asked(calls)).toEqual([
       `GET ${API}/releases/tags/v0.2.0`,
       `POST ${API}/releases`,
-      `POST ${UPLOADS}/releases/7/assets?name=${ARCHIVE}`,
+      UPLOAD,
+      SUMMARY_UPLOAD,
     ]);
     const { body, ...fields } = sent(calls[1]);
     expect(fields).toEqual({
@@ -129,6 +137,10 @@ describe('a release that is not there yet', () => {
     expect(body).toContain(`attached (\`${ARCHIVE}\``);
     expect(calls[2]?.headers['content-type']).toBe('application/gzip');
     expect(Buffer.from(calls[2]?.body as Uint8Array).toString()).toBe('an archive');
+    // The summary as the file has it, byte for byte, under the name that the README's badge asks for.
+    expect(SUMMARY_ASSET).toBe('summary.json');
+    expect(calls[3]?.headers['content-type']).toBe('application/json');
+    expect(Buffer.from(calls[3]?.body as Uint8Array).toString()).toBe(SUMMARY);
     expect(packed).toEqual([
       {
         folder: 'hotdog-studio-v0.2.0-test-reports',
@@ -152,16 +164,18 @@ describe('a release that is not there yet', () => {
 });
 
 describe('a release that is there', () => {
-  it('gets its body and its archive replaced, so that running twice is safe', async () => {
+  it('gets its body and its two files replaced, so that running twice is safe', async () => {
     const old = release([
       { id: 40, name: 'another.txt' },
       { id: 41, name: ARCHIVE },
+      { id: 42, name: SUMMARY_ASSET },
     ]);
     const { exit, calls } = await run({
       answers: {
         [`GET ${API}/releases/tags/v0.2.0`]: { status: 200, body: old },
         [`PATCH ${API}/releases/7`]: { status: 200, body: old },
         [`DELETE ${API}/releases/assets/41`]: { status: 204 },
+        [`DELETE ${API}/releases/assets/42`]: { status: 204 },
       },
     });
     expect(exit).toBe(0);
@@ -169,7 +183,9 @@ describe('a release that is there', () => {
       `GET ${API}/releases/tags/v0.2.0`,
       `PATCH ${API}/releases/7`,
       `DELETE ${API}/releases/assets/41`,
-      `POST ${UPLOADS}/releases/7/assets?name=${ARCHIVE}`,
+      `DELETE ${API}/releases/assets/42`,
+      UPLOAD,
+      SUMMARY_UPLOAD,
     ]);
     expect(sent(calls[1])['name']).toBe('hotdog.studio v0.2.0');
   });
@@ -177,8 +193,7 @@ describe('a release that is there', () => {
 
 // The body is written before the archive goes up, and says that it is attached. Nothing runs the
 // script again, so a body that is left saying so stays on the public page.
-describe('an archive that cannot be attached', () => {
-  const UPLOAD = `POST ${UPLOADS}/releases/7/assets?name=${ARCHIVE}`;
+describe('an archive or a summary that cannot be attached', () => {
   const PATCH = `PATCH ${API}/releases/7`;
   const KEPT = 'The reports of this build are kept on the build server';
 
@@ -203,23 +218,75 @@ describe('an archive that cannot be attached', () => {
     expect(log.at(-1)).toContain(why);
   });
 
-  it('has the body written again where the archive of an earlier run cannot be taken off', async () => {
-    const old = release([{ id: 41, name: ARCHIVE }]);
-    const { exit, calls } = await run({
+  it.each([
+    ['a status of GitHub', { status: 502 }, 'answered 502'],
+    ['a refusal', { status: 403 }, 'answered 403'],
+    ['no answer in time', new Error('the upload took too long'), 'the upload took too long'],
+  ])(
+    'has the body written again when the summary does not go up, after %s',
+    async (_what, answer, why) => {
+      const { exit, calls, log, notes } = await run({ answers: { [SUMMARY_UPLOAD]: answer } });
+      expect(asked(calls)).toEqual([
+        `GET ${API}/releases/tags/v0.2.0`,
+        `POST ${API}/releases`,
+        UPLOAD,
+        SUMMARY_UPLOAD,
+        PATCH,
+      ]);
+      expect(Object.keys(sent(calls[4]))).toEqual(['body']);
+      expect(sent(calls[4])['body']).toContain(KEPT);
+      expect(sent(calls[4])['body']).not.toContain('attached');
+      expect([exit, notes]).toEqual([1, [PAGE]]);
+      expect(log.at(-1)).toMatch(/^GitHub release FAILED: /);
+      expect(log.at(-1)).toContain(why);
+    },
+  );
+
+  it.each([
+    ['archive', ARCHIVE],
+    ['summary', SUMMARY_ASSET],
+  ])(
+    'has the body written again where the %s of an earlier run cannot be taken off',
+    async (_what, name) => {
+      const old = release([{ id: 41, name }]);
+      const { exit, calls } = await run({
+        answers: {
+          [`GET ${API}/releases/tags/v0.2.0`]: { status: 200, body: old },
+          [PATCH]: { status: 200, body: old },
+          [`DELETE ${API}/releases/assets/41`]: { status: 500 },
+        },
+      });
+      expect(asked(calls)).toEqual([
+        `GET ${API}/releases/tags/v0.2.0`,
+        PATCH,
+        `DELETE ${API}/releases/assets/41`,
+        PATCH,
+      ]);
+      expect(sent(calls[3])['body']).toContain(KEPT);
+      expect(exit).toBe(1);
+    },
+  );
+
+  // Each request at its slowest, on the path that asks the most of GitHub. The Jenkinsfile's test
+  // holds that sum against the time of the command that the script runs in.
+  it('asks seven things at most, of which only the upload of the archive is given longer', async () => {
+    const limits = vi.spyOn(AbortSignal, 'timeout');
+    const old = release([
+      { id: 41, name: ARCHIVE },
+      { id: 42, name: SUMMARY_ASSET },
+    ]);
+    const { calls } = await run({
       answers: {
         [`GET ${API}/releases/tags/v0.2.0`]: { status: 200, body: old },
         [PATCH]: { status: 200, body: old },
-        [`DELETE ${API}/releases/assets/41`]: { status: 500 },
+        [SUMMARY_UPLOAD]: { status: 502 },
       },
     });
-    expect(asked(calls)).toEqual([
-      `GET ${API}/releases/tags/v0.2.0`,
-      PATCH,
-      `DELETE ${API}/releases/assets/41`,
-      PATCH,
-    ]);
-    expect(sent(calls[3])['body']).toContain(KEPT);
-    expect(exit).toBe(1);
+    const given = limits.mock.calls.map(([ms]) => ms);
+    limits.mockRestore();
+    expect(calls).toHaveLength(7);
+    expect(calls[4] && `${calls[4].method} ${calls[4].url}`).toBe(UPLOAD);
+    expect(given).toEqual(calls.map((_call, at) => (at === 4 ? UPLOAD_MS : ANSWER_MS)));
   });
 
   it('is said in the log where the body cannot be written again either, with the token nowhere', async () => {
@@ -329,14 +396,18 @@ describe('the guard on what leaves', () => {
     expect(said(log)).not.toContain(data);
   });
 
-  it('takes the archive of an earlier run off a release that it keeps this one from', async () => {
-    const old = release([{ id: 41, name: ARCHIVE }]);
+  it('takes both files of an earlier run off a release that it keeps this one from', async () => {
+    const old = release([
+      { id: 41, name: ARCHIVE },
+      { id: 42, name: SUMMARY_ASSET },
+    ]);
     const { exit, calls } = await run({
       files: { 'reports/links.json': `{"at":"${LEAKS[1]}"}` },
       answers: {
         [`GET ${API}/releases/tags/v0.2.0`]: { status: 200, body: old },
         [`PATCH ${API}/releases/7`]: { status: 200, body: old },
         [`DELETE ${API}/releases/assets/41`]: { status: 204 },
+        [`DELETE ${API}/releases/assets/42`]: { status: 204 },
       },
     });
     expect(exit).toBe(1);
@@ -344,6 +415,7 @@ describe('the guard on what leaves', () => {
       `GET ${API}/releases/tags/v0.2.0`,
       `PATCH ${API}/releases/7`,
       `DELETE ${API}/releases/assets/41`,
+      `DELETE ${API}/releases/assets/42`,
     ]);
   });
 

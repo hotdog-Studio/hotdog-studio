@@ -1,7 +1,7 @@
 # hotdog.studio
 
 [![Latest release](https://img.shields.io/github/v/release/hotdog-Studio/hotdog-studio)](https://github.com/hotdog-Studio/hotdog-studio/releases)
-[![Browser tests](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fhotdog.studio%2Fquality%2Fsummary.json&query=%24.gates%5B%2A%5D.detail.pending%5E.tests&label=browser%20tests)](https://hotdog.studio/quality)
+[![Browser tests](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fgithub.com%2Fhotdog-Studio%2Fhotdog-studio%2Freleases%2Flatest%2Fdownload%2Fsummary.json&query=%24.gates%5B%2A%5D.detail.pending%5E.tests&label=browser%20tests)](https://hotdog.studio/quality)
 
 The source of [hotdog.studio](https://hotdog.studio), Thomas Southcott's portfolio: product pages, side projects, an About page, photo albums, and a public report of the tests that each release passed. It is a static [Astro](https://astro.build) site.
 

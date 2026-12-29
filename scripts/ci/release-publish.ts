@@ -1,7 +1,7 @@
 // How a GitHub release is sent. Everything that can be wrong with what is here is checked first, and
 // then GitHub is asked. A release is the notice of a version, which the git tag and the image are:
-// nothing here takes anything back. A release that exists for the tag has its body and its archive
-// replaced, so that running this twice is safe.
+// nothing here takes anything back. A release that exists for the tag has its body and its two files,
+// the archive and the quality summary, replaced, so that running this twice is safe.
 import { parseQualitySummary, type QualitySummary } from '../../src/lib/quality-schema';
 import site from '../../src/site.config';
 import { collectReports, type ReportReader, type ReportFile } from './release-archive';
@@ -14,6 +14,8 @@ export const WRONG_USE = 2;
 export const SKIPPED = 3;
 
 const SUMMARY = 'reports/quality/summary.json';
+/** The summary as a file of its own on a release: the README's badge reads the latest one's. */
+export const SUMMARY_ASSET = 'summary.json';
 /** Made by the pipeline, because the container that this runs in has no git. */
 const COMMITS = '.commits.txt';
 
@@ -21,10 +23,12 @@ const VERSION = /^\d+\.\d+\.\d+$/;
 const COMMIT = /^[0-9a-f]{7,40}$/;
 const TAG = /^v\d+\.\d+\.\d+$/;
 
-// How long GitHub is given to answer. Four answers and one upload stay within the time that the
-// pipeline gives this script, so that a GitHub which hangs ends in a line of this script's own.
+// How long GitHub is given to answer, and to take the archive; the summary is a few kilobytes and is
+// given the time of an answer. At worst, six answers and the archive's upload: eight minutes. That is
+// within the time that the pipeline gives this script, so that a GitHub which hangs ends in a line of
+// this script's own.
 export const ANSWER_MS = 60_000;
-export const UPLOAD_MS = 240_000;
+export const UPLOAD_MS = 120_000;
 
 export interface PublishDeps {
   readonly env: NodeJS.ProcessEnv;
@@ -44,13 +48,20 @@ interface Build {
   readonly previousTag: string | undefined;
 }
 
+/** A file of a release. */
+interface Attachment {
+  readonly name: string;
+  readonly type: string;
+  readonly ms: number; // that its upload is given
+  readonly content: Buffer | undefined; // undefined when the guard keeps it back
+}
+
 /** What is to be sent. */
 interface Release {
   readonly tag: string;
   readonly fields: Record<string, unknown>;
-  readonly name: string; // of the archive
-  readonly archive: Buffer | undefined; // undefined when the guard keeps it back
-  readonly unattached: string; // the body where no archive could be attached
+  readonly files: readonly Attachment[]; // in the order that they go up
+  readonly unattached: string; // the body where a file could not be attached
 }
 
 /** What GitHub says of a release. */
@@ -114,6 +125,9 @@ function prepare(deps: PublishDeps, { version, commit, previousTag }: Build): Re
     throw new Error(`the text of the release holds ${inBody.join(' and ')}, so nothing is posted`);
   }
   const tag = `v${version}`;
+  const archive = held ? undefined : deps.pack(name.replace(/\.tar\.gz$/, ''), files);
+  // The bytes that the guard has read, as the archive holds them.
+  const summaryFile = held ? undefined : files.find(({ source }) => source === SUMMARY)?.content;
   return {
     tag,
     fields: {
@@ -125,8 +139,10 @@ function prepare(deps: PublishDeps, { version, commit, previousTag }: Build): Re
       draft: false,
       prerelease: false,
     },
-    name,
-    archive: held ? undefined : deps.pack(name.replace(/\.tar\.gz$/, ''), files),
+    files: [
+      { name, type: 'application/gzip', ms: UPLOAD_MS, content: archive },
+      { name: SUMMARY_ASSET, type: 'application/json', ms: ANSWER_MS, content: summaryFile },
+    ],
     unattached,
   };
 }
@@ -167,7 +183,7 @@ async function ask(
 }
 
 /**
- * Writes the body of a release once more, without its archive. It says in the log when it cannot:
+ * Writes the body of a release once more, without its reports. It says in the log when it cannot:
  * the error that brought it here is the one that the script ends with.
  */
 async function withdraw(deps: PublishDeps, url: string, body: string): Promise<void> {
@@ -182,10 +198,10 @@ async function withdraw(deps: PublishDeps, url: string, body: string): Promise<v
   }
 }
 
-/** Writes the release and attaches its archive. `written` is called once there is a release. */
+/** Writes the release and attaches its files. `written` is called once there is a release. */
 async function send(
   deps: PublishDeps,
-  { tag, fields, name, archive, unattached }: Release,
+  { tag, fields, files, unattached }: Release,
   written: (page: string) => void,
 ): Promise<void> {
   const repository = new URL(site.repository).pathname.slice(1);
@@ -199,18 +215,24 @@ async function send(
   if (!release) throw new Error('GitHub gave no release back');
   written(release.html_url);
 
+  const assets = `https://uploads.github.com/repos/${repository}/releases/${release.id}/assets`;
   try {
-    const old = release.assets?.find((asset) => asset.name === name);
-    if (old) await ask(deps, `${api}/releases/assets/${old.id}`, { method: 'DELETE' });
-    if (!archive) return;
-    await ask(
-      deps,
-      `https://uploads.github.com/repos/${repository}/releases/${release.id}/assets?name=${name}`,
-      { method: 'POST', body: new Uint8Array(archive), type: 'application/gzip', ms: UPLOAD_MS },
-    );
+    // Every old file goes before a new one is sent: where an upload then fails, or the guard keeps
+    // this run's files back, none of an earlier run is left beside it.
+    for (const { name } of files) {
+      const old = release.assets?.find((asset) => asset.name === name);
+      if (old) await ask(deps, `${api}/releases/assets/${old.id}`, { method: 'DELETE' });
+    }
+    for (const { name, type, ms, content } of files) {
+      if (!content) continue;
+      const body = new Uint8Array(content);
+      await ask(deps, `${assets}?name=${name}`, { method: 'POST', body, type, ms });
+    }
   } catch (error) {
-    // The body is written, and says that the archive is attached. Nothing runs this again.
-    if (archive) await withdraw(deps, `${api}/releases/${release.id}`, unattached);
+    // The body is written, and says that the reports are attached. Nothing runs this again.
+    if (files.some(({ content }) => content)) {
+      await withdraw(deps, `${api}/releases/${release.id}`, unattached);
+    }
     throw error;
   }
 }
@@ -262,7 +284,7 @@ export async function publishRelease(deps: PublishDeps): Promise<number> {
         previousTag: deps.env['PREVIOUS_TAG'] || undefined,
       },
     );
-    held = !release.archive;
+    held = release.files.every(({ content }) => !content);
     await send({ ...deps, log }, release, (written) => {
       page = written;
       deps.note(written);
