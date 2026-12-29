@@ -84,7 +84,8 @@ describe('the Jenkinsfile', () => {
 
   it('has no parameter, and starts nothing on the build machine', () => {
     expect(code).not.toMatch(/\bparameters\(|booleanParam|\bparams\./);
-    expect(code).not.toMatch(/docker compose|PROXY_NETWORK|stage\('(Push|Deploy)'\)/);
+    expect(code).not.toMatch(/docker compose|PROXY_NETWORK/);
+    expect(stages.map(nameOf).filter((name) => /^(push|deploy)/i.test(name))).toEqual([]);
   });
 
   it('polls nothing, and runs main alone once a week', () => {
