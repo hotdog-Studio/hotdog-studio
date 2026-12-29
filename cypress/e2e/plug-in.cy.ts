@@ -101,6 +101,8 @@ describe("Leaving an entry's page", () => {
 
   it('puts a page that is still here 5 seconds after asking for its address back as it was', () => {
     openAndSettle(PRODUCT);
+    // Held, so that the give-up time decides when the address is asked for, however long that takes.
+    plugInActions.holdEjectAsItStarts();
     plugInActions.followNavLinkThatGoesNowhere('Photos');
     clockActions.passTime(1200);
     sitePage.address().should('eq', '/photos#main');
@@ -114,13 +116,30 @@ describe("Leaving an entry's page", () => {
     slotBarPage.plugged().should('eq', true);
     plugInPage.ejects().should('deep.equal', []);
     // Nothing is played again: the cartridge is in, the light on and the content there.
-    slotBarPage.lightColour().should('eq', ON);
-    slotBarPage.wayIn().should(({ barTop, cartFoot }) => {
+    // Read once: a light that came on only after its wait would pass a check that is retried.
+    slotBarPage.wayIn().then(({ barTop, cartFoot, light }) => {
+      expect(light, 'the light').to.eq(ON);
       expect(cartFoot, 'in the slot').to.be.greaterThan(barTop);
     });
     plugInPage.seen().its('content').should('eq', 1);
     plugInPage.wayInTimes().its('content').should('deep.equal', []);
     // And the page takes its cartridge out for the next click again.
+    siteActions.followNavLink('Side projects');
+    plugInPage.ejects().should('deep.equal', [EJECT]);
+  });
+
+  it('forgets that wait on a page shown again from the back-forward cache', () => {
+    openAndSettle(PRODUCT);
+    plugInActions.holdEjectAsItStarts();
+    plugInActions.followNavLinkThatGoesNowhere('Photos');
+    clockActions.passTime(1200);
+    plugInActions.showAgain();
+    clockActions.passTime(5000);
+    // Nothing has put the page back: the way in is still at its start, and the light off.
+    slotBarPage.wayIn().then(({ barTop, cartFoot, light }) => {
+      expect(light, 'the light').to.eq(OFF);
+      expect(cartFoot, 'clear of the bar').to.be.lessThan(barTop);
+    });
     siteActions.followNavLink('Side projects');
     plugInPage.ejects().should('deep.equal', [EJECT]);
   });
