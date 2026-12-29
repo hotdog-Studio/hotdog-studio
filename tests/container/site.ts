@@ -20,7 +20,7 @@ export const SITE: string = siteUnderTest();
 export const CONTAINER: string | undefined = process.env.CANDIDATE_CONTAINER || undefined;
 
 export const YEAR = 'public, max-age=31536000, immutable';
-export const NO_CACHE = 'no-cache';
+export const NO_CACHE = 'no-cache, no-transform';
 
 /** The four security headers of spec §10.2, by lower-case name, word for word. */
 export const SECURITY: Record<string, string> = {

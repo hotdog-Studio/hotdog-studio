@@ -5,7 +5,7 @@ const config = readFileSync('docker/nginx/default.conf', 'utf8').replaceAll('\r\
 const snippet = readFileSync('docker/nginx/snippets/security-headers.conf', 'utf8');
 const INCLUDE = 'include /etc/nginx/conf.d/snippets/security-headers.conf;';
 const YEAR = 'add_header Cache-Control "public, max-age=31536000, immutable";';
-const NO_CACHE = 'add_header Cache-Control "no-cache" always;';
+const NO_CACHE = 'add_header Cache-Control "no-cache, no-transform" always;';
 const NO_STORE = 'add_header Cache-Control "no-store" always;';
 const count = (text: string, part: string): number => text.split(part).length - 1;
 /** The body of each `location` block, by what it matches. No location in the file holds another. */
