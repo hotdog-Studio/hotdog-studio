@@ -208,13 +208,15 @@ describe('The shelves of the home page', () => {
     isOn(SIDE);
   });
 
-  // Of the room between header and bar, where the stage is drawn between its two limits.
+  // Of the room between header and bar, where the stage is drawn between its two limits. In a wide
+  // font the facts of a side project take a second line, and its deck is that much taller.
   it('are each, with the gap under it, the share of the room that a window is to hold them by', () => {
     open({ width: 1920, height: 950 });
     for (const shelf of [PRODUCTS, SIDE] as const) {
       shelvesPage.stageZoom(shelf).should('be.within', 0.71, 0.99);
-      shelvesPage.shareWithItsGap(shelf).should('be.closeTo', 1 / 1.8, 0.02 / 1.8);
     }
+    shelvesPage.shareWithItsGap(PRODUCTS).should('be.closeTo', 1 / 1.8, 0.02 / 1.8);
+    shelvesPage.shareWithItsGap(SIDE).should('be.within', 0.98 / 1.8, 1 / 1.7);
   });
 
   // The stage cuts its cards off at the sides only: one may reach a little past its foot, into the
