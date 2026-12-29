@@ -36,6 +36,32 @@ export function watchNextClick(): void {
   cy.window().then((page) => click.watchNextClick(page));
 }
 
+/**
+ * Follows a link of the header to an address that the page can be asked for without being left, as
+ * a navigation that the visitor stops, or that a server answers with nothing, leaves it: once the
+ * page has had the click, it is given the link's own path, and the link asks for a part of that.
+ */
+export function followNavLinkThatGoesNowhere(label: 'Photos'): void {
+  sitePage.navLink(label).then(($link) => {
+    const link = $link[0] as HTMLAnchorElement;
+    const page = link.ownerDocument.defaultView;
+    const path = link.getAttribute('href') ?? '';
+    link.setAttribute('href', `${path}#main`);
+    // Added after the page's own listener, and so heard after it, in the same click.
+    page?.addEventListener('click', () => page.history.replaceState(null, '', path), {
+      once: true,
+    });
+  });
+  sitePage.navLink(label).click();
+}
+
+/** From now on a handler of the link's own takes its clicks, as the decks take some of theirs. */
+export function takeClicksOnNavLink(label: 'Photos'): void {
+  sitePage.navLink(label).then(($link) => {
+    $link[0]?.addEventListener('click', (event) => event.preventDefault());
+  });
+}
+
 export function followSkipLink(): void {
   // It is not seen, and so cannot be clicked, until it has the focus.
   sitePage.skipLink().focus();

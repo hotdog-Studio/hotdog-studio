@@ -67,8 +67,16 @@ export function wayInTimes(): Cypress.Chainable<{ cartridge: Held[]; content: He
   );
 }
 
-/** How much of what the page holds, and of its header, is seen: 0 to 1, and how it eases in. */
-export function seen(): Cypress.Chainable<{ content: number; header: number; easing: string }> {
+/**
+ * How much of what the page holds, and of its header, is seen: 0 to 1. And the name the stylesheet
+ * gives the content's animation, which does not change with the time, and how that eases in.
+ */
+export function seen(): Cypress.Chainable<{
+  content: number;
+  header: number;
+  name: string;
+  easing: string;
+}> {
   return sitePage.main().then(($main) => {
     const main = $main[0];
     const page = main?.ownerDocument.defaultView;
@@ -78,6 +86,7 @@ export function seen(): Cypress.Chainable<{ content: number; header: number; eas
     return {
       content: Number(style.opacity),
       header: Number(page.getComputedStyle(header).opacity),
+      name: style.animationName,
       easing: style.animationTimingFunction,
     };
   });

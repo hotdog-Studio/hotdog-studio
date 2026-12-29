@@ -1,6 +1,7 @@
 // Takes the cartridge of an entry's page out of the slot before the page is left, and lets it in
-// again where the browser shows the page as it was left. The decisions are in ../lib/plug-in.ts. It
-// sets no style: it plays animations, and writes `data-` attributes for the stylesheet.
+// again where the browser shows the page as it was left, or where the page was not left after all.
+// The decisions are in ../lib/plug-in.ts. It sets no style: it plays animations, and writes `data-`
+// attributes for the stylesheet.
 import {
   EJECT_MS,
   ejectKeyframes,
@@ -9,6 +10,7 @@ import {
   LEAVE_PAUSE_MS,
   leavesForAnotherPage,
   PLUG_CLEAR_PX,
+  STAY_MS,
 } from '../lib/plug-in';
 
 const bar = document.querySelector<HTMLElement>('[data-slot-bar]');
@@ -19,6 +21,8 @@ const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 // The departure under way, if the page is on its way out. Each has its own, and a page shown again
 // forgets it, so that the timers frozen with the page then do nothing.
 let departure: object | undefined;
+// The wait, after an address has been asked for, to see whether the page goes there.
+let staying: number | undefined;
 // Every animation this script has started, so that a page shown again can be rid of them.
 const started = new Set<Animation>();
 
@@ -26,18 +30,38 @@ const started = new Set<Animation>();
 function goTo(href: string, ready: Promise<unknown>, pause: number, limit: number): void {
   const mine = {};
   departure = mine;
-  let gone = false;
+  // The departure is over once the address has been asked for, whether or not the page then goes.
   const go = (): void => {
-    if (gone || departure !== mine) return;
-    gone = true;
+    if (departure !== mine) return;
+    departure = undefined;
     location.assign(href);
+    staying = window.setTimeout(putBack, STAY_MS);
   };
+  // Armed first, so that the link is followed whatever the wait for the animation comes to.
+  window.setTimeout(go, limit);
   // Rejected when the animation is cancelled, which calls the departure off as well.
   ready.then(
     () => window.setTimeout(go, pause),
     () => {},
   );
-  window.setTimeout(go, limit);
+}
+
+// What the script did to the page is undone: nothing of its own is left moving.
+function takeBack(): void {
+  window.clearTimeout(staying);
+  staying = undefined;
+  departure = undefined;
+  for (const animation of started) animation.cancel();
+  started.clear();
+}
+
+// A page that was not left after all. The cartridge is in the slot and the light on, with nothing
+// played again: what the page holds does not come in a second time.
+function putBack(): void {
+  takeBack();
+  if (!bar || !cart) return;
+  bar.setAttribute('data-plugged', '');
+  for (const animation of bar.getAnimations({ subtree: true })) animation.finish();
 }
 
 /** The light goes off and the cartridge comes out of the slot: the animation that takes it out. */
@@ -88,19 +112,21 @@ window.addEventListener('click', (event) => {
     event.preventDefault();
     return;
   }
+  // The address has been asked for and the page is still here: the click is the browser's.
+  if (staying !== undefined) return;
   if (!bar || !cart || !isPlainClick(event) || reducedMotion.matches) return;
   if (typeof Element.prototype.animate !== 'function') return;
   const { href, target } = link;
   const to = { href, target, download: link.hasAttribute('download') };
   if (!leavesForAnotherPage(to, location.href)) return;
+  // The eject first: a browser that cannot play it throws here, and then follows the link itself.
+  const out = eject(bar, cart);
   event.preventDefault();
-  goTo(href, eject(bar, cart).finished, LEAVE_PAUSE_MS, LEAVE_GIVE_UP_MS);
+  goTo(href, out.finished, LEAVE_PAUSE_MS, LEAVE_GIVE_UP_MS);
 });
 
 window.addEventListener('pageshow', (event) => {
   if (!event.persisted) return;
-  departure = undefined;
-  for (const animation of started) animation.cancel();
-  started.clear();
+  takeBack();
   if (bar && cart) comeInAgain(bar);
 });

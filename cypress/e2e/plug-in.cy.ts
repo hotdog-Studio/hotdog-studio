@@ -99,6 +99,41 @@ describe("Leaving an entry's page", () => {
     sitePage.address().should('eq', '/photos');
   });
 
+  it('puts a page that is still here 5 seconds after asking for its address back as it was', () => {
+    openAndSettle(PRODUCT);
+    plugInActions.followNavLinkThatGoesNowhere('Photos');
+    deckActions.passTime(1200);
+    sitePage.address().should('eq', '/photos#main');
+    // The leave is over: the next click is the browser's, and the cartridge is not taken out twice.
+    plugInActions.watchNextClick();
+    siteActions.followNavLink('Side projects');
+    plugInPage.lastClickWasLeftToTheBrowser().should('eq', true);
+    deckActions.passTime(4999);
+    slotBarPage.plugged().should('eq', false);
+    deckActions.passTime(1);
+    slotBarPage.plugged().should('eq', true);
+    plugInPage.ejects().should('deep.equal', []);
+    // Nothing is played again: the cartridge is in, the light on and the content there.
+    slotBarPage.lightColour().should('eq', ON);
+    slotBarPage.wayIn().should(({ barTop, cartFoot }) => {
+      expect(cartFoot, 'in the slot').to.be.greaterThan(barTop);
+    });
+    plugInPage.seen().its('content').should('eq', 1);
+    plugInPage.wayInTimes().its('content').should('deep.equal', []);
+    // And the page takes its cartridge out for the next click again.
+    siteActions.followNavLink('Side projects');
+    plugInPage.ejects().should('deep.equal', [EJECT]);
+  });
+
+  it('leaves a click that something else has taken alone', () => {
+    siteActions.visit(PRODUCT);
+    slotBarActions.finishWayIn();
+    plugInActions.takeClicksOnNavLink('Photos');
+    siteActions.followNavLink('Photos');
+    slotBarPage.plugged().should('eq', true);
+    plugInPage.ejects().should('deep.equal', []);
+  });
+
   for (const [kind, follow] of [
     ['the skip link', () => plugInActions.followSkipLink()],
     ['a link to another site', () => plugInActions.followRepositoryLink()],
@@ -174,8 +209,11 @@ describe("What an entry's page holds", () => {
   ]) {
     it(`comes in on ${path} once the cartridge is in the slot`, () => {
       plugInActions.visitHeldAtTheStart(path);
-      plugInPage.seen().should(({ content, header, easing }) => {
-        expect([content, header, easing]).to.deep.equal([0, 1, 'ease-out']);
+      plugInPage.seen().should('deep.equal', {
+        content: 0,
+        header: 1,
+        name: 'main-comes-in',
+        easing: 'ease-out',
       });
       // Its wait is the cartridge's wait and way down, whatever those are.
       plugInPage.wayInTimes().should(({ cartridge, content }) => {
@@ -224,7 +262,10 @@ describe("What an entry's page holds", () => {
       for (const show of [() => chromeActions.showIn('light'), chromeActions.printWithMotion]) {
         show();
         siteActions.visit(PRODUCT);
-        plugInPage.seen().its('content').should('eq', 1);
+        // By its name and not by the moment: the fade, being `backwards`, leaves nothing once over.
+        plugInPage.seen().should(({ content, name }) => {
+          expect([content, name]).to.deep.equal([1, 'none']);
+        });
         plugInPage.wayInTimes().its('content').should('deep.equal', []);
       }
     });

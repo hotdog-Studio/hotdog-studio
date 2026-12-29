@@ -28,6 +28,11 @@ export const PLUG_CLEAR_PX = 10;
 export const CLICK_GIVE_UP_MS = 2500;
 /** The same for a click on a link away from an entry's page. */
 export const LEAVE_GIVE_UP_MS = 1200;
+/**
+ * A page still here this long after its address was asked for is going nowhere: the visitor stopped
+ * it, or the server answered with no page.
+ */
+export const STAY_MS = 5000;
 /** How long after the cartridge is out the link is followed. */
 export const LEAVE_PAUSE_MS = 60;
 

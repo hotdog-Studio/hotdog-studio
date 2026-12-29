@@ -20,6 +20,7 @@ import {
   PLUG_FIT,
   PLUG_OUT_PX,
   plugMove,
+  STAY_MS,
   traversedFrom,
   withKeptScroll,
   type Box,
@@ -338,6 +339,10 @@ describe('the figures', () => {
   it('flies, ejects, appears and gives up in these times', () => {
     expect([FLY_MS, FLY_HALF, EJECT_MS, APPEAR_MS]).toEqual([780, 0.76, 340, 180]);
     expect([CLICK_GIVE_UP_MS, LEAVE_GIVE_UP_MS, LEAVE_PAUSE_MS]).toEqual([2500, 1200, 60]);
+  });
+
+  it('gives a page still here 5 seconds after its address was asked for up as going nowhere', () => {
+    expect(STAY_MS).toBe(5000);
   });
 
   it('fills 0.84 of the slot, leaves 22 pixels of a bare card out, and waits 10 clear of it', () => {
