@@ -2,6 +2,11 @@
 // what the wheel is asking for. The script (src/scripts/shelves.ts) only wires these to the page. It
 // ships to the browser, so it imports nothing.
 
+/**
+ * What a `shelfchange` event on the document says: the shelf the page is on, and whether all of it is
+ * in view.
+ */
+export type ShelfChange = { shelf: Element; whole: boolean };
 /** Down the page, or back up it. */
 export type Way = 1 | -1;
 /** A box's top and bottom in the window. */
@@ -83,17 +88,21 @@ export function isWhole(shelf: Span, view: Span): boolean {
 }
 
 /**
- * The shelf the page is on: the topmost one that is wholly in view, or failing that the one with the
- * most of itself in view. At the end of the page it is the last one that is wholly in view: a tall
- * window shows the last two whole there, and the last would never have its turn.
+ * The shelf the page is on: the one `led` to by a light or the focus, while it is wholly in view;
+ * otherwise the topmost one that is, or failing that the one with the most of itself in view. At the
+ * end of the page it is the last one that is wholly in view: a tall window shows the last two whole
+ * there, and the last would never have its turn. A page that does not scroll is at no such end.
  */
 export function currentShelf(
   shelves: readonly Span[],
   view: Span,
   { here, end }: { here: number; end: number },
+  led?: number,
 ): { index: number; whole: boolean } {
   const inFull = shelves.map((shelf) => isWhole(shelf, view));
-  const whole = here >= end - HERE_PX ? inFull.lastIndexOf(true) : inFull.indexOf(true);
+  if (led !== undefined && inFull[led]) return { index: led, whole: true };
+  const atEnd = end >= SCROLL_PX && here >= end - HERE_PX;
+  const whole = atEnd ? inFull.lastIndexOf(true) : inFull.indexOf(true);
   if (whole >= 0) return { index: whole, whole: true };
   const shares = shelves.map((shelf) => shareInView(shelf, view));
   const most = Math.max(...shares);
@@ -113,7 +122,8 @@ export function currentShelf(
  * stand for several shelves. `lights` holds each light's shelf.
  */
 export function litLight(lights: readonly number[], current: number): number {
-  return lights.findLastIndex((shelf) => shelf <= current);
+  // A light whose shelf is not on the page has -1 for one, and is never lit.
+  return lights.findLastIndex((shelf) => shelf >= 0 && shelf <= current);
 }
 
 /**
@@ -184,12 +194,16 @@ export const GIVE_UP_MS = 1400;
  * The page's moves, one at a time, and the last thing asked for wins. A gesture of the wheel moves
  * the page one stop, and a hand that holds on moves it again once the last move is over. A gesture
  * that starts during a move waits for its end, and only one can wait; whatever else the visitor asks
- * for meanwhile drops it. The wheel waits its turn behind a move by the rail or the focus too.
+ * for meanwhile drops it. The wheel waits its turn behind a move by the rail or the focus too. It
+ * also remembers which shelf a light or the focus led to, and what had the focus when the window
+ * lost it.
  */
 export function pager() {
   let read = hand();
   let waiting: Way | 0 = 0;
   let target: number | undefined; // where the move under way will end
+  let led: { index: number; to: number; arrived: boolean } | undefined;
+  let left: unknown; // what had the focus when the window lost it
   const heading = (here: number): number => target ?? here;
   return {
     /** The way to move a stop now, or 0. */
@@ -202,13 +216,33 @@ export function pager() {
     },
     /**
      * Asks for the page at `to`, when it is at `here`: a step of the wheel, the rail or the focus.
-     * Says whether it must scroll, and if so a move is under way until it has `ended`.
+     * Says whether it must scroll, and if so a move is under way until it has `ended`. With a move
+     * under way it must scroll even to where that one was bound: the browser's own scrolling may
+     * have taken the page elsewhere since.
      */
     go(to: number, here: number): boolean {
       waiting = 0;
-      if (Math.abs(to - heading(here)) < SCROLL_PX) return false;
+      led = undefined;
+      if (target === undefined && Math.abs(to - here) < SCROLL_PX) return false;
       target = to;
       return true;
+    },
+    /** A light or the focus has led to the shelf at `index`, the page being at `here`. */
+    lead(index: number, here: number): void {
+      led = { index, to: heading(here), arrived: false };
+    },
+    /**
+     * The shelf led to, while the page rests where that took it: none on the way there, and none
+     * once the page has left, or where the move ended elsewhere.
+     */
+    leads(here: number): number | undefined {
+      if (!led) return undefined;
+      if (Math.abs(here - led.to) <= HERE_PX) {
+        led.arrived = true;
+        return led.index;
+      }
+      if (led.arrived || target === undefined) led = undefined;
+      return undefined;
     },
     /** Whether a shelf, where it is with the page at `here`, is whole once the page comes to rest. */
     sees({ top, bottom }: Span, view: Span, here: number): boolean {
@@ -218,6 +252,20 @@ export function pager() {
     /** Forgets the gesture that is waiting: the visitor has turned to something else. */
     drop(): void {
       waiting = 0;
+      left = undefined;
+    },
+    /** The window has lost the focus, which `focused` had. */
+    away(focused: unknown): void {
+      left = focused;
+    },
+    /**
+     * Whether `focused` takes the focus only because the window has it again: browsers give it back
+     * to what had it, and say so as they do of any other move of the focus.
+     */
+    back(focused: unknown): boolean {
+      const returned = focused != null && focused === left;
+      left = undefined;
+      return returned;
     },
     /** The move is over. The way of the gesture that waited, or 0: none on a page not paged. */
     ended(paged: boolean): Way | 0 {
@@ -231,6 +279,8 @@ export function pager() {
       read = hand();
       waiting = 0;
       target = undefined;
+      led = undefined;
+      left = undefined;
     },
   };
 }

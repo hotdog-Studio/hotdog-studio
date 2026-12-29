@@ -19,6 +19,7 @@ import {
   takesWheel,
   type Layout,
   type Place,
+  type ShelfChange,
   type Way,
 } from '../lib/shelves';
 
@@ -53,6 +54,7 @@ function enhance(holder: Element): void {
     end: pageEnd(),
   });
   const paged = (): boolean => root.hasAttribute('data-paged');
+  const pages = pager();
 
   const fit = (): void => {
     const { view } = measure();
@@ -71,18 +73,20 @@ function enhance(holder: Element): void {
   let whole = false;
   const settle = (): void => {
     const boxes = shelves.map((shelf) => shelf.getBoundingClientRect());
-    const now = currentShelf(boxes, measure().view, { here: scrollY, end: pageEnd() });
+    const rest = { here: scrollY, end: pageEnd() };
+    const now = currentShelf(boxes, measure().view, rest, pages.leads(scrollY));
     if (now.index === at && now.whole === whole) return;
     at = now.index;
     whole = now.whole;
-    const shelf = shelves[at];
+    const shelf = shelves[at] ?? first;
     shelves.forEach((other) => other.toggleAttribute('data-shelf-current', other === shelf));
     const lit = litLight(lightShelves, at);
     lights.forEach((light, index) => {
       if (index === lit) light.setAttribute('aria-current', 'true');
       else light.removeAttribute('aria-current');
     });
-    document.dispatchEvent(new CustomEvent('shelfchange', { detail: { shelf, whole } }));
+    const detail: ShelfChange = { shelf, whole };
+    document.dispatchEvent(new CustomEvent('shelfchange', { detail }));
   };
 
   let frame = 0;
@@ -98,7 +102,6 @@ function enhance(holder: Element): void {
     });
   };
 
-  const pages = pager();
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   let release: number | undefined;
   const rested = (): void => {
@@ -151,15 +154,21 @@ function enhance(holder: Element): void {
     { passive: false },
   );
 
+  // Elements do not send their blur up to the window, so this is the window losing the focus.
+  addEventListener('blur', () => pages.away(document.activeElement));
+
   // Only focus that shows. A press of the mouse or a finger on a link focuses it too, before the
   // click is made: moving then would slide the link from under the pointer.
   document.addEventListener('focusin', ({ target }) => {
+    if (pages.back(target)) return;
     if (!paged() || !(target instanceof Element) || !target.matches(':focus-visible')) return;
     const index = shelves.findIndex((shelf) => shelf.contains(target));
     const shelf = shelves[index];
     if (!shelf) return;
     if (pages.sees(shelf.getBoundingClientRect(), measure().view, scrollY)) pages.drop();
     else go(shelfStop(layout(), index));
+    pages.lead(index, scrollY);
+    later(false);
   });
 
   lights.forEach((light, index) => {
@@ -168,9 +177,18 @@ function enhance(holder: Element): void {
       // A modified click is the browser's, such as to open the link in a new tab.
       if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
       const target = shelves[shelf];
-      if (!paged() || !target) return;
+      if (!target) return;
+      const to = shelfStop(layout(), shelf);
+      if (!paged()) {
+        // The browser's own jump goes to the same place.
+        pages.lead(shelf, to);
+        later(false);
+        return;
+      }
       event.preventDefault();
-      go(shelfStop(layout(), shelf));
+      go(to);
+      pages.lead(shelf, scrollY);
+      later(false);
       // The jump would have taken the focus and the reading position to the shelf. The move is
       // under way first, so that the focus is judged by where it ends.
       target.tabIndex = -1;

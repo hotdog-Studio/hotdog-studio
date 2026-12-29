@@ -120,6 +120,28 @@ describe('the shelf the page is on', () => {
     expect(currentShelf(twoWhole, tall, { here, end: 946 })).toEqual({ index, whole: true });
   });
 
+  it('takes a page that does not scroll to be at no end: the topmost whole shelf', () => {
+    const both = [span(100, 400), span(428, 700)];
+    expect(currentShelf(both, view, { here: 0, end: 0 })).toEqual({ index: 0, whole: true });
+  });
+
+  it.each([
+    ['in place of the topmost', 453, 2],
+    ['in place of the last at the end', 946, 1],
+  ])('is the one led to where it is wholly in view, %s', (_which, here, led) => {
+    expect(currentShelf(twoWhole, tall, { here, end: 946 }, led)).toEqual({
+      index: led,
+      whole: true,
+    });
+  });
+
+  it('is not the one led to where that is not wholly in view', () => {
+    expect(currentShelf(twoWhole, tall, { here: 453, end: 946 }, 0)).toEqual({
+      index: 1,
+      whole: true,
+    });
+  });
+
   it('is the most in view at the end too, with none wholly in view', () => {
     const shelves = [span(-112, 288), span(308, 900)];
     expect(currentShelf(shelves, view, { here: 1095, end: 1095 })).toEqual({
@@ -174,6 +196,15 @@ describe('litLight', () => {
 
   it('lights none where there is no rail', () => {
     expect(litLight([], 0)).toBe(-1);
+  });
+
+  // A light whose id names no shelf has -1 for one.
+  it.each([
+    ['alone', [-1], -1],
+    ['after one that has a shelf', [0, -1], 0],
+    ['between two that have', [0, -1, 4], 0],
+  ])('never lights a light that has no shelf, %s', (_where, lights, light) => {
+    expect(litLight(lights, 2)).toBe(light);
   });
 });
 
@@ -392,11 +423,14 @@ describe('a move under way', () => {
     expect(pages.wheel(180, 100)).toBe(1);
   });
 
+  // The browser's own scrolling may have taken the page elsewhere since, so where it was bound is
+  // not taken to be where it is going.
   it.each([
-    ['the place it is heading for', 836, false],
-    ['the place the page is passing', 460, true],
-  ])('asks for a scroll to %s: %s', (_which, to, scrolls) => {
-    expect(underWay().go(to, 460)).toBe(scrolls);
+    ['the place it is heading for', 836],
+    ['the place the page is passing', 460],
+    ['another', 1095],
+  ])('asks for a scroll to %s', (_which, to) => {
+    expect(underWay().go(to, 460)).toBe(true);
   });
 
   it('asks for no scroll to where a resting page is', () => {
@@ -413,5 +447,94 @@ describe('a move under way', () => {
     const pages = underWay();
     pages.ended(true);
     expect([pages.sees(first, view, 460), pages.sees(second, view, 460)]).toEqual([true, false]);
+  });
+});
+
+describe('a shelf led to by a light or the focus', () => {
+  // The third shelf, led to from the second's stop: a move to the end of the page.
+  const led = () => {
+    const pages = pager();
+    expect(pages.go(1095, 836)).toBe(true);
+    pages.lead(2, 836);
+    return pages;
+  };
+
+  it('is named once the page is where that took it', () => {
+    const pages = led();
+    expect(pages.leads(900)).toBeUndefined();
+    expect(pages.leads(1093)).toBe(2);
+    pages.ended(true);
+    expect(pages.leads(1095)).toBe(2);
+  });
+
+  it('is forgotten once the page has left there', () => {
+    const pages = led();
+    expect(pages.leads(1095)).toBe(2);
+    expect(pages.leads(1000)).toBeUndefined();
+    expect(pages.leads(1095)).toBeUndefined();
+  });
+
+  it('is forgotten where the move ends elsewhere', () => {
+    const pages = led();
+    pages.ended(true);
+    expect(pages.leads(900)).toBeUndefined();
+    expect(pages.leads(1095)).toBeUndefined();
+  });
+
+  it('is named with no move, where the page was there already', () => {
+    const pages = pager();
+    expect(pages.go(1095, 1095)).toBe(false);
+    pages.lead(1, 1095);
+    expect(pages.leads(1095)).toBe(1);
+  });
+
+  it.each<[string, (pages: ReturnType<typeof pager>) => void]>([
+    ['another move', (pages) => pages.go(453, 1095)],
+    ['the page being left', (pages) => pages.reset()],
+  ])('is forgotten with %s', (_what, happen) => {
+    const pages = led();
+    expect(pages.leads(1095)).toBe(2);
+    happen(pages);
+    expect(pages.leads(1095)).toBeUndefined();
+  });
+
+  it('is kept through a key or a press that moves nothing', () => {
+    const pages = led();
+    pages.drop();
+    expect(pages.leads(1095)).toBe(2);
+  });
+});
+
+describe('the focus a window gives back', () => {
+  const link = { name: 'a link' };
+  const other = { name: 'another' };
+
+  it('is told from a move of it, once', () => {
+    const pages = pager();
+    pages.away(link);
+    expect([pages.back(link), pages.back(link)]).toEqual([true, false]);
+  });
+
+  it('is not what had the focus, where something else takes it first', () => {
+    const pages = pager();
+    pages.away(link);
+    expect([pages.back(other), pages.back(link)]).toEqual([false, false]);
+  });
+
+  it.each<[string, (pages: ReturnType<typeof pager>) => void]>([
+    ['a key or a press', (pages) => pages.drop()],
+    ['the page being left', (pages) => pages.reset()],
+  ])('is waited for no longer after %s', (_what, happen) => {
+    const pages = pager();
+    pages.away(link);
+    happen(pages);
+    expect(pages.back(link)).toBe(false);
+  });
+
+  it('is nothing where nothing had the focus', () => {
+    const pages = pager();
+    expect(pages.back(null)).toBe(false);
+    pages.away(null);
+    expect(pages.back(null)).toBe(false);
   });
 });
