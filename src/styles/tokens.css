@@ -90,7 +90,6 @@
      * line, the gap under it and the gap to the next shelf. tan(atan2(a, b)) is a / b as a plain
      * number. Where a browser cannot work it out, the stage is full size.
      */
-    --lead: 1rem;
     --rows: 1.8;
     --z: clamp(
       0.7,
