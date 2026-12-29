@@ -11,7 +11,7 @@ What Thomas said, point by point and in their order. This is a summary of two ch
 1. The "Work" section is reworded to something else and holds only side projects, with one exception: a write-up of Reel Raffle's Cypress framework and of the hacks and improvements made to it.
 2. AutoStreamDeck can go.
 3. import-photos is reworded to make clear that it is the prototype for AIM.
-4. The TDD repository is clearly a university project. It is classic TDD, and it has a badge that they do not think much of.
+4. The TDD repository is clearly a university project. It is classic TDD.
 5. The C# CLI BDD framework and the other work from their time at Cubic are removed, because they have no code for them. They belong in a work-history section that is the equivalent of their CV.
 6. Since January 2025 they have worked at Volue, in the UK energy market, mainly on "the bm".
 7. So "Work", they supposed, becomes a work history with points of interest, and side projects are relegated to a new section below "Products".
@@ -252,7 +252,7 @@ Each says what it costs if it is wrong.
 11. **The About page's parts and their order** (§4.5), and the shape of its front matter (§5.3). Cost: this is their CV on the web, so it is the layout most worth their eye.
 12. **The words of §6**: the four descriptions, the work history's points, the skills and the bio are Claude's drafts. Cost: each is a line or two to change. The work history says only what they have said or written themselves.
 13. **"the bm" was read as the Balancing Mechanism, the employer is named "Cubic Transportation"** as their README has it, **and all four employer scaffolds they had removed were read as Cubic's.** Cost: a word each, or a point moved to another employer.
-14. **Naming their current employer beside an open-to-work banner** is what they asked for when they gave the dates. It is worth a second look before the push, which makes the repository public before any deploy.
+14. **The About page names their current employer**, as they asked when they gave the dates. Cost: one entry to change.
 15. **The Cypress write-up is not committed by Claude, and is not laid over the committed file** (§6.5). Cost: until they commit it, the real site lists four side projects and has no write-up, and they copy it in to read it as a page.
 16. **What the write-up says about AI assistance** (§6.5). Cost: as with the product pages, it is the wording most worth their attention.
 17. **The work is on a local branch, `about-and-side-projects`, on top of `product-pages`,** built by subagents task by task with a review after each. Nothing is pushed.
@@ -279,4 +279,3 @@ Each says what it costs if it is wrong.
 - §6.5 and §10.15: the write-up is kept outside git and is not laid over the committed file. As first written, it was to be laid over as an uncommitted change.
 - §5.5: the two fixture projects are listed out of name order, so that a sort by name would fail the browser tests.
 - §9: six more places in the original spec are named: three that state the rules that went with `featured`, and three that still name `/work`.
-- §10.14: the second look is due before the push, not the deploy.

@@ -6,7 +6,7 @@ Thomas asked for the pages and named the four products. They did not take part i
 
 ## 1. Intent
 
-Thomas is job hunting as a QA automation engineer. Since the site was designed they have shipped four products: Reel Raffle is live, and AIM, Open Macro Builder and CliScrollMenu are public with releases. They are Thomas's best evidence, and the site says almost nothing about them: one card on the home page names Reel Raffle.
+Since the site was designed Thomas has shipped four products: Reel Raffle is live, and AIM, Open Macro Builder and CliScrollMenu are public with releases. The site says almost nothing about them: one card on the home page names Reel Raffle.
 
 They asked for "product pages for reelraffle, AIM and OpenMacroPad" (2026-12-23), then added CliScrollMenu "since it has a package". Each page should let a hiring manager see, without installing anything, what the product is, that it is real, and how it is tested. The last part matters most: for this reader the tests are the point.
 
