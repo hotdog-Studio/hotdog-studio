@@ -67,10 +67,14 @@ const styleOf = (element: Element): CSSStyleDeclaration => {
   return page.getComputedStyle(element);
 };
 
+// How far a cartridge is turned over, in degrees.
+const turned = (cartridge: Element): number =>
+  Number(/(-?[\d.]+)deg/.exec(styleOf(cartridge).rotate)?.[1] ?? 0);
+
 // Which face a cartridge shows. 'turning' while it is on its way, when the angle and the faces do not
 // yet agree.
 function faceShowing(cartridge: Element): 'A' | 'B' | 'turning' {
-  const angle = Number(/(-?[\d.]+)deg/.exec(styleOf(cartridge).rotate)?.[1] ?? 0) % 360;
+  const angle = turned(cartridge) % 360;
   const [a, b] = ['.cart-a', '.cart-b'].map((selector) => {
     const face = cartridge.querySelector(selector);
     return face ? styleOf(face).opacity : '0';
@@ -180,6 +184,11 @@ export type FrontSides = {
   /** From the top of the face to the top of the title, and to the top of the facts. */
   title: [number, number];
   facts: [number, number];
+  /** How many strips of pins are drawn on it. */
+  pins: [number, number];
+  /** Whether the B side's emblem, and its words, are seen mirrored, left to right. */
+  emblemMirrored: boolean;
+  wordsMirrored: boolean;
   /** The background of the B side's description. */
   panel: string;
   /** The colour of the description's words, and that of the page's. */
@@ -210,6 +219,12 @@ export function frontSides(name: DeckName): Cypress.Chainable<FrontSides> {
         const fromTheTop = (part: string) => (face: string) =>
           one(`${face} ${part}`).getBoundingClientRect().top -
           one(face).getBoundingClientRect().top;
+        // A turn past a quarter mirrors what is on a cartridge, and so does the scale of a box.
+        const mirrored = (part: string): boolean =>
+          Math.cos((turned(cartridge) * Math.PI) / 180) *
+            placed(one('.cart-b')).m11 *
+            placed(one(`.cart-b ${part}`)).m11 <
+          0;
         return {
           emblem: both((face) => {
             const emblem = one(`${face} .cart-emblem`).getBoundingClientRect();
@@ -218,6 +233,14 @@ export function frontSides(name: DeckName): Cypress.Chainable<FrontSides> {
           }),
           title: both(fromTheTop('.title')),
           facts: both(fromTheTop('.facts')),
+          pins: both(
+            (face) =>
+              [...cartridge.querySelectorAll(`${face} .cart-pins`)].filter((pins) =>
+                pins.checkVisibility(),
+              ).length,
+          ),
+          emblemMirrored: mirrored('.cart-emblem'),
+          wordsMirrored: mirrored('.summary'),
           panel: styleOf(one('.cart-b .cart-body')).backgroundColor,
           words: styleOf(one('.cart-b .summary')).color,
           pageWords: styleOf(page.document.body).color,
@@ -261,6 +284,26 @@ export function pictureBehind(name: DeckName): Cypress.Chainable<string> {
       return picture.querySelector('img')?.getAttribute('src') ?? '';
     })
     .invoke('get', 0) as Cypress.Chainable<string>;
+}
+
+/**
+ * How much of its stage the picture behind the cartridges leaves free, in pixels, across and down, and
+ * how the picture is fitted to its box.
+ */
+export function leftFreeBehind(
+  name: DeckName,
+): Cypress.Chainable<{ across: number; down: number; fit: string }> {
+  return deck(name).then(($deck) => {
+    const stage = $deck.find('.deck-stage')[0]?.getBoundingClientRect();
+    const picture = $deck.find('.deck-backdrop[data-pos="0"] img')[0];
+    if (!stage || !picture) throw new Error(`Nothing stands behind the deck ${name}`);
+    const box = picture.getBoundingClientRect();
+    return {
+      across: stage.width - box.width,
+      down: stage.height - box.height,
+      fit: styleOf(picture).objectFit,
+    };
+  });
 }
 
 /** The file of the front card's picture, or '' for a card with none. */
@@ -498,14 +541,9 @@ export function readingBackwards(name: DeckName): Cypress.Chainable<string[]> {
       .toArray()
       .filter((item) => item.querySelector('.cart-b') !== null)
       .filter((item) => {
-        const page = item.ownerDocument.defaultView;
-        if (!page) throw new Error('The card is in no window');
-        const style = (selector: string): CSSStyleDeclaration =>
-          page.getComputedStyle(onFace(item, selector));
-        const degrees = Number(/([-\d.]+)deg$/.exec(style('.cart').rotate)?.[1] ?? 0);
         // 1 with the A side's way towards the visitor, -1 with the B side's.
-        const facing = Math.cos((degrees * Math.PI) / 180);
-        const shown = (face: string): boolean => Number(style(face).opacity) > 0;
+        const facing = Math.cos((turned(onFace(item, '.cart')) * Math.PI) / 180);
+        const shown = (face: string): boolean => Number(styleOf(onFace(item, face)).opacity) > 0;
         return (shown('.cart-a') && facing < -0.1) || (shown('.cart-b') && facing > 0.1);
       })
       .map((item) => read.collapse(onFace(item, '.cart-a .title').textContent ?? '')),

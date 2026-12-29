@@ -88,11 +88,17 @@ describe('Cartridge', () => {
     }
   });
 
-  it('hides the top band and the pins of both faces from assistive technology', async () => {
+  it('hides its top bands and its pins from assistive technology', async () => {
     const doc = await render();
     const bands = [...doc.querySelectorAll('.cart-top, .cart-pins')];
-    expect(bands).toHaveLength(4);
+    expect(bands).toHaveLength(3);
     expect(bands.every((band) => band.getAttribute('aria-hidden') === 'true')).toBe(true);
+  });
+
+  it('has its pins at the foot of the A side alone, as a cartridge has none on its back', async () => {
+    const doc = await render();
+    expect(doc.querySelector('.cart-a')?.lastElementChild?.className).toBe('cart-pins');
+    expect(doc.querySelectorAll('.cart-b .cart-pins')).toHaveLength(0);
   });
 
   it.each([

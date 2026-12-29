@@ -212,7 +212,7 @@
 
 /*
  * The B side of a cartridge that lies flat is no face: no box of its own, and nothing of it but the
- * body. Its top band, its copies of the title and of the facts, and its pins are not drawn.
+ * body. Its top band and its copies of the title and of the facts are not drawn.
  */
 .cart-b,
 .cart-b .cart-label {
@@ -227,7 +227,7 @@
   overflow: visible;
 }
 
-.cart .cart-b :is(.cart-top, .cart-title-copy, .facts, .cart-pins) {
+.cart .cart-b :is(.cart-top, .cart-title-copy, .facts) {
   display: none;
 }
 

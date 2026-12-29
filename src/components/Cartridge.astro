@@ -3,8 +3,8 @@
 // side has the picture, the title, which is the card's one link, and the facts. The B side has the
 // body where the picture was, over a copy of the title and a copy of the facts, both hidden from
 // assistive technology, so that a screen reader reads picture, title, facts and body once each,
-// whichever side is showing. One with no picture has one face, with title, body and facts, and never
-// turns over.
+// whichever side is showing. The B side is the cartridge's back, so it has no pins. One with no
+// picture has one face, with title, body and facts, and never turns over.
 // Without an address it is a picture of a cartridge: no heading, no link and nothing that takes the
 // focus. A caller hides all of it from assistive technology, or, where the name is said beside it
 // and the facts are not, says that the title is a copy.
@@ -94,7 +94,6 @@ const Root = linked ? 'article' : 'div';
         </span>
         <CartFacts kind={kind} badge={badge} copy />
       </div>
-      <div class="cart-pins" aria-hidden="true"></div>
     </div>
   )}
 </Root>

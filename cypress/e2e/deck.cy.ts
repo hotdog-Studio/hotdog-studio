@@ -367,6 +367,21 @@ describe('Card decks', () => {
       deckPage.backdropPositions(PRODUCTS).should('deep.equal', ['1', '0']);
     });
 
+    for (const width of [1280, 390, 320]) {
+      it(`fill the whole stage with the front picture, cut to it, at ${width} wide`, () => {
+        siteActions.resizeTo(width, 800);
+        open();
+        for (const deck of [PRODUCTS, SIDE] as const) {
+          deckPage.leftFreeBehind(deck).should(({ across, down, fit }) => {
+            // The stage's own line, on either side.
+            expect(across, 'free beside the picture').to.be.closeTo(0, 2.5);
+            expect(down, 'free under the picture').to.be.closeTo(0, 2.5);
+            expect(fit).to.equal('cover');
+          });
+        }
+      });
+    }
+
     // The browser then draws the file it already has, larger: a backdrop costs no download.
     it('ask for the same files behind the cartridges as on them', () => {
       open();
@@ -532,6 +547,17 @@ describe('Card decks', () => {
       }
     });
   }
+
+  it('show the front one from behind, with no pins and its emblem mirrored, and its words not', () => {
+    open();
+    for (const deck of [PRODUCTS, SIDE] as const) {
+      deckPage.frontSides(deck).should(({ pins, emblemMirrored, wordsMirrored }) => {
+        expect(pins, 'strips of pins on the A side and the B side').to.deep.equal([1, 0]);
+        expect(emblemMirrored, 'the emblem is mirrored').to.equal(true);
+        expect(wordsMirrored, 'the words are mirrored').to.equal(false);
+      });
+    }
+  });
 
   // Only Chrome can be told that it is printing, which shows the plain grid as no scripting does.
   describe('on paper', { browser: { family: 'chromium' } }, () => {

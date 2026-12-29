@@ -247,7 +247,7 @@
     z-index: 1;
   }
 
-  /* The B side is a face again: the A side's box, mirrored, with everything on it. */
+  /* The B side is a face again: the A side's box, mirrored, with everything on it but the pins. */
   .deck-card .cart-b,
   .deck-card .cart-b .cart-label {
     display: flex;
@@ -270,8 +270,12 @@
     padding-inline: 1.75rem 0.125rem;
   }
 
-  .deck-card .cart .cart-b .cart-title-copy,
-  .deck-card .cart .cart-b .cart-pins {
+  /* Seen from behind. What is written on the B side is not. */
+  .deck-card .cart .cart-b .cart-emblem {
+    transform: scaleX(-1);
+  }
+
+  .deck-card .cart .cart-b .cart-title-copy {
     display: block;
   }
 
@@ -300,8 +304,8 @@
    * The two faces of a cartridge are one size, part by part: the top band, the box with the picture or
    * the description, the title, the facts and the pins are rows of the cartridge, which both faces
    * share. So where a description needs more than the picture's shape, the picture's box grows with
-   * it, and the title and the facts stand at the same height on both faces. What the deck's tallest
-   * cartridge leaves over goes above the facts.
+   * it, and the title and the facts stand at the same height on both faces. The B side's row of pins
+   * is bare shell. What the deck's tallest cartridge leaves over goes above the facts.
    */
   /* Each column is as wide as what holds it and no wider: a box of a fixed shape that grows taller
      would otherwise ask for the width that goes with its height. */
@@ -475,18 +479,10 @@
       --deck-part: 5cqi;
     }
 
-    /* Narrow: the picture comes up as a banner above the cartridge, which covers the rest of it. */
+    /* Narrow: the cartridges cover the stage from side to side, so the picture behind them has room
+       above them to be seen in. */
     .deck-cards {
       padding-block: 36cqi 3rem;
-    }
-
-    .deck-backdrop picture {
-      block-size: auto;
-    }
-
-    .deck-backdrop img.shot {
-      block-size: auto;
-      aspect-ratio: 16 / 10;
     }
   }
 }
