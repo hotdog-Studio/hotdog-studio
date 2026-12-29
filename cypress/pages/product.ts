@@ -1,6 +1,7 @@
 // A product page: the header with its button and links, the screenshots, the body, the source
 // panel and the More products cartridges.
 import * as cartMorePage from './cart-more';
+import { sourceImage } from './case-study';
 import * as read from './read';
 import * as sitePage from './site';
 
@@ -92,6 +93,56 @@ export function galleryTileShapes(): Cypress.Chainable<number[]> {
   return screenshots()
     .find<HTMLElement>('.gallery a')
     .then(($tiles) => $tiles.toArray().map(read.shape));
+}
+
+// How wide the picture is that came for a badge of the source panel: 0 until one has, and for one
+// that never does.
+export function badgeNaturalWidth(name: string, timeout?: number): Cypress.Chainable<number> {
+  return sourceImage(name).its('0.naturalWidth', timeout === undefined ? {} : { timeout });
+}
+
+// Whether the browser has finished with a badge, with a picture or without one.
+export function badgeSettled(name: string): Cypress.Chainable<boolean> {
+  return sourceImage(name).its('0.complete');
+}
+
+// Where a badge is drawn, and where what follows the source panel starts: what would move if a badge
+// took another place than the one held for it.
+export function badgePlace(name: string): Cypress.Chainable<{ badge: read.Box; below: number }> {
+  return sourceImage(name).then(($badge) =>
+    moreProducts().then(($below) => ({ badge: read.box($badge), below: read.box($below).y })),
+  );
+}
+
+// A badge's alternative text as the browser would set it where the picture is. As drawn, in pixels:
+// how wide the text is on one line, and how tall that line is. As laid out, which is what WebKit
+// judges by: the height of the box, and of the letters' own line. And whether the text may break.
+export function badgeText(name: string): Cypress.Chainable<{
+  width: number;
+  lineHeight: number;
+  wraps: boolean;
+  room: number;
+  fontHeight: number;
+}> {
+  return sourceImage(name).then(($badge) => {
+    const badge = $badge[0] as HTMLImageElement;
+    const page = badge.ownerDocument;
+    const view = page.defaultView;
+    const pen = page.createElement('canvas').getContext('2d');
+    if (view === null || pen === null) throw new Error('the page cannot measure text');
+    const style = view.getComputedStyle(badge);
+    pen.font = `${style.fontStyle} ${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+    const set = pen.measureText(badge.alt);
+    // More than 1 for a picture that is laid out small and drawn larger.
+    const scale = badge.getBoundingClientRect().height / badge.offsetHeight;
+    return {
+      width: set.width * scale,
+      lineHeight: Number.parseFloat(style.lineHeight) * scale,
+      wraps: style.whiteSpace !== 'nowrap',
+      room: badge.clientHeight,
+      fontHeight: set.fontBoundingBoxAscent + set.fontBoundingBoxDescent,
+    };
+  });
 }
 
 export function moreProductNames(): Cypress.Chainable<string[]> {

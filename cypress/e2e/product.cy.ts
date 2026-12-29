@@ -67,6 +67,45 @@ describe('Product', () => {
     productPage.sourceImage('release').should('be.visible');
   });
 
+  // Another server draws a badge, and a slow one must not keep the page from being finished. The
+  // window is tall enough to have the badge in view, so the browser asks for it at once.
+  it('has loaded while a badge is still on its way, and nothing moves when it comes', () => {
+    siteActions.sendBadges(108, 5000);
+    sitePage.viewportSize().then(({ width }) => siteActions.resizeTo(width, 8000));
+    productActions.visit('fixture-app');
+    sitePage.readyState().should('eq', 'complete');
+    productPage.badgeNaturalWidth('release').should('eq', 0);
+    productPage.leadNaturalWidth().should('be.greaterThan', 0);
+    productPage.badgePlace('release').then((held) => {
+      productPage.badgeNaturalWidth('release', 15000).should('eq', 108);
+      productPage.badgePlace('release').should('deep.equal', held);
+    });
+  });
+
+  it('a badge that never comes leaves its text, on one line, in the place held for it', () => {
+    siteActions.sendBadges(108);
+    sitePage.viewportSize().then(({ width }) => siteActions.resizeTo(width, 8000));
+    productActions.visit('fixture-app');
+    productPage.badgeNaturalWidth('release').should('eq', 108);
+    productPage.badgePlace('release').then((held) => {
+      siteActions.refuseBadges();
+      productActions.visit('fixture-app');
+      productPage.badgeSettled('release').should('eq', true);
+      productPage.badgeNaturalWidth('release').should('eq', 0);
+      productPage.badgePlace('release').should('deep.equal', held);
+      productPage.badgeText('release').should((text) => {
+        expect(text.wraps, 'may wrap').to.equal(false);
+        expect(text.lineHeight, 'the line').to.be.at.most(held.badge.height);
+        // Room beside the text for the mark a browser draws for a picture that failed.
+        expect(text.width + 24, 'the text').to.be.at.most(held.badge.width);
+        // WebKit draws a failed picture's text only where its mark does not fit, which is a box of
+        // 16 pixels or less on any screen, and only where a line of the text then does fit.
+        expect(text.room, 'the box WebKit sees').to.be.at.most(16);
+        expect(text.fontHeight + 2, 'the line WebKit sets').to.be.at.most(text.room);
+      });
+    });
+  });
+
   it('without a repository: says the source is private and links no repository anywhere', () => {
     // The same question finds both links on the open-source page, so finding none is an answer.
     productActions.visit('fixture-app');

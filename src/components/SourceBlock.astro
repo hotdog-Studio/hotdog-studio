@@ -34,7 +34,7 @@ const isSanitized = source === 'sanitized';
         <>
           {' '}
           <a class="badge" href={href}>
-            <img src={src} alt={label} height="20" />
+            <img src={src} alt={label} width="200" height="20" loading="lazy" />
           </a>
         </>
       ))}
@@ -79,12 +79,29 @@ const isSanitized = source === 'sanitized';
   }
 
   /*
-   * 20px tall before the image arrives, so the page below doesn't jump when it does. The global
-   * img rule's `block-size: auto` would otherwise override the height attribute.
+   * Another server draws the badge, so the page does not wait for it (loading="lazy"), and its place
+   * is held from the start: 200px by 20px, wider than any badge of the site. Nothing moves when a
+   * badge comes, and one that never does leaves its alternative text there, on one line.
+   *
+   * The picture is laid out at four fifths of that place and drawn at five quarters of that, with
+   * margins that make up the rest. WebKit writes a failed picture's text only in a box of 16px or
+   * less: in a taller one its mark for a broken picture fits, and that is all it shows. As drawn, a
+   * badge has its own size (one too wide for the place is shrunk) and the text is 11px.
    */
   img {
     display: block;
-    block-size: 20px;
-    inline-size: auto;
+    inline-size: 160px;
+    block-size: 16px;
+    margin-block-end: 4px;
+    margin-inline-end: 40px;
+    transform: scale(1.25);
+    transform-origin: left top;
+    object-fit: scale-down;
+    object-position: left;
+    overflow: hidden;
+    font-size: 8.8px;
+    font-weight: 400;
+    line-height: 16px;
+    white-space: nowrap;
   }
 </style>

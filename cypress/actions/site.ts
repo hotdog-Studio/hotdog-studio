@@ -12,6 +12,19 @@ export function expectFailedResponse(status: number, path: string): void {
   cy.expectFailedResponse(status, path);
 }
 
+// A badge is a picture from another host, which no test reaches: the guard answers for it, at once
+// and with a stand-in of 1 by 1. Here each badge is a picture of a badge's size instead, `width` by
+// 20, which comes `delay` milliseconds after it is asked for.
+export function sendBadges(width: number, delay = 0): void {
+  const body = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="20"/>`;
+  cy.answerBadges({ body, delay });
+}
+
+// The badge host fails, so that no badge ever comes.
+export function refuseBadges(): void {
+  cy.answerBadges({ statusCode: 504, body: '' });
+}
+
 export function followNavLink(label: 'Products' | 'Side projects' | 'Photos' | 'About'): void {
   sitePage.navLink(label).click();
 }

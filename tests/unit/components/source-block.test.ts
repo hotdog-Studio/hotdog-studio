@@ -54,6 +54,24 @@ describe('SourceBlock', () => {
     ]);
   });
 
+  // Another server draws it: the page must not wait for one, and must not move when it comes.
+  it('loads each badge lazily, into a place whose size is known before it comes', async () => {
+    const source = await renderSource({
+      source: 'public',
+      repo,
+      badges: [testsBadge, coverageBadge],
+    });
+    const places = [...(source?.querySelectorAll('img') ?? [])].map((img) => [
+      img.getAttribute('loading'),
+      img.getAttribute('width'),
+      img.getAttribute('height'),
+    ]);
+    expect(places).toEqual([
+      ['lazy', '200', '20'],
+      ['lazy', '200', '20'],
+    ]);
+  });
+
   it('shows no badges when a study has none', async () => {
     const source = await renderSource({ source: 'public', repo });
     expect(source?.querySelectorAll('img')).toHaveLength(0);

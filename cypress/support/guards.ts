@@ -10,6 +10,9 @@ import { requestKind } from './request-kind';
 // Stands in for a badge, so no test depends on a third-party host and the page still lays out.
 const PLACEHOLDER_IMAGE = '<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1"/>';
 
+// What a badge host answers in the running test, where that is not the placeholder.
+let badgeAnswer: Cypress.BadgeAnswer = {};
+
 // What the page has done wrong and no test has yet been failed for.
 let problems: string[] = [];
 
@@ -43,6 +46,9 @@ export function installGuards(): void {
   Cypress.Commands.add('expectFailedResponse', (status: number, path: string) => {
     expected.expect(status, path);
   });
+  Cypress.Commands.add('answerBadges', (answer: Cypress.BadgeAnswer) => {
+    badgeAnswer = answer;
+  });
 
   // Every page load gets a wrapped console.error. It still prints. Nothing here may throw: the page
   // made the call, so it would be the page that broke.
@@ -62,6 +68,7 @@ export function installGuards(): void {
     // that test still expected.
     problems = [];
     expected.unmet();
+    badgeAnswer = {};
     // Middleware, so that no intercept a test adds can answer a request before the guard sees it.
     // A regular expression, not the glob '**': the glob skips a URL whose last segment starts with
     // a dot, so such a request would go unseen, and one to another origin would leave the machine.
@@ -80,8 +87,10 @@ export function installGuards(): void {
         case 'badge':
           req.reply({
             statusCode: 200,
-            headers: { 'content-type': 'image/svg+xml' },
+            // Not stored, so that a second visit asks again and hears what the test says by then.
+            headers: { 'content-type': 'image/svg+xml', 'cache-control': 'no-store' },
             body: PLACEHOLDER_IMAGE,
+            ...badgeAnswer,
           });
           break;
         case 'unexpected':
