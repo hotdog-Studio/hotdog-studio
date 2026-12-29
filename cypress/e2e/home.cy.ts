@@ -1,3 +1,4 @@
+import * as clockActions from '../actions/clock';
 import * as homeActions from '../actions/home';
 import * as siteActions from '../actions/site';
 import * as deckPage from '../pages/deck';
@@ -86,6 +87,8 @@ describe('Home', () => {
 
   it('the front side project is centred on one line with the front product card', () => {
     siteActions.resizeTo(1280, 800);
+    // The first deck is in view as the page opens, and would soon turn by itself.
+    clockActions.takeClock();
     homeActions.visit();
     deckPage.frontCentre('Built and shipped').then((product) => {
       deckPage.frontCentre('Side projects').should('be.closeTo', product, 0.5);

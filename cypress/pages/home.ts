@@ -51,10 +51,6 @@ export function sideProjectTargets(): Cypress.Chainable<string[]> {
   return read.attributes(sideProjectLinks(), 'href');
 }
 
-export function sideProjectLink(name: string): Cypress.Chainable<JQuery<HTMLElement>> {
-  return sideProjects().oneByRole('link', { name });
-}
-
 /** Any paragraph under Latest photos: there is none. */
 export function latestPhotosParagraphs(): Cypress.Chainable<JQuery<HTMLElement>> {
   return latestPhotos().find<HTMLElement>('p');
