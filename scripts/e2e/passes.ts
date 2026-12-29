@@ -11,7 +11,7 @@ export interface Pass {
 
 export const PASSES: readonly Pass[] = [
   { name: 'chrome', browser: 'chrome', viewportWidth: 1280, viewportHeight: 720, pending: 0 },
-  { name: 'firefox', browser: 'firefox', viewportWidth: 1280, viewportHeight: 720, pending: 21 },
+  { name: 'firefox', browser: 'firefox', viewportWidth: 1280, viewportHeight: 720, pending: 22 },
   { name: 'chrome-phone', browser: 'chrome', viewportWidth: 390, viewportHeight: 844, pending: 0 },
-  { name: 'webkit', browser: 'webkit', viewportWidth: 1280, viewportHeight: 720, pending: 33 },
+  { name: 'webkit', browser: 'webkit', viewportWidth: 1280, viewportHeight: 720, pending: 34 },
 ];

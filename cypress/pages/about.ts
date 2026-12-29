@@ -143,17 +143,13 @@ export function titleLineTagsHidden(): Cypress.Chainable<string[]> {
   );
 }
 
-// The colour of each light in the work history, in page order.
+// The colour of each light in the work history, in page order. A query chain, which Cypress retries:
+// a light fades to its colour, and Firefox can still be at it when the page is first read.
 export function jobLights(): Cypress.Chainable<string[]> {
   return workHistory()
     .find<HTMLElement>('li .shelf-led')
-    .then(($lights) =>
-      $lights
-        .toArray()
-        .map(
-          (light) => light.ownerDocument.defaultView?.getComputedStyle(light).backgroundColor ?? '',
-        ),
-    );
+    .invoke('map', (_index: number, light: HTMLElement) => Cypress.$(light).css('background-color'))
+    .invoke('toArray') as Cypress.Chainable<string[]>;
 }
 
 export function certificateLights(): Cypress.Chainable<JQuery<HTMLElement>> {
@@ -174,21 +170,22 @@ export function periodsAboveHeadings(): Cypress.Chainable<boolean[]> {
     );
 }
 
-export type Type = { size: string; weight: string; lineHeight: string; spacing: string };
+export type Type = { size: number; weight: number; lineHeight: number; spacing: number };
 
-// How the page's title is set, as computed.
+// How the page's title is set, as computed: lengths in pixels, to a hundredth, because WebKit's line
+// height comes out a hair under.
 export function titleType(): Cypress.Chainable<Type> {
   return sitePage
     .main()
     .findOne<HTMLElement>('h1')
     .then(($title) => {
-      const title = $title[0];
-      const style = title?.ownerDocument.defaultView?.getComputedStyle(title);
+      const number = (property: string): number =>
+        Math.round(parseFloat($title.css(property)) * 100) / 100;
       return {
-        size: style?.fontSize ?? '',
-        weight: style?.fontWeight ?? '',
-        lineHeight: style?.lineHeight ?? '',
-        spacing: style?.letterSpacing ?? '',
+        size: number('font-size'),
+        weight: number('font-weight'),
+        lineHeight: number('line-height'),
+        spacing: number('letter-spacing'),
       };
     });
 }
@@ -196,6 +193,54 @@ export function titleType(): Cypress.Chainable<Type> {
 // How far under the header the page starts.
 export function mainTopPadding(): Cypress.Chainable<string> {
   return sitePage.main().invoke('css', 'padding-top') as Cypress.Chainable<string>;
+}
+
+// The names, roles and issuer of the first job and the first certificate: what a long word can be in.
+export function firstJobNames(): Cypress.Chainable<JQuery<HTMLElement>> {
+  return workHistory().find<HTMLElement>('li').first().find<HTMLElement>('h3, p.meta');
+}
+
+export function firstCertificateNames(): Cypress.Chainable<JQuery<HTMLElement>> {
+  return qualifications().find<HTMLElement>('li').first().find<HTMLElement>('h3, p.meta');
+}
+
+// How many of those there are, and the text of each that does not stay inside the column that holds
+// it: its box reaches past the column's right edge, or what it says reaches past its box.
+export function longNames(): Cypress.Chainable<{ names: number; spilling: string[] }> {
+  return firstJobNames().then(($job) =>
+    firstCertificateNames().then(($certificate) => {
+      const names = [...$job.toArray(), ...$certificate.toArray()];
+      const spilling = names.filter((name) => {
+        const column = name.parentElement as HTMLElement;
+        const inside =
+          column.getBoundingClientRect().right -
+          parseFloat(Cypress.$(column).css('padding-right')) -
+          parseFloat(Cypress.$(column).css('border-right-width'));
+        return (
+          name.getBoundingClientRect().right > inside + 0.5 || name.scrollWidth > name.clientWidth
+        );
+      });
+      return { names: names.length, spilling: spilling.map((name) => name.textContent ?? '') };
+    }),
+  );
+}
+
+// The colour of each tag's text and what stands behind it, in page order.
+export function tagInks(): Cypress.Chainable<string[]> {
+  return sitePage
+    .main()
+    .find<HTMLElement>('.shelf-tag')
+    .invoke(
+      'map',
+      (_index: number, tag: HTMLElement) =>
+        `${Cypress.$(tag).css('color')} on ${Cypress.$(tag).css('background-color')}`,
+    )
+    .invoke('toArray') as Cypress.Chainable<string[]>;
+}
+
+// Whatever is animating on the page, a transition or an animation that scrolling drives among them.
+export function animations(): Cypress.Chainable<Animation[]> {
+  return cy.document().invoke('getAnimations') as Cypress.Chainable<Animation[]>;
 }
 
 // What would move the page a part at a time: the rail of lights, shelves marked for the engine, the

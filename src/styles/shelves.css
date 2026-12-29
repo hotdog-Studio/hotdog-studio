@@ -312,3 +312,12 @@ html[data-paged] .site-footer {
     scale: 0.96;
   }
 }
+
+/* Paper leaves backgrounds out, which would leave a tag's light text on white. */
+@media print {
+  .shelf-tag {
+    background: none;
+    box-shadow: none;
+    color: #1a1a1a;
+  }
+}

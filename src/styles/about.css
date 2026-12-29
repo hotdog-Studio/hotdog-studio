@@ -36,6 +36,7 @@
  * heading is what a reader hears first. In the narrowest windows a long one takes a second line.
  */
 .shelf-tag.about-tag {
+  justify-self: start;
   order: -1;
   margin: 0;
   white-space: normal;

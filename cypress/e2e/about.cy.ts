@@ -1,5 +1,6 @@
 import * as aboutActions from '../actions/about';
 import * as caseStudyActions from '../actions/case-study';
+import * as chromeActions from '../actions/chrome';
 import * as homeActions from '../actions/home';
 import * as siteActions from '../actions/site';
 import * as aboutPage from '../pages/about';
@@ -169,12 +170,9 @@ describe('About', () => {
   it("sets its title in a list page's type, a rem under the header", () => {
     siteActions.resizeTo(1280, 720);
     aboutActions.visit();
-    aboutPage.titleType().should('deep.equal', {
-      size: '64px',
-      weight: '800',
-      lineHeight: '60.8px',
-      spacing: '-2.56px',
-    });
+    aboutPage
+      .titleType()
+      .should('deep.equal', { size: 64, weight: 800, lineHeight: 60.8, spacing: -2.56 });
     aboutPage.mainTopPadding().should('eq', '16px');
   });
 
@@ -212,12 +210,24 @@ describe('About', () => {
     }
   });
 
+  // A column of a grid that hugs its content is as wide as its longest word, however narrow the page.
+  it('wraps an employer, a job title, a certificate and its issuer of one long word, at 320px', () => {
+    siteActions.resizeTo(320, 720);
+    aboutActions.visit();
+    aboutActions.writeForNames('Averyveryverylongunbrokennamewithnowheretobreakitatall');
+    aboutPage.longNames().should('deep.equal', { names: 4, spilling: [] });
+    sitePage.scrollWidth().should('be.at.most', 320);
+  });
+
   // None of the moving parts of a page of shelves: the owner found them too much here.
   it('is a page that scrolls like any other: no rail, no stops, nothing marked to move', () => {
     aboutActions.visit();
     aboutPage
       .movingParts()
       .should('deep.equal', { rails: 0, shelves: 0, paged: false, snap: 'none' });
+    // Nothing grows or fades as it comes into view: an animation that scrolling drives would be
+    // listed here for as long as the page is open.
+    aboutPage.animations().should('have.length', 0);
   });
 
   // Only Chromium can be given a real turn of the wheel.
@@ -235,4 +245,19 @@ describe('About', () => {
       });
     },
   );
+
+  // Only Chromium can be told that it is printing. Paper leaves backgrounds out, so a tag that kept
+  // its light text would print faint.
+  describe('on paper', { browser: { family: 'chromium' } }, () => {
+    afterEach(() => chromeActions.showAsUsual());
+
+    it('prints every tag as dark text with nothing behind it', () => {
+      aboutActions.visit();
+      chromeActions.showPrinted();
+      // Four title lines, two jobs and two certificates.
+      aboutPage
+        .tagInks()
+        .should('deep.equal', Array(8).fill('rgb(26, 26, 26) on rgba(0, 0, 0, 0)'));
+    });
+  });
 });
