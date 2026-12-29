@@ -235,23 +235,30 @@ describe('ProductShots', () => {
     ]);
   });
 
-  it('gives the viewer the files the lead is already shown from', async () => {
-    const doc = await render();
-    const shown = (type: string) =>
-      doc.querySelector(`.lead source[type="image/${type}"]`)?.getAttribute('srcset');
-    const lead = doc.querySelector('.lead a');
-    expect(lead?.getAttribute('data-avif')).toBe(shown('avif'));
-    expect(lead?.getAttribute('data-webp')).toBe(shown('webp'));
+  // The page draws the lead no wider than 60rem, and the viewer may draw it across a large window.
+  it('gives the viewer the files the lead is shown from, and for a wide one a file at its own width', async () => {
+    const wide = await render();
+    const narrow = await render([{ src: fakeShot('laptop', 1600, 1000), alt: 'A laptop.' }]);
+    for (const format of ['avif', 'webp']) {
+      const shown = (doc: Document) =>
+        doc.querySelector(`.lead source[type="image/${format}"]`)?.getAttribute('srcset');
+      const offered = (doc: Document) =>
+        doc.querySelector('.lead a')?.getAttribute(`data-${format}`);
+      expect(offered(wide)?.startsWith(`${shown(wide)}, `)).toBe(true);
+      expect(widthsIn(offered(wide))).toEqual(['640w', '1280w', '1920w', '2560w']);
+      expect(qualitiesIn(offered(wide))).toEqual(Array(4).fill('80'));
+      expect(offered(narrow)).toBe(shown(narrow));
+    }
   });
 
   // A tile's own files are too small for a whole window.
-  it('gives the viewer a tile’s files and one 1920 wide, none wider than its source', async () => {
+  it('gives the viewer a tile’s files, one 1920 wide and one at its own width, none wider than its source', async () => {
     // The tall one leads here, so the wide one and the small one are tiles.
     const doc = await render([...screenshots.slice(2), ...screenshots.slice(0, 2)]);
     for (const format of ['avif', 'webp']) {
       const offered = read(doc, `data-${format}`).slice(1);
       expect(offered.map(widthsIn)).toEqual([
-        ['480w', '960w', '1920w'],
+        ['480w', '960w', '1920w', '2560w'],
         ['480w', '935w'],
       ]);
       for (const srcset of offered) {
