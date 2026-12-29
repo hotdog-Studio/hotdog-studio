@@ -18,12 +18,37 @@ it('the build context is an allowlist: the built site and the nginx files, and n
   ]);
 });
 
-it('the image starts from a full version of the unprivileged nginx image, held by its digest: never from a tag that moves, and never from a tag alone', () => {
-  expect(dockerfile.filter((line) => line.startsWith('FROM '))).toEqual([
-    expect.stringMatching(
-      /^FROM nginxinc\/nginx-unprivileged:\d+\.\d+\.\d+-alpine@sha256:[0-9a-f]{64}$/,
-    ),
+it('every stage starts from a full version of the unprivileged nginx image, held by its digest, or from a stage of this file: never from a tag that moves, and never from a tag alone', () => {
+  const froms = dockerfile
+    .filter((line) => line.startsWith('FROM '))
+    .map((line) => line.split(' ').slice(1));
+  const stages = froms.flatMap(([, as, name]) => (as === 'AS' && name ? [name] : []));
+  const images = froms.map(([image = '']) => image).filter((image) => !stages.includes(image));
+  expect(images.length).toBeGreaterThan(0);
+  // One image, so that the stages cannot come apart.
+  expect(new Set(images)).toEqual(
+    new Set([
+      expect.stringMatching(
+        /^nginxinc\/nginx-unprivileged:\d+\.\d+\.\d+-alpine@sha256:[0-9a-f]{64}$/,
+      ),
+    ]),
+  );
+});
+
+// The photos are nearly the whole weight of the image and seldom change: in a layer of their own,
+// a release with new pages pushes and pulls the pages alone.
+it('the photo files have a layer of their own, and everything else of the site is in the next one', () => {
+  const last = dockerfile.slice(dockerfile.findLastIndex((line) => line.startsWith('FROM ')));
+  expect(last.filter((line) => line.startsWith('COPY '))).toEqual([
+    'COPY --chmod=755 docker/nginx/ /etc/nginx/conf.d/',
+    'COPY --chmod=755 --from=split /photo-files/ /usr/share/nginx/html/',
+    'COPY --chmod=755 --from=split /site/ /usr/share/nginx/html/',
   ]);
+  const split = dockerfile.join('\n');
+  expect(split).toContain('COPY dist/ /site/');
+  // Every build writes dist/ anew, and a layer holds the times of its files and folders.
+  expect(split).toContain('find /photo-files -exec touch -h -d @0 {} +');
+  expect(split).toContain("-name '*.avif' -o -name '*.webp'");
 });
 
 it('the image is labelled as this site, and takes its build number and commit from the build', () => {

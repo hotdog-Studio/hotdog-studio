@@ -414,6 +414,8 @@ An id that differs says only that it is another build. `made-in.json` records th
 
 The site is served by nginx from a container. The image is the pinned unprivileged nginx image with `dist/` and `docker/nginx/` copied into it, and nothing else from this repository: `.dockerignore` lets only those two folders into a build. The base is held by its digest as well as its tag. The server's configuration belongs to root, so the server cannot rewrite it, and the image's `created` label says when it was made.
 
+The photo files (`dist/photos/**/*.avif` and `*.webp`) are nearly the whole weight of the image and seldom change, so they have a layer of their own, and a release with new pages pushes and pulls the pages alone. A stage of `docker/Dockerfile` takes them out of the site and gives them one fixed time, because a layer is told apart by the bytes of its archive, the time of every file among them, and each build writes `dist/` anew. An album's page stays with the other pages.
+
 To check it, build the site with `PHOTOS_DIR` set (see [Photos](#photos)), make the image and test it:
 
 ```
