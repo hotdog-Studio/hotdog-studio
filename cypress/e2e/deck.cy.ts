@@ -191,6 +191,7 @@ describe('Card decks', () => {
 
     // At the top the first shelf is the current one, and only part of it is in view.
     it('does not turn while only part of its shelf is in view', () => {
+      siteActions.resizeTo(1280, 800);
       open();
       shelvesPage.lastShelfChange().should('deep.equal', { id: 'built-and-shipped', whole: false });
       clockActions.passTime(60_000);
@@ -581,7 +582,11 @@ describe('Card decks', () => {
       });
       // As the page loads nothing but the front card turns over, and it as any turn does.
       expectNoFaceBackwards();
+      // From the start again: faces that have changed do not change back with the turn's time.
+      deckActions.visitHoldingTheFirstTurn();
+      deckPage.deck(SIDE).should('have.attr', 'data-deck-live');
       deckActions.showTheTurnAt(SIDE, 100);
+      deckPage.readingBackwards(SIDE).should('deep.equal', []);
       deckActions.holdTurnOversAtTheNextClick(SIDE);
       deckActions.tapCard(SIDE, SECOND);
       deckPage.frontName(SIDE).should('eq', SECOND);
@@ -637,12 +642,15 @@ describe('Card decks', () => {
       ]);
   });
 
+  // There are five colours, given by place.
   it('show each card’s backdrop in the colour of its cartridge', () => {
     open();
-    for (const deck of [PRODUCTS, SIDE] as const) {
-      deckPage.cartridgeHues(deck).then((hues) => {
-        deckPage.backdropHues(deck).should('deep.equal', hues);
-      });
+    for (const [deck, hues] of [
+      [PRODUCTS, ['1', '2']],
+      [SIDE, ['1', '2', '3', '4', '5', '1', '2']],
+    ] as const) {
+      deckPage.cartridgeHues(deck).should('deep.equal', hues);
+      deckPage.backdropHues(deck).should('deep.equal', hues);
     }
   });
 
