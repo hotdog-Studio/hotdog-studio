@@ -9,6 +9,11 @@
   gap: 0.75rem;
 }
 
+/* A light of the rail gives its shelf the focus. The page has visibly gone there: no ring. */
+.shelf:focus {
+  outline: none;
+}
+
 .shelf-line {
   display: flex;
   align-items: center;
@@ -166,6 +171,21 @@
 
 .shelf-rail a:is(:hover, :focus-visible) span {
   opacity: 1;
+}
+
+/* Forced colours draw no background and no shadow: an outline, and a system colour for the lit one. */
+@media (forced-colors: active) {
+  .shelf-rail a {
+    outline: 1px solid CanvasText;
+  }
+
+  .shelf-rail a:focus-visible {
+    outline: var(--focus-ring);
+  }
+
+  .shelf-rail a[aria-current] {
+    background: Highlight;
+  }
 }
 
 @media (prefers-color-scheme: dark) {

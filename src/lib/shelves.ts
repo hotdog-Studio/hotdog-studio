@@ -25,6 +25,8 @@ export type Layout = {
 const FITS_PX = 0.5;
 // A stop this close is where the page is already.
 const HERE_PX = 4;
+// Less than this is no scroll at all.
+const SCROLL_PX = 1;
 // The header ends the lead above where a shelf rests, so a shelf a few pixels high of its place is
 // still seen whole, and so is one a pixel under the bar.
 const ABOVE_PX = 8;
@@ -82,13 +84,16 @@ export function isWhole(shelf: Span, view: Span): boolean {
 
 /**
  * The shelf the page is on: the topmost one that is wholly in view, or failing that the one with the
- * most of itself in view.
+ * most of itself in view. At the end of the page it is the last one that is wholly in view: a tall
+ * window shows the last two whole there, and the last would never have its turn.
  */
 export function currentShelf(
   shelves: readonly Span[],
   view: Span,
+  { here, end }: { here: number; end: number },
 ): { index: number; whole: boolean } {
-  const whole = shelves.findIndex((shelf) => isWhole(shelf, view));
+  const inFull = shelves.map((shelf) => isWhole(shelf, view));
+  const whole = here >= end - HERE_PX ? inFull.lastIndexOf(true) : inFull.indexOf(true);
   if (whole >= 0) return { index: whole, whole: true };
   const shares = shelves.map((shelf) => shareInView(shelf, view));
   const most = Math.max(...shares);
@@ -176,33 +181,56 @@ export const SETTLE_MS = 60;
 export const GIVE_UP_MS = 1400;
 
 /**
- * Turns wheel events into moves. A gesture moves the page one stop, and a hand that holds on moves
- * it again once the last move is over. A gesture that starts during a move waits for its end, and
- * only one can wait. Whoever moves the page says when a move `began` and `ended`, for any cause: the
- * wheel waits its turn behind a move by the keyboard or the rail too.
+ * The page's moves, one at a time, and the last thing asked for wins. A gesture of the wheel moves
+ * the page one stop, and a hand that holds on moves it again once the last move is over. A gesture
+ * that starts during a move waits for its end, and only one can wait; whatever else the visitor asks
+ * for meanwhile drops it. The wheel waits its turn behind a move by the rail or the focus too.
  */
 export function pager() {
-  const read = hand();
-  let moving = false;
+  let read = hand();
   let waiting: Way | 0 = 0;
+  let target: number | undefined; // where the move under way will end
+  const heading = (here: number): number => target ?? here;
   return {
     /** The way to move a stop now, or 0. */
     wheel(time: number, delta: number): Way | 0 {
       const { starts, holds } = read(time, delta);
       const way: Way = delta < 0 ? -1 : 1;
-      if (!moving) return starts || holds ? way : 0;
+      if (target === undefined) return starts || holds ? way : 0;
       if (starts) waiting = way;
       return 0;
     },
-    began(): void {
-      moving = true;
+    /**
+     * Asks for the page at `to`, when it is at `here`: a step of the wheel, the rail or the focus.
+     * Says whether it must scroll, and if so a move is under way until it has `ended`.
+     */
+    go(to: number, here: number): boolean {
+      waiting = 0;
+      if (Math.abs(to - heading(here)) < SCROLL_PX) return false;
+      target = to;
+      return true;
     },
-    /** The way of the gesture that waited for this move to end, or 0. */
-    ended(): Way | 0 {
-      const way = waiting;
-      moving = false;
+    /** Whether a shelf, where it is with the page at `here`, is whole once the page comes to rest. */
+    sees({ top, bottom }: Span, view: Span, here: number): boolean {
+      const moved = heading(here) - here;
+      return isWhole({ top: top - moved, bottom: bottom - moved }, view);
+    },
+    /** Forgets the gesture that is waiting: the visitor has turned to something else. */
+    drop(): void {
+      waiting = 0;
+    },
+    /** The move is over. The way of the gesture that waited, or 0: none on a page not paged. */
+    ended(paged: boolean): Way | 0 {
+      const way = paged ? waiting : 0;
+      target = undefined;
       waiting = 0;
       return way;
+    },
+    /** Forgets everything, as when the page is left. */
+    reset(): void {
+      read = hand();
+      waiting = 0;
+      target = undefined;
     },
   };
 }

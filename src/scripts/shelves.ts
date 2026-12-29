@@ -9,7 +9,6 @@ import {
   currentShelf,
   fitsRoom,
   GIVE_UP_MS,
-  isWhole,
   litLight,
   nextStop,
   pager,
@@ -45,12 +44,13 @@ function enhance(holder: Element): void {
     top: element.getBoundingClientRect().top + scrollY,
     margin: parseFloat(getComputedStyle(element).scrollMarginTop) || 0,
   });
+  const pageEnd = (): number => Math.max(0, root.scrollHeight - innerHeight);
   const layout = (): Layout => ({
     over: over ? place(over) : undefined,
     shelves: shelves.map(place),
     together: first.hasAttribute('data-shelf-under'),
     lead: measure().lead,
-    end: Math.max(0, root.scrollHeight - innerHeight),
+    end: pageEnd(),
   });
   const paged = (): boolean => root.hasAttribute('data-paged');
 
@@ -71,7 +71,7 @@ function enhance(holder: Element): void {
   let whole = false;
   const settle = (): void => {
     const boxes = shelves.map((shelf) => shelf.getBoundingClientRect());
-    const now = currentShelf(boxes, measure().view);
+    const now = currentShelf(boxes, measure().view, { here: scrollY, end: pageEnd() });
     if (now.index === at && now.whole === whole) return;
     at = now.index;
     whole = now.whole;
@@ -102,7 +102,7 @@ function enhance(holder: Element): void {
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   let release: number | undefined;
   const rested = (): void => {
-    const way = pages.ended();
+    const way = pages.ended(paged());
     if (way !== 0) step(way);
   };
   const restIn = (wait: number): void => {
@@ -110,9 +110,7 @@ function enhance(holder: Element): void {
     release = window.setTimeout(rested, wait);
   };
   const go = (to: number): void => {
-    // A move to where the page already is would scroll nothing, and so never be said to end.
-    if (Math.abs(to - scrollY) < 1) return;
-    pages.began();
+    if (!pages.go(to, scrollY)) return;
     restIn(GIVE_UP_MS);
     window.scrollTo({ top: to, behavior: reduced.matches ? 'auto' : 'smooth' });
   };
@@ -124,9 +122,22 @@ function enhance(holder: Element): void {
   addEventListener('scroll', () => later(false), { passive: true });
   addEventListener('scrollend', () => restIn(SETTLE_MS));
   addEventListener('resize', () => later(true));
+  // A page that is left, or comes back from the browser's cache, has no move under way.
+  const forget = (): void => {
+    window.clearTimeout(release);
+    pages.reset();
+  };
+  addEventListener('pagehide', forget);
   // By now the page may have gone to the shelf its address names, and one the browser brings back
   // from its cache may be in a window of another size.
-  addEventListener('pageshow', () => later(true));
+  addEventListener('pageshow', ({ persisted }) => {
+    if (persisted) forget();
+    later(true);
+  });
+
+  // A key or a press: the browser may scroll for it, and a gesture still waiting must not undo that.
+  addEventListener('keydown', () => pages.drop());
+  addEventListener('pointerdown', () => pages.drop());
 
   addEventListener(
     'wheel',
@@ -146,9 +157,9 @@ function enhance(holder: Element): void {
     if (!paged() || !(target instanceof Element) || !target.matches(':focus-visible')) return;
     const index = shelves.findIndex((shelf) => shelf.contains(target));
     const shelf = shelves[index];
-    if (shelf && !isWhole(shelf.getBoundingClientRect(), measure().view)) {
-      go(shelfStop(layout(), index));
-    }
+    if (!shelf) return;
+    if (pages.sees(shelf.getBoundingClientRect(), measure().view, scrollY)) pages.drop();
+    else go(shelfStop(layout(), index));
   });
 
   lights.forEach((light, index) => {
@@ -156,9 +167,14 @@ function enhance(holder: Element): void {
     light.addEventListener('click', (event) => {
       // A modified click is the browser's, such as to open the link in a new tab.
       if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
-      if (!paged() || shelf < 0) return;
+      const target = shelves[shelf];
+      if (!paged() || !target) return;
       event.preventDefault();
       go(shelfStop(layout(), shelf));
+      // The jump would have taken the focus and the reading position to the shelf. The move is
+      // under way first, so that the focus is judged by where it ends.
+      target.tabIndex = -1;
+      target.focus({ preventScroll: true });
     });
   });
 

@@ -92,6 +92,8 @@ describe('the shelf the page is on', () => {
   // Between the lead and the bar of a window 800px tall.
   const view = { top: 88, bottom: 752 };
   const span = (top: number, bottom: number) => ({ top, bottom });
+  // Somewhere short of the page's end, which is 1095px down.
+  const midway = { here: 453, end: 1095 };
 
   it.each([
     ['the one that is wholly in view', [span(-260, 60), span(88, 420), span(448, 900)], 1, true],
@@ -103,7 +105,27 @@ describe('the shelf the page is on', () => {
     ['the first, with all of them below', [span(900, 1200), span(1228, 1500)], 0, false],
     ['the last, with all of them above', [span(-900, -500), span(-472, -100)], 1, false],
   ])('is %s', (_which, shelves, index, whole) => {
-    expect(currentShelf(shelves, view)).toEqual({ index, whole });
+    expect(currentShelf(shelves, view, midway)).toEqual({ index, whole });
+  });
+
+  // A tall window shows the last two whole at the end of the page.
+  const twoWhole = [span(-377, 106), span(134, 617), span(645, 1128)];
+  const tall = { top: 88, bottom: 1252 };
+
+  it.each([
+    ['at the end, the last of those wholly in view', 946, 2],
+    ['a few pixels short of the end, which is the end still', 942, 2],
+    ['further short of it, the topmost of them', 941, 1],
+  ])('is %s', (_which, here, index) => {
+    expect(currentShelf(twoWhole, tall, { here, end: 946 })).toEqual({ index, whole: true });
+  });
+
+  it('is the most in view at the end too, with none wholly in view', () => {
+    const shelves = [span(-112, 288), span(308, 900)];
+    expect(currentShelf(shelves, view, { here: 1095, end: 1095 })).toEqual({
+      index: 1,
+      whole: false,
+    });
   });
 
   it.each([
@@ -253,8 +275,7 @@ describe('pager', () => {
     let ends = Infinity; // when the move under way is over
     const move = (way: Way | 0, time: number) => {
       const to = way === 0 ? undefined : nextStop(HOME, here, way);
-      if (to === undefined) return;
-      pages.began();
+      if (to === undefined || !pages.go(to, here)) return;
       here = to;
       made.push(to);
       ends = time + MOVE_MS;
@@ -263,7 +284,7 @@ describe('pager', () => {
       while (ends !== Infinity && ends <= time) {
         const at = ends;
         ends = Infinity;
-        move(pages.ended(), at);
+        move(pages.ended(true), at);
       }
     };
     for (const [time, delta] of run) {
@@ -309,5 +330,88 @@ describe('pager', () => {
     ],
   ])('makes of %s its stops', (_what, run, made) => {
     expect(play(run)).toEqual(made);
+  });
+});
+
+describe('a move under way', () => {
+  // Between the lead and the bar of a window 800px tall, and two shelves as they are at 460.
+  const view = { top: 88, bottom: 752 };
+  const first = { top: 88, bottom: 444 };
+  const second = { top: 464, bottom: 820 };
+  // A notch down from the first shelf's stop, on its way to the second's.
+  const underWay = () => {
+    const pages = pager();
+    expect(pages.wheel(0, 100)).toBe(1);
+    expect(pages.go(836, 453)).toBe(true);
+    return pages;
+  };
+  // The same, with a second notch waiting for it to end.
+  const withOneWaiting = () => {
+    const pages = underWay();
+    expect(pages.wheel(170, 100)).toBe(0);
+    return pages;
+  };
+
+  it('makes the waiting gesture wait no longer than its end', () => {
+    const pages = withOneWaiting();
+    expect(pages.ended(true)).toBe(1);
+    expect(pages.ended(true)).toBe(0);
+  });
+
+  it.each([
+    ['another place, as a light of the rail or the focus does', 1095],
+    ['the place it is heading for', 836],
+    ['the place it is just leaving', 453],
+  ])('drops the waiting gesture when the page is asked for %s', (_which, to) => {
+    const pages = withOneWaiting();
+    pages.go(to, 460);
+    expect(pages.ended(true)).toBe(0);
+  });
+
+  it('drops the waiting gesture when told to, and goes on', () => {
+    const pages = withOneWaiting();
+    pages.drop();
+    expect(pages.sees(second, view, 460)).toBe(true);
+    expect(pages.ended(true)).toBe(0);
+  });
+
+  it('makes no further move on a page that is no longer paged', () => {
+    const pages = withOneWaiting();
+    expect(pages.ended(false)).toBe(0);
+    expect(pages.ended(true)).toBe(0);
+    // The wheel is not held back either.
+    expect(pages.wheel(340, 100)).toBe(1);
+  });
+
+  it('leaves nothing behind when it is forgotten', () => {
+    const pages = withOneWaiting();
+    pages.reset();
+    expect(pages.sees(first, view, 460)).toBe(true);
+    expect(pages.ended(true)).toBe(0);
+    // Nor is the wheel held back, or the gesture it was in the middle of.
+    expect(pages.wheel(180, 100)).toBe(1);
+  });
+
+  it.each([
+    ['the place it is heading for', 836, false],
+    ['the place the page is passing', 460, true],
+  ])('asks for a scroll to %s: %s', (_which, to, scrolls) => {
+    expect(underWay().go(to, 460)).toBe(scrolls);
+  });
+
+  it('asks for no scroll to where a resting page is', () => {
+    expect(pager().go(453, 453.4)).toBe(false);
+    expect(pager().go(453, 455)).toBe(true);
+  });
+
+  it('judges what is in view by where the page will be', () => {
+    const pages = underWay();
+    expect([pages.sees(first, view, 460), pages.sees(second, view, 460)]).toEqual([false, true]);
+  });
+
+  it('judges it by where the page is, once it rests', () => {
+    const pages = underWay();
+    pages.ended(true);
+    expect([pages.sees(first, view, 460), pages.sees(second, view, 460)]).toEqual([true, false]);
   });
 });
