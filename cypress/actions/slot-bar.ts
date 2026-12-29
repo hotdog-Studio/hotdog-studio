@@ -135,7 +135,8 @@ export function focusCartridgeFromBehindTheBar(name: string): void {
 export function focusCartridgeFromAboveTheWindow(name: string): void {
   scrollThenFocus(
     sitePage.mainLink(name),
-    (box) => box.bottom,
+    // Rounded up, as WebKit scrolls by whole pixels and would leave part of one in the window.
+    (box) => Math.ceil(box.bottom),
     (box) => {
       if (box.bottom > 0.5) throw new Error('The page cannot be scrolled past the link');
     },
