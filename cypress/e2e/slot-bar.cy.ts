@@ -246,13 +246,51 @@ describe('The bar at the bottom of the page', () => {
         siteActions.resizeTo(width, height);
         open(path);
         slotBarActions.focusCartridgeFromAboveTheBar(name);
-        slotBarPage.focusedCartridgeUnderBar().should((found) => {
+        slotBarPage.focusedCartridge().should((found) => {
           expect(found.ring, 'the ring').to.equal('solid');
-          expect(found.below, 'how far the ring reaches under the bar').to.be.at.most(0.5);
+          expect(found.underBar, 'how far the ring reaches under the bar').to.be.at.most(0.5);
         });
       });
     }
   }
+
+  // The browser would bring in the link alone, which leaves the picture above it behind the header.
+  it('brings all of a cartridge out from under the header, ring and all, when the focus comes back up to it', () => {
+    siteActions.resizeTo(390, 500);
+    open('/side-projects/fixture-script');
+    slotBarActions.focusCartridgeFromAboveTheWindow('Fixture tool');
+    slotBarPage.focusedCartridge().should((found) => {
+      expect(found.tallerThanRoom, 'the cartridge is taller than the room').to.equal(false);
+      expect(found.underHeader, 'how far the ring reaches under the header').to.be.at.most(0.5);
+      expect(found.underBar, 'how far the ring reaches under the bar').to.be.at.most(0.5);
+    });
+  });
+
+  it('shows the link of a cartridge that is taller than the room between header and bar', () => {
+    siteActions.resizeTo(1280, 300);
+    open('/side-projects/fixture-script');
+    for (const focus of [
+      slotBarActions.focusCartridgeFromBehindTheBar,
+      slotBarActions.focusCartridgeFromAboveTheWindow,
+    ]) {
+      focus('Fixture tool');
+      slotBarPage.focusedCartridge().should((found) => {
+        expect(found.tallerThanRoom, 'the cartridge is taller than the room').to.equal(true);
+        expect(found.link.underBar, 'how far the link reaches under the bar').to.be.at.most(0.5);
+        expect(found.link.underHeader, 'how far it reaches under the header').to.be.at.most(0.5);
+      });
+    }
+  });
+
+  it('leaves the page where it is when the focus is given back on a return to the window', () => {
+    siteActions.resizeTo(390, 500);
+    open('/side-projects/fixture-script');
+    slotBarActions.focusCartridgeFromAboveTheBar('Fixture tool');
+    slotBarActions.scrollToStart();
+    sitePage.scrolledBy().should('equal', 0);
+    slotBarActions.leaveTheWindowAndReturn();
+    sitePage.scrolledBy().should('equal', 0);
+  });
 
   it('leaves the whole footer above itself on a page scrolled to its end', () => {
     for (const path of ['/', '/products/fixture-app', '/about', MISSING]) {

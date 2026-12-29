@@ -87,12 +87,21 @@ const others = withHues(entries).filter(({ item }) => item.href !== own);
   }
 
   /*
-   * The focus lands on the title, and the cartridge goes on below it, with its facts, its pins and
-   * the ring: the link asks for that much room under it, so that all of it comes to rest above the
-   * bar. No more than a quarter of a low window.
+   * A cartridge whose link takes the focus is brought in whole (scripts/cart-more.ts), with room for
+   * its ring, which reaches 6px round it, and above for the 4px that it rises too.
    */
-  .cart-more-item :global(.cart .title a) {
-    scroll-margin-block-end: min(9rem, 25vh);
+  .cart-more-item :global(.cart) {
+    scroll-margin-block: 0.625rem 0.375rem;
+  }
+
+  /*
+   * Without the script the browser scrolls to the link alone, the title, and the cartridge goes on
+   * below it: the link asks for that much room under it, no more than a quarter of a low window.
+   */
+  @media (scripting: none) {
+    .cart-more-item :global(.cart .title a) {
+      scroll-margin-block-end: min(9rem, 25vh);
+    }
   }
 
   /* Two rules: a browser without :has() would drop a list of selectors that had it. */

@@ -50,10 +50,14 @@ export function finishWayIn(): void {
   eachAnimation((animation) => animation.finish());
 }
 
-/** Scrolls by as much as is asked of the thing's box and the bar's top edge, then focuses it. */
+/**
+ * Scrolls by as much as is asked of the thing's box and the bar's top edge, then focuses it. `then`
+ * sees where the scrolling left the thing, before it takes the focus.
+ */
 function scrollThenFocus(
   target: Cypress.Chainable<JQuery<HTMLElement>>,
   by: (box: DOMRect, barTop: number) => number,
+  then?: (box: DOMRect) => void,
 ): void {
   slotBarPage.bar().then(($bar) => {
     target.then(($element) => {
@@ -63,6 +67,7 @@ function scrollThenFocus(
       if (!element || !bar || !page) throw new Error('There is nothing to focus');
       (page.document.activeElement as HTMLElement | null)?.blur();
       page.scrollBy(0, by(element.getBoundingClientRect(), bar.getBoundingClientRect().top));
+      then?.(element.getBoundingClientRect());
       element.focus();
     });
   });
@@ -105,6 +110,44 @@ export function focusCardFromAboveTheBar(deck: DeckName, card: string): void {
  */
 export function focusCartridgeFromAboveTheBar(name: string): void {
   focusFromAbove(sitePage.mainLink(name));
+}
+
+/** The same, from behind the bar, where the browser would scroll to the link alone. */
+export function focusCartridgeFromBehindTheBar(name: string): void {
+  focusFromBehind(sitePage.mainLink(name));
+}
+
+/**
+ * The same once the page has been scrolled past the link, all of it above the window: the way the
+ * focus comes to it going backwards, with Shift and Tab.
+ */
+export function focusCartridgeFromAboveTheWindow(name: string): void {
+  scrollThenFocus(
+    sitePage.mainLink(name),
+    (box) => box.bottom,
+    (box) => {
+      if (box.bottom > 0.5) throw new Error('The page cannot be scrolled past the link');
+    },
+  );
+}
+
+/**
+ * What a browser tells a page as the visitor leaves its window and returns: the focus leaves what
+ * has it, which stays the document's active element, and then is given back to it.
+ */
+export function leaveTheWindowAndReturn(): void {
+  cy.document().then((page) => {
+    const window = page.defaultView;
+    const focused = page.activeElement;
+    if (!window || !focused || focused === page.body) throw new Error('Nothing has the focus');
+    for (const type of ['focusout', 'focusin']) {
+      focused.dispatchEvent(new window.FocusEvent(type, { bubbles: true }));
+    }
+  });
+}
+
+export function scrollToStart(): void {
+  cy.scrollTo('top', { ensureScrollable: false });
 }
 
 export function scrollToEnd(): void {

@@ -198,24 +198,42 @@ export function focusedPolaroidUnderBar(): Cypress.Chainable<number> {
 }
 
 /**
- * The same of the ring round the cartridge whose link has the focus, which goes round all of it: its
- * title, its facts and its pins.
+ * Where the cartridge whose link has the focus has come to rest, between the header and the bar:
+ * how far its ring, which goes round its title, its facts and its pins, reaches into each, and how
+ * far the link itself does. 0 or less is clear.
  */
-export function focusedCartridgeUnderBar(): Cypress.Chainable<{ ring: string; below: number }> {
-  return bar().then(($bar) => {
-    const page = $bar[0]?.ownerDocument.defaultView;
-    if (!page) throw new Error('The bar is in no window');
-    return settled(page).then(() => {
-      const cartridge = page.document.activeElement?.closest('.cart');
-      if (!cartridge) throw new Error('No cartridge has the focus');
-      const { outlineStyle, outlineWidth, outlineOffset } = page.getComputedStyle(cartridge);
-      const reach = parseFloat(outlineWidth) + parseFloat(outlineOffset);
-      return {
-        ring: outlineStyle,
-        below: cartridge.getBoundingClientRect().bottom + reach - read.box($bar).y,
-      };
-    });
-  });
+export function focusedCartridge(): Cypress.Chainable<{
+  ring: string;
+  underBar: number;
+  underHeader: number;
+  link: { underBar: number; underHeader: number };
+  tallerThanRoom: boolean;
+}> {
+  return sitePage.header().then(($header) =>
+    bar().then(($bar) => {
+      const page = $bar[0]?.ownerDocument.defaultView;
+      if (!page) throw new Error('The bar is in no window');
+      return settled(page).then(() => {
+        const focused = page.document.activeElement;
+        const cartridge = focused?.closest('.cart');
+        if (!focused || !cartridge) throw new Error('No cartridge has the focus');
+        const { outlineStyle, outlineWidth, outlineOffset } = page.getComputedStyle(cartridge);
+        const reach = parseFloat(outlineWidth) + parseFloat(outlineOffset);
+        const header = read.box($header);
+        const top = header.y + header.height;
+        const foot = read.box($bar).y;
+        const box = cartridge.getBoundingClientRect();
+        const link = focused.getBoundingClientRect();
+        return {
+          ring: outlineStyle,
+          underBar: box.bottom + reach - foot,
+          underHeader: top - (box.top - reach),
+          link: { underBar: link.bottom - foot, underHeader: top - link.top },
+          tallerThanRoom: box.height > foot - top,
+        };
+      });
+    }),
+  );
 }
 
 /** The same of the footer, where the page is scrolled to now. */
