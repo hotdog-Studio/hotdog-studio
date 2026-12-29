@@ -175,7 +175,10 @@ function enhance(deck: HTMLElement): void {
         spend();
         turnTo(index);
       }
-      void keepInSight(card, event.target as Element, () => plugging);
+      // Only focus that shows: a press of the mouse or a finger on the link of the card in front gives
+      // it the focus too, before the click is made, and the page must not move under the pointer.
+      const focused = event.target as Element;
+      if (focused.matches(':focus-visible')) void keepInSight(card, focused, () => plugging);
     });
   });
 
