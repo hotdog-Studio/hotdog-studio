@@ -1,7 +1,7 @@
 ---
 name: import-photos
 tagline: The Python prototype that AIM grew out of.
-summary: A command-line tool that copies photos off a card, reads the date each was taken and sorts them into a folder for each month. AIM replaced it.
+summary: A command-line tool that copies photos off a card, reads the date in each photo's EXIF data and sorts them into a folder for each month. AIM replaced it.
 kind: Python command-line tool
 repo: https://github.com/thomassouthcott/import-photos
 licence: GPL-3.0
@@ -12,7 +12,7 @@ cover: ./import-photos/cover.png
 
 ## What it does
 
-import-photos copies photos from a source folder, such as a memory card, to a destination. It reads each photo's EXIF data for the date it was taken, and sorts the copies into a folder for each month. It can keep to the photos of one date, move the files instead of copying them, and show what it would do without doing it.
+You give import-photos a source folder, such as a memory card, and a destination, and it copies the photos from the one to the other. It reads the date in each photo's EXIF data, and sorts the copies into a folder for each month. It can keep to the photos of one date, and it can move the files instead of copying them.
 
 I wrote it in 2024. It is the prototype for [AIM](/products/aim), which does the same job by itself when a card is plugged in.
 
