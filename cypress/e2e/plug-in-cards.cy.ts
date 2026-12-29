@@ -460,6 +460,20 @@ describe('Back to a list', () => {
   describe('with reduced motion wanted', { browser: { family: 'chromium' } }, () => {
     afterEach(() => chromeActions.showAsUsual());
 
+    it('is a link and the browser’s own Back, and nothing flies either way', () => {
+      chromeActions.showIn('light');
+      open('/#built-and-shipped');
+      flightActions.clickCard(PRIVATE_PAGE);
+      // At once: a page left for a flight is left by a timer, and the timers are held.
+      sitePage.address().should('eq', PRIVATE_PAGE);
+      flightActions.goBack();
+      sitePage.address().should('eq', '/#built-and-shipped');
+      // The frames in which a cartridge would set out for home.
+      shelvesActions.letFramesPass();
+      flightPage.plays().should('deep.equal', []);
+      flightPage.marks().should('deep.equal', flightPage.NOTHING_MARKED);
+    });
+
     // From the second shelf: at the foot of a list on a phone, Chrome may put the page a stop too high.
     it('is the browser’s to put where it was, with no place of the script’s kept', () => {
       const href = '/side-projects/fixture-sanitized';
@@ -518,25 +532,6 @@ describe('Back to a list', () => {
     slotBarActions.finishWayIn();
     slotBarPage.plugged().should('eq', true);
     slotBarPage.inTheSlot().its('title').should('eq', 'Fixture script');
-  });
-});
-
-// Only Chrome can be asked for reduced motion.
-describe('There and back with reduced motion wanted', { browser: { family: 'chromium' } }, () => {
-  afterEach(() => chromeActions.showAsUsual());
-
-  it('is a link and the browser’s own Back, and nothing flies either way', () => {
-    chromeActions.showIn('light');
-    open('/#built-and-shipped');
-    flightActions.clickCard(PRIVATE_PAGE);
-    // At once: a page left for a flight is left by a timer, and the timers are held.
-    sitePage.address().should('eq', PRIVATE_PAGE);
-    flightActions.goBack();
-    sitePage.address().should('eq', '/#built-and-shipped');
-    // The frames in which a cartridge would set out for home.
-    shelvesActions.letFramesPass();
-    flightPage.plays().should('deep.equal', []);
-    flightPage.marks().should('deep.equal', flightPage.NOTHING_MARKED);
   });
 });
 
