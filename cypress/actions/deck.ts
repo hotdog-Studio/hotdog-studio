@@ -157,6 +157,15 @@ export function holdTurnOversAtTheNextClick(deck: DeckName): void {
   });
 }
 
+/** Puts everything that the deck has on its way this many milliseconds along. */
+export function showTheTurnAt(deck: DeckName, milliseconds: number): void {
+  deckPage.deck(deck).then(($deck) => {
+    for (const animation of $deck[0]?.getAnimations({ subtree: true }) ?? []) {
+      animation.currentTime = milliseconds;
+    }
+  });
+}
+
 /** Gives a card's description far more words than its box's shape has room for. */
 export function lengthenDescription(deck: DeckName, card: string): void {
   deckPage.card(deck, card).then(($card) => {

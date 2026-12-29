@@ -471,6 +471,31 @@ export function turnOvers(name: DeckName): Cypress.Chainable<string[]> {
   });
 }
 
+/**
+ * The cards of which a face is shown just now that reads backwards: the A side while its cartridge is
+ * turned past a quarter, or the B side, which is drawn mirrored, while it is not. Edge on, within a
+ * few degrees of a quarter, neither can be read.
+ */
+export function readingBackwards(name: DeckName): Cypress.Chainable<string[]> {
+  return cards(name).then(($cards) =>
+    $cards
+      .toArray()
+      .filter((item) => item.querySelector('.cart-b') !== null)
+      .filter((item) => {
+        const page = item.ownerDocument.defaultView;
+        if (!page) throw new Error('The card is in no window');
+        const style = (selector: string): CSSStyleDeclaration =>
+          page.getComputedStyle(onFace(item, selector));
+        const degrees = Number(/([-\d.]+)deg$/.exec(style('.cart').rotate)?.[1] ?? 0);
+        // 1 with the A side's way towards the visitor, -1 with the B side's.
+        const facing = Math.cos((degrees * Math.PI) / 180);
+        const shown = (face: string): boolean => Number(style(face).opacity) > 0;
+        return (shown('.cart-a') && facing < -0.1) || (shown('.cart-b') && facing > 0.1);
+      })
+      .map((item) => read.collapse(onFace(item, '.cart-a .title').textContent ?? '')),
+  );
+}
+
 // A part of one face of a card, placed as it is laid out, whatever the face is turned to.
 const onFace = (item: Element, selector: string): HTMLElement => {
   const found = item.querySelector<HTMLElement>(selector);

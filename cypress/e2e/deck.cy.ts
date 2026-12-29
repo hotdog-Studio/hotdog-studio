@@ -382,6 +382,45 @@ describe('Card decks', () => {
       });
     });
 
+    // A turn takes 700ms, and its faces change half way through.
+    const MOMENTS = [0, 100, 200, 300, 400, 500, 600, 690];
+
+    it('show no face backwards at any moment of a turn by two places', () => {
+      siteActions.resizeTo(1280, 800);
+      open();
+      deckActions.holdTurnOversAtTheNextClick(SIDE);
+      deckActions.clickCardBehind(SIDE, THIRD);
+      deckPage.frontName(SIDE).should('eq', THIRD);
+      for (const moment of MOMENTS) {
+        deckActions.showTheTurnAt(SIDE, moment);
+        deckPage.readingBackwards(SIDE).should('deep.equal', []);
+      }
+      deckPage.turnOvers(SIDE).should((cards) => {
+        expect(cards[0], 'the card that left the front').to.equal('turning');
+      });
+    });
+
+    // The first click sends the first card from the front to the left, and the second, before its
+    // turn is half done, takes it across to the right.
+    it('show no face backwards when a second turn takes a card across in the middle of its turn', () => {
+      siteActions.resizeTo(1280, 800);
+      open();
+      deckActions.holdTurnOversAtTheNextClick(SIDE);
+      deckActions.clickCardBehind(SIDE, SECOND);
+      deckPage.frontName(SIDE).should('eq', SECOND);
+      deckActions.showTheTurnAt(SIDE, 100);
+      deckActions.holdTurnOversAtTheNextClick(SIDE);
+      deckActions.clickCardBehind(SIDE, LAST);
+      deckPage.frontName(SIDE).should('eq', LAST);
+      for (const moment of MOMENTS) {
+        deckActions.showTheTurnAt(SIDE, moment);
+        deckPage.readingBackwards(SIDE).should((cards) => {
+          expect(cards, 'the card that crosses').not.to.include(FIRST);
+          expect(cards).to.deep.equal([]);
+        });
+      }
+    });
+
     for (const width of [320, 390, 768, 1280]) {
       it(`let nothing of the home page stick out sideways at ${width} wide`, () => {
         siteActions.resizeTo(width, 800);

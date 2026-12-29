@@ -359,10 +359,6 @@
     rotate: y 360deg;
   }
 
-  .deck-card:is([data-pos='2'], [data-pos='-2'], [data-pos='out']) .cart {
-    transition-duration: 0s, 650ms;
-  }
-
   .deck[data-deck-live] .deck-card[data-pos='0'] .cart {
     rotate: y 180deg;
     transition-delay: var(--hold-ms), 0s;
@@ -389,9 +385,14 @@
   }
 
   /* A card that crosses the deck does not turn over on its way (data-deck-jump, from the script): the
-     whole turn it would make ends where it began. Its way across is as long as ever. */
+     whole turn it would make ends where it began. Its way across is as long as ever. Its faces change at
+     once too, also where a turn that this one cuts short still had them to change. */
   .deck-card[data-deck-jump] .cart {
     transition-duration: 0s, 650ms;
+  }
+
+  .deck-card[data-deck-jump] .cart-face {
+    transition: none;
   }
 
   /* A cartridge with one face does not turn over. */
