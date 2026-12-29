@@ -179,6 +179,23 @@ In any of these Markdown files, a table may have aligned columns (`:---`, `:---:
 
 After editing, run `npm run format`. `npm run lint` checks the formatting too, Markdown included, and fails on any file that Prettier would change.
 
+## Titles
+
+The whole site has one set of titles, heavy and tight, in the visitor's own system font: there is no web font. Each role has one rule, in `src/styles/global.css`, and no component repeats it. A component may give a title a size of its own, as the Quality page does its gates and a cartridge its title; the weight, the line height and the letter spacing still come from the role. The weight and the closest spacing are the tokens `--title-weight` and `--title-spacing`.
+
+| Role                                                | Where                                                         | Size                                                          | Weight | Line height | Letter spacing |
+| --------------------------------------------------- | ------------------------------------------------------------- | ------------------------------------------------------------- | ------ | ----------- | -------------- |
+| Page title                                          | every `h1`                                                    | 2.5rem to 4rem with the width; the home page's name is larger | 800    | 0.95        | -0.04em        |
+| Section title                                       | every `h2`                                                    | 1.75rem to 2.5rem with the width                              | 800    | 1           | -0.03em        |
+| Section title in a long text                        | `.prose h2`                                                   | `--step-3`                                                    | 800    | 1.05        | -0.03em        |
+| Smaller title                                       | every `h3` and `h4`                                           | `--step-2` and `--step-1`                                     | 800    | 1.1         | -0.02em        |
+| Cartridge's title                                   | `.cart .title`, on both faces and in the slot                 | its cartridge's                                               | 800    | 1.1         | -0.02em        |
+| One-line lead (`.lead-line`)                        | the tagline of a product or a side project                    | `--step-2`                                                    | 700    | 1.2         | -0.02em        |
+| Lead of a few lines (`.lead-text`, `.lead-opening`) | a case study's summary, the first paragraph of the About page | `--step-1`                                                    | 700    | 1.3         | -0.015em       |
+| Site's name                                         | the header                                                    | the text's                                                    | 800    | the text's  | -0.02em        |
+
+Titles are balanced over their lines. The leads are in the text colour. A line height under 1 lets the letters that hang below a line reach under the title's box, so what follows a title stands at least 0.5rem under it, and clear of those letters. `cypress/e2e/titles.cy.ts` holds every page to all of this: what each title is computed as, the room under it, and that none leaves the window or its box at 320px, with a longer name in it than any page has.
+
 ## The header at the top of every page
 
 Every page begins with the header (`src/components/SiteHeader.astro`): the home link, and the links to About, Products, Side projects and Photos, in the order of the home page. It stays at the top of the window while the page scrolls under it, over the page and under the bar and the photo viewer. On paper it goes with the page.
@@ -217,7 +234,7 @@ Whether all of it fits is judged by the height the page is laid out in, so that 
 
 The About page takes the look of a page of shelves (`src/styles/shelves.css`) and none of its moving parts. It has the title lines (`src/components/ShelfLine.astro`) with their tags: each section is a numbered row, its matter on a panel under the line (`src/components/AboutRow.astro`), and the sections that are there are what the numbers count. The period of a job or a certificate is in a tag too, above its heading to the eye and after it in the page, so that a screen reader going from heading to heading hears the employer first.
 
-It has no rail, no stops, no light that follows the page, nothing that grows or shrinks as it scrolls, and no script: the owner found them too much on a page that is read from top to bottom. No row has a `data-shelf`, so the engine has nothing to move there. The large title is `src/styles/page-title.css`, for any page to use without the shelves, and it starts such a page `--lead` under the header.
+It has no rail, no stops, no light that follows the page, nothing that grows or shrinks as it scrolls, and no script: the owner found them too much on a page that is read from top to bottom. No row has a `data-shelf`, so the engine has nothing to move there. Its large title is set as [every title](#titles) is. `src/styles/page-title.css`, for any page to use without the shelves, leaves that title no room of its own and starts such a page `--lead` under the header.
 
 ## The lists
 
