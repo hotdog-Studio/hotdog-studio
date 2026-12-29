@@ -66,6 +66,14 @@
     /* How tall the bar at the bottom of every page is (SlotBar.astro). */
     --slot-bar-size: 3rem;
 
+    /*
+     * The header at the top of every page (SiteHeader.astro): how much of it is in view while it is
+     * stuck, and how tall it is. Fixed, so that the stylesheet knows both without a script's help, and
+     * in rem, so that both grow with the reader's text.
+     */
+    --head: 4.5rem;
+    --head-size: var(--head);
+
     /* Vertical rhythm: between page sections, between a section's own parts, and between cards. */
     --space-section: clamp(3.5rem, 2.5rem + 5vw, 6.5rem);
     --space-stack: clamp(1.5rem, 1.25rem + 1vw, 2.25rem);
@@ -80,6 +88,14 @@
     --code-keyword: var(--color-accent);
     --code-comment: var(--color-text-muted);
     --code-punctuation: var(--color-text-muted);
+  }
+
+  /* Narrow: the header has two rows, and only the second, its links, stays. */
+  @media (width < 40rem) {
+    :root {
+      --head: 2.75rem;
+      --head-size: 6.5rem;
+    }
   }
 
   @media (prefers-color-scheme: dark) {

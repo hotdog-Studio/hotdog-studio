@@ -35,3 +35,37 @@ export function pressTab(): void {
 export function pressEnter(): void {
   cy.press(Cypress.Keyboard.Keys.ENTER);
 }
+
+export function scrollDownTo(pixels: number): void {
+  cy.scrollTo(0, pixels);
+}
+
+/** Puts the keyboard's focus on one of the page's things, leaving the browser to scroll as it will. */
+export function focus(target: Cypress.Chainable<JQuery<HTMLElement>>): void {
+  target.focus();
+}
+
+/**
+ * Gives the focus to one of the page's things, having first scrolled so that its top is `at` pixels
+ * below the top of the window: above the window when that is less than nothing.
+ */
+export function focusWhereItLies(target: Cypress.Chainable<JQuery<HTMLElement>>, at: number): void {
+  target.then(($element) => {
+    const element = $element[0];
+    const page = element?.ownerDocument.defaultView;
+    if (!element || !page) throw new Error('There is nothing to focus');
+    page.scrollBy(0, element.getBoundingClientRect().top - at);
+    element.focus();
+  });
+}
+
+/** A jump to the element with this id, as a link to it makes. */
+export function jumpTo(id: string): void {
+  cy.window().then((page) => {
+    page.location.hash = id;
+  });
+}
+
+export function scrollToEnd(): void {
+  cy.scrollTo('bottom', { ensureScrollable: false });
+}

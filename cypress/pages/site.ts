@@ -1,4 +1,5 @@
 // What every page of the site has.
+import { settled } from '../support/settled';
 import * as read from './read';
 
 export function title(): Cypress.Chainable<string> {
@@ -171,4 +172,85 @@ export function styledInline(): Cypress.Chainable<JQuery<HTMLElement>> {
 // The page's window, which is the viewport the test runs at.
 export function viewportSize(): Cypress.Chainable<{ width: number; height: number }> {
   return cy.window().then((page) => ({ width: page.innerWidth, height: page.innerHeight }));
+}
+
+// The site's header, which stays at the top of the window. A selector: a role query gives a page's own
+// header, inside `main`, the banner role too.
+export function header(): Cypress.Chainable<JQuery<HTMLElement>> {
+  return cy.getOne<HTMLElement>('header.site-header');
+}
+
+export function headerBox(): Cypress.Chainable<read.Box> {
+  return header().then(($header) => read.box($header));
+}
+
+export function homeLinkBox(): Cypress.Chainable<read.Box> {
+  return homeLink().then(($link) => read.box($link));
+}
+
+export function navLinkBoxes(): Cypress.Chainable<read.Box[]> {
+  return navLinks().then(($links) => $links.toArray().map((link) => read.box(Cypress.$(link))));
+}
+
+export function mainBox(): Cypress.Chainable<read.Box> {
+  return main().then(($main) => read.box($main));
+}
+
+/** How the header is placed, as computed: 'sticky', or 'static' where it goes with the page. */
+export function headerPlacing(): Cypress.Chainable<string> {
+  return header().invoke('css', 'position') as unknown as Cypress.Chainable<string>;
+}
+
+/** How far the page is scrolled down, in pixels. */
+export function scrolledBy(): Cypress.Chainable<number> {
+  return cy.window().its('scrollY');
+}
+
+const whatIsAt = (page: Document, x: number, y: number): string => {
+  const hit = page.elementFromPoint(x, y);
+  if (hit?.closest('dialog')) return 'dialog';
+  return hit?.closest('header.site-header') ? 'header' : (hit?.tagName ?? '');
+};
+
+/** What a pointer half way across the window, `y` pixels down, is on: 'header', 'dialog' or a tag. */
+export function onTopAt(y: number): Cypress.Chainable<string> {
+  return cy.document().then((page) => whatIsAt(page, page.documentElement.clientWidth / 2, y));
+}
+
+/** Whether a pointer at the middle of the skip link is on it, and not on something over it. */
+export function skipLinkOnTop(): Cypress.Chainable<boolean> {
+  return skipLink().then(($link) => {
+    const { x, y, width, height } = read.box($link);
+    const hit = $link[0]?.ownerDocument.elementFromPoint(x + width / 2, y + height / 2);
+    return hit === $link[0];
+  });
+}
+
+export type UnderHeader = { name: string; top: number; headerFoot: number };
+
+// How far down the window an element's top is, and how far down the header reaches, once the page
+// has come to rest.
+function underHeader(find: (page: Document) => Element | null): Cypress.Chainable<UnderHeader> {
+  return cy.window().then((page) =>
+    settled(page).then(() => {
+      const found = find(page.document);
+      const header = page.document.querySelector('header.site-header');
+      if (!found || !header) throw new Error('There is nothing to measure');
+      return {
+        name: `${found.tagName} ${read.collapse(found.textContent ?? '')}`,
+        top: found.getBoundingClientRect().top,
+        headerFoot: header.getBoundingClientRect().bottom,
+      };
+    }),
+  );
+}
+
+/** Where what has the focus came to rest, beside the foot of the header. */
+export function focusedUnderHeader(): Cypress.Chainable<UnderHeader> {
+  return underHeader((page) => (page.activeElement === page.body ? null : page.activeElement));
+}
+
+/** The same of the element with this id, after a jump to it. */
+export function targetUnderHeader(id: string): Cypress.Chainable<UnderHeader> {
+  return underHeader((page) => page.getElementById(id));
 }

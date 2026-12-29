@@ -22,6 +22,12 @@ export function showPrinted(): void {
   emulateMedia('light', 'print');
 }
 
+// The reader's own text size: the size a browser is set to, which rem and the media queries in rem
+// both go by. 16px is what Chrome comes with.
+export function setTextSize(pixels: number): void {
+  devtools('Page.setFontSizes', { fontSizes: { standard: pixels, fixed: (pixels * 13) / 16 } });
+}
+
 // Takes back what showIn() and showPrinted() asked for.
 export function showAsUsual(): void {
   devtools('Emulation.setEmulatedMedia', { features: [] });

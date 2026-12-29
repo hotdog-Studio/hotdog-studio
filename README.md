@@ -178,6 +178,14 @@ In any of these Markdown files, a table may have aligned columns (`:---`, `:---:
 
 After editing, run `npm run format`. `npm run lint` checks the formatting too, Markdown included, and fails on any file that Prettier would change.
 
+## The header at the top of every page
+
+Every page begins with the header (`src/components/SiteHeader.astro`): the home link, and the links to About, Products, Side projects and Photos, in the order of the home page. It stays at the top of the window while the page scrolls under it, over the page and under the bar and the photo viewer. On paper it goes with the page.
+
+Its height is fixed, and two tokens in `src/styles/tokens.css` give it: `--head-size`, how tall it is, and `--head`, how much of it stays in view. In a window at least 40rem wide both are 4.5rem. In a narrower one the header has two rows, the name's and under it the links', it is 6.5rem tall, and only the 2.75rem of the links stay: the name's row leaves with the page. Fixed heights let the stylesheet know them with no script measuring anything, and they are in rem, so they grow with the reader's text size. Where that text is too large for the links to fit on one line of a narrow window, the line scrolls sideways in itself.
+
+`html` keeps a scroll padding of `--head` and a rem more, so that what takes the focus, or is jumped to, comes to rest clear of the header. The header's own links take that room back with a negative `scroll-margin`, because Chrome would otherwise move the page each time one of them got the focus. While the keyboard's focus is on the home link, the name's row comes down into view.
+
 ## The home page's card decks
 
 "Built and shipped" and "Side projects" are each a deck: a cover-flow of flat game cartridges on a stage. A cartridge has two sides. The A side has the picture, the title, which is the card's link, and the facts, which are the kind and the source badge. The B side is the same size, with the description where the picture was, on a panel tinted with the cartridge's own colour, and under it a copy of the title and a copy of the facts, where the A side has them. A cartridge at the side shows its A side, turned away. The one in the highlight turns over to its B side as it is chosen, the cartridges beside it move apart, and its picture comes up as the backdrop of the stage. A cartridge with no picture has one side, with the title, the description and the facts, and does not turn over; behind it the stage has its colour alone. In its top band a cartridge wears the mark of its kind: a window for a product, the code mark for a side project or a write-up, and a camera for an album of photos.
@@ -332,9 +340,9 @@ A Cypress query yields every element that matches, so an assertion meant for one
 - Cypress simulates clicks, and a simulated click does not always move focus where a visitor's would.
 - Real keys come from `cy.press()`, which WebKit does not support, so the five tests that need a real key are pending there. In Chrome, Esc goes through the DevTools protocol instead, because Chrome does not close a dialog on the Esc that `cy.press()` sends.
 - The test of a held arrow key sends synthetic `keydown` events.
-- One test needs a real click, three need reduced motion asked of the browser, two need it told that it is printing and one asks it for each colour scheme in turn. Only Chromium browsers can be given any of these, so all seven are pending in Firefox and WebKit.
+- One test needs a real click, three need reduced motion asked of the browser, three need it told that it is printing, one asks it for each colour scheme in turn and three set its text size. Only Chromium browsers can be given any of these, so all eleven are pending in Firefox and WebKit.
 - The card decks are told of a pointer arriving and leaving, and of a hidden tab. Their swipes, and a press in a browser that gives a button no focus, are made of synthetic events.
-- That makes 7 tests pending in `firefox` and 12 in `webkit`, out of more than a hundred in each pass. So nothing here tests Safari's keyboard behaviour, or what it does with focus on a real click. The runner holds those two numbers (`scripts/e2e/passes.ts`), so a test that dropped out of a browser would fail the run.
+- That makes 11 tests pending in `firefox` and 16 in `webkit`, out of more than a hundred in each pass. So nothing here tests Safari's keyboard behaviour, or what it does with focus on a real click. The runner holds those two numbers (`scripts/e2e/passes.ts`), so a test that dropped out of a browser would fail the run.
 - The checks that pages ship no JavaScript or inline styles read the HTML as served, because Cypress adds a script of its own to every page it loads. A block of JSON-LD is data, which no browser runs, so it is not counted as a script, and `servedPage.dataBlocks()` yields the text of each block.
 - Chrome runs with its scrollbars hidden (`--hide-scrollbars`), and Firefox is told to draw overlay scrollbars (`ui.useOverlayScrollbars`), both in `cypress.config.ts`, so a page is as wide as its viewport, as it was in Playwright's Chromium. Every sideways-scroll test asserts that first.
 

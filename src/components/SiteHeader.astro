@@ -15,36 +15,73 @@ const { name, pathname } = Astro.props;
 <a class="skip-link" href="#main">
   Skip to content
 </a>
-<header class="site-header frame">
-  <a class="home" href="/">
-    <img class="mark" src={logo} alt="" width="40" height="40" />
-    {name}
-  </a>
-  <nav aria-label="Main">
-    <ul class="bare-list">
-      {NAV_ITEMS.map((item) => (
-        <li>
-          <a href={item.href} aria-current={isCurrent(pathname, item.href) ? 'page' : undefined}>
-            {item.label}
-          </a>
-        </li>
-      ))}
-    </ul>
-  </nav>
+{/* The box is as wide as the window, for its background; what it holds is as wide as the page. */}
+<header class="site-header">
+  <div class="frame">
+    <a class="home" href="/">
+      <img class="mark" src={logo} alt="" width="40" height="40" />
+      {name}
+    </a>
+    <nav aria-label="Main">
+      <ul class="bare-list">
+        {NAV_ITEMS.map((item) => (
+          <li>
+            <a href={item.href} aria-current={isCurrent(pathname, item.href) ? 'page' : undefined}>
+              {item.label}
+            </a>
+          </li>
+        ))}
+      </ul>
+    </nav>
+  </div>
 </header>
 
 <style>
+  /*
+   * The header is always in view. Its height is fixed and given by two tokens (tokens.css): all of it
+   * is --head-size, and --head is how much of it stays while the page is scrolled. Nothing measures it.
+   */
   .site-header {
+    block-size: var(--head-size);
+    border-block-end: 1px solid var(--color-border);
+    background: var(--color-bg);
+  }
+
+  /* Above the page, and below the bar (40) and the photo viewer (50). Not on paper. */
+  @media screen {
+    .site-header {
+      position: sticky;
+      inset-block-start: calc(var(--head) - var(--head-size));
+      z-index: 36;
+    }
+
+    /* The name's row, which has left with the page, comes down while the keyboard's focus is on the
+       home link: what has the focus is in view. */
+    .site-header:has(.home:focus-visible) {
+      inset-block-start: 0;
+    }
+  }
+
+  /*
+   * A link in the header is in the room that the page keeps clear for the header (the scroll padding
+   * in global.css). Taking that room back for these links leaves the page where it is when one of
+   * them gets the focus: without this, Chrome moves it by half a window each time.
+   */
+  a {
+    scroll-margin-block-start: calc(-1 * (var(--head) + 1rem));
+  }
+
+  .frame {
     display: flex;
-    flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
-    gap: 0.25rem 2rem;
-    padding-block: clamp(1.25rem, 1rem + 1.25vw, 2.25rem) 0;
+    gap: 2rem;
+    block-size: 100%;
   }
 
   .home {
     display: inline-flex;
+    flex: none;
     align-items: center;
     gap: 0.5rem;
     padding-block: 0.25rem;
@@ -68,9 +105,16 @@ const { name, pathname } = Astro.props;
     flex: none;
   }
 
+  nav {
+    min-inline-size: 0;
+  }
+
+  /* Where the words are too many for one line, the links break inside their own half: two lines of
+     them still fit the header's height. */
   ul {
     display: flex;
     flex-wrap: wrap;
+    justify-content: flex-end;
     gap: 0 1.5rem;
   }
 
@@ -79,6 +123,7 @@ const { name, pathname } = Astro.props;
     padding-block: 0.25rem;
     color: var(--color-text-muted);
     text-decoration-line: none;
+    white-space: nowrap;
   }
 
   nav a:hover {
@@ -91,5 +136,39 @@ const { name, pathname } = Astro.props;
     text-decoration-color: var(--color-accent);
     text-decoration-thickness: 2px;
     text-underline-offset: 0.35em;
+  }
+
+  /*
+   * Narrow: two rows, the name's and under it the links'. The first is as tall as the part of the
+   * header that leaves with the page, so that exactly the row of links stays. The links stand on one
+   * line; where the reader's text is too large for that, the line scrolls sideways in itself.
+   */
+  @media (width < 40rem) {
+    .frame {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: calc(var(--head-size) - var(--head)) minmax(0, 1fr);
+      justify-items: start;
+      gap: 0;
+    }
+
+    .home {
+      min-inline-size: 0;
+    }
+
+    nav {
+      max-inline-size: 100%;
+    }
+
+    /* The padding, and the margin that takes it back, leave room for a focus ring inside the box
+       that scrolls. */
+    ul {
+      flex-wrap: nowrap;
+      justify-content: flex-start;
+      column-gap: clamp(0.5rem, 20vw - 3.375rem, 1.5rem);
+      margin: -0.3125rem;
+      padding: 0.3125rem;
+      overflow-x: auto;
+    }
   }
 </style>

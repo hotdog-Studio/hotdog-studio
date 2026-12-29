@@ -1,5 +1,18 @@
 import { describe, expect, it } from 'vitest';
-import { isCurrent } from '../../src/lib/nav';
+import { isCurrent, NAV_ITEMS } from '../../src/lib/nav';
+
+describe('NAV_ITEMS', () => {
+  // The order of the home page: the introduction first, then the products, the side projects and the
+  // photos.
+  it('reads About, Products, Side projects, Photos', () => {
+    expect(NAV_ITEMS.map(({ label, href }) => [label, href])).toEqual([
+      ['About', '/about'],
+      ['Products', '/products'],
+      ['Side projects', '/side-projects'],
+      ['Photos', '/photos'],
+    ]);
+  });
+});
 
 describe('isCurrent', () => {
   it.each([

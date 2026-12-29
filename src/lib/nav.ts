@@ -1,9 +1,12 @@
-/** The main navigation (the About design, §4.1), in display order. */
+/**
+ * The main navigation (the About design, §4.1), in display order: About first, then the rest, as the
+ * home page has its introduction, its products, its side projects and its photos.
+ */
 export const NAV_ITEMS = [
+  { label: 'About', href: '/about' },
   { label: 'Products', href: '/products' },
   { label: 'Side projects', href: '/side-projects' },
   { label: 'Photos', href: '/photos' },
-  { label: 'About', href: '/about' },
 ] as const;
 
 /**

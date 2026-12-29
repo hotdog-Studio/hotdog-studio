@@ -26,15 +26,28 @@ describe('SiteHeader', () => {
     expect(firstLink?.getAttribute('href')).toBe('#main');
   });
 
-  it('lists Products, Side projects, Photos and About in the Main navigation', async () => {
+  it('lists About, Products, Side projects and Photos in the Main navigation', async () => {
     const doc = await renderHeader('/');
     const links = [...doc.querySelectorAll('nav[aria-label="Main"] a')];
     expect(links.map((link) => [link.textContent, link.getAttribute('href')])).toEqual([
+      ['About', '/about'],
       ['Products', '/products'],
       ['Side projects', '/side-projects'],
       ['Photos', '/photos'],
-      ['About', '/about'],
     ]);
+  });
+
+  // The header's background is as wide as the window and what it holds as wide as the page.
+  it('is a box as wide as the window, with the frame of the page inside it', async () => {
+    const doc = await renderHeader('/');
+    const header = doc.querySelector('header');
+    expect(header?.classList.contains('frame')).toBe(false);
+    expect([...(header?.children ?? [])].map((part) => [part.localName, part.className])).toEqual([
+      ['div', expect.stringContaining('frame')],
+    ]);
+    expect(
+      [...(header?.querySelector(':scope > div')?.children ?? [])].map((part) => part.localName),
+    ).toEqual(['a', 'nav']);
   });
 
   it('marks only Products as current on the index and on a product page', async () => {
