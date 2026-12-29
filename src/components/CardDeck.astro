@@ -1,20 +1,26 @@
 ---
-// A list of cards drawn as a deck: a cover-flow on a stage, the front card in the highlight and up to
-// two more on each side of it. The list itself is never changed, so it reads and tabs as a list, and
+// A shelf whose stage is a deck of cards: a cover-flow, the front card in the highlight and up to two
+// more on each side of it. The list itself is never changed, so it reads and tabs as a list, and
 // without scripting it is the plain card grid. DeckCard.astro is one card of it and DeckBackdrop.astro
-// what the stage shows behind it; src/styles/deck.css draws them all.
+// what the stage shows behind it; src/styles/deck.css draws them all. The shelf's title line holds
+// the deck's heading, and what the `end` slot is given at its far end.
 import '../styles/deck.css';
+import ShelfLine from './ShelfLine.astro';
 
 interface Props {
+  /** The shelf's id. The heading's is made from it. */
   id: string;
   heading: string;
+  /** This shelf's number, and how many shelves there are. */
+  no: number;
+  of: number;
   /** How many cards the slot holds. With one there is nothing to turn to; with none, no section. */
   count: number;
   /** How the cards stand: in a fan, one behind the other, or askew in a pile. */
   layout?: 'fan' | 'pile';
 }
 
-const { id, heading, count, layout = 'fan' } = Astro.props;
+const { id, heading, no, of, count, layout = 'fan' } = Astro.props;
 const headingId = `${id}-heading`;
 
 // role="list" keeps the list a list in Safari, which drops the role from a list with no bullets.
@@ -22,14 +28,17 @@ const headingId = `${id}-heading`;
 
 {count > 0 && (
   <section
+    id={id}
     aria-labelledby={headingId}
-    class:list={['deck', { 'deck--pile': layout === 'pile' }]}
+    class:list={['deck', 'shelf', { 'deck--pile': layout === 'pile' }]}
     data-deck
+    data-shelf
   >
-    <div class="deck-head">
+    <ShelfLine no={no} of={of}>
       <h2 id={headingId}>{heading}</h2>
-    </div>
-    <div class="deck-stage">
+      <slot name="end" slot="end" />
+    </ShelfLine>
+    <div class="deck-stage shelf-stage">
       <div class="deck-backdrops" aria-hidden="true">
         <slot name="backdrops" />
       </div>

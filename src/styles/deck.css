@@ -8,14 +8,6 @@
  * list is the plain card grid and each cartridge lies flat in its cell.
  */
 
-.deck-head {
-  margin-block-end: 1rem;
-}
-
-.deck-head h2 {
-  margin: 0;
-}
-
 /* Read out, never seen. Not display: none, which would silence it. */
 .deck-status {
   position: absolute;
@@ -80,6 +72,8 @@
   /* The stage, and behind the cartridges one backdrop for each of them. It cuts off what of the
      cartridges at the sides is past it. */
   .deck-stage {
+    /* Drawn smaller where the window would not hold the shelves it should (tokens.css). */
+    zoom: var(--z);
     position: relative;
     overflow-x: clip;
     border-radius: 1rem;

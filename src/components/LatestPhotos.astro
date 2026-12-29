@@ -1,19 +1,27 @@
 ---
-import { albumHref, formatAlbumDate, latestItems } from '../lib/photos';
+// The third shelf of the home page: the newest album's photos as a row of polaroids. The shelf's
+// title line holds the heading, and what the `end` slot is given at its far end.
+import { latestItems } from '../lib/photos';
 import type { Album } from '../lib/photos-schema';
 import PhotoGrid from './PhotoGrid.astro';
+import ShelfLine from './ShelfLine.astro';
 
 interface Props {
   album: Album;
+  /** This shelf's number, and how many shelves there are. */
+  no: number;
+  of: number;
 }
 
-const { album } = Astro.props;
+const { album, no, of } = Astro.props;
 ---
 
-<section aria-labelledby="latest-photos-heading">
-  <h2 id="latest-photos-heading">Latest photos</h2>
-  <p>
-    From <a href={albumHref(album.slug)}>{album.title}</a>, {formatAlbumDate(album.date)}.
-  </p>
-  <PhotoGrid items={latestItems(album)} layout="row" />
+<section id="latest-photos" class="shelf" aria-labelledby="latest-photos-heading" data-shelf>
+  <ShelfLine no={no} of={of}>
+    <h2 id="latest-photos-heading">Latest photos</h2>
+    <slot name="end" slot="end" />
+  </ShelfLine>
+  <div class="shelf-stage">
+    <PhotoGrid items={latestItems(album)} layout="row" />
+  </div>
 </section>

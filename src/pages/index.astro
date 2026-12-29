@@ -8,6 +8,7 @@ import DeckCard from '../components/DeckCard.astro';
 import Hero from '../components/Hero.astro';
 import LatestPhotos from '../components/LatestPhotos.astro';
 import OpenToWorkBanner from '../components/OpenToWorkBanner.astro';
+import ShelfRail from '../components/ShelfRail.astro';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import { withHues } from '../lib/cartridge';
 import { loadPhotoManifest } from '../lib/photo-manifest';
@@ -20,18 +21,35 @@ import '../generated/photo-placeholders.css';
 const products = withHues(await getVisibleProducts());
 const sideProjects = withHues(await getSideProjectItems());
 const newest = (await loadPhotoManifest({ dev: import.meta.env.DEV })).albums[0];
+
+// The shelves the page has, from the top down: a list with nothing in it has none.
+const shelves = [
+  { id: 'built-and-shipped', name: 'Built and shipped', holds: products.length > 0 },
+  { id: 'side-projects', name: 'Side projects', holds: sideProjects.length > 0 },
+  { id: 'latest-photos', name: 'Latest photos', holds: newest !== undefined },
+].filter(({ holds }) => holds);
+const numberOf = (id: string): number => shelves.findIndex((shelf) => shelf.id === id) + 1;
 ---
 
 <BaseLayout
   description={site.pitch}
   jsonLd={personJsonLd(site, canonicalUrl(import.meta.env.SITE, '/'))}
 >
-  <div class="sections">
-    <div class="intro stack">
+  <div class="sections" data-shelves>
+    <div id="introduction" class="intro" data-shelf-over>
       <OpenToWorkBanner openToWork={site.openToWork} />
       <Hero site={site} />
     </div>
-    <CardDeck id="built-and-shipped" heading="Built and shipped" count={products.length}>
+    <CardDeck
+      id="built-and-shipped"
+      heading="Built and shipped"
+      no={numberOf('built-and-shipped')}
+      of={shelves.length}
+      count={products.length}
+    >
+      <a slot="end" class="shelf-all" href="/products">
+        All products
+      </a>
       <Fragment slot="backdrops">
         {products.map(({ item: { data }, hue }, index) => (
           <DeckBackdrop index={index} count={products.length} hue={hue}>
@@ -55,7 +73,17 @@ const newest = (await loadPhotoManifest({ dev: import.meta.env.DEV })).albums[0]
         </DeckCard>
       ))}
     </CardDeck>
-    <CardDeck id="side-projects" heading="Side projects" count={sideProjects.length} layout="pile">
+    <CardDeck
+      id="side-projects"
+      heading="Side projects"
+      no={numberOf('side-projects')}
+      of={shelves.length}
+      count={sideProjects.length}
+      layout="pile"
+    >
+      <a slot="end" class="shelf-all" href="/side-projects">
+        All side projects
+      </a>
       <Fragment slot="backdrops">
         {sideProjects.map(({ item: { cover, coverIsShot }, hue }, index) => (
           <DeckBackdrop index={index} count={sideProjects.length} hue={hue}>
@@ -81,6 +109,29 @@ const newest = (await loadPhotoManifest({ dev: import.meta.env.DEV })).albums[0]
         </DeckCard>
       ))}
     </CardDeck>
-    {newest && <LatestPhotos album={newest} />}
+    {newest && (
+      <LatestPhotos album={newest} no={numberOf('latest-photos')} of={shelves.length}>
+        <a slot="end" class="shelf-all" href="/photos">
+          All photos
+        </a>
+      </LatestPhotos>
+    )}
   </div>
+  <ShelfRail lights={shelves} />
 </BaseLayout>
+
+<style>
+  .intro {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.875rem;
+    padding-block: 0.75rem 0.5rem;
+  }
+</style>
+
+<script>
+  // The decks first, so that they are listening when the page first says which shelf it is on.
+  import '../scripts/card-deck';
+  import '../scripts/shelves';
+</script>

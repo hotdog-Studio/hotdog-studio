@@ -1,12 +1,30 @@
 /*
  * Shelves: the rows of a page that moves a row at a time. A shelf is any .shelf with data-shelf,
- * holding its title line (ShelfLine.astro) and under it a .shelf-stage. The rail (ShelfRail.astro)
- * is the lights at the side of the window. Which shelf the page is on is written by the script
- * (src/scripts/shelves.ts).
+ * holding its title line (ShelfLine.astro) and under it a .shelf-stage, and the element that holds
+ * them has data-shelves. What stands over the first of them, such as an introduction, has
+ * data-shelf-over. The rail (ShelfRail.astro) is the lights at the side of the window. Which shelf
+ * the page is on, and whether all of it fits so that it can move a shelf at a time (data-paged on
+ * <html>), is written by the script (src/scripts/shelves.ts). The sizes are in tokens.css.
  */
+[data-shelves] {
+  gap: 1.75rem;
+}
+
 .shelf {
   display: grid;
+  /* The column may be narrower than what stands in it would like to be. */
+  grid-template-columns: minmax(0, 1fr);
   gap: 0.75rem;
+}
+
+/* The introduction starts where a shelf comes to rest, and the header is whole in view there: on a
+   phone it is taller than the part of it that stays. */
+main:has([data-shelf-over]) {
+  padding-block-start: var(--lead);
+}
+
+[data-shelf-over] {
+  scroll-margin-block-start: calc(var(--head-size) - var(--head));
 }
 
 /* A light of the rail gives its shelf the focus. The page has visibly gone there: no ring. */
@@ -193,5 +211,66 @@
   .shelf-rail ul {
     background: #2b2b2b;
     box-shadow: 0 0 0 1px #3a3a3a;
+  }
+}
+
+/*
+ * Where the page can move a shelf at a time it rests on one. The first shelf has no stop of its own
+ * where it is seen with what is over it (data-shelf-under).
+ */
+html[data-paged] {
+  scroll-snap-type: y mandatory;
+}
+
+html[data-paged] :is([data-shelf-over], [data-shelf]:not([data-shelf-under])) {
+  scroll-snap-align: start;
+}
+
+html[data-paged] .site-footer {
+  scroll-snap-align: end;
+}
+
+/*
+ * A stage grows as it comes up from under the bar, and it and what stands over the first shelf shrink
+ * and fade as they go under the header. Title lines do neither.
+ */
+@supports (animation-timeline: view()) {
+  @media screen and (prefers-reduced-motion: no-preference) {
+    html[data-paged] :is([data-shelf], [data-shelf-over]) {
+      view-timeline: --shelf block;
+      view-timeline-inset: calc(var(--head) + var(--lead)) var(--slot-bar-size);
+    }
+
+    html[data-paged] .shelf-stage {
+      transform-origin: 50% 0;
+      animation:
+        shelf-in linear both,
+        shelf-out linear both;
+      animation-timeline: --shelf, --shelf;
+      animation-range:
+        entry 0% entry 100%,
+        exit 0% exit 100%;
+    }
+
+    html[data-paged] [data-shelf-over] {
+      transform-origin: 50% 0;
+      animation: shelf-out linear both;
+      animation-timeline: --shelf;
+      animation-range: exit 0% exit 100%;
+    }
+  }
+}
+
+@keyframes shelf-in {
+  from {
+    opacity: 0.45;
+    scale: 0.92;
+  }
+}
+
+@keyframes shelf-out {
+  to {
+    opacity: 0.2;
+    scale: 0.96;
   }
 }

@@ -11,6 +11,16 @@ describe('OpenToWorkBanner', () => {
     expect(banner?.querySelector('p')?.textContent).toBe(message);
   });
 
+  // The region has that name already.
+  it("has a tag like a shelf's, its light on, kept from assistive technology", async () => {
+    const doc = await renderHtml(OpenToWorkBanner, { openToWork: { enabled: true, message } });
+    const tag = doc.querySelector('section > .shelf-tag');
+    expect(tag?.getAttribute('aria-hidden')).toBe('true');
+    expect(tag?.textContent.trim()).toBe('Open to work');
+    expect(tag?.querySelector('.shelf-led.shelf-led--on')).not.toBeNull();
+    expect(tag?.nextElementSibling?.textContent).toBe(message);
+  });
+
   it('renders nothing when not open to work', async () => {
     const doc = await renderHtml(OpenToWorkBanner, { openToWork: { enabled: false, message } });
     expect(doc.querySelector('section')).toBeNull();

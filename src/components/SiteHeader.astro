@@ -68,7 +68,7 @@ const { name, pathname } = Astro.props;
    * them gets the focus: without this, Chrome moves it by half a window each time.
    */
   a {
-    scroll-margin-block-start: calc(-1 * (var(--head) + 1rem));
+    scroll-margin-block-start: calc(-1 * (var(--head) + var(--lead)));
   }
 
   .frame {

@@ -18,7 +18,7 @@
   html {
     -webkit-text-size-adjust: 100%;
     text-size-adjust: 100%;
-    scroll-padding-block-start: calc(var(--head) + 1rem);
+    scroll-padding-block-start: calc(var(--head) + var(--lead));
     scroll-padding-block-end: var(--slot-bar-size);
   }
 

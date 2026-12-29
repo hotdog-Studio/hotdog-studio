@@ -34,21 +34,28 @@ const { site } = Astro.props;
 
 <style>
   h1 {
-    margin-block-end: 0.25em;
+    margin: 0;
+    font-size: clamp(2.75rem, 1.7rem + 4.2vw, 4.75rem);
+    font-weight: 800;
+    line-height: 0.95;
+    letter-spacing: -0.04em;
   }
 
   .tagline {
-    margin-block-end: 0.75em;
+    max-inline-size: 48ch;
+    margin: 0.75rem 0 0;
     font-size: var(--step-2);
-    line-height: 1.3;
+    font-weight: 700;
+    line-height: 1.15;
+    letter-spacing: -0.02em;
     text-wrap: balance;
   }
 
   .pitch {
     max-inline-size: var(--measure);
-    margin-block-end: 0;
+    margin: 0.875rem 0 0;
     color: var(--color-text-muted);
-    font-size: var(--step-1);
+    font-size: var(--step-0);
     line-height: 1.5;
   }
 
@@ -56,6 +63,6 @@ const { site } = Astro.props;
     display: flex;
     flex-wrap: wrap;
     gap: 0.75rem;
-    margin-block-start: clamp(1.5rem, 1.25rem + 1vw, 2.25rem);
+    margin-block-start: 1.25rem;
   }
 </style>

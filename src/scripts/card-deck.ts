@@ -1,18 +1,21 @@
 /*
  * The home page's card decks. CardDeck.astro's list is turned by a click on a card behind, the focus,
- * the arrow keys and a swipe, and by nothing else: no deck turns by itself. All a turn does is give
- * each card and its backdrop their new data-pos, which styles/deck.css draws: the content policy
- * blocks inline styles (see lightbox.ts). The server sends each where it starts, so nothing moves when
- * this runs. The decisions are in lib/card-deck.ts, and this wires them to the page.
+ * the arrow keys and a swipe. By itself a deck turns once, when the page first comes to its shelf
+ * (the `shelfchange` of scripts/shelves.ts). All a turn does is give each card and its backdrop their
+ * new data-pos, which styles/deck.css draws: the content policy blocks inline styles (see
+ * lightbox.ts). The server sends each where it starts, so nothing moves when this runs. The decisions
+ * are in lib/card-deck.ts, and this wires them to the page.
  */
 import {
   arrowTurn,
   cardSpins,
   deckPosition,
+  SHELF_TURN_MS,
   swipeTurn,
   turnedFront,
   type DeckPosition,
 } from '../lib/card-deck';
+import type { ShelfChange } from '../lib/shelves';
 
 // Turns over the card in front. The size is read first so that the browser works out the styles of
 // the page as it was sent: the turn is then drawn from there.
@@ -29,6 +32,9 @@ async function keepInSight(card: HTMLElement, focused: Element): Promise<void> {
   if (moving.length === 0) return;
   // A move that another turn cuts short is over too.
   await Promise.allSettled(moving.map((animation) => animation.finished));
+  // Where the page moves a shelf at a time, scripts/shelves.ts moves it for the focus, to where all
+  // of the shelf is in view. A second move would cut across that one.
+  if (document.documentElement.hasAttribute('data-paged')) return;
   if (document.activeElement === focused) focused.scrollIntoView({ block: 'nearest' });
 }
 
@@ -59,9 +65,39 @@ function enhance(deck: HTMLElement): void {
       if (backdrop) backdrop.dataset.pos = position;
     });
   };
+  // The one turn a deck makes by itself. It comes a moment after its shelf has become the one the
+  // page is on and is wholly in view, and not again until the page has been on another shelf. A deck
+  // under the pointer or holding the focus is left as it is, and so is one the visitor has turned.
+  // Nothing says it.
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
+  let due: number | undefined;
+  let spent = false;
+  const stopWaiting = (): void => {
+    window.clearTimeout(due);
+    due = undefined;
+  };
+  const spend = (): void => {
+    stopWaiting();
+    spent = true;
+  };
+  const turnOnce = (): void => {
+    spend();
+    // A light of the rail gives the shelf itself the focus, and that is nobody at the deck.
+    const held = document.activeElement;
+    const busy = deck.matches(':hover') || (held !== deck && deck.contains(held));
+    if (!busy && !reduced.matches) turnTo(turned(1));
+  };
+  document.addEventListener('shelfchange', (event) => {
+    const { shelf, whole } = (event as CustomEvent<ShelfChange>).detail;
+    if (shelf !== deck) spent = false;
+    if (shelf !== deck || !whole) stopWaiting();
+    else if (!spent) due ??= window.setTimeout(turnOnce, SHELF_TURN_MS);
+  });
+
   // A turn made by a click or a swipe is said. One that follows the focus is not, because the focused
   // link is read out already.
   const turnAndSay = (index: number): void => {
+    spend();
     turnTo(index);
     const name = links[front]?.textContent?.trim();
     status.textContent = `Card ${front + 1} of ${cards.length}: ${name}`;
@@ -91,7 +127,10 @@ function enhance(deck: HTMLElement): void {
       if (card.dataset.pos !== '0') event.preventDefault();
     });
     card.addEventListener('focusin', (event) => {
-      if (card.dataset.pos !== '0') turnTo(index);
+      if (card.dataset.pos !== '0') {
+        spend();
+        turnTo(index);
+      }
       void keepInSight(card, event.target as Element);
     });
   });

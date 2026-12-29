@@ -4,6 +4,11 @@
 
 export type DeckPosition = '0' | '1' | '-1' | '2' | '-2' | 'out';
 
+/**
+ * How long after its shelf has become the one the page is on, and is wholly in view, a deck makes
+ * the one turn it makes by itself (ms).
+ */
+export const SHELF_TURN_MS = 900;
 /** How far across a touch must travel to count as a swipe. */
 export const SWIPE_MIN_PX = 40;
 

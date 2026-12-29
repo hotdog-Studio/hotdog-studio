@@ -77,6 +77,27 @@
     --head: 4.5rem;
     --head-size: var(--head);
 
+    /*
+     * Shelves, the rows of a page that moves a row at a time (shelves.css). A shelf's top comes to
+     * rest the lead under the header, and a window should hold `--rows` of them: a deck's stage is
+     * drawn at the share of its size, --z, that leaves a shelf that much of the room between header
+     * and bar. 26.6875rem is the stage at its full size, and 5.25rem what a shelf has beside it: the
+     * title line, the gap under it and the gap to the next shelf. tan(atan2(a, b)) is a / b as a
+     * plain number. Where a browser cannot work it out, the stage is full size.
+     */
+    --lead: 1rem;
+    --rows: 1.8;
+    --z: clamp(
+      0.7,
+      tan(
+        atan2(
+          calc((100svh - var(--head) - var(--slot-bar-size)) / var(--rows) - 5.25rem),
+          26.6875rem
+        )
+      ),
+      1
+    );
+
     /* Vertical rhythm: between page sections, between a section's own parts, and between cards. */
     --space-section: clamp(3.5rem, 2.5rem + 5vw, 6.5rem);
     --space-stack: clamp(1.5rem, 1.25rem + 1vw, 2.25rem);
@@ -98,6 +119,7 @@
     :root {
       --head: 2.75rem;
       --head-size: 6.5rem;
+      --rows: 1.5;
     }
   }
 

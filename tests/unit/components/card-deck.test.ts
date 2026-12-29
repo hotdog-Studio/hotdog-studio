@@ -3,10 +3,11 @@ import CardDeck from '../../../src/components/CardDeck.astro';
 import { renderHtml } from '../../support/render';
 
 // Not the home page's values, so a component that hard-codes them can't pass.
-const deck = { id: 'boats', heading: 'Boats I built', count: 3 };
+const deck = { id: 'boats', heading: 'Boats I built', count: 3, no: 2, of: 5 };
 const slots = {
   default: '<li data-card>One</li><li data-card>Two</li>',
   backdrops: '<div data-backdrop>Water</div>',
+  end: '<a href="/boats">All boats</a>',
 };
 const render = (props: Record<string, unknown> = {}) =>
   renderHtml(CardDeck, { ...deck, ...props }, slots);
@@ -41,14 +42,27 @@ describe('CardDeck', () => {
     expect(backdrops?.nextElementSibling?.matches('ul[data-deck-cards]')).toBe(true);
   });
 
-  it('has the heading, then the stage and the status', async () => {
+  it('is a shelf, which a light of the rail can lead to', async () => {
+    const section = (await render()).querySelector('section');
+    expect(section?.id).toBe('boats');
+    expect(section?.hasAttribute('data-shelf')).toBe(true);
+  });
+
+  it("has the shelf's title line, then the stage and the status", async () => {
     const doc = await render();
     const parts = [...doc.querySelectorAll('section > *')].map((part) => part.className);
     expect(parts).toEqual([
-      expect.stringContaining('deck-head'),
-      expect.stringContaining('deck-stage'),
+      expect.stringContaining('shelf-line'),
+      expect.stringContaining('deck-stage shelf-stage'),
       expect.stringContaining('deck-status'),
     ]);
+  });
+
+  it('puts its number and heading in the title line, and what it is given at the far end', async () => {
+    const line = (await render()).querySelector('section > .shelf-line');
+    expect(line?.querySelector('.shelf-no')?.textContent).toBe('02 / 05');
+    expect(line?.querySelector(':scope > h2')?.textContent).toBe('Boats I built');
+    expect(line?.lastElementChild?.getAttribute('href')).toBe('/boats');
   });
 
   it('has no button and no control, and an empty status', async () => {
@@ -67,7 +81,7 @@ describe('CardDeck', () => {
 
   it('lies in a pile when it is told to', async () => {
     const section = (await render({ layout: 'pile' })).querySelector('section');
-    expect([...(section?.classList ?? [])]).toEqual(['deck', 'deck--pile']);
+    expect([...(section?.classList ?? [])]).toEqual(['deck', 'shelf', 'deck--pile']);
   });
 
   it.each([
@@ -75,7 +89,7 @@ describe('CardDeck', () => {
     ['as a fan', { layout: 'fan' }],
   ])('adds nothing to the deck %s', async (_how, props) => {
     const section = (await render(props)).querySelector('section');
-    expect([...(section?.classList ?? [])]).toEqual(['deck']);
+    expect([...(section?.classList ?? [])]).toEqual(['deck', 'shelf']);
   });
 
   it('renders nothing for a deck of no cards', async () => {
