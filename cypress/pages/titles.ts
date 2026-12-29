@@ -25,9 +25,9 @@ export type Setting = {
 };
 
 /**
- * The room under one heading, in pixels: `gap` from the foot of its box to where what stands next
- * under it begins, and `tails` from the foot of its letters that hang below the line (g, j, p, q, y)
- * to the head of the tallest letters of the first words under it.
+ * The room under one heading, in pixels: `gap` from the foot of its box to where what stands under
+ * it begins, less than nothing where that is pulled up into the title, and `tails` what is left of
+ * the gap under the letters that hang below the line (g, j, p, q, y).
  */
 export type Room = { title: string; gap: number; tails: number };
 
@@ -85,46 +85,31 @@ export function textColour(): Cypress.Chainable<string> {
   return ofPage((page) => page.getComputedStyle(page.document.body).color);
 }
 
-// What the type of `element` measures on a canvas, of the letters given.
-function letters(page: Window, element: Element, sample: string): TextMetrics {
+// How far below the foot of its line box the last line of a heading hangs its tails. The letters are
+// measured large and put to scale, because a canvas gives the bounds of ink in whole pixels.
+function overhang(page: Window, title: Element): number {
   const canvas = page.document.createElement('canvas').getContext('2d');
   if (!canvas) throw new Error('No canvas to measure letters with');
-  const style = page.getComputedStyle(element);
-  canvas.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
-  return canvas.measureText(sample);
-}
-
-// The rectangles of the words in a node, one for a line. Each is as tall as the font's ascent and
-// descent, so the baseline is the descent over its foot.
-function lines(page: Window, node: Node): DOMRect[] {
-  const range = page.document.createRange();
-  range.selectNodeContents(node);
-  return [...range.getClientRects()];
-}
-
-// How far down the lowest of a heading's hanging letters would reach on its last line.
-function tailFoot(page: Window, title: Element): number {
-  const measured = letters(page, title, 'gjpqy');
-  const foot = Math.max(...lines(page, title).map((line) => line.bottom));
-  return foot - measured.fontBoundingBoxDescent + measured.actualBoundingBoxDescent;
-}
-
-// Where the tallest letters of the first words in `element` would begin, if it has words.
-function wordsHead(page: Window, element: Element): number | undefined {
-  const walker = page.document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
-  for (let node = walker.nextNode(); node; node = walker.nextNode()) {
-    const [line] = node.textContent?.trim() ? lines(page, node) : [];
-    if (!line || !node.parentElement) continue;
-    const measured = letters(page, node.parentElement, 'bdfhkl');
-    return line.top + measured.fontBoundingBoxAscent - measured.actualBoundingBoxAscent;
-  }
-  return undefined;
+  const style = page.getComputedStyle(title);
+  canvas.font = `${style.fontWeight} 1000px ${style.fontFamily}`;
+  const letters = canvas.measureText('gjpqy');
+  const scale = parseFloat(style.fontSize) / 1000;
+  // The baseline lies half the leading, and then the font's ascent, under the head of the line.
+  const baselineToFoot =
+    (parseFloat(style.lineHeight) -
+      (letters.fontBoundingBoxAscent - letters.fontBoundingBoxDescent) * scale) /
+    2;
+  return letters.actualBoundingBoxDescent * scale - baselineToFoot;
 }
 
 function inFlow(page: Window, element: Element): boolean {
   const { position } = page.getComputedStyle(element);
   return position !== 'fixed' && position !== 'absolute' && drawn(element);
 }
+
+// A deck's stage turns its cards in space, where a box on the screen says nothing about the room in
+// it: what is inside one is left out.
+const STAGE = '.deck-stage';
 
 // Where what is in `element` begins: under its own border and padding and those of the first block
 // in it, and of the first in that, down to the one with words of its own.
@@ -138,35 +123,36 @@ function contentHead(page: Window, element: Element): number {
     (node) => node.nodeType === Node.TEXT_NODE && node.textContent?.trim(),
   );
   const first = [...element.children].find((child) => inFlow(page, child));
-  if (wordsOfItsOwn || !first || page.getComputedStyle(first).display === 'inline') return head;
+  if (element.matches(STAGE) || wordsOfItsOwn || !first) return head;
+  if (page.getComputedStyle(first).display === 'inline') return head;
   return Math.max(head, contentHead(page, first));
 }
 
 // What stands next under a heading: the first thing after it, in it or in what holds it, that is
-// drawn wholly below. A period's tag stands above its heading, and a shelf's rule beside it.
+// drawn neither wholly above it, as a period's tag is, nor beside it, as a shelf's rule is. One that
+// is pulled up into the title is under it all the same.
 function under(page: Window, title: Element): Element | undefined {
-  const foot = title.getBoundingClientRect().bottom;
+  const box = title.getBoundingClientRect();
+  const aboveOrBeside = (other: DOMRect): boolean => {
+    const above = other.bottom <= box.top + 1;
+    const level = other.top < box.bottom - 1 && other.bottom > box.top + 1;
+    const aside = other.left >= box.right - 1 || other.right <= box.left + 1;
+    return above || (level && aside);
+  };
   for (let held: Element | null = title; held && held !== page.document.body;) {
     for (let next = held.nextElementSibling; next; next = next.nextElementSibling) {
-      if (inFlow(page, next) && next.getBoundingClientRect().top >= foot - 1) return next;
+      if (inFlow(page, next) && !aboveOrBeside(next.getBoundingClientRect())) return next;
     }
     held = held.parentElement;
   }
   return undefined;
 }
 
-// A cartridge turned away at a deck's side is the front one seen at a slant.
-const turnedAway = (element: Element): boolean =>
-  element.closest('[data-deck-card]:not([data-pos="0"])') !== null;
-
-/**
- * The room under each heading of the page that has something under it, at the heading's own size: a
- * shelf that is not yet in view is drawn smaller.
- */
+/** The room under each heading of the page that has something under it, outside a deck's stage. */
 export function room(): Cypress.Chainable<Room[]> {
   return ofPage((page) => {
     const headings = [...page.document.querySelectorAll(`main :is(${HEADINGS})`)].filter(
-      (title) => drawn(title) && !turnedAway(title),
+      (title) => drawn(title) && !title.closest(STAGE),
     );
     return headings.flatMap((title) => {
       const next = under(page, title);
@@ -175,13 +161,8 @@ export function room(): Cypress.Chainable<Room[]> {
         title.getBoundingClientRect().bottom -
         parseFloat(page.getComputedStyle(title).paddingBottom);
       const gap = contentHead(page, next) - bottom;
-      const head = wordsHead(page, next);
-      const tails = head === undefined ? gap : head - tailFoot(page, title);
-      const drawnAt =
-        title.getBoundingClientRect().height / parseFloat(page.getComputedStyle(title).height);
-      return [
-        { title: words(title), gap: hundredth(gap / drawnAt), tails: hundredth(tails / drawnAt) },
-      ];
+      const tails = gap - overhang(page, title);
+      return [{ title: words(title), gap: hundredth(gap), tails: hundredth(tails) }];
     });
   });
 }
@@ -216,6 +197,6 @@ export function fromContent(): Cypress.Chainable<JQuery<HTMLElement>> {
   return cy
     .getOne<HTMLElement>('body')
     .find<HTMLElement>(
-      'main h1, .cart-shelf h2 a, .cart .title:not(:has(a)), .cart .title a, .prose :is(h2, h3), .tagline',
+      'main h1, .cart-shelf h2 a, .cart .title:not(:has(a)), .cart .title a, .prose h2, main h3:not(.title), .tagline, .lead-text, .lead-opening > p:first-child',
     );
 }
