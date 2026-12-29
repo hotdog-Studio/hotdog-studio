@@ -26,9 +26,9 @@
 // the notice of a release and not the release, so a credential that is missing or refused skips it and any
 // other failure makes the build unstable: nothing in it fails a build or takes anything back. For every build
 // that checked out its commit, a status of that commit, with the release's page as its link where this build
-// made one: "jenkins", or "jenkins/weekly" for the weekly run, which builds a commit that a release build may
-// have marked already and is not to take that mark's place. Whatever goes wrong with the status is a line in
-// the log.
+// made one: "jenkins" for main, "jenkins/<branch>" for another branch and "jenkins/weekly" for the weekly run.
+// The last two can build a commit that a release build of main has marked already, and are not to take that
+// mark's place. Whatever goes wrong with the status is a line in the log.
 //
 // WHERE THE STAGES RUN: on the default node, which needs the Docker command line, git, bash, curl and
 // timeout, and no Node and no browser. Every npm stage runs inside one container of the CI image
@@ -195,6 +195,10 @@ node {
     // which keeps the causes of them all, and one that a push or a person also asked for releases.
     def timed = currentBuild.getBuildCauses('hudson.triggers.TimerTrigger$TimerTriggerCause').size()
     def weekly = timed > 0 && timed == currentBuild.getBuildCauses().size()
+    // The name that the commit status goes by. A status takes the place of the one of the same name on
+    // its commit, so the weekly run and each branch but main have their own. A branch's name can hold
+    // characters that would end a string of JSON.
+    def statusContext = weekly ? 'jenkins/weekly' : main ? 'jenkins' : "jenkins/${(env.BRANCH_NAME ?: 'branch').replaceAll(/[^A-Za-z0-9_.\/-]/, '-')}"
     // Docker's own characters for a name and for a tag.
     def safe = { String text -> text.replaceAll(/[^A-Za-z0-9_.-]/, '-') }
     // What the images are numbered by. The stage "Version" makes it the version for a build of main that is
@@ -478,7 +482,7 @@ node {
                 throw e
             }
         } finally {
-            commitStatus(commit, released ? version : '', current, releasePage, weekly ? 'jenkins/weekly' : 'jenkins')
+            commitStatus(commit, released ? version : '', current, releasePage, statusContext)
             notifyNtfy()
         }
     }

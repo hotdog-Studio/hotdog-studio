@@ -285,7 +285,7 @@ describe('the Jenkinsfile', () => {
 
   it('posts the status of the commit and then sends the message after the clean-up, whatever became of that', () => {
     expect(code).toMatch(
-      /\} finally \{\s*commitStatus\(commit, released \? version : '', current, releasePage, weekly \? 'jenkins\/weekly' : 'jenkins'\)\s*notifyNtfy\(\)\s*\}/,
+      /\} finally \{\s*commitStatus\(commit, released \? version : '', current, releasePage, statusContext\)\s*notifyNtfy\(\)\s*\}/,
     );
     inOrder(code, "stage('Reports and clean-up')", 'finally {\n            commitStatus(');
   });
@@ -418,14 +418,14 @@ describe('the Jenkinsfile', () => {
     expect(status).not.toMatch(/\b(error|unstable)\b[ (]|throw /);
   });
 
-  // GitHub shows one status of each context on a commit, and the weekly run builds a commit which a
-  // release build may have marked with its version and its link.
-  it('gives the status of the weekly run a context of its own', () => {
-    expect([...code.matchAll(/'jenkins(?:\/\w+)?'/g)].map(([context]) => context)).toEqual([
-      "'jenkins/weekly'",
-      "'jenkins'",
-    ]);
-    expect(code).toContain("weekly ? 'jenkins/weekly' : 'jenkins'");
+  // GitHub shows one status of each context on a commit. The weekly run builds a commit which a
+  // release build may have marked with its version and its link, and another branch can hold a
+  // commit that main has too.
+  it('gives the status of the weekly run, and of each other branch, a context of its own', () => {
+    expect(code).toContain(
+      "def statusContext = weekly ? 'jenkins/weekly' : main ? 'jenkins' : \"jenkins/${(env.BRANCH_NAME ?: 'branch').replaceAll(/[^A-Za-z0-9_.\\/-]/, '-')}\"",
+    );
+    expect(code.match(/\bstatusContext\b/g)).toHaveLength(2);
   });
 
   // The Jenkins is private: nothing of where it is goes to GitHub.
