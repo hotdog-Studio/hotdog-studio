@@ -52,6 +52,24 @@ describe('faultsOf', () => {
     expect(most).toBe(16);
   });
 
+  it('says why a request failed, by the code of its cause or else by its message, in one line', async () => {
+    const causes: Record<string, unknown> = {
+      '/code': Object.assign(new Error('getaddrinfo ENOTFOUND there'), { code: 'ENOTFOUND' }),
+      '/message': new Error('the certificate\n  is not to be trusted'),
+      '/neither': new Error(),
+      '/none': undefined,
+    };
+    const found = await faultsOf(Object.keys(causes), itself, (file) =>
+      Promise.reject(new TypeError('fetch failed', { cause: causes[file] })),
+    );
+    expect(found).toEqual([
+      '/code: no answer, TypeError: fetch failed (ENOTFOUND)',
+      '/message: no answer, TypeError: fetch failed (the certificate is not to be trusted)',
+      '/neither: no answer, TypeError: fetch failed',
+      '/none: no answer, TypeError: fetch failed',
+    ]);
+  });
+
   it('names a file whose connection was dropped, and one whose answer never came', async () => {
     // Half a minute is too long for a test to wait.
     const timeout = AbortSignal.timeout.bind(AbortSignal);
@@ -63,7 +81,7 @@ describe('faultsOf', () => {
     expect(patience).toHaveBeenCalledWith(30_000);
     patience.mockRestore();
     expect(found).toEqual([
-      expect.stringMatching(/^\/dropped: no answer, TypeError/),
+      expect.stringMatching(/^\/dropped: no answer, TypeError: fetch failed \([A-Z_]+\)$/),
       expect.stringMatching(/^\/silent: no answer, TimeoutError/),
     ]);
   });

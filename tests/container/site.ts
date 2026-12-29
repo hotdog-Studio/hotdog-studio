@@ -50,6 +50,14 @@ export function get(
   return fetch(`${SITE}${path}`, { ...init, redirect: 'manual', signal });
 }
 
+// Why a request failed, in one line. `fetch` says only that it failed, and keeps the reason in the
+// error's cause.
+function whyNot(error: unknown): string {
+  const cause = error instanceof Error ? (error.cause as NodeJS.ErrnoException | undefined) : null;
+  const reason = cause?.code || cause?.message;
+  return (reason ? `${error} (${reason})` : `${error}`).replace(/\s+/g, ' ');
+}
+
 /** How many files faultsOf() asks about at a time. */
 const AT_ONCE = 16;
 
@@ -68,7 +76,7 @@ export async function faultsOf<File>(
   const queue = files.entries();
   const takeInTurn = async (): Promise<void> => {
     for (const [at, file] of queue) {
-      const fault = await faultOf(file).catch((error: unknown) => `no answer, ${error}`);
+      const fault = await faultOf(file).catch((error: unknown) => `no answer, ${whyNot(error)}`);
       if (fault !== undefined) lines[at] = `${nameOf(file)}: ${fault}`;
     }
   };
