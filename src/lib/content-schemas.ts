@@ -143,8 +143,9 @@ function refuseWithoutRepo(
 }
 
 /**
- * Frontmatter of a project (the project-pages design, §5). `image` is the schema of one
- * screenshot's `src`: Astro's `image()` in the content collection, a plain string in tests.
+ * Frontmatter of a project (docs/superpowers/specs/2026-12-24-product-pages-design.md, §5).
+ * `image` is the schema of one screenshot's `src`: Astro's `image()` in the content collection, a
+ * plain string in tests.
  *
  * Strict, so a misspelt key fails the build and names the key. Zod would otherwise drop it:
  * `Draft: true` would publish the project, and `license` would lose the licence without a word.
