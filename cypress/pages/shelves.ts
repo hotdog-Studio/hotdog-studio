@@ -98,9 +98,12 @@ const room = (page: Window): number => {
   return page.innerHeight - (header?.getBoundingClientRect().bottom ?? 0) - bar(page);
 };
 
+// A first shelf that is seen whole with what is over it has no stop of its own: it rests there.
 const stopOf = (element: Element, page: Window): number => {
-  const top = element.getBoundingClientRect().top + page.scrollY;
-  const margin = pixels(page.getComputedStyle(element).scrollMarginTop);
+  const over = page.document.querySelector('[data-shelf-over]');
+  const rests = over && element.hasAttribute('data-shelf-under') ? over : element;
+  const top = rests.getBoundingClientRect().top + page.scrollY;
+  const margin = pixels(page.getComputedStyle(rests).scrollMarginTop);
   return Math.max(0, Math.min(end(page), top - lead(page) - margin));
 };
 
@@ -182,8 +185,12 @@ export function roomRoundTheCards(
     const holder = $shelf[0];
     const line = holder?.querySelector('.shelf-line')?.getBoundingClientRect();
     const stage = holder?.querySelector('.deck-stage');
-    const next = holder?.nextElementSibling?.getBoundingClientRect();
     const page = holder?.ownerDocument.defaultView;
+    // The next shelf, and not what comes next in the markup: a deck's scripts stand after it.
+    const shelves = [
+      ...(holder?.closest('[data-shelves]')?.querySelectorAll('[data-shelf]') ?? []),
+    ];
+    const next = shelves[shelves.findIndex((one) => one === holder) + 1]?.getBoundingClientRect();
     if (!holder || !line || !stage || !next || !page)
       throw new Error(`${name} is no shelf with a deck and another under it`);
     const cards = [

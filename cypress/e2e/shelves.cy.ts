@@ -19,7 +19,7 @@ const { SHELF_IDS } = shelvesPage;
 // What stands over the first shelf, which is where the top of the page rests.
 const TOP = 'introduction';
 
-const FIRST_PRODUCT = 'Fixture private product';
+const LAST_PRODUCT = 'Fixture app';
 const FIRST_SIDE = 'Fixture public study';
 
 // The home page in a window of this size, once its scripts have run.
@@ -112,11 +112,15 @@ describe('The shelves of the home page', () => {
     { browser: { family: 'chromium' } },
     () => {
       open();
-      shelvesPage.lastShelfChange().should('deep.equal', { id: SHELF_IDS[PRODUCTS], whole: false });
-      shelvesActions.noteWhereThePageIsLeft();
-      shelvesActions.clickWithTheMouse(deckPage.card(PRODUCTS, FIRST_PRODUCT));
-      sitePage.address().should('eq', '/products/fixture-private');
-      shelvesPage.leftAt().should('equal', 0);
+      shelvesActions.notch(1, 1000);
+      restsAt(SHELF_IDS[PRODUCTS]);
+      shelvesPage.underTheBar(shelvesPage.shelf(SIDE)).should('be.greaterThan', 8);
+      shelvesPage.stop(SHELF_IDS[PRODUCTS]).then((stop) => {
+        shelvesActions.noteWhereThePageIsLeft();
+        shelvesActions.clickWithTheMouse(deckPage.card(SIDE, FIRST_SIDE));
+        sitePage.address().should('eq', '/side-projects/fixture-public');
+        shelvesPage.leftAt().should('be.closeTo', stop, 1);
+      });
     },
   );
 
@@ -143,14 +147,16 @@ describe('The shelves of the home page', () => {
     isOn(SIDE);
   });
 
-  // cy.press() sends the key through the browser itself, which Cypress cannot do in WebKit.
+  // From the last card of the first shelf into the second: at the top of the page the first may be
+  // wholly in view, and then nothing has to move for it. cy.press() sends the key through the browser
+  // itself, which Cypress cannot do in WebKit.
   it('come to the stop of a shelf that Tab goes into', { browser: '!webkit' }, () => {
     open();
-    siteActions.focus(homePage.heroLink('Email me'));
+    siteActions.focus(deckPage.link(PRODUCTS, LAST_PRODUCT));
     siteActions.pressTab();
-    shelvesPage.shelfLink(PRODUCTS, 'All products').should('have.focus');
-    restsAt(SHELF_IDS[PRODUCTS]);
-    isOn(PRODUCTS);
+    shelvesPage.shelfLink(SIDE, 'All side projects').should('have.focus');
+    restsAt(SHELF_IDS[SIDE]);
+    isOn(SIDE);
   });
 
   it('rest on a stop after End and after Home', { browser: '!webkit' }, () => {
@@ -172,6 +178,7 @@ describe('The shelves of the home page', () => {
 
   it('open at the shelf that the address names, not paged', () => {
     open({ height: 450, path: '/#side-projects' });
+    shelvesPage.root().should('not.have.attr', 'data-paged');
     shelvesActions.letFramesPass();
     isCurrent(SIDE);
   });
@@ -311,6 +318,7 @@ describe('The shelves of the home page', () => {
 
   it('leave a focused card clear of the bar where the page is not paged', () => {
     open({ width: 1280, height: 450 });
+    shelvesPage.root().should('not.have.attr', 'data-paged');
     deckActions.focusCard(SIDE, FIRST_SIDE);
     deckPage.faces(SIDE).its(0).should('equal', 'B');
     shelvesPage.underTheBar(deckPage.link(SIDE, FIRST_SIDE)).should('be.at.most', 0.5);
@@ -333,12 +341,13 @@ describe('The shelves of the home page', () => {
     { browser: '!webkit' },
     () => {
       open();
-      siteActions.focus(homePage.heroLink('Email me'));
+      siteActions.focus(deckPage.link(PRODUCTS, LAST_PRODUCT));
       siteActions.pressTab();
       shelvesActions.letFramesPass();
       siteActions.pressTab();
-      restsAt(SHELF_IDS[PRODUCTS]);
-      isOn(PRODUCTS);
+      deckPage.link(SIDE, FIRST_SIDE).should('have.focus');
+      restsAt(SHELF_IDS[SIDE]);
+      isOn(SIDE);
       shelvesPage.showsInFull(shelvesPage.focused()).should('equal', true);
     },
   );
@@ -349,8 +358,8 @@ describe('The shelves of the home page', () => {
   ] as const) {
     it(`show in full what takes the focus back in the introduction and on in the footer, at ${width} by ${height}`, () => {
       open({ width, height });
-      siteActions.focus(shelvesPage.shelfLink(PRODUCTS, 'All products'));
-      restsAt(SHELF_IDS[PRODUCTS]);
+      siteActions.focus(shelvesPage.shelfLink(SIDE, 'All side projects'));
+      restsAt(SHELF_IDS[SIDE]);
       siteActions.focus(homePage.heroLink('Email me'));
       restsAt(TOP);
       shelvesPage.showsInFull(homePage.heroLink('Email me')).should('equal', true);
