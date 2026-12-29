@@ -257,7 +257,7 @@ The cards behind are shaded and partly covered, so the accessibility gate cannot
 
 ## The bar at the bottom of every page
 
-Every page ends in a narrow bar, fixed to the foot of the window, with a slot in the middle and a light beside it (`src/components/SlotBar.astro`). It is decoration: it is hidden from assistive technology, and nothing in it takes the focus or a click. Only where it holds a cartridge does it load a script, the one that [takes that cartridge out again](#loading-a-cartridge).
+Every page ends in a narrow bar, fixed to the foot of the window, with a slot in the middle and a light beside it (`src/components/SlotBar.astro`). It is decoration: it is hidden from assistive technology, and nothing in it takes the focus or a click. Where it holds a cartridge it loads the script that [takes that cartridge out again](#loading-a-cartridge). The pages with lists of cards load the same script for themselves.
 
 The page of one item has that item's cartridge in the slot, all of it but the top band out of sight, and the light on. Every other page has an empty slot and the light off.
 
@@ -279,15 +279,42 @@ The page keeps the bar's height (`--slot-bar-size`, in `src/styles/tokens.css`) 
 
 ## Loading a cartridge
 
-The bar and the pages together act a game cartridge being loaded. What there is of it is on the page of one item: the cartridge goes in as the page loads, what the page holds comes in after it, and the cartridge comes out again before the page is left.
+The bar and the pages together act a game cartridge being loaded. A click on a card sends its cartridge to the slot, the page it opens has that cartridge go in, it comes out again before that page is left, and Back to the list brings it home to its card. Going in is the stylesheet's. The rest is `src/scripts/plug-in.ts`, which `src/components/PlugIn.astro` loads on the home page, the lists and the page of one item. The decisions and the figures are in `src/lib/plug-in.ts`. The script sets no style: it plays animations with the Web Animations API and writes `data-` attributes for the stylesheet.
+
+### The two halves of a load
+
+A click plays the first half: the cartridge flies from its card to just above the slot (593ms of a flight of 780ms), and then the link is followed, 2.5s after the click at the latest. The page arrived at plays the second, its own way in: the cartridge starts just above the slot and goes down into it. So the two pages never have to hand anything over, and a page opened from anywhere else looks the same.
 
 **Going in** is the stylesheet's alone, as [above](#the-bar-at-the-bottom-of-every-page). What the page holds, `main`, which `src/layouts/BaseLayout.astro` marks `data-comes-in`, is not seen until the cartridge is in the slot, and then fades in over 360ms. Its wait is the cartridge's wait and way down, both from `--way-in-wait` and `--way-in-time` in `src/styles/tokens.css`, and its rule is in `src/styles/global.css`. The header, the footer and the bar are there from the start. Nothing of the fade is left when it is over (`animation-fill-mode: backwards`): an element with an animation of its opacity is a stacking context of its own, and the photo viewer lies in `main`. A viewer that opens with the page, at a photo's address, is over everything all the while, because a modal dialog is drawn above the page whatever holds it.
 
-**Coming out** is `src/scripts/plug-in.ts`, which `src/components/PlugIn.astro` loads. The bar renders that where it has a cartridge, so a page without one loads no script for it. A plain click on a link to another page of this site turns the light off, brings the cartridge up out of the slot in 340ms, and then follows the link: 60ms after the cartridge is out, and 1.2s after the click at the latest. Until the address has been asked for, another click on a link does nothing; from then on a link is the browser's again, and a page that is still there 5s later, because the visitor stopped it or nothing came back, is put back as it was. Everything else is left to the browser, as with any link: a link to somewhere on the same page (the skip link, a photo of the album), to another site, to an e-mail address or to a file; a link that opens elsewhere or downloads; a click with a modifier key; and a click that something else on the page has taken, as the photo viewer takes one on a photo. The decisions and the figures are in `src/lib/plug-in.ts`. The script sets no style.
+**Coming out** is the script's. A plain click on a link to another page of this site turns the light off, brings the cartridge up out of the slot in 340ms, and then follows the link: 60ms after the cartridge is out, and 1.2s after the click at the latest. On a page of one item that has a list of other entries, a click on one of those does both at once: the page's own cartridge comes out while the other flies.
 
-A browser may show a page again as it was left, from its back-forward cache (`pageshow` with `persisted`). The script then cancels what it had started, and the way in is played again from its beginning: the cartridge goes in, the light comes on and what the page holds comes in.
+### What a list of cards says
 
-With **reduced motion** wanted nothing moves: a link is followed at once, the cartridge is in the slot, and what the page holds is there from the start, as it is on paper. **Without scripting** every link is an ordinary link, and the cartridge still goes in and the page still comes in.
+The script knows nothing of decks or shelves. A list says what it is by attributes:
+
+| Attribute           | On what                                                                     |
+| ------------------- | --------------------------------------------------------------------------- |
+| `data-plug-stage`   | the list: a deck, the row of polaroids, a page's shelves, a page's foot     |
+| `data-plug-card`    | a card. A click anywhere on it, but on another link of its, loads its link  |
+| `data-plug-flyer`   | the part of a card that flies, where that is not the whole card             |
+| `data-plug-carrier` | what flies for a card that stays where it is: the row's one album cartridge |
+
+While a cartridge is on its way the script marks the stage `data-plugging`, its card `data-plug-active` and what flies `data-plug-flying` (`out` or `back`), and, on the way home, the bar `data-returning`. The stylesheets draw each list accordingly, and the card hears `plug:start` and, when a flight is over or called off, `plug:end`. While a list says it is plugging it holds still: a deck does not turn, its arrows move nothing, and the shelves take no wheel and no light of the rail.
+
+A deck's card behind comes to the front on a click, as ever, and only a click on the card in front loads it. A polaroid of the home page does not fly: it straightens where it lies, and the album's cartridge (`src/components/AlbumCartridge.astro`), which the row holds and does not show, appears in the card in 180ms and flies for it. Its picture is loaded with the page, at low priority, so that it is there when it is wanted, and is asked for as the album's own page asks for the cover.
+
+### Back and Forward
+
+Where a browser says which page the visitor came back from (`navigation.activation`), Back or Forward to a list plays the whole flight backwards, from the slot to the card that links to the page left, on a deck in front again, and the light goes off as the cartridge leaves. The page is first scrolled to where it was when the card was clicked, which is kept in the history state. A browser that does not say shows the list as it shows any page. A page with a cartridge of its own puts that one in and takes none back.
+
+A browser may show a page again as it was left, from its back-forward cache (`pageshow` with `persisted`). The script then cancels what it had started and takes its marks off. On the page of one item the way in is played again from its beginning: the cartridge goes in, the light comes on and what the page holds comes in. On a list the cartridge comes home.
+
+### What is left to the browser
+
+As with any link: a link to somewhere on the same page (the skip link, a photo of the album), to another site, to an e-mail address or to a file; a link that opens elsewhere or downloads; a click with a modifier key; and a click that something else on the page has taken, as the photo viewer takes one on a photo. Until the address has been asked for, another click on a link does nothing; from then on a link is the browser's again, and a page that is still there 5s later, because the visitor stopped it or nothing came back, is put back as it was. A click while a cartridge is on its way home is the browser's too.
+
+With **reduced motion** wanted nothing moves: a link is followed at once, on the page of one item the cartridge is in the slot and what the page holds is there from the start, as it is on paper, and Back brings nothing home. **Without scripting** every link is an ordinary link, and the cartridge still goes in and the page still comes in.
 
 ## Photos as polaroids
 
@@ -407,7 +434,7 @@ A Cypress query yields every element that matches, so an assertion meant for one
 - One test needs a real click, four a real turn of the mouse wheel, three need reduced motion asked of the browser, three need it told that it is printing, one needs each of those in turn, one asks it for each colour scheme in turn and three set its text size. Only Chromium browsers can be given any of these, so all sixteen are pending in Firefox and WebKit.
 - A page shown again from the back-forward cache is told so by a `pageshow` that the test sends: a page inside a frame, as the suite's pages are, is never cached that way. A real restore is tried by hand.
 - The card decks' swipes, and their arrow keys in all but one test, are made of synthetic events.
-- That makes 20 tests pending in `firefox` and 32 in `webkit`, out of more than a hundred in each pass. So nothing here tests Safari's keyboard behaviour, or what it does with focus on a real click. The runner holds those two numbers (`scripts/e2e/passes.ts`), so a test that dropped out of a browser would fail the run.
+- That makes 21 tests pending in `firefox` and 33 in `webkit`, out of more than a hundred in each pass. So nothing here tests Safari's keyboard behaviour, or what it does with focus on a real click. The runner holds those two numbers (`scripts/e2e/passes.ts`), so a test that dropped out of a browser would fail the run.
 - The checks that pages ship no JavaScript or inline styles read the HTML as served, because Cypress adds a script of its own to every page it loads. A block of JSON-LD is data, which no browser runs, so it is not counted as a script, and `servedPage.dataBlocks()` yields the text of each block.
 - Chrome runs with its scrollbars hidden (`--hide-scrollbars`), and Firefox is told to draw overlay scrollbars (`ui.useOverlayScrollbars`), both in `cypress.config.ts`, so a page is as wide as its viewport, as it was in Playwright's Chromium. Every sideways-scroll test asserts that first.
 
