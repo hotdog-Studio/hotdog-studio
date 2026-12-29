@@ -59,6 +59,9 @@ function enhance(holder: Element): void {
   });
   const paged = (): boolean => root.hasAttribute('data-paged');
   const pages = pager();
+  // While a cartridge is on its way to or from the slot (scripts/plug-in.ts) the page stays where it
+  // is: a move would carry the cartridge away from the slot.
+  const plugging = (): boolean => document.querySelector('[data-plugging]') !== null;
 
   // Where a jump to a shelf's address puts the page. Where it is paged, that is the shelf's stop, on
   // which the snapping puts the jump too. Where it is not, the jump goes to the shelf itself, also to
@@ -131,7 +134,7 @@ function enhance(holder: Element): void {
     release = window.setTimeout(rested, wait);
   };
   const go = (to: number): void => {
-    if (!pages.go(to, scrollY)) return;
+    if (plugging() || !pages.go(to, scrollY)) return;
     // A scroll to where the page is already may end with nothing said.
     restIn(Math.abs(to - scrollY) < 1 ? SETTLE_MS : GIVE_UP_MS);
     window.scrollTo({ top: to, behavior: reduced.matches ? 'auto' : 'smooth' });
@@ -182,8 +185,10 @@ function enhance(holder: Element): void {
   addEventListener(
     'wheel',
     (event) => {
-      if (!takesWheel(event, paged())) return;
+      const held = plugging();
+      if (!takesWheel(event, paged(), held)) return;
       event.preventDefault();
+      if (held) return;
       // When the event was made, not when it is dealt with: a busy page is not a hand at rest.
       const way = pages.wheel(event.timeStamp, event.deltaY);
       if (way !== 0) step(way);
@@ -240,6 +245,11 @@ function enhance(holder: Element): void {
       if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
       const target = shelves[shelf];
       if (!target) return;
+      // Nor may the browser's own jump move the page then.
+      if (plugging()) {
+        event.preventDefault();
+        return;
+      }
       const to = jumpsTo(shelf, target);
       if (!paged()) {
         // Left to the browser's own jump.

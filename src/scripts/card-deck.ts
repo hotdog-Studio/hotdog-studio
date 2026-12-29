@@ -1,7 +1,9 @@
 /*
  * The home page's card decks. CardDeck.astro's list is turned by a click on a card behind, the focus,
  * the arrow keys and a swipe. By itself a deck turns once, when the page first comes to its shelf
- * (the `shelfchange` of scripts/shelves.ts). All a turn does is give each card and its backdrop their
+ * (the `shelfchange` of scripts/shelves.ts). While one of its cartridges is on its way to the slot or
+ * back from it (the `plug:start` and `plug:end` of scripts/plug-in.ts) nothing turns it. All a turn
+ * does is give each card and its backdrop their
  * new data-pos, which styles/deck.css draws: the content policy blocks inline styles (see
  * lightbox.ts). The server sends each where it starts, so nothing moves when this runs. The decisions
  * are in lib/card-deck.ts, and this wires them to the page.
@@ -10,10 +12,13 @@ import {
   arrowTurn,
   cardSpins,
   deckPosition,
+  makesItsTurn,
+  oneTurnOnShelf,
   SHELF_TURN_MS,
   swipeTurn,
   turnedFront,
   type DeckPosition,
+  type OneTurn,
 } from '../lib/card-deck';
 import type { ShelfChange } from '../lib/shelves';
 
@@ -27,7 +32,11 @@ function goLive(deck: HTMLElement): void {
 // A browser scrolls to what takes the focus where that is at the time, and the card of what now has
 // it may be on its way to the front, which can carry it behind the bar at the foot of the window. So
 // once the card has come to rest the page is scrolled to it again, by no more than it needs.
-async function keepInSight(card: HTMLElement, focused: Element): Promise<void> {
+async function keepInSight(
+  card: HTMLElement,
+  focused: Element,
+  held: () => boolean,
+): Promise<void> {
   const moving = card.getAnimations({ subtree: true });
   if (moving.length === 0) return;
   // A move that another turn cuts short is over too.
@@ -35,7 +44,8 @@ async function keepInSight(card: HTMLElement, focused: Element): Promise<void> {
   // Where the page moves a shelf at a time, scripts/shelves.ts moves it for the focus, to where all
   // of the shelf is in view. A second move would cut across that one.
   if (document.documentElement.hasAttribute('data-paged')) return;
-  if (document.activeElement === focused) focused.scrollIntoView({ block: 'nearest' });
+  // Nothing may move the page while a cartridge is on its way.
+  if (!held() && document.activeElement === focused) focused.scrollIntoView({ block: 'nearest' });
 }
 
 function enhance(deck: HTMLElement): void {
@@ -52,6 +62,8 @@ function enhance(deck: HTMLElement): void {
 
   let front = 0;
   const turned = (by: number): number => turnedFront(front, by, cards.length);
+  // A cartridge of this deck is on its way to or from the slot.
+  let plugging = false;
 
   const turnTo = (index: number): void => {
     front = index;
@@ -66,37 +78,58 @@ function enhance(deck: HTMLElement): void {
     });
   };
   // The one turn a deck makes by itself. It comes a moment after its shelf has become the one the
-  // page is on and is wholly in view, and not again until the page has been on another shelf. A deck
-  // under the pointer or holding the focus is left as it is, and so is one the visitor has turned.
-  // Nothing says it.
+  // page is on and is wholly in view. Nothing says it.
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
+  let turn: OneTurn = 'ready';
   let due: number | undefined;
-  let spent = false;
   const stopWaiting = (): void => {
     window.clearTimeout(due);
     due = undefined;
   };
   const spend = (): void => {
     stopWaiting();
-    spent = true;
+    turn = 'spent';
   };
   const turnOnce = (): void => {
     spend();
     // A light of the rail gives the shelf itself the focus, and that is nobody at the deck.
     const held = document.activeElement;
-    const busy = deck.matches(':hover') || (held !== deck && deck.contains(held));
-    if (!busy && !reduced.matches) turnTo(turned(1));
+    const nobodyAtIt = makesItsTurn({
+      hovered: deck.matches(':hover'),
+      holdsFocus: held !== deck && deck.contains(held),
+      reducedMotion: reduced.matches,
+    });
+    if (nobodyAtIt) turnTo(turned(1));
   };
   document.addEventListener('shelfchange', (event) => {
     const { shelf, whole } = (event as CustomEvent<ShelfChange>).detail;
-    if (shelf !== deck) spent = false;
-    if (shelf !== deck || !whole) stopWaiting();
-    else if (!spent) due ??= window.setTimeout(turnOnce, SHELF_TURN_MS);
+    turn = oneTurnOnShelf(turn, { own: shelf === deck, whole });
+    if (turn !== 'waiting') stopWaiting();
+    else due ??= window.setTimeout(turnOnce, SHELF_TURN_MS);
+  });
+
+  // The card a cartridge goes from or comes home to is in front, at once and with no turn to watch.
+  // The visitor was at that card, so the deck makes no turn by itself until the page has been on
+  // another shelf.
+  deck.addEventListener('plug:start', (event) => {
+    plugging = true;
+    spend();
+    const at = cards.indexOf(event.target as HTMLElement);
+    if (at >= 0 && at !== front) turnTo(at);
+    const { arriving } = (event as CustomEvent<{ arriving: boolean }>).detail;
+    if (!arriving) return;
+    for (const animation of deck.getAnimations({ subtree: true })) {
+      if (animation.timeline === document.timeline) animation.finish();
+    }
+  });
+  deck.addEventListener('plug:end', () => {
+    plugging = false;
   });
 
   // A turn made by a click or a swipe is said. One that follows the focus is not, because the focused
   // link is read out already.
   const turnAndSay = (index: number): void => {
+    if (plugging) return;
     spend();
     turnTo(index);
     const name = links[front]?.textContent?.trim();
@@ -109,7 +142,7 @@ function enhance(deck: HTMLElement): void {
     const by = arrowTurn(event);
     if (at < 0 || by === 0) return;
     event.preventDefault();
-    links[turnedFront(at, by, cards.length)]?.focus();
+    if (!plugging) links[turnedFront(at, by, cards.length)]?.focus();
   });
 
   cards.forEach((card, index) => {
@@ -127,11 +160,11 @@ function enhance(deck: HTMLElement): void {
       if (card.dataset.pos !== '0') event.preventDefault();
     });
     card.addEventListener('focusin', (event) => {
-      if (card.dataset.pos !== '0') {
+      if (card.dataset.pos !== '0' && !plugging) {
         spend();
         turnTo(index);
       }
-      void keepInSight(card, event.target as Element);
+      void keepInSight(card, event.target as Element, () => plugging);
     });
   });
 

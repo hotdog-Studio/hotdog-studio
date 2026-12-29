@@ -260,6 +260,19 @@ describe('takesWheel', () => {
   it('takes nothing on a page that is not paged', () => {
     expect(takesWheel(notch, false)).toBe(false);
   });
+
+  // The page would carry the cartridge away from the slot, so the notch is taken, to be dropped.
+  it.each([true, false])('takes a notch while a cartridge is on its way, paged: %s', (paged) => {
+    expect(takesWheel(notch, paged, true)).toBe(true);
+  });
+
+  it.each([
+    ['with Control held', { ctrlKey: true }],
+    ['with Shift held', { shiftKey: true }],
+    ['sideways', { deltaX: 50, deltaY: 10 }],
+  ])('leaves an event %s alone, also then', (_what, change) => {
+    expect(takesWheel({ ...notch, ...change }, true, true)).toBe(false);
+  });
 });
 
 // A run of wheel events: when each was made (ms), and its deltaY (px).

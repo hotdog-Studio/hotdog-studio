@@ -47,6 +47,35 @@ export function cardSpins(before: DeckPosition, after: DeckPosition): boolean {
   return Math.abs(TURNED[before] - TURNED[after]) === 1;
 }
 
+/**
+ * The one turn a deck makes by itself: it may still make it, it is waiting for its moment, or it has
+ * had it. A turn the visitor makes, and a cartridge on its way to or from the slot, spend it too.
+ */
+export type OneTurn = 'ready' | 'waiting' | 'spent';
+
+/**
+ * Where that stands once the page has said which shelf it is on (`shelfchange`): the deck waits while
+ * its own shelf is that one and wholly in view, and one that has had its turn may have it again only
+ * after the page has been on another shelf.
+ */
+export function oneTurnOnShelf(turn: OneTurn, page: { own: boolean; whole: boolean }): OneTurn {
+  if (!page.own) return 'ready';
+  if (turn === 'spent') return 'spent';
+  return page.whole ? 'waiting' : 'ready';
+}
+
+/**
+ * Whether the deck turns when its moment comes: not under the pointer, not while it holds the focus,
+ * and not where reduced motion is wanted.
+ */
+export function makesItsTurn(deck: {
+  hovered: boolean;
+  holdsFocus: boolean;
+  reducedMotion: boolean;
+}): boolean {
+  return !deck.hovered && !deck.holdsFocus && !deck.reducedMotion;
+}
+
 /** Which way a finished touch drag turns the deck: 1 (next) for a drag to the left, -1 for one to the right, 0 for none. */
 export function swipeTurn(dx: number, dy: number): -1 | 0 | 1 {
   const across = Math.abs(dx);

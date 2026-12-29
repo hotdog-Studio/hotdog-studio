@@ -3,10 +3,13 @@ import {
   arrowTurn,
   cardSpins,
   deckPosition,
+  makesItsTurn,
+  oneTurnOnShelf,
   SWIPE_MIN_PX,
   swipeTurn,
   turnedFront,
   type DeckPosition,
+  type OneTurn,
 } from '../../src/lib/card-deck';
 
 const positions = (count: number, front = 0) =>
@@ -121,6 +124,35 @@ describe('arrowTurn', () => {
       expect([press('ArrowRight', held), press('ArrowLeft', held)]).toEqual([0, 0]);
     },
   );
+});
+
+describe('the one turn a deck makes by itself', () => {
+  const HERE = { own: true, whole: true };
+  const PART = { own: true, whole: false };
+  const ELSEWHERE = { own: false, whole: true };
+
+  it.each<[OneTurn, string, typeof HERE, OneTurn]>([
+    ['ready', 'its shelf is the one and whole', HERE, 'waiting'],
+    ['waiting', 'its shelf is still the one and whole', HERE, 'waiting'],
+    ['ready', 'its shelf is the one but not whole', PART, 'ready'],
+    ['waiting', 'its shelf is no longer whole', PART, 'ready'],
+    ['waiting', 'the page is on another shelf', ELSEWHERE, 'ready'],
+    ['spent', 'its shelf is the one and whole', HERE, 'spent'],
+    ['spent', 'its shelf is the one but not whole', PART, 'spent'],
+    ['spent', 'the page is on another shelf', ELSEWHERE, 'ready'],
+  ])('from %s, when %s', (turn, _when, page, next) => {
+    expect(oneTurnOnShelf(turn, page)).toBe(next);
+  });
+
+  const free = { hovered: false, holdsFocus: false, reducedMotion: false };
+
+  it('makes it when nobody is at the deck and motion is welcome', () => {
+    expect(makesItsTurn(free)).toBe(true);
+  });
+
+  it.each(['hovered', 'holdsFocus', 'reducedMotion'])('does not make it while %s', (state) => {
+    expect(makesItsTurn({ ...free, [state]: true })).toBe(false);
+  });
 });
 
 describe('the figures', () => {

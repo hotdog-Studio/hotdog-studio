@@ -149,15 +149,17 @@ export function litLight(lights: readonly number[], current: number): number {
 }
 
 /**
- * Whether a wheel event is the page's to act on. With Control it zooms, with Shift it goes sideways,
+ * Whether a wheel event is the page's to take: on a paged page to act on, and on any page to drop
+ * while a cartridge is on its way (`plugging`). With Control it zooms, with Shift it goes sideways,
  * and those are left to the browser.
  */
 export function takesWheel(
   event: { deltaX: number; deltaY: number; ctrlKey: boolean; shiftKey: boolean },
   paged: boolean,
+  plugging = false,
 ): boolean {
   const { deltaX, deltaY, ctrlKey, shiftKey } = event;
-  return paged && !ctrlKey && !shiftKey && Math.abs(deltaY) > Math.abs(deltaX);
+  return (paged || plugging) && !ctrlKey && !shiftKey && Math.abs(deltaY) > Math.abs(deltaX);
 }
 
 // What the hand on the wheel or trackpad is doing, told from its events alone.
