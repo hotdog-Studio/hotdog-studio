@@ -565,7 +565,7 @@ The tags:
 
 When the image has passed, the command gives it its release names, takes the untested one off and says which names it gave. If a name cannot be given or taken off, it fails and says which. A test that fails or is interrupted gives none, so the release names stay on the image of the last run that passed, and the new image keeps its untested name until the next `npm run image:release` moves that name, or until you remove it with `docker image rm`. With `TARGET_URL` the command gives no name either, because it tested a deployed site and no image. An image that has passed has no untested name left to be started by, so to test it again, run `npm run image:release` first.
 
-A release name that moves leaves the image it was on without that name. On a developer's machine, where every run gives the same one, that is an untagged image for each run that passed. This lists the site's own, and each is removed by its id with `docker image rm <id>`:
+A release name that moves leaves the image it was on without that name. On the engine that Jenkins builds on, each release moves `hotdog-studio:latest` to its own image and leaves the one before it with no name, and the engine's build cache holds a copy of `dist/` and of the photos for every build, which the engine's own garbage collection keeps within bounds. This project prunes nothing. On a developer's machine, where every run gives the same name, that is an untagged image for each run that passed. This lists the site's own, and each is removed by its id with `docker image rm <id>`:
 
 ```
 docker image ls --filter dangling=true --filter label=org.opencontainers.image.title=hotdog.studio

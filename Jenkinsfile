@@ -42,7 +42,9 @@
 // WHAT A RELEASE LEAVES: the tag v<version> in the repository; <registry>/<repository>:<version> and :latest
 // in the registry; on the engine hotdog-studio:latest, so that the next build finds its layers, and neither of
 // the registry's two names; and in Jenkins the results of the last thirty builds and the reports of the last
-// five. hotdog-studio:<version> stays on the engine only where there is no registry to have it, after a build
+// five. Each release moves hotdog-studio:latest to its own image, and the image that the name was on is left
+// on the engine with no name. The engine's build cache holds a copy of dist/ and of the photos for every
+// build, which the engine's own garbage collection keeps within bounds. This file prunes nothing. hotdog-studio:<version> stays on the engine only where there is no registry to have it, after a build
 // of main that is not the weekly one with HOTDOG_STUDIO_REGISTRY unset. Nothing is tagged in git then, so the
 // version does not advance and the next such build takes the name for its own image; and once a registry is
 // named, a build of that version removes the name.
