@@ -259,11 +259,15 @@ html[data-paged] .site-footer {
       view-timeline-inset: calc(var(--head) + var(--lead)) var(--slot-bar-size);
     }
 
+    /*
+     * Longhands, never `animation`: the build's minifier folds an `animation-timeline` that follows
+     * it into the shorthand, where no browser takes it.
+     */
     html[data-paged] .shelf-stage {
       transform-origin: 50% 0;
-      animation:
-        shelf-in linear both,
-        shelf-out linear both;
+      animation-name: shelf-in, shelf-out;
+      animation-timing-function: linear;
+      animation-fill-mode: both;
       animation-timeline: --shelf, --shelf;
       animation-range:
         entry 0% entry 100%,
@@ -272,7 +276,9 @@ html[data-paged] .site-footer {
 
     html[data-paged] [data-shelf-over] {
       transform-origin: 50% 0;
-      animation: shelf-out linear both;
+      animation-name: shelf-out;
+      animation-timing-function: linear;
+      animation-fill-mode: both;
       animation-timeline: --shelf;
       animation-range: exit 0% exit 100%;
     }

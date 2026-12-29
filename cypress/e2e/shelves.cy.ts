@@ -224,6 +224,19 @@ describe('The shelves of the home page', () => {
     });
   }
 
+  // Only Chromium is sure to have view timelines. The build's minifier can lose them.
+  it(
+    'have a stage faint until it has come up, and again once it has gone under the header',
+    { browser: { family: 'chromium' } },
+    () => {
+      open();
+      shelvesPage.stageOpacity(PHOTOS).should('be.lessThan', 1);
+      siteActions.jumpTo(SHELF_IDS[PHOTOS]);
+      restsAt(SHELF_IDS[PHOTOS]);
+      shelvesPage.stageOpacity(PRODUCTS).should('be.lessThan', 1);
+    },
+  );
+
   it('do not fade a stage that is still in view at the end of the page', () => {
     open();
     siteActions.jumpTo(SHELF_IDS[PHOTOS]);
