@@ -4,13 +4,22 @@ import * as chromeActions from '../actions/chrome';
 import * as notFoundActions from '../actions/not-found';
 import * as qualityActions from '../actions/quality';
 import * as siteActions from '../actions/site';
+import * as slotBarActions from '../actions/slot-bar';
 import * as visualActions from '../actions/visual';
 import * as deckPage from '../pages/deck';
 import * as lightboxPage from '../pages/lightbox';
+import * as listPage from '../pages/list-shelves';
 import * as qualityPage from '../pages/quality';
 import * as sitePage from '../pages/site';
 import * as visualPage from '../pages/visual';
 import { PAGES, pictureName, SCHEMES, SIZES, type PageName } from '../../scripts/visual/pictures';
+
+// A list's script says which shelf the page is at by lighting one of the rail's lights, also where
+// the window is too small to show the rail.
+function openList(path: string): void {
+  siteActions.visit(path);
+  listPage.litNames().should('have.length', 1);
+}
 
 // Each opens its page, and waits for the last thing that the page draws by script.
 const OPEN: Record<PageName, () => void> = {
@@ -21,12 +30,17 @@ const OPEN: Record<PageName, () => void> = {
     deckPage.deck('Built and shipped').should('have.attr', 'data-deck-live');
     deckPage.deck('Side projects').should('have.attr', 'data-deck-live');
   },
-  products: () => siteActions.visit('/products'),
+  products: () => openList('/products'),
   product: () => siteActions.visit('/products/fixture-app'),
-  'side-projects': () => siteActions.visit('/side-projects'),
+  'side-projects': () => openList('/side-projects'),
   'side-project': () => siteActions.visit('/side-projects/fixture-script'),
+  // Its foot, where the other side projects are cartridges.
+  'side-project-foot': () => {
+    siteActions.visit('/side-projects/fixture-script');
+    slotBarActions.scrollToEnd();
+  },
   'case-study': () => siteActions.visit('/side-projects/fixture-public'),
-  photos: () => siteActions.visit('/photos'),
+  photos: () => openList('/photos'),
   album: () => albumActions.visit('album-newer'),
   lightbox: () => {
     albumActions.visit('album-newer');
