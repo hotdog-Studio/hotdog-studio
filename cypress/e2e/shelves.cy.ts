@@ -45,6 +45,14 @@ function openHeld({
   shelvesActions.watchMoves({ makeNone });
 }
 
+// With the timers held: lets the page come to rest and any move be over, and a gesture that waited for
+// its end make another. A scroll heard after the time has passed would put that end off for good.
+function letTheMoveBeOver(): void {
+  shelvesActions.letThePageComeToRest();
+  clockActions.passTime(5000);
+  shelvesActions.letFramesPass();
+}
+
 // The one shelf that is current. A window too low for the rail has no light to read.
 function isCurrent(shelf: ShelfName): void {
   shelvesPage.currentShelves().should('deep.equal', [SHELF_IDS[shelf]]);
@@ -99,7 +107,7 @@ describe('The shelves of the home page', () => {
     shelvesActions.wheel(Array.from({ length: 6 }, (_, n) => [n * 25, 100] as const));
     shelvesPage.movesAsked().should('equal', 1);
     restsAt(SHELF_IDS[PRODUCTS]);
-    clockActions.passTime(5000);
+    letTheMoveBeOver();
     shelvesPage.movesAsked().should('equal', 1);
   });
 
@@ -482,6 +490,7 @@ describe('The shelves of the home page', () => {
       openHeld({ withoutScrollEnd: true });
       withOneWaiting();
       restsAt(SHELF_IDS[PRODUCTS]);
+      shelvesActions.letThePageComeToRest();
       clockActions.passTime(150);
       shelvesPage.movesAsked().should('equal', 2);
       restsAt(SHELF_IDS[SIDE]);
@@ -513,7 +522,7 @@ describe('The shelves of the home page', () => {
       withOneWaiting();
       shelvesActions.pressLight(PHOTOS);
       restsAt(SHELF_IDS[PHOTOS]);
-      clockActions.passTime(5000);
+      letTheMoveBeOver();
       shelvesPage.movesAsked().should('equal', 2);
     });
 
@@ -522,7 +531,7 @@ describe('The shelves of the home page', () => {
       withOneWaiting();
       siteActions.focus(shelvesPage.shelfLink(PHOTOS, 'All photos'));
       restsAt(SHELF_IDS[PHOTOS]);
-      clockActions.passTime(5000);
+      letTheMoveBeOver();
       shelvesPage.movesAsked().should('equal', 2);
     });
 
@@ -531,7 +540,7 @@ describe('The shelves of the home page', () => {
       withOneWaiting();
       siteActions.resizeTo(1280, 450);
       shelvesPage.root().should('not.have.attr', 'data-paged');
-      clockActions.passTime(5000);
+      letTheMoveBeOver();
       shelvesPage.movesAsked().should('equal', 1);
     });
 
@@ -549,7 +558,7 @@ describe('The shelves of the home page', () => {
       openHeld();
       shelvesActions.pressLight(PRODUCTS);
       restsAt(SHELF_IDS[PRODUCTS]);
-      clockActions.passTime(5000);
+      letTheMoveBeOver();
       siteActions.focus(shelvesPage.shelfLink(PRODUCTS, 'All products'));
       shelvesActions.focusOneAndAsThePageMovesAnother(
         shelvesPage.shelfLink(SIDE, 'All side projects'),

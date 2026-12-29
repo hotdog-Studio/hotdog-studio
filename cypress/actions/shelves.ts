@@ -122,6 +122,39 @@ export function letFramesPass(): void {
   );
 }
 
+// Frames in a row with nothing said of a scroll, after which the page is taken to be still.
+const STILL_FRAMES = 10;
+
+/**
+ * Lets the page come to rest: until it has said nothing of a scroll, and kept its place, for some
+ * frames in a row. A page within a pixel of its stop may still have a frame to go, and on a slow
+ * machine that frame is a long time coming.
+ */
+export function letThePageComeToRest(): void {
+  cy.window().then(
+    (page) =>
+      new Cypress.Promise<void>((resolve) => {
+        let still = 0;
+        let last = page.scrollY;
+        const stir = (): void => {
+          still = 0;
+        };
+        const next = (): void => {
+          still = page.scrollY === last ? still + 1 : 0;
+          last = page.scrollY;
+          if (still < STILL_FRAMES) {
+            page.requestAnimationFrame(next);
+            return;
+          }
+          page.removeEventListener('scroll', stir);
+          resolve();
+        };
+        page.addEventListener('scroll', stir, { passive: true });
+        page.requestAnimationFrame(next);
+      }),
+  );
+}
+
 /**
  * Two things given the focus one after the other with two frames between, as two key presses would:
  * the page has begun to move for the first when the second takes the focus.
