@@ -162,8 +162,8 @@ describe('Titles', () => {
   }
 
   // No name of the fixtures or of the site's own content is as long as this, and it has no place to
-  // break at.
-  const LONG = 'Supercalifragilisticexpialidocious';
+  // break at. Twice over, because once is a pixel short of a lead's line at 320.
+  const LONG = 'Supercalifragilisticexpialidocious'.repeat(2);
 
   for (const [path] of PAGES) {
     it(`keeps every title of ${path} in the window and in its box at 320`, () => {
