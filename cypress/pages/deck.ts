@@ -352,12 +352,10 @@ export function status(name: DeckName): Cypress.Chainable<string> {
 
 /** The middle of the front card, across the page. */
 export function frontCentre(name: DeckName): Cypress.Chainable<number> {
-  return deck(name)
-    .findOne('[data-deck-card][data-pos="0"]')
-    .then(($card) => {
-      const { x, width } = read.box($card);
-      return x + width / 2;
-    });
+  return read.reading(deck(name).findOne<HTMLElement>('[data-deck-card][data-pos="0"]'), (card) => {
+    const { x, width } = read.box(Cypress.$(card));
+    return x + width / 2;
+  });
 }
 
 /** True if the click watched last was left to the browser. */

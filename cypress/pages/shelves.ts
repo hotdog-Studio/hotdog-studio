@@ -1,6 +1,6 @@
 // A page of shelves: where it rests, which shelf it is on, what its rail says and how large its
 // stages are drawn.
-import { settled } from '../support/settled';
+import { waitForRest } from '../support/settled';
 import type { Noted } from '../support/shelf-notes';
 import * as read from './read';
 import * as sitePage from './site';
@@ -189,7 +189,7 @@ export function shareWithItsGap(name: ShelfName): Cypress.Chainable<number> {
 export function roomRoundTheCards(
   name: ShelfName,
 ): Cypress.Chainable<{ underTheLine: number; aboveTheNext: number; cutBelow: boolean }> {
-  cy.window().then((page) => settled(page));
+  waitForRest();
   return cy.getOne<HTMLElement>(`#${SHELF_IDS[name]}`).then(($shelf) => {
     const holder = $shelf[0];
     const line = holder?.querySelector('.shelf-line')?.getBoundingClientRect();

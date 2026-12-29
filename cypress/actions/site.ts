@@ -1,6 +1,7 @@
 // What a visitor does on any page of the site.
 import * as sitePage from '../pages/site';
 import { realWheel } from '../support/real-input';
+import { waitForRest } from '../support/settled';
 
 export function visit(path: string): void {
   cy.visit(path);
@@ -106,4 +107,9 @@ export function jumpTo(id: string): void {
 
 export function scrollToEnd(): void {
   cy.scrollTo('bottom', { ensureScrollable: false });
+}
+
+/** Waits until nothing on the page moves, nor the page itself. */
+export function letThePageComeToRest(): void {
+  waitForRest();
 }

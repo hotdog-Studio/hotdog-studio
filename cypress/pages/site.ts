@@ -1,5 +1,5 @@
 // What every page of the site has.
-import { settled } from '../support/settled';
+import { waitForRest } from '../support/settled';
 import * as read from './read';
 
 export function title(): Cypress.Chainable<string> {
@@ -241,18 +241,16 @@ export type UnderHeader = { name: string; top: number; headerFoot: number };
 // How far down the window an element's top is, and how far down the header reaches, once the page
 // has come to rest.
 function underHeader(find: (page: Document) => Element | null): Cypress.Chainable<UnderHeader> {
-  return cy.window().then((page) =>
-    settled(page).then(() => {
-      const found = find(page.document);
-      const header = page.document.querySelector('header.site-header');
-      if (!found || !header) throw new Error('There is nothing to measure');
-      return {
-        name: `${found.tagName} ${read.collapse(found.textContent ?? '')}`,
-        top: found.getBoundingClientRect().top,
-        headerFoot: header.getBoundingClientRect().bottom,
-      };
-    }),
-  );
+  waitForRest();
+  return read.reading(header(), (siteHeader) => {
+    const found = find(siteHeader.ownerDocument);
+    if (!found) throw new Error('There is nothing to measure');
+    return {
+      name: `${found.tagName} ${read.collapse(found.textContent ?? '')}`,
+      top: found.getBoundingClientRect().top,
+      headerFoot: siteHeader.getBoundingClientRect().bottom,
+    };
+  });
 }
 
 /** Where what has the focus came to rest, beside the foot of the header. */

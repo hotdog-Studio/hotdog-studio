@@ -3,6 +3,7 @@
 import * as flightPage from '../pages/flight';
 import * as shelvesPage from '../pages/shelves';
 import { holdPlays, type Recording } from '../support/plays';
+import { TIME_TO_SCROLL, waitForRest } from '../support/settled';
 
 /** From the next page load on, every animation a script starts waits for the test. */
 export function holdTheFlights(): void {
@@ -136,28 +137,23 @@ export function activateLight(shelf: string): void {
  * for the page to be still.
  */
 export function followCardWhileScrolling(href: string): void {
-  flightPage.cardLink(href).then(($link) => {
+  flightPage.cardLink(href).then(TIME_TO_SCROLL, ($link) => {
     const link = $link[0];
     const page = link?.ownerDocument.defaultView;
     if (!link || !page) throw new Error(`There is no card for ${href}`);
     return new Cypress.Promise<void>((resolve) => {
       const from = page.scrollY;
-      let last = from;
-      let still = 0;
-      let followed = false;
       const look = (): void => {
-        const here = page.scrollY;
-        if (!followed && here !== from) {
-          followed = true;
-          link.click();
+        if (page.scrollY === from) {
+          page.requestAnimationFrame(look);
+          return;
         }
-        still = followed && here === last ? still + 1 : 0;
-        last = here;
-        if (still >= 30) resolve();
-        else page.requestAnimationFrame(look);
+        link.click();
+        resolve();
       };
       page.scrollTo({ top: page.document.documentElement.scrollHeight, behavior: 'smooth' });
       page.requestAnimationFrame(look);
     });
   });
+  waitForRest();
 }

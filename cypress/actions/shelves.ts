@@ -2,6 +2,7 @@
 import * as shelvesPage from '../pages/shelves';
 import type { ShelfName } from '../pages/shelves';
 import { pressToEnd, realClick, realHover, realPointerAway } from '../support/real-input';
+import { TIME_TO_SCROLL } from '../support/settled';
 import { noteShelfChanges, type Noted } from '../support/shelf-notes';
 
 /**
@@ -45,6 +46,7 @@ export function notch(way: 1 | -1, time: number): void {
 /** A notch, waiting until the browser says that the scroll it caused has ended. */
 export function notchAndHearItEnd(way: 1 | -1, time: number): void {
   cy.window().then(
+    TIME_TO_SCROLL,
     (page) =>
       new Cypress.Promise<void>((resolve) => {
         page.addEventListener('scrollend', () => resolve(), { once: true });
@@ -59,7 +61,7 @@ export function notchAndHearItEnd(way: 1 | -1, time: number): void {
  */
 export function keepTurningToTheEnd(): void {
   cy.window().then(
-    { timeout: 30_000 },
+    TIME_TO_SCROLL,
     (page) =>
       new Cypress.Promise<void>((resolve) => {
         let time = 0;

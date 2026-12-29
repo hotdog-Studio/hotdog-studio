@@ -110,26 +110,8 @@ export function announced(name: string): Cypress.Chainable<string[]> {
     .invoke('toArray') as unknown as Cypress.Chainable<string[]>;
 }
 
-function inPage(element: Element): Window {
-  const page = element.ownerDocument.defaultView;
-  if (!page) throw new Error('The element is in no window');
-  return page;
-}
-
-// A reading of one element that is taken again until it is what is asked for. It is wrapped, because
-// jQuery's map() drops a null and flattens a list.
-function reading<T>(
-  element: Cypress.Chainable<JQuery<HTMLElement>>,
-  take: (found: HTMLElement) => T,
-): Cypress.Chainable<T> {
-  return element
-    .invoke('map', (_index: number, found: HTMLElement) => ({ value: take(found) }))
-    .invoke('get', 0)
-    .its('value') as unknown as Cypress.Chainable<T>;
-}
-
 const ofPage = <T>(take: (page: Window, root: HTMLElement) => T): Cypress.Chainable<T> =>
-  reading(cy.getOne<HTMLElement>('html'), (root) => take(inPage(root), root));
+  read.reading(cy.getOne<HTMLElement>('html'), (root) => take(read.inPage(root), root));
 
 export function rest(): Cypress.Chainable<Rest> {
   return ofPage((page, root) => {
@@ -175,8 +157,8 @@ export function inChrome(): boolean {
 
 /** How large a shelf's stage is drawn now: 1 where it is its own size. */
 export function stageScale(name: string): Cypress.Chainable<number> {
-  return reading(shelf(name).findOne<HTMLElement>('.shelf-stage'), (stage) => {
-    const { scale } = inPage(stage).getComputedStyle(stage);
+  return read.reading(shelf(name).findOne<HTMLElement>('.shelf-stage'), (stage) => {
+    const { scale } = read.inPage(stage).getComputedStyle(stage);
     return scale === 'none' ? 1 : parseFloat(scale);
   });
 }
@@ -193,7 +175,7 @@ export function pointIn(
     const item = $shelf[0];
     const target = item?.querySelector(PARTS[part]);
     if (!item || !target) throw new Error(`The shelf has no ${part}`);
-    const page = inPage(item);
+    const page = read.inPage(item);
     const header = page.document.querySelector('header.site-header')?.getBoundingClientRect();
     const bar = page.document.querySelector('[data-slot-bar]')?.getBoundingClientRect();
     const box = target.getBoundingClientRect();
@@ -207,7 +189,7 @@ export function pointIn(
 
 /** Whether the text stands under the cartridge, as in one column, and not beside it. */
 export function stacked(name: string): Cypress.Chainable<boolean> {
-  return reading(shelf(name), (item) => {
+  return read.reading(shelf(name), (item) => {
     const boxOf = (selector: string): read.Box => {
       const found = item.querySelector<HTMLElement>(selector);
       if (!found) throw new Error(`The shelf has no ${selector}`);
@@ -224,7 +206,7 @@ export function rail(): Cypress.Chainable<JQuery<HTMLElement>> {
 
 /** How far to the right of the shelves the rail begins, in pixels: less than nothing lies over them. */
 export function railBesideTheShelves(): Cypress.Chainable<number> {
-  return reading(rail(), (lights) => {
+  return read.reading(rail(), (lights) => {
     const shelves = lights.ownerDocument.querySelector('[data-shelves]');
     if (!shelves) throw new Error('The page has no shelves');
     return lights.getBoundingClientRect().left - shelves.getBoundingClientRect().right;
@@ -250,19 +232,19 @@ export function focusedShelf(): Cypress.Chainable<string> {
 
 /** The line drawn round a shelf, and round its link, as computed: 'none' where there is none. */
 export function outlines(name: string): Cypress.Chainable<{ shelf: string; link: string }> {
-  return reading(shelf(name), (item) => {
+  return read.reading(shelf(name), (item) => {
     const link = item.querySelector('h2 a');
     if (!link) throw new Error('The shelf has no link');
     const styleOf = (element: Element): string =>
-      inPage(element).getComputedStyle(element).outlineStyle;
+      read.inPage(element).getComputedStyle(element).outlineStyle;
     return { shelf: styleOf(item), link: styleOf(link) };
   });
 }
 
 /** Whether a shelf is drawn whole between the lead and the bar. */
 export function wholeShelf(name: string): Cypress.Chainable<boolean> {
-  return reading(shelf(name), (item) => {
-    const page = inPage(item);
+  return read.reading(shelf(name), (item) => {
+    const page = read.inPage(item);
     const lead = parseFloat(page.getComputedStyle(page.document.documentElement).scrollPaddingTop);
     const bar = page.document.querySelector('[data-slot-bar]')?.getBoundingClientRect();
     const box = item.getBoundingClientRect();
@@ -272,7 +254,7 @@ export function wholeShelf(name: string): Cypress.Chainable<boolean> {
 
 /** The shape the picture on a shelf's cartridge is drawn in: its width over its height. */
 export function shape(name: string): Cypress.Chainable<number> {
-  return reading(shelf(name).findOne<HTMLElement>('img'), read.shape);
+  return read.reading(shelf(name).findOne<HTMLElement>('img'), read.shape);
 }
 
 export function cover(name: string): Cypress.Chainable<JQuery<HTMLElement>> {

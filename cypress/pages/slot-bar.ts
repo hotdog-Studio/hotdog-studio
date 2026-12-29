@@ -1,6 +1,6 @@
 // The bar at the bottom of every page: its slot, its light, and on an item's own page that item's
 // cartridge. And what of the page lies under the bar.
-import { settled } from '../support/settled';
+import { waitForRest } from '../support/settled';
 import * as deckPage from './deck';
 import type { DeckName } from './deck';
 import * as read from './read';
@@ -182,17 +182,14 @@ export function focusable(index: number): Cypress.Chainable<JQuery<HTMLElement>>
  * rest: 0 or less when it is clear of the bar.
  */
 export function focusedUnderBar(): Cypress.Chainable<{ name: string; below: number }> {
-  return bar().then(($bar) => {
-    const page = $bar[0]?.ownerDocument.defaultView;
-    if (!page) throw new Error('The bar is in no window');
-    return settled(page).then(() => {
-      const focused = page.document.activeElement;
-      if (!focused || focused === page.document.body) throw new Error('Nothing has the focus');
-      return {
-        name: `${focused.tagName} ${read.collapse(focused.textContent ?? '')}`,
-        below: focused.getBoundingClientRect().bottom - read.box($bar).y,
-      };
-    });
+  waitForRest();
+  return read.reading(bar(), (slotBar) => {
+    const { activeElement: focused, body } = slotBar.ownerDocument;
+    if (!focused || focused === body) throw new Error('Nothing has the focus');
+    return {
+      name: `${focused.tagName} ${read.collapse(focused.textContent ?? '')}`,
+      below: focused.getBoundingClientRect().bottom - slotBar.getBoundingClientRect().top,
+    };
   });
 }
 
@@ -201,14 +198,11 @@ export function focusedUnderBar(): Cypress.Chainable<{ name: string; below: numb
  * paper, and the camera data under the photo.
  */
 export function focusedPolaroidUnderBar(): Cypress.Chainable<number> {
-  return bar().then(($bar) => {
-    const page = $bar[0]?.ownerDocument.defaultView;
-    if (!page) throw new Error('The bar is in no window');
-    return settled(page).then(() => {
-      const paper = page.document.activeElement?.closest('.polaroid');
-      if (!paper) throw new Error('No polaroid has the focus');
-      return paper.getBoundingClientRect().bottom - read.box($bar).y;
-    });
+  waitForRest();
+  return read.reading(bar(), (slotBar) => {
+    const paper = slotBar.ownerDocument.activeElement?.closest('.polaroid');
+    if (!paper) throw new Error('No polaroid has the focus');
+    return paper.getBoundingClientRect().bottom - slotBar.getBoundingClientRect().top;
   });
 }
 
@@ -224,31 +218,28 @@ export function focusedCartridge(): Cypress.Chainable<{
   link: { underBar: number; underHeader: number };
   tallerThanRoom: boolean;
 }> {
-  return sitePage.header().then(($header) =>
-    bar().then(($bar) => {
-      const page = $bar[0]?.ownerDocument.defaultView;
-      if (!page) throw new Error('The bar is in no window');
-      return settled(page).then(() => {
-        const focused = page.document.activeElement;
-        const cartridge = focused?.closest('.cart');
-        if (!focused || !cartridge) throw new Error('No cartridge has the focus');
-        const { outlineStyle, outlineWidth, outlineOffset } = page.getComputedStyle(cartridge);
-        const reach = parseFloat(outlineWidth) + parseFloat(outlineOffset);
-        const header = read.box($header);
-        const top = header.y + header.height;
-        const foot = read.box($bar).y;
-        const box = cartridge.getBoundingClientRect();
-        const link = focused.getBoundingClientRect();
-        return {
-          ring: outlineStyle,
-          underBar: box.bottom + reach - foot,
-          underHeader: top - (box.top - reach),
-          link: { underBar: link.bottom - foot, underHeader: top - link.top },
-          tallerThanRoom: box.height > foot - top,
-        };
-      });
-    }),
-  );
+  waitForRest();
+  return read.reading(bar(), (slotBar) => {
+    const page = slotBar.ownerDocument;
+    const header = page.querySelector('header.site-header')?.getBoundingClientRect();
+    const focused = page.activeElement;
+    const cartridge = focused?.closest('.cart');
+    if (!focused || !cartridge) throw new Error('No cartridge has the focus');
+    if (!header) throw new Error('The page has no header');
+    const style = read.inPage(cartridge).getComputedStyle(cartridge);
+    const reach = parseFloat(style.outlineWidth) + parseFloat(style.outlineOffset);
+    const top = header.bottom;
+    const foot = slotBar.getBoundingClientRect().top;
+    const box = cartridge.getBoundingClientRect();
+    const link = focused.getBoundingClientRect();
+    return {
+      ring: style.outlineStyle,
+      underBar: box.bottom + reach - foot,
+      underHeader: top - (box.top - reach),
+      link: { underBar: link.bottom - foot, underHeader: top - link.top },
+      tallerThanRoom: box.height > foot - top,
+    };
+  });
 }
 
 /** The same of the footer, where the page is scrolled to now. */

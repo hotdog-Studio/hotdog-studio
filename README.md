@@ -462,6 +462,8 @@ The first runs one pass, and `--pass` can be given more than once. The second ru
 
 ESLint keeps them apart, and `tests/unit/cypress-layers.test.ts` proves that each layer rule can fail, by linting a deliberate breach of it. A spec may not read from the page itself either: a size or an attribute is a fact that a page yields, and lint reports `.invoke()` in a spec. Nor may a spec or an action pick from what a page yields (`.first()`, `.eq()` and the like): which element is meant is for the page to say. A test cannot set its own retries or switch test isolation off, and `.only`, `.skip` and `this.skip()` are reported. A failed test is never retried, and lint bans fixed waits and `force: true`.
 
+What `.should()` asserts is asked of the page again until it holds, for up to four seconds, where a page function is built from Cypress's queries and `.invoke()`, as `reading()` in `cypress/pages/read.ts` is: that is for a fact which the page is still on its way to. A fact read in a `.then()` is read once, for what is only true of one moment, such as an animation that a test holds half way, or of a page that has come to rest. For that, `cypress/support/settled.ts` waits until nothing moves and the page has stopped scrolling.
+
 To add a test:
 
 1. Ask a page for what you need, adding a function to `cypress/pages/` if none yields it.

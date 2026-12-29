@@ -3,6 +3,8 @@
 // and an inherited colour takes one for each element down: axe would read a value from half way there.
 // An animation that has ended and holds its last frame is not one that is running, and one that goes
 // with the scrolling, not with time, is where it is until the page is scrolled.
+//
+// A smooth scroll is no such change: for that there is atRest(), below.
 export function settled(page: Window): Promise<void> {
   return new Promise((resolve) => {
     const wait = (): void => {
@@ -16,4 +18,28 @@ export function settled(page: Window): Promise<void> {
     };
     wait();
   });
+}
+
+// How many frames in a row a page at rest has stayed where it is: a scroll that has been asked for,
+// or that a script asks for once a card has turned, begins a frame or two later.
+const STILL_FRAMES = 10;
+
+/** Waits until the page has settled and has stopped scrolling, whoever set it going. */
+export async function atRest(page: Window): Promise<void> {
+  let at = page.scrollY;
+  let still = 0;
+  while (still < STILL_FRAMES) {
+    // A frame at the least.
+    await settled(page);
+    still = page.scrollY === at ? still + 1 : 0;
+    at = page.scrollY;
+  }
+}
+
+/** For a step that waits for a scroll to end: Cypress's own four seconds are few on a busy computer. */
+export const TIME_TO_SCROLL = { timeout: 30_000 };
+
+/** atRest() as a step of a test. What is read after it can be asked for again by `.should()`. */
+export function waitForRest(): void {
+  cy.window({ log: false }).then(TIME_TO_SCROLL, (page) => atRest(page));
 }

@@ -1,10 +1,8 @@
 // A real key press, a real mouse and a turn of its wheel, for what a simulated event cannot do: Esc
 // closing a dialog, a click moving focus, a pointer being over something, and a page scrolling. The
 // DevTools protocol sends each to the browser itself.
-
-function devtools(command: string, params: Record<string, unknown>): void {
-  cy.then(() => Cypress.automation('remote:debugger:protocol', { command, params }));
-}
+import { devtools } from './devtools';
+import { TIME_TO_SCROLL } from './settled';
 
 // Chrome does what a key does only when it is sent with its code, through the DevTools protocol.
 function pressWithItsCode(key: string, code: number): void {
@@ -96,7 +94,7 @@ export function realWheel(deltaY: number): void {
       deltaX: 0,
       deltaY,
     });
-    cy.wrap(ended, { log: false });
+    cy.wrap(ended, { log: false, ...TIME_TO_SCROLL });
   });
 }
 

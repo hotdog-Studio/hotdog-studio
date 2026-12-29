@@ -55,3 +55,24 @@ export function attributes(
     .invoke('map', (_index: number, element: HTMLElement) => element.getAttribute(name) ?? '')
     .invoke('toArray') as Cypress.Chainable<string[]>;
 }
+
+/** The window that an element is in. */
+export function inPage(element: Element): Window {
+  const page = element.ownerDocument.defaultView;
+  if (!page) throw new Error('The element is in no window');
+  return page;
+}
+
+/**
+ * Whatever `take` says of one element, taken again for as long as an assertion asks. It is wrapped,
+ * because jQuery's map() drops a null and flattens a list.
+ */
+export function reading<T>(
+  element: Cypress.Chainable<JQuery<HTMLElement>>,
+  take: (found: HTMLElement) => T,
+): Cypress.Chainable<T> {
+  return element
+    .invoke('map', (_index: number, found: HTMLElement) => ({ value: take(found) }))
+    .invoke('get', 0)
+    .its('value') as unknown as Cypress.Chainable<T>;
+}
