@@ -51,7 +51,7 @@ order: 2
 
 ## What it does
 
-AIM imports photos, videos and audio recordings from memory cards and cameras as soon as they are plugged in. It copies every new file to the destinations you choose, such as a NAS folder, Immich or any rclone remote, sorts them into dated folders and checks every copy. It remembers what each destination has, so a card plugged in again copies nothing twice. Every card is mounted read-only.
+Plug in a card and AIM copies every new file to the destinations you choose, such as a NAS folder, Immich or any rclone remote, and sorts them into dated folders. It checks every copy, and it remembers what each destination has, so a card plugged in again copies nothing twice. Every card is mounted read-only.
 
 It runs as a Docker image on Linux or a desktop app on Windows, and its web UI shows each import live.
 

@@ -51,7 +51,7 @@ order: 3
 
 ## What it does
 
-Open Macro Builder turns a spare keypad into layers of macros on Windows. You bind its keys to F13 to F24 and pick one key as Fn. Hold Fn to see an overlay of your layers, and tap a key to choose one. Let go, and each key runs the macro in its slot of that layer.
+You bind the keypad's keys to F13 to F24 and pick one of them as Fn. Hold Fn to see an overlay of your layers, and tap a key to choose one. Let go, and each key runs the macro in its slot of that layer.
 
 You draw the pad, arrange the layers and drop commands onto keys in a configurator that runs as a desktop app, or in Chrome or Edge. The macropad itself runs on AutoHotkey v2, or on the PowerShell already in Windows, from the same layout file.
 

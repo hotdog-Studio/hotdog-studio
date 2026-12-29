@@ -57,14 +57,14 @@ The repository's first commit is from July 2024. Since May 2026 I have built it 
 The pipeline runs these suites:
 
 - Unit tests in Jest for the logic and the components, with sign-in and data mocked.
-- Database specs against a real PostgreSQL in a container, run as the app's own unprivileged role. They are the proof of the access rules: a matrix of reads and writes, and attempts at forging, repointing and escalation that must be refused.
+- Database specs against a real PostgreSQL in a container, run as the app's own unprivileged role. They test the access rules: a matrix of reads and writes, and attempts to get round the rules, which must be refused.
 - Integration tests in Jest against a real Redis and database, in containers.
 - Accessibility checks with axe in jsdom, where only a new violation fails.
 - Component tests in Cypress, in a real browser, for the editor and widgets.
-- End-to-end tests in Cypress against the built Docker image, with PostgreSQL, Redis, nginx and a mail catcher in containers. They log in through the real pages.
+- End-to-end tests in Cypress against the built Docker image, with PostgreSQL, Redis, nginx and a mail catcher in containers.
 
 Almost every end-to-end test carries a requirement id from a requirements document, and the specs go through page objects for most of what they do. A SonarQube quality gate follows, and anything but a pass fails the build.
 
 On 10 November 2026 the repository held 319 Jest test files, 42 database spec files, 79 Cypress component specs and the 62 end-to-end specs the pipeline runs.
 
-Not covered: the end-to-end tests run at one desktop window size, so a fault on a phone is caught by my using it, not by the build. The Cypress suites retry a failed test, up to three times for the rich text editor's. The end-to-end tests add nothing to the coverage figure, and the unit tests' 80% gate leaves out the database layer and the editor's interface. The pipeline takes about an hour.
+Not covered: the end-to-end tests run at one desktop window size, so a fault on a phone is found only by using one. The Cypress suites retry a failed test, up to three times for the rich text editor's. The end-to-end tests add nothing to the coverage figure, and the unit tests' 80% gate leaves out the database layer and the editor's interface. The pipeline takes about an hour.
