@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import ProductHeader from '../../../src/components/ProductHeader.astro';
-import { textOf } from '../../support/product-shots';
-import { renderHtml } from '../../support/render';
+import { renderHtml, textOf } from '../../support/render';
 
 // Not the fixtures' values, so a component that hard-codes them can't pass.
 const header = {

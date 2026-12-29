@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import ProductShots from '../../../src/components/ProductShots.astro';
-import { fakeShot, qualitiesIn, queryOf, textOf, widthsIn } from '../../support/product-shots';
-import { renderHtml } from '../../support/render';
+import { fakeShot, qualitiesIn, queryOf, widthsIn } from '../../support/product-shots';
+import { renderHtml, textOf } from '../../support/render';
 
 // A wide lead, then one picture narrower than every width on offer and one taller than it is wide.
 const screenshots = [

@@ -5,8 +5,8 @@ import Photos from '../../src/pages/photos/index.astro';
 import Products from '../../src/pages/products/index.astro';
 import SideProjects from '../../src/pages/side-projects/index.astro';
 import { makeAlbum, makePhoto } from '../support/photo-manifest';
-import { fakeShot, textOf } from '../support/product-shots';
-import { renderPage } from '../support/render';
+import { fakeShot } from '../support/product-shots';
+import { renderPage, textOf } from '../support/render';
 
 // The three lists' content, made up: it comes from the content collections and the photo pipeline,
 // which only a build runs. A test says what each list has in it.

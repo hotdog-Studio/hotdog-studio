@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import StackTags from '../../../src/components/StackTags.astro';
-import { textOf } from '../../support/product-shots';
-import { renderHtml } from '../../support/render';
+import { renderHtml, textOf } from '../../support/render';
 
 const stack = ['Hammer', 'Spring Boot'];
 

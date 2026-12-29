@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import CartMore from '../../../src/components/CartMore.astro';
-import { fakeShot, textOf, widthsIn } from '../../support/product-shots';
-import { renderHtml } from '../../support/render';
+import { fakeShot, qualitiesIn, widthsIn } from '../../support/product-shots';
+import { renderHtml, textOf } from '../../support/render';
 
 // Not the fixtures' values, so a component that hard-codes them can't pass.
 const entry = (name: string, slug: string, extra: object = {}) => ({
@@ -62,7 +62,7 @@ describe('CartMore', () => {
     ]);
   });
 
-  // The cartridge as the home page draws it, its A side alone: the summaries are gone.
+  // The cartridge as the home page draws it, its A side alone.
   it('gives each the front of its cartridge, with its one link, its facts and its emblem', async () => {
     const doc = await render({ own: '/products/tide' });
     const [first] = items(doc);
@@ -94,6 +94,16 @@ describe('CartMore', () => {
     expect(sources).not.toHaveLength(0);
     expect(sources.every((source) => source.getAttribute('sizes') === '15rem')).toBe(true);
     expect(widthsIn(sources[0]?.getAttribute('srcset'))).toEqual(['480w', '960w']);
+  });
+
+  // As a screenshot is, or its small print would come out soft.
+  it('asks for every picture at the quality of a screenshot', async () => {
+    const doc = await render();
+    const qualities = [...doc.querySelectorAll('source')].flatMap((source) =>
+      qualitiesIn(source.getAttribute('srcset')),
+    );
+    expect(qualities).toHaveLength(8);
+    expect([...new Set(qualities)]).toEqual(['80']);
   });
 
   it.each([

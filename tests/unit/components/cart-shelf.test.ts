@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest';
 import type { ComponentProps } from 'astro/types';
 import CartShelf from '../../../src/components/CartShelf.astro';
 import { makeAlbum, makePhoto } from '../../support/photo-manifest';
-import { fakeShot, textOf } from '../../support/product-shots';
-import { renderHtml } from '../../support/render';
+import { fakeShot } from '../../support/product-shots';
+import { renderHtml, textOf } from '../../support/render';
 
 // Not the fixtures' values, so a component that hard-codes them can't pass.
 const shelf = {
@@ -185,6 +185,14 @@ describe('CartShelf', () => {
     const doc = await render();
     expect(doc.querySelectorAll('[style]')).toHaveLength(0);
   });
+
+  // The cartridge goes to the slot, and the shelf stays where it is.
+  it('is a card whose cartridge is what flies', async () => {
+    const doc = await render();
+    expect(doc.querySelector('li')?.hasAttribute('data-plug-card')).toBe(true);
+    expect(doc.querySelectorAll('[data-plug-flyer]')).toHaveLength(1);
+    expect(doc.querySelector('[data-plug-flyer]')?.classList.contains('cart')).toBe(true);
+  });
 });
 
 // Read by the type check of `npm run lint`: two pictures would stand in one cartridge.
@@ -209,13 +217,5 @@ describe('the type of CartShelf', () => {
     // @ts-expect-error -- a cartridge has one picture
     const both: Given = { ...entry, cover, photo };
     expect([covered, photographed, bare, both]).toHaveLength(4);
-  });
-
-  // The cartridge goes to the slot, and the shelf stays where it is.
-  it('is a card whose cartridge is what flies', async () => {
-    const doc = await render();
-    expect(doc.querySelector('li')?.hasAttribute('data-plug-card')).toBe(true);
-    expect(doc.querySelectorAll('[data-plug-flyer]')).toHaveLength(1);
-    expect(doc.querySelector('[data-plug-flyer]')?.classList.contains('cart')).toBe(true);
   });
 });

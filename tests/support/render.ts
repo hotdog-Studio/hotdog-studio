@@ -16,6 +16,10 @@ export async function renderHtml(
   return parseHTML(`<!doctype html><html><body>${html}</body></html>`).document;
 }
 
+/** An element's text as a reader sees it: runs of white space are one space, and the ends are trimmed. */
+export const textOf = (element: Element | null | undefined): string | undefined =>
+  element?.textContent.replace(/\s+/g, ' ').trim();
+
 /**
  * Renders a whole page, such as the layout, as the page at `path`, with `body` in its slot and
  * `slots` in its named ones. The request's origin is not the site's own, so a tag that echoes the

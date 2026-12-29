@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import ShelfList from '../../../src/components/ShelfList.astro';
-import { textOf } from '../../support/product-shots';
-import { renderHtml } from '../../support/render';
+import { renderHtml, textOf } from '../../support/render';
 
 const lights = [
   { id: 'row-spring', name: 'Spring tides' },

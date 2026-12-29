@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import SideProjectDetail from '../../../src/components/SideProjectDetail.astro';
-import { fakeShot, textOf } from '../../support/product-shots';
-import { renderHtml } from '../../support/render';
+import { fakeShot } from '../../support/product-shots';
+import { renderHtml, textOf } from '../../support/render';
 
 // Not the fixtures' values, so a component that hard-codes them can't pass.
 const REPO = 'https://github.com/example/tide-tracker';
