@@ -479,7 +479,7 @@ A Cypress query yields every element that matches, so an assertion meant for one
 - One test waits for the browser to say that a scroll has ended (`scrollend`), and is pending in WebKit.
 - A page shown again from the back-forward cache is told so by a `pageshow` that the test sends: a page inside a frame, as the suite's pages are, is never cached that way. A real restore is tried by hand.
 - The card decks' swipes, and their arrow keys in all but one test, are made of synthetic events.
-- That makes 24 tests pending in `firefox` and 37 in `webkit`, out of four hundred and more in each pass. So nothing here tests Safari's keyboard behaviour, or what it does with focus on a real click. The runner holds those two numbers (`scripts/e2e/passes.ts`), so a test that dropped out of a browser would fail the run.
+- That makes 25 tests pending in `firefox` and 38 in `webkit`, out of four hundred and more in each pass. So nothing here tests Safari's keyboard behaviour, or what it does with focus on a real click. The runner holds those two numbers (`scripts/e2e/passes.ts`), so a test that dropped out of a browser would fail the run.
 - The checks that pages ship no JavaScript or inline styles read the HTML as served, because Cypress adds a script of its own to every page it loads. A block of JSON-LD is data, which no browser runs, so it is not counted as a script, and `servedPage.dataBlocks()` yields the text of each block.
 - Chrome runs with its scrollbars hidden (`--hide-scrollbars`), and Firefox is told to draw overlay scrollbars (`ui.useOverlayScrollbars`), both in `cypress.config.ts`, so a page is as wide as its viewport, as it was in Playwright's Chromium. Every sideways-scroll test asserts that first.
 
