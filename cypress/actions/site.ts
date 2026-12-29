@@ -1,10 +1,11 @@
 // What a visitor does on any page of the site.
 import * as sitePage from '../pages/site';
+import { jumpOnceStyled } from '../support/first-jump';
 import { realWheel } from '../support/real-input';
 import { waitForRest } from '../support/settled';
 
 export function visit(path: string): void {
-  cy.visit(path);
+  cy.visit(path, { onBeforeLoad: jumpOnceStyled });
 }
 
 // Tells the guard that one response with this status is coming from this path. The test fails if it
