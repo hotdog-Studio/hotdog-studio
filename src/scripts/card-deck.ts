@@ -1,15 +1,14 @@
 /*
- * The home page's card decks. CardDeck.astro's list is turned by a click on a card behind, the focus,
- * the arrow keys and a swipe. By itself a deck turns once, when the page first comes to its shelf
- * (the `shelfchange` of scripts/shelves.ts). While one of its cartridges is on its way to the slot or
- * back from it (the `plug:start` and `plug:end` of scripts/plug-in.ts) nothing turns it. All a turn
- * does is give each card and its backdrop their
- * new data-pos, which styles/deck.css draws: the content policy blocks inline styles (see
- * lightbox.ts). The server sends each where it starts, so nothing moves when this runs. The decisions
- * are in lib/card-deck.ts, and this wires them to the page.
+ * The home page's card decks. CardDeck.astro's list is turned by a click on a card behind, a swipe and
+ * the focus, which the arrow keys move along the cards (scripts/shelves.ts). By itself a deck turns
+ * once, when the page first comes to its shelf (the `shelfchange` of that script). While one of its
+ * cartridges is on its way to the slot or back from it (the `plug:start` and `plug:end` of
+ * scripts/plug-in.ts) nothing turns it. All a turn does is give each card and its backdrop their new
+ * data-pos, which styles/deck.css draws: the content policy blocks inline styles (see lightbox.ts).
+ * The server sends each where it starts, so nothing moves when this runs. The decisions are in
+ * lib/card-deck.ts, and this wires them to the page.
  */
 import {
-  arrowTurn,
   cardJumps,
   deckPosition,
   makesItsTurn,
@@ -152,15 +151,6 @@ function enhance(deck: HTMLElement): void {
     const name = links[front]?.textContent?.trim();
     status.textContent = `Card ${front + 1} of ${cards.length}: ${name}`;
   };
-
-  // On a card's link the arrows move the focus, round both ends, and the deck follows it.
-  list.addEventListener('keydown', (event) => {
-    const at = links.indexOf(event.target as HTMLAnchorElement);
-    const by = arrowTurn(event);
-    if (at < 0 || by === 0) return;
-    event.preventDefault();
-    if (!plugging) links[turnedFront(at, by, cards.length)]?.focus();
-  });
 
   cards.forEach((card, index) => {
     // A card's link covers it. A click made with a pointer on a card behind brings the card to the

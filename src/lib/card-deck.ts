@@ -103,8 +103,8 @@ export type KeyPress = {
 };
 
 /**
- * Which way a key moves the focus from a card's link: 1 (next) for the right arrow, -1 for the left,
- * 0 for any other key and for an arrow with a modifier held, which is the browser's own.
+ * Which way a key goes along the cards: 1 (next) for the right arrow, -1 for the left, 0 for any
+ * other key and for an arrow with a modifier held, which is the browser's own.
  */
 export function arrowTurn({ key, ctrlKey, altKey, metaKey, shiftKey }: KeyPress): -1 | 0 | 1 {
   if (ctrlKey || altKey || metaKey || shiftKey) return 0;

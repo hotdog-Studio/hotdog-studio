@@ -391,6 +391,9 @@ export function pager() {
   let led: { index: number; to: number; arrived: boolean } | undefined;
   let left: unknown; // what had the focus when the window lost it
   const heading = (here: number): number => target ?? here;
+  // Where a key finds the page: where the move under way is bound, unless a key has scrolled the page
+  // elsewhere since.
+  const keyed = (here: number): number => (taken ? here : heading(here));
   return {
     /** The way to move a stop now, or 0. */
     wheel(time: number, delta: number): Way | 0 {
@@ -512,19 +515,26 @@ export function pager() {
     },
     /**
      * Where a key finds the page, whose `shelves` are where they are with it at `here`, and on which
-     * of them: where the move under way is bound, so that quick presses add up, unless a key has
-     * scrolled the page elsewhere since.
+     * of them: where the move under way is bound, so that quick presses add up.
      */
     finds(
       shelves: readonly Span[],
       view: Span,
       { here, end }: { here: number; end: number },
     ): { here: number; current: number; whole: boolean } {
-      const there = taken ? here : heading(here);
+      const there = keyed(here);
       const on = led && Math.abs(there - led.to) <= HERE_PX ? led.index : undefined;
       const boxes = shelves.map((shelf) => scrolledOn(shelf, there - here));
       const { index, whole } = currentShelf(boxes, view, { here: there, end }, on);
       return { here: there, current: index, whole };
+    },
+    /**
+     * Whether any of a thing, where it is with the page at `here`, is in view where a key finds the
+     * page. A few pixels are none of it: the page may rest that far off its stop.
+     */
+    shows(thing: Span, view: Span, here: number): boolean {
+      const { top, bottom } = scrolledOn(thing, keyed(here) - here);
+      return Math.min(bottom, view.bottom) - Math.max(top, view.top) > HERE_PX;
     },
     /**
      * Forgets the gesture that is waiting: the visitor has turned to something else, with `key` where

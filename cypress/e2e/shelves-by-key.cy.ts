@@ -2,7 +2,9 @@
 // focus going along, and Enter opens the entry that the page is on. Tab is in shelves.cy.ts and
 // lists.cy.ts, and the arrows on a card of a deck are in deck.cy.ts.
 import * as clockActions from '../actions/clock';
+import * as deckActions from '../actions/deck';
 import * as flightActions from '../actions/flight';
+import * as homeActions from '../actions/home';
 import * as listActions from '../actions/list-shelves';
 import * as shelvesActions from '../actions/shelves';
 import * as siteActions from '../actions/site';
@@ -44,6 +46,12 @@ function openHome({ height = 800, path = '/' } = {}): void {
   shelvesActions.visit(path);
   deckPage.deck(BUILT).should('have.attr', 'data-deck-live');
   shelvesPage.currentShelves().should('have.length', 1);
+}
+
+// A move is over once a time has passed with the page at rest, and the test holds the time.
+function endTheMove(): void {
+  siteActions.letThePageComeToRest();
+  clockActions.passTime(5000);
 }
 
 function openList(path: (typeof LISTS)[number]['path']): void {
@@ -138,8 +146,7 @@ describe('The up and down arrows on a page of shelves', () => {
     }
     isOn(BUILT);
     shelvesPage.movesAsked().should('equal', 1);
-    siteActions.letThePageComeToRest();
-    clockActions.passTime(5000);
+    endTheMove();
     shelvesActions.tellKey('ArrowDown', { repeat: true });
     isOn(SIDE);
     shelvesPage.movesAsked().should('equal', 2);
@@ -217,6 +224,30 @@ describe('Enter on a page of shelves', () => {
     deckPage.keyWasLeftToTheBrowser().should('eq', true);
   });
 
+  // The ring is what the visitor sees, though not all of its shelf is in view.
+  it('is left to a link that has the focus and is in view, with the page on another entry', () => {
+    openList('/side-quests');
+    listActions.focusEntry('Fixture sanitized study');
+    listPage.currentEntry().should('eq', 'Fixture sanitized study');
+    shelvesActions.notch(-1, 1000);
+    listPage.currentEntry().should('eq', 'Fixture public study');
+    listPage.focusedShelf().should('eq', 'Fixture sanitized study');
+    shelvesActions.tellKey('Enter');
+    deckPage.keyWasLeftToTheBrowser().should('eq', true);
+  });
+
+  it('is left to such a link on a page not paged, where the focus leads the page to no entry', () => {
+    // Room for one entry and the title of the next.
+    siteActions.resizeTo(1280, 480);
+    listActions.visit('/side-quests');
+    shelvesPage.root().should('not.have.attr', 'data-paged');
+    siteActions.focusWhereItLies(listPage.entryLink('Fixture private study'), 330);
+    listPage.currentEntry().should('eq', 'Fixture sanitized study');
+    listPage.focusedShelf().should('eq', 'Fixture private study');
+    shelvesActions.tellKey('Enter');
+    deckPage.keyWasLeftToTheBrowser().should('eq', true);
+  });
+
   // A key held down on the page before goes on being pressed on this one.
   it('is left to the browser with a modifier, and while it is held down', () => {
     openList('/projects');
@@ -225,6 +256,20 @@ describe('Enter on a page of shelves', () => {
       deckPage.keyWasLeftToTheBrowser().should('eq', true);
     }
     sitePage.address().should('eq', '/projects');
+  });
+
+  it('pressed on the way to an entry, sends its cartridge from where the page comes to rest', () => {
+    clockActions.takeClock();
+    flightActions.holdTheFlights();
+    openList('/side-quests');
+    shelvesActions.notch(1, 1000);
+    shelvesActions.tellKey('Enter');
+    flightPage.marks().its('cards').should('deep.equal', ['/side-quests/fixture-sanitized']);
+    listPage.wholeShelf('Fixture sanitized study').should('eq', true);
+    // Which is where Back finds the page.
+    flightPage.position().then(({ scrollY }) => {
+      flightPage.historyState().should('deep.equal', { plugScroll: scrollY });
+    });
   });
 
   it('sends the cartridge in front of a deck to the slot, as a click does', () => {
@@ -262,5 +307,58 @@ describe('The left and right arrows on the home page', () => {
       shelvesActions.tellKey(key);
       polaroidsPage.link('home', position).should('have.focus');
     }
+  });
+
+  it('pass over the photos that a narrow window leaves out', () => {
+    siteActions.resizeTo(600, 800);
+    homeActions.visitWithSixLatestPhotos();
+    siteActions.focus(polaroidsPage.link('home', 1));
+    for (const [key, position] of [
+      ['ArrowLeft', 4],
+      ['ArrowRight', 1],
+    ] as const) {
+      shelvesActions.tellKey(key);
+      polaroidsPage.link('home', position).should('have.focus');
+    }
+  });
+
+  // The focus stays where it was as the page goes on without it.
+  for (const [what, take] of [
+    ['a card', () => shelvesActions.tellKey('ArrowDown')],
+    ['its light', () => flightActions.activateLight(SHELF_IDS[BUILT])],
+  ] as const) {
+    it(`go along the shelf that the page is on, and not one it has left, which ${what} led to`, () => {
+      openHome();
+      take();
+      shelvesPage.offStop(SHELF_IDS[BUILT]).should('be.closeTo', 0, 1);
+      endTheMove();
+      siteActions.scrollToEnd();
+      shelvesPage.currentShelves().should('deep.equal', [SHELF_IDS[PHOTOS]]);
+      shelvesActions.tellKey('ArrowRight');
+      polaroidsPage.link('home', 2).should('have.focus');
+      shelvesPage.currentShelves().should('deep.equal', [SHELF_IDS[PHOTOS]]);
+    });
+  }
+
+  it('are left to the browser on a link of a shelf that is no card', () => {
+    openHome();
+    siteActions.focus(shelvesPage.shelfLink(BUILT, 'All projects'));
+    shelvesPage.offStop(SHELF_IDS[BUILT]).should('be.closeTo', 0, 1);
+    shelvesActions.tellKey('ArrowRight');
+    deckPage.keyWasLeftToTheBrowser().should('eq', true);
+    deckPage.frontName(BUILT).should('eq', FRONT[BUILT]);
+  });
+
+  it('are left to the browser, to move about a page that a pinch has enlarged, unless a card has the focus', () => {
+    openHome();
+    shelvesActions.enlargeWithAPinch();
+    shelvesPage.root().should('not.have.attr', 'data-paged');
+    shelvesActions.tellKey('ArrowRight');
+    deckPage.keyWasLeftToTheBrowser().should('eq', true);
+    deckPage.frontName(BUILT).should('eq', FRONT[BUILT]);
+    deckActions.focusCard(BUILT, FRONT[BUILT]);
+    shelvesActions.tellKey('ArrowRight');
+    deckPage.keyWasLeftToTheBrowser().should('eq', false);
+    deckPage.link(BUILT, 'Fixture app').should('have.focus');
   });
 });

@@ -1133,6 +1133,41 @@ describe('where a key finds the page', () => {
   });
 });
 
+describe('what has the focus, when a key is pressed', () => {
+  const view = { top: 88, bottom: 752 };
+  const shows = (top: number, bottom: number) => pager().shows({ top, bottom }, view, 0);
+
+  it('is in view where any of it is, between the lead and the bar', () => {
+    expect(shows(100, 140)).toBe(true);
+    expect(shows(0, 100)).toBe(true);
+    expect(shows(740, 1000)).toBe(true);
+    expect(shows(0, 1000)).toBe(true);
+  });
+
+  it('is not above the lead or under the bar, nor by the few pixels that a page rests off its stop', () => {
+    expect(shows(-200, 60)).toBe(false);
+    expect(shows(-200, 92)).toBe(false);
+    expect(shows(748, 900)).toBe(false);
+    expect(shows(800, 900)).toBe(false);
+  });
+
+  it('is judged where the move under way is bound', () => {
+    const pages = pager();
+    pages.go(700, 0);
+    // Whole in view now, and gone once the page is there; and the other way round.
+    expect(pages.shows({ top: 100, bottom: 400 }, view, 0)).toBe(false);
+    expect(pages.shows({ top: 800, bottom: 1100 }, view, 0)).toBe(true);
+  });
+
+  it('is judged where it is, once a key has scrolled the page elsewhere since the move began', () => {
+    const pages = pager();
+    pages.go(700, 0);
+    pages.drop('End');
+    expect(pages.shows({ top: 100, bottom: 400 }, view, 0)).toBe(true);
+    expect(pages.shows({ top: 800, bottom: 1100 }, view, 0)).toBe(false);
+  });
+});
+
 describe('a move that the page never made', () => {
   const lost = () => {
     const pages = pager();

@@ -5,8 +5,9 @@
  * the up and down arrows, the keyboard's focus and the rail. Where a finger is the main pointer
  * (data-swiped) the browser moves the page and the stylesheet says where it rests, also where not all
  * of it fits; the script then only brings what takes the focus into view. On any page of shelves
- * Enter opens the card of the shelf the page is on. It writes attributes and scrolls the window, and
- * touches no `style`. The decisions are in lib/shelves.ts, and this wires them to the page.
+ * Enter opens the card of the shelf the page is on, and the left and right arrows go along the cards
+ * of a shelf that has several. It writes attributes and scrolls the window, and touches no `style`.
+ * The decisions are in lib/shelves.ts, and this wires them to the page.
  */
 import { arrowTurn, turnedFront } from '../lib/card-deck';
 import {
@@ -41,16 +42,22 @@ const CARD = '[data-plug-card]';
 const linkOf = (card: Element | undefined): HTMLAnchorElement | null | undefined =>
   card?.querySelector<HTMLAnchorElement>('a[href]');
 
-// The card that a shelf shows first: itself, the one in front of a deck, or the first of a row.
-const cardOf = (shelf: Element | undefined): Element | undefined => {
-  if (shelf?.matches(CARD)) return shelf;
+// The cards of a shelf, or the shelf itself where it is one. A narrow window leaves out some photos.
+const cardsOf = (shelf: Element | undefined): Element[] => {
+  if (shelf?.matches(CARD)) return [shelf];
   const cards = [...(shelf?.querySelectorAll(CARD) ?? [])];
+  return cards.filter((card) => card.getClientRects().length > 0);
+};
+
+// The card that a shelf shows first: the one in front of a deck, or the first of a row.
+const cardOf = (shelf: Element | undefined): Element | undefined => {
+  const cards = cardsOf(shelf);
   return cards.find((card) => card.matches('[data-pos="0"]')) ?? cards[0];
 };
 
 // Whether what has the focus is a link or a button, which takes a key itself. The page's body has the
 // focus while nothing else does, and a shelf has it once a light has led there: neither takes a key.
-const isControl = (element: Element | null): boolean =>
+const isControl = (element: Element | null): element is HTMLElement =>
   element instanceof HTMLElement && element.tabIndex >= 0;
 
 function enhance(holder: Element): void {
@@ -237,12 +244,16 @@ function enhance(holder: Element): void {
   window.visualViewport?.addEventListener('resize', () => {
     if (enlargedNow() !== enlarged) later(true);
   });
-  // The frame in which the page is to follow the focus (below).
+  // The frame in which the page is to follow the focus (below), while one is to come.
   let following = 0;
+  const unfollow = (): void => {
+    cancelAnimationFrame(following);
+    following = 0;
+  };
   // A page that is left, or comes back from the browser's cache, has no move under way or to make.
   const forget = (): void => {
     hold();
-    cancelAnimationFrame(following);
+    unfollow();
     pages.reset(document.activeElement);
   };
   addEventListener('pagehide', forget);
@@ -284,32 +295,44 @@ function enhance(holder: Element): void {
     later(false);
     linkOf(cardOf(shelves[shelf]))?.focus({ preventScroll: true, focusVisible: true });
     // The page is on its way there, so there is nothing left to follow the focus for.
-    cancelAnimationFrame(following);
+    unfollow();
   };
-  // The left and right arrows go along the cards of the shelf that has the focus, or that the page is
-  // on with nothing focused. On a card of a deck they are the deck's own (scripts/card-deck.ts).
-  const goAlong = (by: Way): boolean => {
+  // What has the focus and takes the other keys itself: a link or a button while any of it is in view,
+  // or of the card that it is the link of, which has the ring round it. What the page does not carry
+  // along, such as a link in the header, always is, and what has just taken the focus is about to be.
+  const keyHolder = (): HTMLElement | undefined => {
     const focused = document.activeElement;
-    const own = shelves.find((shelf) => shelf.contains(focused));
-    const shelf = own ?? (isControl(focused) ? undefined : shelves[found().current]);
-    const cards = [...(shelf?.querySelectorAll(CARD) ?? [])];
-    if (cards.length < 2) return false;
-    const card = cards.find((one) => one.contains(focused)) ?? cardOf(shelf);
-    const at = cards.findIndex((one) => one === card);
-    linkOf(cards[turnedFront(at, by, cards.length)])?.focus();
+    if (!isControl(focused)) return undefined;
+    const box = (focused.closest(CARD) ?? focused).getBoundingClientRect();
+    const seen = following !== 0 || !askedFor(focused) || pages.shows(box, measure().view, scrollY);
+    return seen ? focused : undefined;
+  };
+  // The left and right arrows go along the cards of a shelf, round both ends: from the one that has
+  // the focus, or with nothing focused from the one that the shelf the page is on shows first. A deck
+  // follows the focus (scripts/card-deck.ts). A page that a pinch has enlarged is moved about by them.
+  const goAlong = (by: Way): boolean => {
+    const own = keyHolder();
+    if (!own && enlarged) return false;
+    const from = own ? own.closest(CARD) : (cardOf(shelves[found().current]) ?? null);
+    const cards = cardsOf(shelves.find((shelf) => shelf.contains(from)));
+    const at = cards.findIndex((card) => card === from);
+    if (at < 0 || cards.length < 2) return false;
+    linkOf(cards[turnedFront(at, by, cards.length)])?.focus({ focusVisible: true });
     return true;
   };
-  // What Enter is to open: the card of the shelf the page is on, unless something else that has the
-  // focus takes the key. A link in a shelf that the page has left since does not: it is out of sight.
-  const toOpen = (): HTMLAnchorElement | null | undefined => {
-    const focused = document.activeElement;
-    const shelf = shelves[found().current];
-    const own = shelves.find((one) => one.contains(focused));
-    const left =
-      own !== undefined &&
-      own !== shelf &&
-      !pages.sees(own.getBoundingClientRect(), measure().view, scrollY);
-    return isControl(focused) && !left ? undefined : linkOf(cardOf(shelf));
+  // Enter opens the card of the shelf the page is on, unless what has the focus takes the key.
+  const openByKey = (event: KeyboardEvent): void => {
+    const own = keyHolder();
+    const { here, current } = found();
+    const link = own ?? linkOf(cardOf(shelves[current]));
+    // A page on its way is there at once: the cartridge then flies from where the page rests, and Back
+    // finds it there (scripts/plug-in.ts).
+    if (here !== scrollY && link?.closest(CARD) && !plugging()) {
+      window.scrollTo({ top: here, behavior: 'instant' });
+    }
+    if (own || !link) return;
+    event.preventDefault();
+    link.click();
   };
 
   addEventListener('keydown', (event) => {
@@ -326,11 +349,8 @@ function enhance(holder: Element): void {
     pages.drop(event.key);
     if (event.defaultPrevented) return;
     const by = arrowTurn(event);
-    if (by !== 0 && !held && goAlong(by)) event.preventDefault();
-    const link = asksToOpen(event) ? toOpen() : undefined;
-    if (!link) return;
-    event.preventDefault();
-    link.click();
+    if (by !== 0 && (held || goAlong(by))) event.preventDefault();
+    if (asksToOpen(event)) openByKey(event);
   });
   // The browser may scroll for a press too.
   addEventListener('pointerdown', () => pages.drop());
@@ -404,6 +424,7 @@ function enhance(holder: Element): void {
 
   const followIn = (frames: number, target: Element, goesOn: number | undefined): void => {
     following = requestAnimationFrame(() => {
+      following = 0;
       if (frames > 1) followIn(frames - 1, target, goesOn);
       else follow(target, goesOn);
     });
@@ -420,7 +441,7 @@ function enhance(holder: Element): void {
     if (pages.back(target)) return;
     if (!(target instanceof Element) || !target.matches(':focus-visible')) return;
     pages.drop();
-    cancelAnimationFrame(following);
+    unfollow();
     followIn(pages.followsIn(), target, pages.goesOn());
   });
 
@@ -457,7 +478,7 @@ function enhance(holder: Element): void {
       target.tabIndex = -1;
       target.focus({ preventScroll: true });
       // The page is on its way there, so there is nothing left to follow the focus for.
-      cancelAnimationFrame(following);
+      unfollow();
     });
   });
 
