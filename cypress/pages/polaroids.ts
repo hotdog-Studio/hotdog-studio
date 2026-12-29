@@ -70,6 +70,19 @@ export function marginHeights(where: Where): Cypress.Chainable<number[]> {
     .invoke('toArray') as Cypress.Chainable<number[]>;
 }
 
+/**
+ * How much of a polaroid's margin the line with the camera's name leaves free beside itself, in the
+ * box as laid out.
+ */
+export function spareBesideCameraName(position: number): Cypress.Chainable<number> {
+  return polaroid('album', position).then(($paper) => {
+    const paper = $paper[0];
+    const name = paper?.querySelector<HTMLElement>('.polaroid-camera');
+    if (!paper || !name) throw new Error(`Polaroid ${position} names no camera`);
+    return margin(paper).clientWidth - name.offsetWidth;
+  });
+}
+
 /** The colour behind each line of camera data: that of the nearest element round it that has one. */
 export function behindData(where: Where): Cypress.Chainable<string[]> {
   return list(where).then(($list) => {

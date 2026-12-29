@@ -51,6 +51,13 @@ describe('Album', () => {
     });
   });
 
+  // The lines lie askew, so a box as wide as its margin would reach over the line above it, and the
+  // accessibility gate cannot judge the contrast of words that another box lies over.
+  it('gives each line of camera data a box no wider than its words', () => {
+    albumActions.visit('album-newer');
+    polaroidsPage.spareBesideCameraName(1).should('be.greaterThan', 100);
+  });
+
   it('writes the camera data on paper', () => {
     albumActions.visit('album-newer');
     polaroidsPage.behindData('album').should((colours) => {

@@ -29,6 +29,14 @@ describe('Lightbox', () => {
       .should('have.text', 'FixtureCam X1 · Fixture 35mm F1.8 · 35 mm · f/1.8 · 1/250 s · ISO 100');
   });
 
+  // A checker of contrast looks through a ground that is not solid, to whatever picture of the page
+  // lies behind, and then cannot judge the viewer's words.
+  it('lays the open viewer on a ground that lets nothing of the page through', () => {
+    albumActions.visit('album-newer');
+    albumActions.openPhoto(1);
+    lightboxPage.dialog().should('have.css', 'background-color', 'rgb(10, 10, 10)');
+  });
+
   it('sets no inline styles while it is open', () => {
     albumActions.visit('album-newer');
     albumActions.openPhoto(1);

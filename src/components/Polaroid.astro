@@ -97,10 +97,13 @@ const viewer = lightbox && {
 
   /*
    * Every polaroid has the margin, also one with nothing to say. It takes the width of the photo and
-   * never gives its own to the polaroid, so that its words wrap inside the paper.
+   * never gives its own to the polaroid, so that its words wrap inside the paper. Each line's box is
+   * as wide as its words and no wider: the lines lie askew, so wider boxes would reach over one
+   * another, and a checker of contrast cannot judge words that another box lies over.
    */
   .polaroid-data {
     display: grid;
+    justify-items: start;
     align-content: start;
     gap: 0.125rem;
     contain: inline-size;

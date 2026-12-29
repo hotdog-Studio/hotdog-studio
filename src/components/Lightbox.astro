@@ -41,8 +41,8 @@ const { count } = Astro.props;
 <style>
   /*
    * The dark ground is near-black in both themes (spec §7), so every colour in here is fixed rather
-   * than a theme token. It is lightest over a white page, at about #191919, where #ededed text
-   * reaches about 15:1, the #a8a8a8 EXIF line 7.4:1, and button text on #262626 about 12.9:1.
+   * than a theme token. On it #ededed text reaches about 17:1, the #a8a8a8 EXIF line 8.3:1, and
+   * button text on #262626 about 12.9:1.
    * There are no transitions or animations at all (spec §4.6).
    */
   .lightbox {
@@ -54,8 +54,9 @@ const { count } = Astro.props;
     border: 0;
     padding: var(--gutter);
     /* The ground is the dialog's own, which fills the window: a checker of contrast reads an
-       element's background, and a backdrop is not an element. */
-    background: rgb(10 10 10 / 0.94);
+       element's background, and a backdrop is not an element. It is solid, or the checker would look
+       through it to whatever picture of the page lies behind, and could not judge the words. */
+    background: rgb(10 10 10);
     color: #ededed;
     color-scheme: dark;
     /* The top layer puts an open dialog over everything, the bar at the foot of the page too. A
