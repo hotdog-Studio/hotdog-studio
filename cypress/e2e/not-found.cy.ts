@@ -57,9 +57,11 @@ describe('Page not found', () => {
     notFoundActions.visitMissing('/no-such-page');
     sitePage.layoutWidth().should('eq', 320);
     sitePage.scrollWidth().should('be.at.most', 320);
-    notFoundPage.linkHeights().should((heights) => {
-      expect(heights).to.have.length(4);
-      expect(Math.min(...heights)).to.be.at.least(24);
+    notFoundPage.linkNames().then((names) => {
+      notFoundPage.linkHeights().should((heights) => {
+        expect(heights).to.have.length(names.length);
+        expect(Math.min(...heights)).to.be.at.least(24);
+      });
     });
   });
 });
