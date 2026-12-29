@@ -4,7 +4,7 @@ import { scripted } from '../pages/plug-in';
 import * as productPage from '../pages/product';
 import * as sitePage from '../pages/site';
 import * as slotBarPage from '../pages/slot-bar';
-import * as click from '../support/click-default';
+import * as click from '../support/default-action';
 import { watchForDeparture } from '../support/departure';
 import { holdAtStart, wayIn } from './slot-bar';
 

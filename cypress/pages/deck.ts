@@ -1,6 +1,9 @@
 // A card deck of the home page: its cards, where each sits and how it lies, which face a cartridge
 // shows, what stands behind them and what it says.
-import { nextClickWasLeftToTheBrowser, nextKeyWasLeftToTheBrowser } from '../support/click-default';
+import {
+  nextClickWasLeftToTheBrowser,
+  nextKeyWasLeftToTheBrowser,
+} from '../support/default-action';
 import { settled } from '../support/settled';
 import * as read from './read';
 import * as sitePage from './site';

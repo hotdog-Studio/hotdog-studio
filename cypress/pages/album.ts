@@ -1,5 +1,5 @@
 // An album page: the title, the month and count, and the grid of thumbnails.
-import { nextClickWasLeftToTheBrowser } from '../support/click-default';
+import { nextClickWasLeftToTheBrowser } from '../support/default-action';
 import { asked } from './deck';
 import * as read from './read';
 import * as servedPage from './served';

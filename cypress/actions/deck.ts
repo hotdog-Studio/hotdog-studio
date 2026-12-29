@@ -1,7 +1,7 @@
 // What a visitor does with a card deck of the home page.
 import * as deckPage from '../pages/deck';
 import type { DeckName } from '../pages/deck';
-import { watchNextClick, watchNextKey } from '../support/click-default';
+import { watchNextClick, watchNextKey } from '../support/default-action';
 
 /**
  * The home page as it would be sent with one card in its first deck. The others, their backdrops and

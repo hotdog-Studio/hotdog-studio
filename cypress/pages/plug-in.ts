@@ -1,6 +1,6 @@
 // What a page shows of its cartridge coming out of the slot, and of what it holds coming in once the
 // cartridge is in.
-import { nextClickWasLeftToTheBrowser } from '../support/click-default';
+import { nextClickWasLeftToTheBrowser } from '../support/default-action';
 import { departureBegan } from '../support/departure';
 import * as sitePage from './site';
 import * as slotBarPage from './slot-bar';

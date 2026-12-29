@@ -1,7 +1,7 @@
 // What a visitor does on an album page.
 import * as albumPage from '../pages/album';
 import * as polaroidsPage from '../pages/polaroids';
-import { watchNextClick } from '../support/click-default';
+import { watchNextClick } from '../support/default-action';
 import * as siteActions from './site';
 
 // The hash, where there is one, is a photo's id: the address of that photo on its own.
