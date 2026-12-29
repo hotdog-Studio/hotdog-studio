@@ -2,7 +2,9 @@
  * A page of shelves. It marks the shelf the page is on, lights that shelf's light in the rail and
  * says so with a `shelfchange` event on the document. Where all of it fits, and no pinch has
  * enlarged the page (data-paged on <html>), it also moves the page a shelf at a time for the wheel,
- * the keyboard's focus and the rail. It writes attributes and scrolls the window, and touches no
+ * the keyboard's focus and the rail. Where a finger is the main pointer (data-swiped) the browser
+ * moves the page and the stylesheet says where it rests, whatever fits; the script then only brings
+ * what takes the focus into view. It writes attributes and scrolls the window, and touches no
  * `style`. The decisions are in lib/shelves.ts, and this wires them to the page.
  */
 import {
