@@ -186,8 +186,9 @@ export type FrontSides = {
   facts: [number, number];
   /** How many strips of pins are drawn on it. */
   pins: [number, number];
-  /** Whether the B side's emblem, and its words, are seen mirrored, left to right. */
-  emblemMirrored: boolean;
+  /** Which way round its emblem is drawn on it: 1 as it is, -1 mirrored, left to right. */
+  emblemWay: [number, number];
+  /** Whether the B side's words are seen mirrored. */
   wordsMirrored: boolean;
   /** The background of the B side's description. */
   panel: string;
@@ -219,12 +220,9 @@ export function frontSides(name: DeckName): Cypress.Chainable<FrontSides> {
         const fromTheTop = (part: string) => (face: string) =>
           one(`${face} ${part}`).getBoundingClientRect().top -
           one(face).getBoundingClientRect().top;
-        // A turn past a quarter mirrors what is on a cartridge, and so does the scale of a box.
-        const mirrored = (part: string): boolean =>
-          Math.cos((turned(cartridge) * Math.PI) / 180) *
-            placed(one('.cart-b')).m11 *
-            placed(one(`.cart-b ${part}`)).m11 <
-          0;
+        // A turn past a quarter mirrors what is on a cartridge, and so does each box round it that is.
+        const facing = Math.cos((turned(cartridge) * Math.PI) / 180);
+        const roundTheWords = ['', ' .cart-label', ' .cart-body', ' .summary'];
         return {
           emblem: both((face) => {
             const emblem = one(`${face} .cart-emblem`).getBoundingClientRect();
@@ -239,8 +237,9 @@ export function frontSides(name: DeckName): Cypress.Chainable<FrontSides> {
                 pins.checkVisibility(),
               ).length,
           ),
-          emblemMirrored: mirrored('.cart-emblem'),
-          wordsMirrored: mirrored('.summary'),
+          emblemWay: both((face) => placed(one(`${face} .cart-emblem`)).m11),
+          wordsMirrored:
+            roundTheWords.reduce((way, box) => way * placed(one(`.cart-b${box}`)).m11, facing) < 0,
           panel: styleOf(one('.cart-b .cart-body')).backgroundColor,
           words: styleOf(one('.cart-b .summary')).color,
           pageWords: styleOf(page.document.body).color,

@@ -551,9 +551,9 @@ describe('Card decks', () => {
   it('show the front one from behind, with no pins and its emblem mirrored, and its words not', () => {
     open();
     for (const deck of [PRODUCTS, SIDE] as const) {
-      deckPage.frontSides(deck).should(({ pins, emblemMirrored, wordsMirrored }) => {
+      deckPage.frontSides(deck).should(({ pins, emblemWay, wordsMirrored }) => {
         expect(pins, 'strips of pins on the A side and the B side').to.deep.equal([1, 0]);
-        expect(emblemMirrored, 'the emblem is mirrored').to.equal(true);
+        expect(emblemWay, 'the emblem of each, -1 for mirrored').to.deep.equal([1, -1]);
         expect(wordsMirrored, 'the words are mirrored').to.equal(false);
       });
     }
