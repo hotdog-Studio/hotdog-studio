@@ -1,6 +1,6 @@
 // A page of shelves, which moves a shelf at a time: where it comes to rest, which shelf it is on, and
-// what the wheel is asking for. The script (src/scripts/shelves.ts) only wires these to the page. It
-// ships to the browser, so it imports nothing.
+// what the wheel or a key is asking for. The script (src/scripts/shelves.ts) only wires these to the
+// page. It ships to the browser, so it imports nothing.
 
 /**
  * What a `shelfchange` event on the document says: the shelf the page is on, and whether all of it is
@@ -98,6 +98,47 @@ export function stepFrom(
   return { to, shelf: next < 0 ? undefined : next };
 }
 
+type KeyPress = Record<'ctrlKey' | 'altKey' | 'metaKey' | 'shiftKey', boolean> & { key: string };
+
+const isModified = ({ ctrlKey, altKey, metaKey, shiftKey }: KeyPress): boolean =>
+  ctrlKey || altKey || metaKey || shiftKey;
+
+/**
+ * Which way a key steps through the shelves: 1 for the down arrow, -1 for the up arrow, and 0 for any
+ * other key and for an arrow with a modifier held, which is the browser's own.
+ */
+export function arrowStep(press: KeyPress): Way | 0 {
+  if (isModified(press)) return 0;
+  if (press.key === 'ArrowDown') return 1;
+  return press.key === 'ArrowUp' ? -1 : 0;
+}
+
+/**
+ * Whether a key asks for a link to be opened: Enter, with no modifier, which would have the browser
+ * open it elsewhere. One that `repeat`s may have been pressed on the page before.
+ */
+export function asksToOpen(press: KeyPress & { repeat: boolean }): boolean {
+  return press.key === 'Enter' && !press.repeat && !isModified(press);
+}
+
+/**
+ * What an arrow key asks for with the page at `here` and on the shelf `current`: the place to go `to`
+ * and the `shelf` that is the current one there. Each press goes on by one shelf, up as well as down,
+ * also where the page need not move for it. With not all of the current shelf in view (`whole`), and
+ * its stop that way, the press goes to that. Beyond the last shelf there is the end of the page, and
+ * above the first the top, and neither is a shelf's.
+ */
+export function keyStep(
+  layout: Layout,
+  { here, current, whole }: { here: number; current: number; whole: boolean },
+  way: Way,
+): { to: number; shelf: number | undefined } {
+  const ahead = !whole && (shelfStop(layout, current) - here) * way > HERE_PX;
+  const shelf = ahead ? current : current + way;
+  if (layout.shelves[shelf]) return { to: shelfStop(layout, shelf), shelf };
+  return { to: way > 0 ? layout.end : (pageStops(layout)[0] ?? 0), shelf: undefined };
+}
+
 /** What stands over the first shelf. Its margin is room the header takes up where the page rests with it. */
 type Over = { height: number; margin: number };
 
@@ -170,6 +211,12 @@ export function sharesStop(over: Place, bottom: number, room: number): boolean {
   return over.margin + bottom - over.top <= room + FITS_PX;
 }
 
+// Where a box is once the page has scrolled on by so much.
+const scrolledOn = ({ top, bottom }: Span, by: number): Span => ({
+  top: top - by,
+  bottom: bottom - by,
+});
+
 const shareInView = ({ top, bottom }: Span, view: Span): number =>
   Math.max(0, Math.min(bottom, view.bottom + BELOW_PX) - Math.max(top, view.top - ABOVE_PX)) /
   (bottom - top);
@@ -185,11 +232,11 @@ export function isWhole(shelf: Span, view: Span): boolean {
  * room. It is the one that shows more of the thing, and the top where both show as much.
  */
 export function restThatShows(
-  { top, bottom }: Span,
+  thing: Span,
   view: Span,
   { from, to }: { from: number; to: number },
 ): number {
-  const shown = (at: number): number => shareInView({ top: top - at, bottom: bottom - at }, view);
+  const shown = (at: number): number => shareInView(scrolledOn(thing, at), view);
   return shown(from) >= shown(to) ? from : to;
 }
 
@@ -460,9 +507,24 @@ export function pager() {
       return undefined;
     },
     /** Whether a shelf, where it is with the page at `here`, is whole once the page comes to rest. */
-    sees({ top, bottom }: Span, view: Span, here: number): boolean {
-      const moved = heading(here) - here;
-      return isWhole({ top: top - moved, bottom: bottom - moved }, view);
+    sees(shelf: Span, view: Span, here: number): boolean {
+      return isWhole(scrolledOn(shelf, heading(here) - here), view);
+    },
+    /**
+     * Where a key finds the page, whose `shelves` are where they are with it at `here`, and on which
+     * of them: where the move under way is bound, so that quick presses add up, unless a key has
+     * scrolled the page elsewhere since.
+     */
+    finds(
+      shelves: readonly Span[],
+      view: Span,
+      { here, end }: { here: number; end: number },
+    ): { here: number; current: number; whole: boolean } {
+      const there = taken ? here : heading(here);
+      const on = led && Math.abs(there - led.to) <= HERE_PX ? led.index : undefined;
+      const boxes = shelves.map((shelf) => scrolledOn(shelf, there - here));
+      const { index, whole } = currentShelf(boxes, view, { here: there, end }, on);
+      return { here: there, current: index, whole };
     },
     /**
      * Forgets the gesture that is waiting: the visitor has turned to something else, with `key` where

@@ -302,6 +302,8 @@ describe('A click on a card', () => {
       clockActions.passTime(900);
       deckPage.positions(PROJECTS).should('deep.equal', ['0', '1']);
       shelvesActions.notch(1, 1000);
+      shelvesActions.tellKey('ArrowDown');
+      deckPage.keyWasLeftToTheBrowser().should('eq', false);
       flightActions.activateLight('side-quests');
       shelvesPage.wheelsTaken().should('eq', 1);
       shelvesPage.movesAsked().should('eq', 0);

@@ -1,11 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import {
+  arrowStep,
+  asksToOpen,
   atStop,
   currentShelf,
   fitsRoom,
   hand,
   isEnlarged,
   isWhole,
+  keyStep,
   litLight,
   nextStop,
   pager,
@@ -42,6 +45,16 @@ const shared: Layout = {
   shelves: [{ top: 300, margin: 0 }, ...unshared.shelves.slice(1)],
   together: true,
 };
+// A page whose shelves would rest at these places, were it long enough, and what stands over the
+// first with it at the top.
+const page = (places: readonly number[], end: number): Layout => ({
+  over: { top: 88, margin: 0 },
+  shelves: places.map((place) => ({ top: 88 + place, margin: 0 })),
+  together: true,
+  lead: 88,
+  end,
+});
+const none = undefined;
 
 describe('stops', () => {
   it('rests with what stands over the first shelf, each shelf at the lead, and the end', () => {
@@ -107,17 +120,6 @@ describe('nextStop', () => {
 });
 
 describe('stepFrom', () => {
-  // A page whose shelves would rest at these places, were it long enough, and what stands over the
-  // first with it at the top.
-  const page = (places: readonly number[], end: number): Layout => ({
-    over: { top: 88, margin: 0 },
-    shelves: places.map((place) => ({ top: 88 + place, margin: 0 })),
-    together: true,
-    lead: 88,
-    end,
-  });
-  const none = undefined;
-
   // Each step is given by where the page is, the shelf it is on and the way.
   type Step = readonly [here: number, current: number, way: Way];
   it.each<[string, Layout, Step, { to: number | undefined; shelf: number | undefined }]>([
@@ -291,6 +293,144 @@ describe('stepFrom', () => {
     expect(stepFrom(unshared, { here: 0, current: 0, fromRest: true }, 1)).toEqual({
       to: 453,
       shelf: undefined,
+    });
+  });
+});
+
+describe('arrowStep', () => {
+  const press = (key: string, held: Record<string, boolean> = {}) =>
+    arrowStep({ key, ctrlKey: false, altKey: false, metaKey: false, shiftKey: false, ...held });
+
+  it('goes down the page for the down arrow and back up it for the up arrow', () => {
+    expect([press('ArrowDown'), press('ArrowUp')]).toEqual([1, -1]);
+  });
+
+  it.each(['ArrowLeft', 'ArrowRight', 'PageDown', 'End', ' ', 'Tab', 'Enter', 'j'])(
+    'leaves %s alone',
+    (key) => {
+      expect(press(key)).toBe(0);
+    },
+  );
+
+  it.each(['ctrlKey', 'altKey', 'metaKey', 'shiftKey'])(
+    'leaves both arrows alone while %s is held',
+    (modifier) => {
+      const held = { [modifier]: true };
+      expect([press('ArrowDown', held), press('ArrowUp', held)]).toEqual([0, 0]);
+    },
+  );
+});
+
+describe('asksToOpen', () => {
+  const press = (key: string, held: Record<string, boolean> = {}) =>
+    asksToOpen({
+      key,
+      ctrlKey: false,
+      altKey: false,
+      metaKey: false,
+      shiftKey: false,
+      repeat: false,
+      ...held,
+    });
+
+  it('is so of Enter, and of no other key', () => {
+    expect(['Enter', ' ', 'ArrowDown', 'o'].map((key) => press(key))).toEqual([
+      true,
+      false,
+      false,
+      false,
+    ]);
+  });
+
+  it.each(['ctrlKey', 'altKey', 'metaKey', 'shiftKey', 'repeat'])(
+    'is not so of Enter with %s',
+    (held) => {
+      expect(press('Enter', { [held]: true })).toBe(false);
+    },
+  );
+});
+
+describe('keyStep', () => {
+  // Each step is given by where the page is, the shelf it is on, whether all of that is in view, and
+  // the way.
+  type Step = readonly [here: number, current: number, whole: boolean, way: Way];
+  const each = page([0, 400, 800], 800);
+  const pastTheLast = page([0, 400, 800], 900);
+  const twoAtTheEnd = page([0, 700, 1200], 600);
+
+  it.each<[string, Layout, Step, { to: number; shelf: number | undefined }]>([
+    ['a stop for each: down', each, [0, 0, true, 1], { to: 400, shelf: 1 }],
+    ['a stop for each: down to the last', each, [400, 1, true, 1], { to: 800, shelf: 2 }],
+    ['a stop for each: up', each, [800, 2, true, -1], { to: 400, shelf: 1 }],
+    ['a stop for each: up to the first', each, [400, 1, true, -1], { to: 0, shelf: 0 }],
+    ['the first, at the top: up', each, [0, 0, true, -1], { to: 0, shelf: none }],
+    ['the last, at the end: down', each, [800, 2, true, 1], { to: 800, shelf: none }],
+    ['an end past the last: down to it', pastTheLast, [800, 2, true, 1], { to: 900, shelf: none }],
+    [
+      'an end past the last, which is still whole there: up',
+      pastTheLast,
+      [900, 2, true, -1],
+      { to: 400, shelf: 1 },
+    ],
+    [
+      'an end past the last, which is not whole there: up',
+      pastTheLast,
+      [900, 2, false, -1],
+      { to: 800, shelf: 2 },
+    ],
+    ['two at the end: down from the top', twoAtTheEnd, [0, 0, true, 1], { to: 600, shelf: 1 }],
+    ['two at the end: down from the first', twoAtTheEnd, [600, 1, true, 1], { to: 600, shelf: 2 }],
+    [
+      'two at the end: down from the last',
+      twoAtTheEnd,
+      [600, 2, true, 1],
+      { to: 600, shelf: none },
+    ],
+    ['two at the end: up from the last', twoAtTheEnd, [600, 2, true, -1], { to: 600, shelf: 1 }],
+    ['two at the end: up from the first', twoAtTheEnd, [600, 1, true, -1], { to: 0, shelf: 0 }],
+    ['between two stops, short of its own: down', each, [300, 1, false, 1], { to: 400, shelf: 1 }],
+    ['between two stops, past its own: down', each, [500, 1, false, 1], { to: 800, shelf: 2 }],
+    ['between two stops, past its own: up', each, [500, 1, false, -1], { to: 400, shelf: 1 }],
+    ['between two stops, short of its own: up', each, [300, 1, false, -1], { to: 0, shelf: 0 }],
+    [
+      'a hair off its own stop, and so not quite whole: down',
+      each,
+      [397, 1, false, 1],
+      { to: 800, shelf: 2 },
+    ],
+    [
+      'the introduction, with the first shelf further down: down',
+      unshared,
+      [0, 0, false, 1],
+      { to: 453, shelf: 0 },
+    ],
+    [
+      'the first shelf, with the introduction further up: up',
+      unshared,
+      [453, 0, true, -1],
+      { to: 0, shelf: none },
+    ],
+    [
+      'a page that does not scroll: down',
+      page([0, 300, 600], 0),
+      [0, 0, true, 1],
+      { to: 0, shelf: 1 },
+    ],
+    [
+      'a page that does not scroll: up',
+      page([0, 300, 600], 0),
+      [0, 2, true, -1],
+      { to: 0, shelf: 1 },
+    ],
+  ])('%s', (_what, layout, [here, current, whole, way], expected) => {
+    expect(keyStep(layout, { here, current, whole }, way)).toEqual(expected);
+  });
+
+  it('goes to the first shelf at the top, where nothing stands over it', () => {
+    const bare = { ...unshared, over: undefined };
+    expect(keyStep(bare, { here: 453, current: 0, whole: true }, -1)).toEqual({
+      to: 453,
+      shelf: none,
     });
   });
 });
@@ -933,6 +1073,66 @@ describe('a move under way', () => {
 });
 
 // WebKit drops a scroll that is asked for before it has done with the jump to a page's address.
+describe('where a key finds the page', () => {
+  // Three shelves 600px tall with a stop each, at 0, 700 and 1400, in a window with room for one.
+  const view = { top: 88, bottom: 752 };
+  const at = (here: number) =>
+    [88, 788, 1488].map((top) => ({ top: top - here, bottom: top + 600 - here }));
+  const found = (pages: ReturnType<typeof pager>, here: number, end = 1400) =>
+    pages.finds(at(here), view, { here, end });
+
+  it('is where it rests, on the shelf in view there', () => {
+    expect(found(pager(), 700)).toEqual({ here: 700, current: 1, whole: true });
+    expect(found(pager(), 800)).toEqual({ here: 800, current: 1, whole: false });
+  });
+
+  it('is on the shelf that the page was led to, where it rests', () => {
+    const pages = pager();
+    // A window that shows all three, so that the first would be the current one.
+    const tall = { top: 88, bottom: 2400 };
+    pages.lead(1, 0);
+    expect(pages.finds(at(0), tall, { here: 0, end: 0 })).toEqual({
+      here: 0,
+      current: 1,
+      whole: true,
+    });
+  });
+
+  // So that quick presses add up.
+  it('is where the move under way is bound, on the shelf that leads to', () => {
+    const pages = pager();
+    pages.go(700, 0);
+    pages.lead(1, 0);
+    expect(found(pages, 40)).toEqual({ here: 700, current: 1, whole: true });
+    pages.go(1400, 40);
+    pages.lead(2, 40);
+    expect(found(pages, 90)).toEqual({ here: 1400, current: 2, whole: true });
+  });
+
+  it('is where the move under way is bound, on the shelf in view there, where that leads to none', () => {
+    const pages = pager();
+    pages.go(700, 1400);
+    expect(found(pages, 1300)).toEqual({ here: 700, current: 1, whole: true });
+  });
+
+  it('is where it is, once a key has scrolled the page elsewhere since the move began', () => {
+    const pages = pager();
+    pages.go(700, 0);
+    pages.lead(1, 0);
+    pages.drop('End');
+    expect(found(pages, 1390)).toEqual({ here: 1390, current: 2, whole: true });
+  });
+
+  it('is no news of the move: the shelf it leads to is not named before the page is there', () => {
+    const pages = pager();
+    pages.go(700, 0);
+    pages.lead(1, 0);
+    found(pages, 40);
+    expect(pages.leads(40)).toBeUndefined();
+    expect(pages.leads(700)).toBe(1);
+  });
+});
+
 describe('a move that the page never made', () => {
   const lost = () => {
     const pages = pager();

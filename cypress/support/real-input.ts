@@ -30,10 +30,19 @@ export function pressTabBack(): void {
   pressWithItsCode('Tab', 9, SHIFT);
 }
 
-/** A real End or Home, which scrolls the page. */
-export function pressToEnd(key: 'End' | 'Home'): void {
-  if (Cypress.browser.family === 'chromium') pressWithItsCode(key, key === 'End' ? 35 : 36);
-  else cy.press(Cypress.Keyboard.Keys[key === 'End' ? 'END' : 'HOME']);
+// The keys that scroll a page: the code of each, and what `cy.press()` calls it.
+const SCROLLS = {
+  End: { code: 35, name: 'END' },
+  Home: { code: 36, name: 'HOME' },
+  ArrowUp: { code: 38, name: 'UP' },
+  ArrowDown: { code: 40, name: 'DOWN' },
+} as const;
+
+/** A real press of a key that scrolls the page. */
+export function pressToScroll(key: keyof typeof SCROLLS): void {
+  const { code, name } = SCROLLS[key];
+  if (Cypress.browser.family === 'chromium') pressWithItsCode(key, code);
+  else cy.press(Cypress.Keyboard.Keys[name]);
 }
 
 /**

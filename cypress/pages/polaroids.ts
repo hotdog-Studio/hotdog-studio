@@ -26,6 +26,13 @@ export function polaroid(where: Where, position: number): Cypress.Chainable<JQue
     .findOne<HTMLElement>('.polaroid');
 }
 
+/** The link that a polaroid is, counted from 1. */
+export function link(where: Where, position: number): Cypress.Chainable<JQuery<HTMLElement>> {
+  return items(where)
+    .eq(position - 1)
+    .oneByRole('link');
+}
+
 const margin = (item: Element): HTMLElement => {
   const found = item.querySelector<HTMLElement>('.polaroid-data');
   if (!found) throw new Error('A polaroid has no margin');

@@ -2,16 +2,21 @@
  * A page of shelves. It marks the shelf the page is on, lights that shelf's light in the rail and
  * says so with a `shelfchange` event on the document. Where all of it fits, and no pinch has
  * enlarged the page (data-paged on <html>), it also moves the page a shelf at a time for the wheel,
- * the keyboard's focus and the rail. Where a finger is the main pointer (data-swiped) the browser
- * moves the page and the stylesheet says where it rests, also where not all of it fits; the script
- * then only brings what takes the focus into view. It writes attributes and scrolls the window, and touches no
- * `style`. The decisions are in lib/shelves.ts, and this wires them to the page.
+ * the up and down arrows, the keyboard's focus and the rail. Where a finger is the main pointer
+ * (data-swiped) the browser moves the page and the stylesheet says where it rests, also where not all
+ * of it fits; the script then only brings what takes the focus into view. On any page of shelves
+ * Enter opens the card of the shelf the page is on. It writes attributes and scrolls the window, and
+ * touches no `style`. The decisions are in lib/shelves.ts, and this wires them to the page.
  */
+import { arrowTurn, turnedFront } from '../lib/card-deck';
 import {
+  arrowStep,
+  asksToOpen,
   atStop,
   currentShelf,
   fitsRoom,
   isEnlarged,
+  keyStep,
   litLight,
   pager,
   pageStops,
@@ -29,6 +34,24 @@ import {
   type ShelfChange,
   type Way,
 } from '../lib/shelves';
+
+// What opens a page: a shelf itself, or each card of a shelf that has several.
+const CARD = '[data-plug-card]';
+
+const linkOf = (card: Element | undefined): HTMLAnchorElement | null | undefined =>
+  card?.querySelector<HTMLAnchorElement>('a[href]');
+
+// The card that a shelf shows first: itself, the one in front of a deck, or the first of a row.
+const cardOf = (shelf: Element | undefined): Element | undefined => {
+  if (shelf?.matches(CARD)) return shelf;
+  const cards = [...(shelf?.querySelectorAll(CARD) ?? [])];
+  return cards.find((card) => card.matches('[data-pos="0"]')) ?? cards[0];
+};
+
+// Whether what has the focus is a link or a button, which takes a key itself. The page's body has the
+// focus while nothing else does, and a shelf has it once a light has led there: neither takes a key.
+const isControl = (element: Element | null): boolean =>
+  element instanceof HTMLElement && element.tabIndex >= 0;
 
 function enhance(holder: Element): void {
   const root = document.documentElement;
@@ -244,8 +267,72 @@ function enhance(holder: Element): void {
     later(true);
   });
 
-  // A key or a press: the browser may scroll for it, and a gesture still waiting must not undo that.
-  addEventListener('keydown', ({ key }) => pages.drop(key));
+  // Where a key finds the page, and on which shelf.
+  const found = (): ReturnType<typeof pages.finds> => {
+    const boxes = shelves.map((shelf) => shelf.getBoundingClientRect());
+    return pages.finds(boxes, measure().view, { here: scrollY, end: pageEnd() });
+  };
+  // The up and down arrows go from shelf to shelf, and take the focus along. One that is held down
+  // goes on each time the move before is over.
+  const stepByKey = (way: Way, repeat: boolean): void => {
+    if (repeat && pages.bound() !== undefined) return;
+    pages.drop();
+    const { to, shelf } = keyStep(layout(), found(), way);
+    go(to);
+    if (shelf === undefined) return;
+    pages.lead(shelf, scrollY);
+    later(false);
+    linkOf(cardOf(shelves[shelf]))?.focus({ preventScroll: true, focusVisible: true });
+    // The page is on its way there, so there is nothing left to follow the focus for.
+    cancelAnimationFrame(following);
+  };
+  // The left and right arrows go along the cards of the shelf that has the focus, or that the page is
+  // on with nothing focused. On a card of a deck they are the deck's own (scripts/card-deck.ts).
+  const goAlong = (by: Way): boolean => {
+    const focused = document.activeElement;
+    const own = shelves.find((shelf) => shelf.contains(focused));
+    const shelf = own ?? (isControl(focused) ? undefined : shelves[found().current]);
+    const cards = [...(shelf?.querySelectorAll(CARD) ?? [])];
+    if (cards.length < 2) return false;
+    const card = cards.find((one) => one.contains(focused)) ?? cardOf(shelf);
+    const at = cards.findIndex((one) => one === card);
+    linkOf(cards[turnedFront(at, by, cards.length)])?.focus();
+    return true;
+  };
+  // What Enter is to open: the card of the shelf the page is on, unless something else that has the
+  // focus takes the key. A link in a shelf that the page has left since does not: it is out of sight.
+  const toOpen = (): HTMLAnchorElement | null | undefined => {
+    const focused = document.activeElement;
+    const shelf = shelves[found().current];
+    const own = shelves.find((one) => one.contains(focused));
+    const left =
+      own !== undefined &&
+      own !== shelf &&
+      !pages.sees(own.getBoundingClientRect(), measure().view, scrollY);
+    return isControl(focused) && !left ? undefined : linkOf(cardOf(shelf));
+  };
+
+  addEventListener('keydown', (event) => {
+    const way = arrowStep(event);
+    const held = plugging();
+    // Taken as the wheel is: to act on where the page is paged, and on any page to drop while a
+    // cartridge is on its way.
+    if (way !== 0 && (paged() || held)) {
+      event.preventDefault();
+      if (!held) stepByKey(way, event.repeat);
+      return;
+    }
+    // The browser may scroll for it, and a gesture still waiting must not undo that.
+    pages.drop(event.key);
+    if (event.defaultPrevented) return;
+    const by = arrowTurn(event);
+    if (by !== 0 && !held && goAlong(by)) event.preventDefault();
+    const link = asksToOpen(event) ? toOpen() : undefined;
+    if (!link) return;
+    event.preventDefault();
+    link.click();
+  });
+  // The browser may scroll for a press too.
   addEventListener('pointerdown', () => pages.drop());
 
   addEventListener(

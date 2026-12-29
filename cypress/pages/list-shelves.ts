@@ -225,6 +225,11 @@ export function light(name: string): Cypress.Chainable<JQuery<HTMLElement>> {
   return rail().oneByRole('link', { name });
 }
 
+/** The entry's name on the shelf that says the page is on it. */
+export function currentEntry(): Cypress.Chainable<string> {
+  return read.text(sitePage.main().findOne<HTMLElement>('[data-shelf-current] h2'));
+}
+
 /** The entry's name on the shelf that holds what has the focus. */
 export function focusedShelf(): Cypress.Chainable<string> {
   return read.text(cy.focused().closest<HTMLElement>('[data-shelf]').findOne<HTMLElement>('h2'));

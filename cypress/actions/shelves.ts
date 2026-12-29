@@ -1,8 +1,9 @@
 // What a visitor does on a page of shelves, and what a test does to the page to stand for it.
 import * as shelvesPage from '../pages/shelves';
 import type { ShelfName } from '../pages/shelves';
+import { watchNextKey } from '../support/default-action';
 import { jumpOnceStyled } from '../support/first-jump';
-import { pressToEnd, realClick, realHover, realPointerAway } from '../support/real-input';
+import { pressToScroll, realClick, realHover, realPointerAway } from '../support/real-input';
 import { TIME_TO_SCROLL } from '../support/settled';
 import { noteShelfChanges, type Noted } from '../support/shelf-notes';
 import { visitUntilShown } from '../support/shown';
@@ -125,11 +126,39 @@ export function pressLight(name: ShelfName): void {
 }
 
 export function pressEnd(): void {
-  pressToEnd('End');
+  pressToScroll('End');
 }
 
 export function pressHome(): void {
-  pressToEnd('Home');
+  pressToScroll('Home');
+}
+
+export function pressDown(): void {
+  pressToScroll('ArrowDown');
+}
+
+export function pressUp(): void {
+  pressToScroll('ArrowUp');
+}
+
+// The events are made by the test, so they move nothing by themselves, and every browser can be sent
+// them.
+function keyDown(page: Window & typeof globalThis, key: string, held: KeyboardEventInit): void {
+  const on = page.document.activeElement ?? page.document.body;
+  on.dispatchEvent(
+    new page.KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, ...held }),
+  );
+}
+
+/** A key pressed down on whatever has the focus. Whether it was left to the browser can be asked. */
+export function tellKey(key: string, held: KeyboardEventInit = {}): void {
+  watchNextKey();
+  cy.window().then((page) => keyDown(page, key, held));
+}
+
+/** Keys pressed one straight after another, with no frame between them. */
+export function tellKeysAtOnce(keys: readonly string[]): void {
+  cy.window().then((page) => keys.forEach((key) => keyDown(page, key, {})));
 }
 
 /** Lets the page draw two frames, in which its script does what it put off to the next. */
