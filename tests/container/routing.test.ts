@@ -1,6 +1,20 @@
 import { existsSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { ask, built, CONTAINER, firstAddress, get, isHashed, isPhoto } from './site';
+import {
+  addressOf,
+  ask,
+  built,
+  builtFiles,
+  CONTAINER,
+  firstAddress,
+  get,
+  isHashed,
+  isPhoto,
+  NO_CACHE,
+  security,
+  SECURITY,
+  SITE,
+} from './site';
 
 // The first project page of the build, such as /projects/aim.
 const project = firstAddress('project page', (address) => /^\/projects\/[^/]+$/.test(address));
@@ -38,6 +52,101 @@ describe('routing', () => {
   ])('%s moves for good to %s, which names no host', async (path, location) => {
     expect(await answer(path)).toEqual([301, location]);
     expect(await answer(path, { method: 'HEAD' })).toEqual([301, location]);
+  });
+
+  // The two sections were once at /products and /side-projects. Both lists and every page under them
+  // are asked for as they were, with and without a slash on the end, and with a query string.
+  const pages = builtFiles()
+    .filter((file) => /^(projects|side-quests)\/(.*\/)?index\.html$/.test(file))
+    .map(addressOf);
+  const asItWas = (address: string): string =>
+    address.replace(/^\/projects/, '/products').replace(/^\/side-quests/, '/side-projects');
+  const QUERY = '?from=a%20link&x=1';
+  const moved: [string, string][] = pages.flatMap((now): [string, string][] => [
+    [asItWas(now), now],
+    [`${asItWas(now)}/`, now],
+    [`${asItWas(now)}${QUERY}`, `${now}${QUERY}`],
+    [`${asItWas(now)}/${QUERY}`, `${now}${QUERY}`],
+  ]);
+
+  it('has both lists and a page under each to move', () => {
+    expect(pages).toEqual(
+      expect.arrayContaining([
+        '/projects',
+        '/side-quests',
+        expect.stringMatching(/^\/projects\/./),
+        expect.stringMatching(/^\/side-quests\/./),
+      ]),
+    );
+  });
+
+  it.each([...moved, ['//products', '/projects'], ['//side-projects//', '/side-quests']])(
+    '%s moves for good to %s, in one hop',
+    async (path, location) => {
+      expect(await answer(path)).toEqual([301, location]);
+      expect(await answer(path, { method: 'HEAD' })).toEqual([301, location]);
+      // One hop: what it names is the page, and not one more move.
+      expect(await answer(location)).toEqual([200, null]);
+    },
+  );
+
+  it.each(['/products', '/products/', '/side-projects', `/side-projects/${QUERY}`])(
+    '%s is answered with the headers that the slash on the end is answered with',
+    async (path) => {
+      const response = await get(path);
+      const told = [security(response), response.headers.get('cache-control')];
+      expect([response.status, ...told]).toEqual([301, SECURITY, NO_CACHE]);
+    },
+  );
+
+  it.each([
+    ['/products/no-such-page', '/projects/no-such-page'],
+    ['/products/no-such-page/', '/projects/no-such-page'],
+    ['/side-projects/no/such/page', '/side-quests/no/such/page'],
+  ])('%s, which was no page, moves to %s and ends there in a 404', async (path, location) => {
+    expect(await answer(path)).toEqual([301, location]);
+    expect(await answer(location)).toEqual([404, null]);
+  });
+
+  it.each(['/productsheet', '/side-projects-old', '/Products', '/about/products'])(
+    '%s only looks like an old address, and moves nowhere',
+    async (path) => {
+      expect(await answer(path)).toEqual([404, null]);
+    },
+  );
+
+  // Under the old names too, nothing may lead off the site. The address is read as a browser reads
+  // it, which takes a backslash for a slash, and no header may come of what the address holds.
+  it.each(
+    ['/products', '/side-projects'].flatMap((old) =>
+      [
+        '/%5Cexample.com/',
+        '/%5Cexample.com',
+        '/%5C%5Cexample.com/',
+        '//example.com/',
+        '/%2Fexample.com/',
+        '/%2F%2Fexample.com',
+        '/%09/example.com/',
+        '/a%0Dset-cookie:x/',
+        '/a%0D%0Aset-cookie:x',
+        '/a%0Aset-cookie:x/',
+        '/a%3Fb/',
+      ].map((rest) => `${old}${rest}`),
+    ),
+  )('%s stays on this site, and ends in a 404', async (path) => {
+    const response = await get(path);
+    expect(response.headers.get('set-cookie')).toBeNull();
+    const location = response.headers.get('location');
+    // nginx may answer 404 at once. A move must be to a new name, on the host that was asked.
+    if (location === null) {
+      expect(response.status).toBe(404);
+      return;
+    }
+    expect(response.status).toBe(301);
+    expect(location).toMatch(/^\/(projects|side-quests)(?![^/?])/);
+    const target = new URL(location, SITE);
+    expect(target.origin).toBe(new URL(SITE).origin);
+    expect(await answer(`${target.pathname}${target.search}`)).toEqual([404, null]);
   });
 
   it.each([

@@ -596,6 +596,8 @@ An id that differs says only that it is another build. `made-in.json` records th
 
 The site is served by nginx from a container. The image is the pinned unprivileged nginx image with `dist/` and `docker/nginx/` copied into it, and nothing else from this repository: `.dockerignore` lets only those two folders into a build. The base is held by its digest as well as its tag. The server's configuration belongs to root, so the server cannot rewrite it, and the image's `created` label says when it was made.
 
+The two sections used to have other names, so every address under `/products` and `/side-projects` moves for good (301) to the same address under `/projects` and `/side-quests`: in one hop, without a slash on the end and with its query string.
+
 The photo files (`dist/photos/**/*.avif` and `*.webp`) are nearly the whole weight of the image and seldom change, so they have a layer of their own, and a release with new pages pushes and pulls the pages alone. A stage of `docker/Dockerfile` takes them out of the site and gives them one fixed time, because a layer is told apart by the bytes of its archive, the time of every file among them, and each build writes `dist/` anew. An album's page stays with the other pages. The photos are copied straight after `FROM`, before anything that can change: a server that keeps its images in Docker's classic store knows a layer by itself together with everything under it, so the photos' layer depends on the pinned base alone.
 
 To check it, build the site with `PHOTOS_DIR` set (see [Photos](#photos)), make the image and test it:
@@ -615,7 +617,7 @@ Run all three with one `BUILD_NUMBER` and `GIT_COMMIT`, or with neither. After a
 The `container` stage is Vitest files in `tests/container/`, with a config of their own, `vitest.container.config.ts`, and it writes `reports/junit/container.xml`. They are not part of `npm run test:unit`. They check:
 
 - **The container:** not root, no capability, healthy, a read-only root, a configuration that is not the server's own, the time it was made, and the files of this build and no others.
-- **Routing:** a page with and without a slash on the end, the 404 page, the 204 for the missing quality summary, and addresses that would lead off the site.
+- **Routing:** a page with and without a slash on the end, the 404 page, the 204 for the missing quality summary, the move of the addresses under the old names of the two sections, and addresses that would lead off the site.
 - **Headers:** each of the four security headers, once, on a 200, 204, 206, 301, 304, 400, 404 and 405, HEAD requests among them.
 - **Caching:** a year for files with a hash in their name and for photo files, `no-cache, no-transform` for every other file of the build, and no year for a 404 or a 405. The first word has an answer checked every time it is used. The second asks whatever is between the container and the browser to leave the answer as it is, so that Cloudflare neither rewrites the e-mail addresses in a page nor adds a script to it. Every stylesheet, script and picture that a page loads from the site is one of those kept for a year.
 - **Compression:** gzip for text, and never for a photo.
