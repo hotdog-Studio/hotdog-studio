@@ -194,7 +194,7 @@ function enhance(holder: Element): void {
   });
 
   // A key or a press: the browser may scroll for it, and a gesture still waiting must not undo that.
-  addEventListener('keydown', () => pages.drop());
+  addEventListener('keydown', ({ key }) => pages.drop(key));
   addEventListener('pointerdown', () => pages.drop());
 
   addEventListener(
@@ -223,15 +223,15 @@ function enhance(holder: Element): void {
     if (footer?.contains(target)) return { seen: target, stop: pageEnd };
     return undefined;
   };
-  // `wasBound` is where the page was on its way to when `target` took the focus. On slow frames that
-  // move may have been taken for over since.
-  const follow = (target: Element, wasBound: number | undefined): void => {
+  // `goesOn` is where the move under way was to go on to when `target` took the focus. On slow frames
+  // it may have been taken for over since.
+  const follow = (target: Element, goesOn: number | undefined): void => {
     if (!paged()) return;
     const asked = askedFor(target);
     if (!asked) {
       // Such as a link in the header, which is in view wherever the page is. The browser's own scroll
       // to it may have ended the move all the same, so the page goes on to where that was bound.
-      if (wasBound !== undefined) go(wasBound);
+      if (goesOn !== undefined) go(goesOn);
       return;
     }
     const { seen, stop, index } = asked;
@@ -246,10 +246,10 @@ function enhance(holder: Element): void {
     later(false);
   };
 
-  const followIn = (frames: number, target: Element, wasBound: number | undefined): void => {
+  const followIn = (frames: number, target: Element, goesOn: number | undefined): void => {
     following = requestAnimationFrame(() => {
-      if (frames > 1) followIn(frames - 1, target, wasBound);
-      else follow(target, wasBound);
+      if (frames > 1) followIn(frames - 1, target, goesOn);
+      else follow(target, goesOn);
     });
   };
 
@@ -265,7 +265,7 @@ function enhance(holder: Element): void {
     if (!(target instanceof Element) || !target.matches(':focus-visible')) return;
     pages.drop();
     cancelAnimationFrame(following);
-    followIn(pages.followsIn(), target, pages.bound());
+    followIn(pages.followsIn(), target, pages.goesOn());
   });
 
   lights.forEach((light, index) => {

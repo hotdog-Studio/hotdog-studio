@@ -627,6 +627,24 @@ describe('a move under way', () => {
     expect(pages.bound()).toBeUndefined();
   });
 
+  it('goes on after the focus has stopped it, but not once a key has scrolled the page elsewhere', () => {
+    const pages = pager();
+    expect(pages.goesOn()).toBeUndefined();
+    pages.go(836, 453);
+    // The keys that move the focus, and one that does nothing.
+    for (const key of ['Shift', 'Tab', 'a', undefined]) pages.drop(key);
+    expect(pages.goesOn()).toBe(836);
+    pages.drop('Home');
+    expect(pages.goesOn()).toBeUndefined();
+    pages.drop('Tab');
+    expect(pages.goesOn()).toBeUndefined();
+    // The next move is another.
+    pages.go(1095, 0);
+    expect(pages.goesOn()).toBe(1095);
+    pages.ended(true);
+    expect(pages.goesOn()).toBeUndefined();
+  });
+
   // Chrome drops a smooth scroll to where one was bound that the browser has just stopped, as it does
   // when something takes the focus, until it has drawn the frame of that stop.
   it('has the page follow the focus a frame later while it is under way', () => {

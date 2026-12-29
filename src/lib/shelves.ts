@@ -228,6 +228,9 @@ const STILL_MS = 150;
 // and after it was asked for, should the page never scroll.
 const GIVE_UP_MS = 1400;
 
+// The keys with which a browser scrolls the page.
+const SCROLL_KEYS = ['Home', 'End', 'PageUp', 'PageDown', 'ArrowUp', 'ArrowDown', ' '];
+
 /**
  * The page's moves, one at a time, and the last thing asked for wins. A gesture of the wheel moves
  * the page one stop, and a hand that holds on moves it again once the last move is over. A gesture
@@ -240,6 +243,7 @@ export function pager() {
   let read = hand();
   let waiting: Way | 0 = 0;
   let target: number | undefined; // where the move under way will end
+  let taken = false; // whether the visitor has scrolled the page elsewhere with a key since it began
   let led: { index: number; to: number; arrived: boolean } | undefined;
   let left: unknown; // what had the focus when the window lost it
   const heading = (here: number): number => target ?? here;
@@ -255,6 +259,13 @@ export function pager() {
     /** Where the move under way is bound, if one is. */
     bound(): number | undefined {
       return target;
+    },
+    /**
+     * Where the move under way is to go on to, should the browser's own scroll to what takes the
+     * focus have stopped it: where it is bound, unless a key has scrolled the page elsewhere since.
+     */
+    goesOn(): number | undefined {
+      return taken ? undefined : target;
     },
     /**
      * How many frames after something has taken the focus the page is to follow it. The browser's own
@@ -299,6 +310,7 @@ export function pager() {
       led = undefined;
       if (target === undefined && Math.abs(to - here) < SCROLL_PX) return false;
       target = to;
+      taken = false;
       return true;
     },
     /** A light or the focus has led to the shelf at `index`, the page being at `here`. */
@@ -332,10 +344,14 @@ export function pager() {
       const moved = heading(here) - here;
       return isWhole({ top: top - moved, bottom: bottom - moved }, view);
     },
-    /** Forgets the gesture that is waiting: the visitor has turned to something else. */
-    drop(): void {
+    /**
+     * Forgets the gesture that is waiting: the visitor has turned to something else, with `key` where
+     * it was the press of one.
+     */
+    drop(key?: string): void {
       waiting = 0;
       left = undefined;
+      if (key !== undefined && SCROLL_KEYS.includes(key)) taken = true;
     },
     /** The window has lost the focus, which `focused` had. */
     away(focused: unknown): void {

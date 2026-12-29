@@ -381,15 +381,13 @@ describe('The shelves of the home page', () => {
   });
 
   it('stay where they are for the focus on a link in the header with no move under way', () => {
-    openHeld();
-    shelvesActions.notch(1, 0);
-    restsAt(SHELF_IDS[PRODUCTS]);
-    // The move is over.
-    clockActions.passTime(5000);
+    open({ path: `/#${SHELF_IDS[SIDE]}` });
+    restsAt(SHELF_IDS[SIDE]);
+    shelvesActions.watchMoves();
     siteActions.focus(sitePage.navLink('About'));
     shelvesActions.letFramesPass();
-    shelvesPage.movesAsked().should('equal', 1);
-    restsAt(SHELF_IDS[PRODUCTS]);
+    shelvesPage.movesAsked().should('equal', 0);
+    restsAt(SHELF_IDS[SIDE]);
   });
 
   // The same with the keys themselves. cy.press() cannot send them in WebKit.
