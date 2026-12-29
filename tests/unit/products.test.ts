@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   leadScreenshot,
+  productEntry,
   productHref,
   productSource,
   productSourceLabel,
@@ -57,6 +58,34 @@ describe('productSourceLabel and productSource', () => {
   it('call a product without one private', () => {
     expect(productSourceLabel(undefined)).toBe('Private source');
     expect(productSource(undefined)).toBe('private');
+  });
+});
+
+describe('productEntry', () => {
+  const shot = { src: '/lead.png', width: 1600, height: 1000, format: 'png' } as const;
+  const other = { ...shot, src: '/other.png' };
+  const given = (repo?: string) => ({
+    id: 'tide-tracker',
+    data: {
+      name: 'Tide Tracker',
+      kind: 'Command-line tool',
+      repo,
+      screenshots: [{ src: shot }, { src: other }],
+    },
+  });
+
+  it('says of a product what its cartridge shows: its lead screenshot, cut from the corner', () => {
+    expect(productEntry(given('https://github.com/example/x'))).toEqual({
+      name: 'Tide Tracker',
+      href: '/products/tide-tracker',
+      kind: 'Command-line tool',
+      badge: 'Open source',
+      cover: shot,
+      coverIsShot: false,
+    });
+  });
+  it('calls one without a repo private', () => {
+    expect(productEntry(given()).badge).toBe('Private source');
   });
 });
 

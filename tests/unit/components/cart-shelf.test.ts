@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
+import type { ComponentProps } from 'astro/types';
 import CartShelf from '../../../src/components/CartShelf.astro';
-import { makeAlbum } from '../../support/photo-manifest';
+import { makeAlbum, makePhoto } from '../../support/photo-manifest';
 import { fakeShot, textOf } from '../../support/product-shots';
 import { renderHtml } from '../../support/render';
 
@@ -183,5 +184,30 @@ describe('CartShelf', () => {
   it('writes no style attribute', async () => {
     const doc = await render();
     expect(doc.querySelectorAll('[style]')).toHaveLength(0);
+  });
+});
+
+// Read by the type check of `npm run lint`: two pictures would stand in one cartridge.
+describe('the type of CartShelf', () => {
+  type Given = ComponentProps<typeof CartShelf>;
+  const entry = {
+    no: 1,
+    of: 1,
+    href: '/photos/walk',
+    name: 'Walk',
+    hue: 1,
+    emblem: 'camera',
+    summary: 'A walk.',
+  } as const;
+  const cover = fakeShot('walk', 1600, 1000);
+  const photo = makePhoto();
+
+  it('takes a cover or a photo, or neither, and never both', () => {
+    const covered: Given = { ...entry, cover, coverIsShot: true };
+    const photographed: Given = { ...entry, photo };
+    const bare: Given = { ...entry };
+    // @ts-expect-error -- a cartridge has one picture
+    const both: Given = { ...entry, cover, photo };
+    expect([covered, photographed, bare, both]).toHaveLength(4);
   });
 });

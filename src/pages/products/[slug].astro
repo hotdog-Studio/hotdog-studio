@@ -9,7 +9,7 @@ import SourceBlock from '../../components/SourceBlock.astro';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import { SLOT_SIZES, withHues, type CartEntry, type CartHue } from '../../lib/cartridge';
 import { getVisibleProducts } from '../../lib/product-entries';
-import { leadScreenshot, productHref, productSource, productSourceLabel } from '../../lib/products';
+import { leadScreenshot, productEntry, productSource } from '../../lib/products';
 import { socialImage } from '../../lib/social-image';
 import '../../styles/prism.css';
 
@@ -17,14 +17,7 @@ import '../../styles/prism.css';
 export async function getStaticPaths() {
   const products = await getVisibleProducts();
   // Every product as its cartridge shows it, for the list at the foot of each page.
-  const entries = products.map(({ id, data }) => ({
-    name: data.name,
-    href: productHref(id),
-    kind: data.kind,
-    badge: productSourceLabel(data.repo),
-    cover: leadScreenshot(data.screenshots).src,
-    coverIsShot: false,
-  }));
+  const entries = products.map(productEntry);
   return withHues(products).map(({ item: entry, hue }) => ({
     params: { slug: entry.id },
     props: { entry, hue, entries },
@@ -42,6 +35,7 @@ const { entry, hue, entries } = Astro.props;
 const { data } = entry;
 const { Content } = await render(entry);
 const lead = leadScreenshot(data.screenshots);
+const own = productEntry(entry);
 ---
 
 <BaseLayout
@@ -54,11 +48,11 @@ const lead = leadScreenshot(data.screenshots);
     front
     hue={hue}
     emblem="window"
-    title={data.name}
-    kind={data.kind}
-    badge={productSourceLabel(data.repo)}
+    title={own.name}
+    kind={own.kind}
+    badge={own.badge}
   >
-    <CartPicture slot="picture" src={lead.src} sizes={SLOT_SIZES} />
+    <CartPicture slot="picture" src={own.cover} sizes={SLOT_SIZES} />
   </Cartridge>
   <div class="detail-column">
     <ProductHeader
@@ -86,7 +80,7 @@ const lead = leadScreenshot(data.screenshots);
       heading="More products"
       emblem="window"
       entries={entries}
-      own={productHref(entry.id)}
+      own={own.href}
     />
   </div>
 </BaseLayout>

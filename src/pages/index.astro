@@ -13,12 +13,16 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 import { withHues } from '../lib/cartridge';
 import { loadPhotoManifest } from '../lib/photo-manifest';
 import { getVisibleProducts } from '../lib/product-entries';
-import { leadScreenshot, productHref, productSourceLabel } from '../lib/products';
+import { productEntry } from '../lib/products';
 import { canonicalUrl, personJsonLd } from '../lib/seo';
 import { getSideProjectItems } from '../lib/side-project-entries';
 import '../generated/photo-placeholders.css';
 
-const products = withHues(await getVisibleProducts());
+const products = withHues(await getVisibleProducts()).map(({ item, hue }) => ({
+  ...productEntry(item),
+  summary: item.data.summary,
+  hue,
+}));
 const sideProjects = withHues(await getSideProjectItems());
 const newest = (await loadPhotoManifest({ dev: import.meta.env.DEV })).albums[0];
 
@@ -51,24 +55,17 @@ const numberOf = (id: string): number => shelves.findIndex((shelf) => shelf.id =
         All products
       </a>
       <Fragment slot="backdrops">
-        {products.map(({ item: { data }, hue }, index) => (
+        {products.map(({ cover, hue }, index) => (
           <DeckBackdrop index={index} count={products.length} hue={hue}>
-            <CartPicture src={leadScreenshot(data.screenshots).src} />
+            <CartPicture src={cover} />
           </DeckBackdrop>
         ))}
       </Fragment>
-      {products.map(({ item: { id, data }, hue }, index) => (
+      {products.map(({ name, href, kind, badge, cover, summary, hue }, index) => (
         <DeckCard index={index} count={products.length}>
-          <Cartridge
-            href={productHref(id)}
-            hue={hue}
-            emblem="window"
-            title={data.name}
-            kind={data.kind}
-            badge={productSourceLabel(data.repo)}
-          >
-            <CartPicture slot="picture" src={leadScreenshot(data.screenshots).src} />
-            <p class="summary">{data.summary}</p>
+          <Cartridge href={href} hue={hue} emblem="window" title={name} kind={kind} badge={badge}>
+            <CartPicture slot="picture" src={cover} />
+            <p class="summary">{summary}</p>
           </Cartridge>
         </DeckCard>
       ))}

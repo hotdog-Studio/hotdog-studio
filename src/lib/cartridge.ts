@@ -1,6 +1,7 @@
 // What a cartridge is given that is not a fact of its item: a colour of its own, the mark in its top
 // band, and how wide its picture is drawn where it is.
 import type { ImageMetadata } from 'astro';
+import type { Photo } from './photos-schema';
 
 /** One of the five colours a cartridge can have. The stylesheet knows what each looks like. */
 export type CartHue = 1 | 2 | 3 | 4 | 5;
@@ -36,6 +37,19 @@ export type CartEntry = {
   /** The cover is cut from its middle, and not from its top left corner. */
   coverIsShot: boolean;
 };
+
+/**
+ * The picture on the cartridge of a shelf: a picture of the site's own, a screenshot or a cover, or
+ * an album's cover photo. Never both, which would stand one under the other on the label.
+ */
+export type CartPictured =
+  | {
+      cover?: ImageMetadata | undefined;
+      /** The cover is cut from its middle, and not from its top left corner. */
+      coverIsShot?: boolean | undefined;
+      photo?: never;
+    }
+  | { photo: Photo; cover?: never; coverIsShot?: never };
 
 /** The id of an entry's shelf on its list, which a light of the rail leads to: `row-<slug>`. */
 export function rowId(href: string): string {

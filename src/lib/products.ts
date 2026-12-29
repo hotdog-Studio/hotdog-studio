@@ -1,3 +1,5 @@
+import type { ImageMetadata } from 'astro';
+import type { CartEntry } from './cartridge';
 import type { Source } from './content-schemas';
 
 /**
@@ -35,6 +37,32 @@ export function leadScreenshot<T>(screenshots: readonly T[]): T {
   return lead;
 }
 
+/** What a product's cartridge is drawn from. A `CollectionEntry<'products'>` fits. */
+type ProductCartridge = {
+  id: string;
+  data: {
+    name: string;
+    kind: string;
+    repo?: string | undefined;
+    screenshots: readonly { src: ImageMetadata }[];
+  };
+};
+
+/**
+ * A product as its cartridge shows it: on the home page, on its shelf of the Products list, at the
+ * foot of another product's page and in the slot of its own.
+ */
+export function productEntry({ id, data }: ProductCartridge): CartEntry & { cover: ImageMetadata } {
+  return {
+    name: data.name,
+    href: productHref(id),
+    kind: data.kind,
+    badge: productSourceLabel(data.repo),
+    cover: leadScreenshot(data.screenshots).src,
+    coverIsShot: false,
+  };
+}
+
 /**
  * The quality every screenshot is encoded at. At Astro's default the AVIF is quality 50, which
  * softens small text; at 80 a screenshot's text is as sharp as the source's.
@@ -42,7 +70,7 @@ export function leadScreenshot<T>(screenshots: readonly T[]): T {
 export const SHOT_QUALITY = 80;
 
 /**
- * A screenshot drawn in one cell of `.card-grid`, as a product card or a gallery tile: the widths
+ * A screenshot drawn in one cell of `.card-grid`, as a card of a deck or a gallery tile: the widths
  * it is offered at, and how wide the browser is told the cell is.
  */
 export const TILE_WIDTHS: number[] = [480, 960];

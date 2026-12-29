@@ -3,9 +3,13 @@
 // under it a panel with its cartridge and what it is. It is an item of the page's
 // <ul class="cart-shelves bare-list">. The title's link is the one link, and covers the whole shelf,
 // so the cartridge is no link and has no heading. src/styles/cart-shelves.css draws it.
-import type { ImageMetadata } from 'astro';
-import { rowId, SHELF_SIZES, type CartEmblem, type CartHue } from '../lib/cartridge';
-import type { Photo } from '../lib/photos-schema';
+import {
+  rowId,
+  SHELF_SIZES,
+  type CartEmblem,
+  type CartHue,
+  type CartPictured,
+} from '../lib/cartridge';
 import CartPicture from './CartPicture.astro';
 import Cartridge from './Cartridge.astro';
 import ShelfLine from './ShelfLine.astro';
@@ -13,7 +17,7 @@ import StackTags from './StackTags.astro';
 import ThumbnailPicture from './ThumbnailPicture.astro';
 import '../styles/cart-shelves.css';
 
-interface Props {
+type Props = CartPictured & {
   /** This shelf's number, and how many shelves the list has. */
   no: number;
   of: number;
@@ -25,15 +29,10 @@ interface Props {
   emblem: CartEmblem;
   kind?: string | undefined;
   badge?: string | undefined;
-  /** The picture on the cartridge: a screenshot or a cover, or else an album's cover photo. */
-  cover?: ImageMetadata | undefined;
-  /** The cover is cut from its middle, and not from its top left corner. */
-  coverIsShot?: boolean;
-  photo?: Photo | undefined;
   lead?: string | undefined;
   summary: string;
   stack?: readonly string[] | undefined;
-}
+};
 
 const {
   no,
