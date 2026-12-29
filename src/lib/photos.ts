@@ -2,11 +2,6 @@ import { rowId } from './cartridge';
 import type { Album, Photo, PhotoExif, PhotoSource } from './photos-schema';
 
 /**
- * The `sizes` of a grid thumbnail. The lightbox script writes its own `sizes="100vw"`, so it never
- * imports this module into the client bundle.
- */
-export const THUMB_SIZES = '(min-width: 62rem) 25vw, (min-width: 34rem) 50vw, 100vw';
-/**
  * The `sizes` of a polaroid in the home page's row (PhotoGrid.astro): a sixth of the page's frame,
  * at its widest and then as it narrows, a third of it, and half the window, each less the paper.
  */
