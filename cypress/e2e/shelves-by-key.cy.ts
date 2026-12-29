@@ -340,6 +340,13 @@ describe('The left and right arrows on the home page', () => {
     });
   }
 
+  it('go on from a card that has only just taken the focus, before the page has followed it', () => {
+    openHome();
+    shelvesActions.focusAndTellKey(polaroidsPage.link('home', 1), 'ArrowRight');
+    polaroidsPage.link('home', 2).should('have.focus');
+    deckPage.frontName(BUILT).should('eq', FRONT[BUILT]);
+  });
+
   it('are left to the browser on a link of a shelf that is no card', () => {
     openHome();
     siteActions.focus(shelvesPage.shelfLink(BUILT, 'All projects'));

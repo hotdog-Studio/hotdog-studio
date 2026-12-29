@@ -143,11 +143,17 @@ function enhance(deck: HTMLElement): void {
   });
 
   // A turn made by a click or a swipe is said. One that follows the focus is not, because the focused
-  // link is read out already.
+  // link is read out already, and nor is one that takes the focus along from another card of the deck:
+  // the card with the ring is always the one in front.
   const turnAndSay = (index: number): void => {
     if (plugging) return;
+    const focused = links.some((link) => link === document.activeElement);
     spend();
     turnTo(index);
+    if (focused) {
+      links[front]?.focus({ preventScroll: true });
+      return;
+    }
     const name = links[front]?.textContent?.trim();
     status.textContent = `Card ${front + 1} of ${cards.length}: ${name}`;
   };

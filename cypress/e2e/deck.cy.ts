@@ -79,6 +79,23 @@ describe('Card decks', () => {
     sitePage.address().should('eq', '/projects/fixture-app');
   });
 
+  // So the card with the ring stays the one in front, which is what the keys are for.
+  it('take the focus along to the front for a click or a swipe, where one of their cards has it, saying nothing', () => {
+    open();
+    deckActions.focusCard(SIDE, FIRST);
+    deckActions.clickCardBehind(SIDE, SECOND);
+    deckPage.frontName(SIDE).should('eq', SECOND);
+    deckPage.link(SIDE, SECOND).should('have.focus');
+    deckActions.swipeOn(SIDE);
+    deckPage.frontName(SIDE).should('eq', THIRD);
+    deckPage.link(SIDE, THIRD).should('have.focus');
+    deckPage.status(SIDE).should('eq', '');
+    // A card of another deck keeps it.
+    deckActions.swipeOn(PROJECTS);
+    deckPage.frontName(PROJECTS).should('eq', 'Fixture app');
+    deckPage.link(SIDE, THIRD).should('have.focus');
+  });
+
   it('leave a click that no pointer made to the link it is on, on a card behind too', () => {
     open();
     deckActions.activateLink(SIDE, LAST);

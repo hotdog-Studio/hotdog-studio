@@ -156,6 +156,19 @@ export function tellKey(key: string, held: KeyboardEventInit = {}): void {
   cy.window().then((page) => keyDown(page, key, held));
 }
 
+/**
+ * A key pressed on something as soon as it has the focus, with no frame between the two, and with the
+ * page left where it is by the browser.
+ */
+export function focusAndTellKey(target: Cypress.Chainable<JQuery<HTMLElement>>, key: string): void {
+  target.then(($element) => {
+    const page = $element[0]?.ownerDocument.defaultView;
+    if (!page) throw new Error('There is nothing to focus');
+    $element[0]?.focus({ preventScroll: true });
+    keyDown(page, key, {});
+  });
+}
+
 /** Keys pressed one straight after another, with no frame between them. */
 export function tellKeysAtOnce(keys: readonly string[]): void {
   cy.window().then((page) => keys.forEach((key) => keyDown(page, key, {})));
