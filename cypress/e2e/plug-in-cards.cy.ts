@@ -400,7 +400,7 @@ describe('Back to a list', () => {
     goThereAndBack(from, flightActions.clickShelfText, (kept) => {
       // A click on a card while the cartridge is on its way home is the browser's.
       plugInActions.watchNextClick();
-      flightActions.clickCardWhereItIs(SCRIPT_PAGE);
+      flightActions.activateCard(SCRIPT_PAGE);
       plugInPage.lastClickWasLeftToTheBrowser().should('eq', true);
       comesHome(from, kept);
       // As a page brought back from the back-forward cache does: it arrives again, at once.

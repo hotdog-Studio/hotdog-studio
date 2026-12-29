@@ -42,6 +42,14 @@ export function clickCardThatGoesNowhere(href: string): void {
   });
 }
 
+/**
+ * A card's link activated by a script, wherever it then lies: on the way home, on a phone, the title
+ * of the shelf the cartridge comes back to may be under the header.
+ */
+export function activateCard(href: string): void {
+  flightPage.cardLink(href).then(($link) => $link[0]?.click());
+}
+
 export function clickCardWithControl(href: string): void {
   flightPage.cardLink(href).click({ ctrlKey: true, scrollBehavior: 'center' });
 }
