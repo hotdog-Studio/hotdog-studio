@@ -88,6 +88,9 @@ describe('caching', () => {
         addresses.some((address) => address.endsWith('.js')),
         addresses.some((address) => address.endsWith('.avif')),
       ]).toEqual([true, true, true]);
+      // The logo at the top is a file among them: one written into the page as data is not asked for.
+      const home = parseHTML(built('index.html').toString('utf8')).document;
+      expect(home.querySelector('.site-header img.mark')?.getAttribute('src')).toMatch(/\.svg$/);
       const wrong: string[] = [];
       for (const [address, page] of loaded) {
         const [status, cacheControl] = await caching(address);
