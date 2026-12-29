@@ -24,6 +24,7 @@ import {
   STAY_MS,
   traversedFrom,
   withKeptScroll,
+  withoutKeptScroll,
   type Box,
 } from '../../src/lib/plug-in';
 
@@ -336,6 +337,20 @@ describe('the place kept with a history entry', () => {
     ['the place is without end', { plugScroll: Number.POSITIVE_INFINITY }],
   ])('is null when %s', (_why, state) => {
     expect(keptScroll(state)).toBeNull();
+  });
+
+  it.each([
+    ['the place was all it held', { plugScroll: 4 }],
+    ['there is no state', null],
+    ['the state is a number', 42],
+  ])('leaves nothing behind when %s', (_why, state) => {
+    expect(withoutKeptScroll(state)).toBeNull();
+  });
+
+  it('is taken out of what the state held, which is itself left alone', () => {
+    const state = { photo: 3, plugScroll: 4 };
+    expect(withoutKeptScroll(state)).toEqual({ photo: 3 });
+    expect(state).toEqual({ photo: 3, plugScroll: 4 });
   });
 
   it('is added to what the state held, which is itself left alone', () => {

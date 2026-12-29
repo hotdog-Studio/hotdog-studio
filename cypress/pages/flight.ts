@@ -222,7 +222,12 @@ export function position(): Cypress.Chainable<{
 
 /** Who puts this history entry back where it was scrolled to: the browser (`auto`) or the page. */
 export function scrollRestoration(): Cypress.Chainable<ScrollRestoration> {
-  return cy.window().then((page) => page.history.scrollRestoration);
+  return cy.window().its('history.scrollRestoration');
+}
+
+/** What the page's scripts keep with this history entry. */
+export function historyState(): Cypress.Chainable<unknown> {
+  return cy.window().its('history').its('state');
 }
 
 /** Whether this browser says which page a visitor has come back from. */

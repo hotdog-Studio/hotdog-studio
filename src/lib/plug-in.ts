@@ -205,6 +205,13 @@ export function keptScroll(state: unknown): number | null {
   return typeof kept === 'number' && Number.isFinite(kept) ? kept : null;
 }
 
+/** The same state with no place in it, and nothing where the place was all it held. */
+export function withoutKeptScroll(state: unknown): object | null {
+  if (!isObject(state)) return null;
+  const others = Object.entries(state).filter(([name]) => name !== KEPT);
+  return others.length > 0 ? Object.fromEntries(others) : null;
+}
+
 /** The same state with the place in it, and with whatever else it held. */
 export function withKeptScroll(state: unknown, scrollY: number): object {
   return { ...(isObject(state) ? state : {}), [KEPT]: scrollY };

@@ -26,6 +26,7 @@ import {
   STAY_MS,
   traversedFrom,
   withKeptScroll,
+  withoutKeptScroll,
   type PlugMove,
 } from '../lib/plug-in';
 
@@ -42,6 +43,8 @@ let departure: object | undefined;
 let staying: number | undefined;
 // The frame that a flight waits for before it is measured.
 let framing: number | undefined;
+// Whether this script, and not the browser, restores the page's place: while a cartridge flies home.
+let holding = false;
 // Every animation this script has started, so that the page can be rid of them.
 const started = new Set<Animation>();
 // The carriers that stand in a card, and where each belongs.
@@ -165,8 +168,23 @@ function keepPlace(): void {
   }
 }
 
+// The history entry is the browser's to restore again, with no place of this script's in it: a place
+// kept is good for one way home, and where the visitor then goes on to is the browser's to know.
+function handBack(): void {
+  if (!holding) return;
+  holding = false;
+  history.scrollRestoration = 'auto';
+  try {
+    history.replaceState(withoutKeptScroll(history.state), '');
+  } catch {
+    // As above: the place stays in the entry, and the next click writes over it.
+  }
+}
+
 /** A click on a card: its cartridge flies to just above the slot, and the page is left. */
 function plugIn(bar: HTMLElement, slot: Element, card: HTMLElement, href: string): void {
+  // Before the place is kept anew: handed back later, the entry would lose it.
+  handBack();
   keepPlace();
   // A scroll still on its way would carry the card from under the flight.
   window.scrollTo({ top: scrollY, behavior: 'instant' });
@@ -181,10 +199,14 @@ function plugIn(bar: HTMLElement, slot: Element, card: HTMLElement, href: string
   // to, need not be over in what the page says at once.
   const landed = new Promise<unknown>((land) => {
     inStep(() => {
-      const keyframes = firstHalfKeyframes(measure(going.flyer, slot));
-      land(
-        play(going.flyer, keyframes, { duration: FLY_MS * FLY_HALF, fill: 'forwards' }).finished,
-      );
+      try {
+        const keyframes = firstHalfKeyframes(measure(going.flyer, slot));
+        const options = { duration: FLY_MS * FLY_HALF, fill: 'forwards' } as const;
+        land(play(going.flyer, keyframes, options).finished);
+      } catch {
+        // The click has been taken, and there is no flight to wait for: the page is left at once.
+        land(undefined);
+      }
     });
   });
   goTo(href, landed, 0, CLICK_GIVE_UP_MS);
@@ -248,19 +270,23 @@ function arrive(): void {
   const slot = document.querySelector('[data-slot]');
   const card = cardToComeHomeTo();
   if (!bar || !slot || !card) return;
+  // Listened for now: the page may have loaded by the time the flight is over.
+  const loaded = new Promise((done) => window.addEventListener('load', done, { once: true }));
   const kept = keptScroll(history.state);
   if (kept !== null) {
     // Chrome restores a place of its own once the page has loaded, not always the same one, and the
-    // snapping then moves the page again: under a flight already measured, the card would jump. The
-    // entry is the browser's to restore again once the page is left.
+    // snapping then moves the page again: under a flight already measured, the card would jump.
+    holding = true;
     history.scrollRestoration = 'manual';
-    const hand = (): void => void (history.scrollRestoration = 'auto');
-    window.addEventListener('pagehide', hand, { once: true });
     window.scrollTo({ top: kept, behavior: 'instant' });
   }
   inStep(() => {
     // Not if a click has sent a cartridge in the meantime.
-    if (!departure) void comeHome(slot, card);
+    if (departure) return;
+    // Two frames after both, the browser has had its turn to restore, and has been told not to.
+    void Promise.all([comeHome(slot, card), loaded]).then(() =>
+      requestAnimationFrame(() => requestAnimationFrame(handBack)),
+    );
   });
 }
 
@@ -273,6 +299,7 @@ function takeBack(): void {
   for (const animation of started) animation.cancel();
   started.clear();
   unmark();
+  handBack();
 }
 
 // A page that was not left after all. The cartridge is in the slot and the light on, with nothing
@@ -332,7 +359,9 @@ window.addEventListener('click', (event) => {
   const to = { href, target, download: followed.hasAttribute('download') };
   if (!leavesForAnotherPage(to, location.href)) return;
 
-  // The animation first: whatever should fail in it, the browser still has the click and follows the link.
+  // The animation first: whatever should fail in it, the browser still has the click and follows the
+  // link. A card's flight begins two frames on, with the click taken: should it fail there, plugIn
+  // leaves the page at once.
   if (onCard) {
     const slot = document.querySelector('[data-slot]');
     if (!slot) return;
@@ -344,6 +373,9 @@ window.addEventListener('click', (event) => {
     goTo(href, out.finished, LEAVE_PAUSE_MS, LEAVE_GIVE_UP_MS);
   }
 });
+
+// A page left while its cartridge is still on the way.
+window.addEventListener('pagehide', handBack);
 
 window.addEventListener('pageshow', (event) => {
   if (!event.persisted) return;

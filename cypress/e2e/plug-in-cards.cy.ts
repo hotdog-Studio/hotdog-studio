@@ -237,6 +237,15 @@ describe('A click on a card', () => {
     flightPage.playing().should('eq', 0);
   });
 
+  it('leaves at once where the flight cannot be started after all', () => {
+    open('/#built-and-shipped');
+    plugInActions.breakAnimate();
+    flightActions.clickCard(PRIVATE_PAGE);
+    plugInActions.letFramesPass();
+    clockActions.passTime(1);
+    sitePage.address().should('eq', PRIVATE_PAGE);
+  });
+
   it('leaves a card and a link to a browser that cannot say which animations an element has', () => {
     open(APP_PAGE);
     slotBarActions.finishWayIn();
@@ -363,6 +372,9 @@ function comesHome(from: From, kept: number): void {
     flightActions.finishFlights();
     flightPage.marks().should('deep.equal', flightPage.NOTHING_MARKED);
     flightPage.playing().should('eq', 0);
+    // The entry is the browser's again, and the place was good for this once.
+    flightPage.scrollRestoration().should('eq', 'auto');
+    flightPage.historyState().should('not.exist');
     // Neither did the flight make the page wider than it is without one.
     flightPage.position().its('width').should('eq', atTheStart.width);
   });
@@ -411,6 +423,35 @@ describe('Back to a list', () => {
     });
   });
 
+  it('gives the entry back to the browser when the page is left in the middle of the flight', () => {
+    const from = { page: '/side-projects', href: STUDY_PAGE, stage: 'cart-shelves' };
+    open(from.page);
+    goThereAndBack(from, flightActions.clickShelfText, () => {
+      flightPage.scrollRestoration().should('eq', 'manual');
+      plugInActions.tellLeft();
+      flightPage.scrollRestoration().should('eq', 'auto');
+      flightPage.historyState().should('not.exist');
+    });
+  });
+
+  it('comes back to where a list was scrolled to since, not to where its card was clicked', () => {
+    const from = { page: '/side-projects', href: STUDY_PAGE, stage: 'cart-shelves' };
+    open(from.page);
+    goThereAndBack(from, flightActions.clickShelfText, () => {
+      flightActions.finishFlights();
+      flightPage.historyState().should('not.exist');
+      siteActions.scrollDownTo(100_000);
+      flightPage.position().then(({ scrollY }) => {
+        flightActions.goForward();
+        sitePage.address().should('eq', from.href);
+        flightActions.goBack();
+        sitePage.address().should('eq', from.page);
+        flightPage.plays().should('deep.equal', [WHOLE]);
+        sitePage.scrolled().should('be.closeTo', scrollY, 1);
+      });
+    });
+  });
+
   it('brings a cartridge home to the last shelf of a list, again when shown again, and Forward puts it in', () => {
     const from = { page: '/side-projects', href: SCRIPT_PAGE, stage: 'cart-shelves' };
     open(from.page);
@@ -426,9 +467,6 @@ describe('Back to a list', () => {
       flightPage.plays().should('deep.equal', [WHOLE, WHOLE]);
       flightActions.finishFlights();
       flightPage.marks().should('deep.equal', flightPage.NOTHING_MARKED);
-      // The entry is the browser's again once the page is left.
-      plugInActions.tellLeft();
-      flightPage.scrollRestoration().should('eq', 'auto');
     });
     flightActions.goForward();
     sitePage.address().should('eq', SCRIPT_PAGE);

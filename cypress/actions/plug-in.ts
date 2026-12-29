@@ -73,6 +73,30 @@ export function forgetGetAnimations(): void {
   });
 }
 
+/** From now on the page is as in a browser that fails at the animation it is asked for. */
+export function breakAnimate(): void {
+  cy.window().then((page) => {
+    const element = (page as unknown as typeof globalThis).Element.prototype;
+    element.animate = () => {
+      throw new Error('No animation here');
+    };
+  });
+}
+
+/** Three frames of the page go by, which is past what a flight waits for before it starts. */
+export function letFramesPass(): void {
+  cy.window().then(
+    (page) =>
+      new Cypress.Promise<void>((resolve) => {
+        const frame = (left: number): void => {
+          if (left === 0) resolve();
+          else page.requestAnimationFrame(() => frame(left - 1));
+        };
+        frame(3);
+      }),
+  );
+}
+
 export function followSkipLink(): void {
   // It is not seen, and so cannot be clicked, until it has the focus.
   sitePage.skipLink().focus();
