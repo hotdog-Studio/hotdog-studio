@@ -2,11 +2,11 @@
 // release: a git tag, and the image in a private registry. The results go to GitHub, where the repository is.
 //
 // STAGES: Checkout -> Version -> CI image -> Install -> Lint -> Unit tests -> Fixture build -> Browser tests
-// -> Visual regression -> Real build -> Candidate image -> Gates against the candidate -> Placeholders ->
-// Quality summary -> Release image -> Release test -> Release (main only) -> GitHub release -> Reports and
-// clean-up. A stage that fails stops the build, and the last one runs whatever happened. CI never passes --allow-placeholders, so no
-// release image is built while a placeholder is left on the site, or while it links to a file that is not in
-// the build. A site with no CV passes.
+// -> Visual regression -> Real build -> Candidate image -> Gates against the candidate -> Placeholders
+// -> Quality summary -> Release image -> Release test -> Release (main only) -> GitHub release -> Reports and
+// clean-up. A stage that fails stops the build, and the last one runs whatever happened. CI never passes
+// --allow-placeholders, so no release image is built while a placeholder is left on the site, or while it
+// links to a file that is not in the build. A site with no CV passes.
 //
 // VERSIONS: scripts/ci-version.sh gives the commit MAJOR.MINOR.PATCH, from the newest v* git tag and the
 // Conventional Commit prefixes since it (README, "Versions"). Git tags are the source of truth, and nothing is
@@ -48,14 +48,15 @@
 // (feature/a and feature-a) can make the same one.
 //
 // WHAT A RELEASE LEAVES: the tag v<version> in the repository; <registry>/<repository>:<version> and :latest
-// in the registry; on the engine hotdog-studio:latest, so that the next build finds its layers, and neither of
-// the registry's two names; and in Jenkins the results of the last thirty builds and the reports of the last
-// five. On GitHub, the release v<version> with the reports. Each release moves hotdog-studio:latest to its own image, and the image that the name was on is left
-// on the engine with no name. The engine's build cache holds a copy of dist/ and of the photos for every
-// build, which the engine's own garbage collection keeps within bounds. This file prunes nothing. hotdog-studio:<version> stays on the engine only where there is no registry to have it, after a build
-// of main that is not the weekly one with HOTDOG_STUDIO_REGISTRY unset. Nothing is tagged in git then, so the
-// version does not advance and the next such build takes the name for its own image; and once a registry is
-// named, a build of that version removes the name.
+// in the registry; on the engine hotdog-studio:latest, so that the next build finds its layers, and neither
+// of the registry's two names; and in Jenkins the results of the last thirty builds and the reports of the
+// last five. On GitHub, the release v<version> with the reports. Each release moves hotdog-studio:latest to
+// its own image, and the image that the name was on is left on the engine with no name. The engine's build
+// cache holds a copy of dist/ and of the photos for every build, which the engine's own garbage collection
+// keeps within bounds. This file prunes nothing. hotdog-studio:<version> stays on the engine only where there
+// is no registry to have it, after a build of main that is not the weekly one with HOTDOG_STUDIO_REGISTRY
+// unset. Nothing is tagged in git then, so the version does not advance and the next such build takes the
+// name for its own image; and once a registry is named, a build of that version removes the name.
 //
 // THE JOB: a multibranch pipeline that scans the repository itself, and checks it out over SSH. The repository
 // is public, so never build a pull request from a fork: in GitHub Branch Source, set the trust for pull
