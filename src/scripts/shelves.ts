@@ -3,8 +3,8 @@
  * says so with a `shelfchange` event on the document. Where all of it fits, and no pinch has
  * enlarged the page (data-paged on <html>), it also moves the page a shelf at a time for the wheel,
  * the keyboard's focus and the rail. Where a finger is the main pointer (data-swiped) the browser
- * moves the page and the stylesheet says where it rests, whatever fits; the script then only brings
- * what takes the focus into view. It writes attributes and scrolls the window, and touches no
+ * moves the page and the stylesheet says where it rests, also where not all of it fits; the script
+ * then only brings what takes the focus into view. It writes attributes and scrolls the window, and touches no
  * `style`. The decisions are in lib/shelves.ts, and this wires them to the page.
  */
 import {
@@ -86,7 +86,6 @@ function enhance(holder: Element): void {
   };
   const fit = (): void => {
     enlarged = enlargedNow();
-    write(root, 'data-swiped', swipedAs(shelves.length, { finger: finger.matches, enlarged }));
     const { lead, bar } = measure();
     // Of the height the page is laid out in, which a phone's toolbar that comes and goes leaves alone.
     const room = root.clientHeight - lead - bar;
@@ -99,6 +98,8 @@ function enhance(holder: Element): void {
     const above = over ? { height: over.offsetHeight, margin: place(over).margin } : undefined;
     const heights = shelves.map((shelf) => shelf.offsetHeight);
     root.toggleAttribute('data-paged', !enlarged && fitsRoom(heights, room, above));
+    const by = { finger: finger.matches, enlarged, over: above };
+    write(root, 'data-swiped', swipedAs(heights, room, by));
     shelves.forEach((shelf, index) => {
       write(shelf, 'data-shelf-tall', tooTall(heights[index] ?? 0, room));
     });

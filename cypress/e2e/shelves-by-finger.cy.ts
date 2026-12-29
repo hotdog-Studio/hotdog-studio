@@ -1,4 +1,4 @@
-// A page of shelves on a phone: a finger moves it a shelf at a time, whatever fits in the window. The
+// A page of shelves on a phone: a finger moves it a shelf at a time, also where not all of it fits. The
 // sizes are of browser windows, which are a good deal shorter than the screens they are on.
 import * as chromeActions from '../actions/chrome';
 import * as fingerActions from '../actions/finger';
@@ -111,11 +111,27 @@ describe('A page of shelves under a finger', () => {
       shelvesPage.stopsNoFlickPasses().should('equal', 5);
       fingerActions.flick(1, 130);
       isAtTheTitleOf(FIRST);
-      fingerActions.flick(1, 130);
-      // By the mark that is the stop there, which is 1px and has to be all in view.
-      shelvesPage.underTheBar(listPage.shelf(FIRST_NAME)).should('be.closeTo', 0, 1.5);
+      fingerActions.flick(1);
+      // Chrome may bring the page to rest a little short of a stop within what is taller than the room.
+      shelvesPage.underTheBar(listPage.shelf(FIRST_NAME)).should('be.within', -1.5, 20);
       fingerActions.flick(1, 130);
       isAtTheTitleOf(SECOND);
+    });
+
+    it('goes a row for each flick where all of it fits and the script moves it for a wheel too', () => {
+      open('/photos', 390, 663, { shelves: [500, 500], count: 5 });
+      shelvesPage.root().should('have.attr', 'data-paged');
+      shelvesPage.swiped().should('equal', 'each');
+      for (const [way, row] of [
+        [1, 0],
+        [1, 1],
+        [1, 2],
+        [-1, 1],
+        [-1, 0],
+      ] as const) {
+        fingerActions.flick(way);
+        shelvesPage.shelvesAtTheLead().should('deep.equal', [row]);
+      }
     });
 
     // The first is too tall for the window, as an album with a long name would be.
@@ -156,13 +172,14 @@ describe('A page of shelves under a finger', () => {
 
     for (const [path, width, height, made] of [
       ['/', 390, 663, CUT],
-      ['/', 750, 342, {}],
+      ['/', 375, 553, HOME],
       ['/products', 390, 663, PRODUCTS],
-      ['/products', 750, 342, {}],
+      ['/products', 375, 553, PRODUCTS],
     ] as const) {
       it(`has all that Tab and Shift+Tab go to in sight on ${path} at ${width} by ${height}`, () => {
         open(path, width, height, made);
         shelvesPage.root().should('not.have.attr', 'data-paged');
+        shelvesPage.swiped().should('equal', 'each');
         shelvesPage.tabStops().then(({ length: count }) => {
           for (let press = 1; press < count * 2; press += 1) {
             if (press <= count) siteActions.pressTab();
@@ -221,6 +238,47 @@ describe('A page of shelves under a finger', () => {
       shelvesPage.underTheBar(listPage.shelf(FIRST_NAME)).should('be.within', -61, 1.5);
     });
 
+    // 830px where the room is 445: about as tall as a shelf may be on a page that a finger moves so.
+    it('shows all of the tallest shelf at its two ends, wherever in it a script leaves the page', () => {
+      open('/products', 375, 553, told({ shelves: [830, 600] }));
+      shelvesPage.swiped().should('equal', 'each');
+      shelvesPage.stop(FIRST).then(scrollTo);
+      isAtTheTitleOf(FIRST);
+      shelvesPage.underTheBar(listPage.shelf(FIRST_NAME)).then((toTheFoot) => {
+        shelvesPage.partInView(FIRST).then((atTheTitle) => {
+          expect(atTheTitle.from, 'first seen').to.be.lessThan(1.5);
+          shelvesPage.stop(FIRST).then((stop) => scrollTo(stop + toTheFoot));
+          shelvesPage.partInView(FIRST).should(({ from, to, height }) => {
+            expect(to, 'last seen').to.be.closeTo(height, 1.5);
+            expect(from, 'seen at both ends').to.be.lessThan(atTheTitle.to - 47);
+          });
+        });
+        for (const share of [0.25, 0.5, 0.75]) {
+          const into = toTheFoot * share;
+          shelvesPage.stop(FIRST).then((stop) => scrollTo(stop + into));
+          shelvesPage.offStop(FIRST).should((rests) => {
+            const near = [0, into, toTheFoot].map((place) => Math.abs(rests - place));
+            expect(Math.min(...near), `${rests} from an end or ${into}`).to.be.lessThan(2);
+          });
+        }
+      });
+    });
+
+    // As tall as the real pages' introduction and first product are there.
+    for (const [path, made] of [
+      ['/', { over: 424 }],
+      ['/products', { shelves: [523] }],
+    ] as const) {
+      it(`moves ${path} as any page on a phone held sideways, two rooms being too short for it`, () => {
+        open(path, 750, 342, told(made));
+        shelvesPage.root().should('not.have.attr', 'data-paged');
+        shelvesPage.swiped().should('equal', undefined);
+        shelvesPage.snapping().should('equal', 'none');
+        scrollTo(300);
+        sitePage.scrolled().should('equal', 300);
+      });
+    }
+
     // The next title is cut by the bar there: a browser that scrolls by no more than the link needs is
     // taken back by its own snapping.
     it('goes on to a shelf whose link takes the focus with the bar across it', () => {
@@ -243,11 +301,12 @@ describe('A page of shelves under a finger', () => {
     // Not every browser can be sent a Tab: the focus is given by a script.
     for (const [path, width, height, made] of [
       ['/', 390, 663, CUT],
-      ['/products', 750, 342, {}],
+      ['/products', 375, 553, PRODUCTS],
     ] as const) {
       it(`has all that takes the focus in sight, down and back up ${path} at ${width} by ${height}`, () => {
         open(path, width, height, told(made));
         shelvesPage.root().should('not.have.attr', 'data-paged');
+        shelvesPage.swiped().should('equal', 'each');
         shelvesPage.tabStops().then(({ length: count }) => {
           const down = Array.from({ length: count }, (_, stop) => stop);
           for (const stop of [...down, ...down.toReversed()]) {

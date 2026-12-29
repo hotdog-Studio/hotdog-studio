@@ -122,6 +122,22 @@ export function underTheLead(id: string): Cypress.Chainable<number> {
   return measure(`#${id}`, (element, page) => element.getBoundingClientRect().top - lead(page));
 }
 
+/** The part of the element with this id that is in view between the lead and the bar, in its pixels. */
+export function partInView(
+  id: string,
+): Cypress.Chainable<{ from: number; to: number; height: number }> {
+  return cy
+    .get<HTMLElement>(`#${id}`)
+    .invoke('map', (_index: number, element: HTMLElement) => {
+      const page = element.ownerDocument.defaultView;
+      if (!page) throw new Error('It is in no window');
+      const { top, height } = element.getBoundingClientRect();
+      const from = Math.max(0, lead(page) - top);
+      return { from, to: Math.min(height, page.innerHeight - bar(page) - top), height };
+    })
+    .invoke('get', 0) as Cypress.Chainable<{ from: number; to: number; height: number }>;
+}
+
 /** How many places on the page a flick may not pass (`scroll-snap-stop: always`). */
 export function stopsNoFlickPasses(): Cypress.Chainable<number> {
   return measure('html', (root, page) => {
@@ -278,7 +294,9 @@ export function focusOutOfSight(): Cypress.Chainable<string> {
       const inMain = element.closest('main, footer') !== null;
       const from = inMain ? (header?.getBoundingClientRect().bottom ?? 0) : 0;
       const to = page.innerHeight - bar(page);
-      const seen = top >= from - 0.5 && bottom <= to + 0.5;
+      // As much as the script lets be out of sight (`isWhole` in src/lib/shelves.ts).
+      const spare = 1 + (bottom - top) * 0.005;
+      const seen = top >= from - spare && bottom <= to + spare;
       return seen ? '' : `${element.outerHTML.slice(0, 80)} at ${top} to ${bottom}`;
     })
     .invoke('get', 0) as Cypress.Chainable<string>;

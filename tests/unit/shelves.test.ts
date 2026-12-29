@@ -970,14 +970,14 @@ describe('a move that the page never made', () => {
     ['the end of one has, wherever it was', (pages) => pages.overIn('scrollend', 453), 453, true],
     ['the page is there all the same', () => undefined, 834.5, true],
     ['a key has scrolled the page elsewhere', (pages) => pages.drop('Home'), 453, true],
-    ['the page is no longer paged', () => undefined, 453, false],
+    ['the page no longer snaps to stops', () => undefined, 453, false],
     ['it is over', (pages) => pages.ended(true), 453, true],
     ['the page has been left', (pages) => pages.reset(), 453, true],
     ['the browser has jumped to a shelf', (pages) => pages.jumped(2, 1095), 453, true],
-  ])('is not asked for again where %s', (_when, happen, here, paged) => {
+  ])('is not asked for again where %s', (_when, happen, here, snaps) => {
     const pages = lost();
     happen(pages);
-    expect(pages.again(here, paged)).toBeUndefined();
+    expect(pages.again(here, snaps)).toBeUndefined();
   });
 
   it('is asked for again after a key that scrolls nothing', () => {
@@ -1122,14 +1122,16 @@ describe('the focus a window gives back', () => {
 
 describe('swipedAs', () => {
   const phone = { finger: true, enlarged: false };
+  const rows = (count: number): number[] => Array.from({ length: count }, () => 500);
 
   it.each([
     ['one shelf', 1, 'each'],
     ['the longest list that a finger goes through row by row', 8, 'each'],
     ['one more than that', 9, 'free'],
     ['a list of albums', 29, 'free'],
+    ['nothing', 0, undefined],
   ])('is how a finger moves a page of %s', (_what, count, swiped) => {
-    expect(swipedAs(count, phone)).toBe(swiped);
+    expect(swipedAs(rows(count), 555, phone)).toBe(swiped);
   });
 
   it.each([
@@ -1137,7 +1139,23 @@ describe('swipedAs', () => {
     ['a finger where a pinch has enlarged the page', { finger: true, enlarged: true }],
     ['a mouse where a pinch has enlarged the page', { finger: false, enlarged: true }],
   ])('is nothing for %s', (_what, by) => {
-    expect(swipedAs(3, by)).toBeUndefined();
+    expect(swipedAs(rows(3), 555, by)).toBeUndefined();
+  });
+
+  // Two rooms of 445px less the 48px that are to be seen at both ends are 842px.
+  it.each([
+    ['as tall as its two ends show together', 842, 'each', 'free'],
+    ['a pixel taller than that', 843, undefined, undefined],
+  ])('goes by the tallest shelf, which is %s', (_how, tallest, few, many) => {
+    expect(swipedAs([500, tallest, 400], 445, phone)).toBe(few);
+    expect(swipedAs([...rows(9), tallest], 445, phone)).toBe(many);
+  });
+
+  it.each([
+    ['as tall as its two ends show together', 782, 'each'],
+    ['a pixel taller than that', 783, undefined],
+  ])('goes by what stands over the first, which with its margin is %s', (_how, height, swiped) => {
+    expect(swipedAs(rows(3), 445, { ...phone, over: { height, margin: 60 } })).toBe(swiped);
   });
 });
 
@@ -1158,23 +1176,16 @@ describe('restThatShows', () => {
   const phone = { top: 60, bottom: 615 };
   // A shelf 650px tall whose top is 1000px down: from its title to its foot the page goes 95px.
   const tall = { from: 940, to: 1035 };
-  // One of nearly three rooms.
-  const far = { from: 940, to: 2000 };
 
   it.each([
     ['its title', { top: 1010, bottom: 1040 }, 940],
     ['what is just above the bar there', { top: 1530, bottom: 1555 }, 940],
     ['what the bar cuts there', { top: 1540, bottom: 1575 }, 1035],
     ['its foot', { top: 1625, bottom: 1650 }, 1035],
+    ['what neither shows all of, and the title more', { top: 1020, bottom: 1590 }, 940],
+    ['what neither shows all of, and the foot more', { top: 1070, bottom: 1650 }, 1035],
   ])('is at the title of a shelf too tall, or else at its foot, for %s', (_what, thing, to) => {
     expect(restThatShows(thing, phone, tall)).toBe(to);
-  });
-
-  it.each([
-    ['what neither shows, no further than it must', { top: 1900, bottom: 1930 }, 1315],
-    ['the top of what is taller than the room', { top: 1300, bottom: 2100 }, 1240],
-  ])('is between the two of a shelf of more than two rooms for %s', (_what, thing, to) => {
-    expect(restThatShows(thing, phone, far)).toBe(to);
   });
 
   it('is the one place of a shelf that fits, whatever is asked for', () => {

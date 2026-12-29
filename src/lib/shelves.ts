@@ -98,39 +98,47 @@ export function stepFrom(
   return { to, shelf: next < 0 ? undefined : next };
 }
 
+/** What stands over the first shelf. Its margin is room the header takes up where the page rests with it. */
+type Over = { height: number; margin: number };
+
+const tallest = (heights: readonly number[], over?: Over): number =>
+  Math.max(over ? over.height + over.margin : 0, ...heights);
+
 /**
  * Whether the page can move a shelf at a time: each shelf must fit in the room, and what stands over
- * the first with its margin, which is room the header takes up where the page rests with it.
+ * the first with its margin.
  */
-export function fitsRoom(
-  heights: readonly number[],
-  room: number,
-  over?: { height: number; margin: number },
-): boolean {
-  const all = over ? [over.height + over.margin, ...heights] : heights;
-  return heights.length > 0 && all.every((height) => height <= room + FITS_PX);
+export function fitsRoom(heights: readonly number[], room: number, over?: Over): boolean {
+  return heights.length > 0 && tallest(heights, over) <= room + FITS_PX;
 }
 
 /**
- * How a finger's flick moves a page: to each shelf in turn, or `free` to go past several. On a long
- * list one row for each flick would be slow going, and a phone shows no rail to go by.
+ * How a finger's flick moves a page: to each shelf in turn, or `free`, so that it may go past several.
+ * On a long list one row for each flick would be slow going, and a phone shows no rail to go by.
  */
 export type Swiped = 'each' | 'free';
 
 // The most shelves that a finger goes through one at a time.
 const EACH_UP_TO = 8;
+// A line of text or two: seen from both ends of a shelf, so that what the edge of the window cuts at
+// the one is whole at the other.
+const SEEN_TWICE_PX = 48;
 
 /**
- * How a page of `count` shelves is moved by the main pointer where that is a finger. The browser's
- * own snapping does it, and lets a shelf taller than the window be read, so this does not ask whether
- * all of it fits. A page that a pinch has enlarged is moved about freely.
+ * How a page of shelves of these `heights` is moved by the main pointer where that is a finger. The
+ * browser's own snapping does it, and need not let the page rest between the two ends of a shelf
+ * taller than the room. So a page is moved like that only where the views at the two ends together
+ * show all of each shelf, and of what stands over the first. A page that a pinch has enlarged is moved
+ * about freely.
  */
 export function swipedAs(
-  count: number,
-  { finger, enlarged }: { finger: boolean; enlarged: boolean },
+  heights: readonly number[],
+  room: number,
+  { finger, enlarged, over }: { finger: boolean; enlarged: boolean; over?: Over | undefined },
 ): Swiped | undefined {
-  if (!finger || enlarged) return undefined;
-  return count <= EACH_UP_TO ? 'each' : 'free';
+  if (!finger || enlarged || heights.length === 0) return undefined;
+  if (tallest(heights, over) > room * 2 - SEEN_TWICE_PX) return undefined;
+  return heights.length <= EACH_UP_TO ? 'each' : 'free';
 }
 
 // Up to this many times the room, a flick from a shelf's title may pass its foot.
@@ -138,9 +146,8 @@ const LITTLE = 1.25;
 
 /**
  * How much too tall a shelf is for the room, if it is. Where a finger moves the page, such a shelf has
- * a stop at its foot as well, so that all of it can be read with the page at rest: not every browser
- * lets the page rest wherever the visitor leaves it there. Of one that is `far` too tall no flick
- * passes the foot.
+ * a stop at its foot as well as at its title. The one at the foot of a shelf `far` too tall holds a
+ * flick, as the one at a title does.
  */
 export function tooTall(height: number, room: number): 'little' | 'far' | undefined {
   if (height <= room + FITS_PX) return undefined;
@@ -173,21 +180,17 @@ export function isWhole(shelf: Span, view: Span): boolean {
 }
 
 /**
- * Where a page that a finger moves is to rest to show `thing`, given where that is in the document.
- * What holds it has a stop at its top (`from`) and at its end (`to`), which are one where it fits in
- * the room. Between the two is a place too in what is taller than two rooms, where neither may show
- * the thing: the page then goes no further from the top than it must.
+ * Where a page that a finger moves is to rest to show `thing`, given where that is in the document:
+ * at the top (`from`) or at the end (`to`) of what holds it, which are one where that fits in the
+ * room. It is the one that shows more of the thing, and the top where both show as much.
  */
 export function restThatShows(
   { top, bottom }: Span,
   view: Span,
   { from, to }: { from: number; to: number },
 ): number {
-  const stop = [from, to].find((at) => isWhole({ top: top - at, bottom: bottom - at }, view));
-  if (stop !== undefined) return stop;
-  // Of a thing taller than the room, its top.
-  const least = Math.min(Math.ceil(bottom - view.bottom), Math.floor(top - view.top));
-  return Math.max(from, Math.min(to, least));
+  const shown = (at: number): number => shareInView({ top: top - at, bottom: bottom - at }, view);
+  return shown(from) >= shown(to) ? from : to;
 }
 
 /**
@@ -422,10 +425,10 @@ export function pager() {
      * page at `here`: where that was bound, if the page has not scrolled at all since. A browser may
      * drop a scroll without a word: WebKit does, until it has done with loading a page that it has
      * opened at the part its address names. It is the same move, so what it led to and the gesture that
-     * waits for it are kept.
+     * waits for it are kept. A page that no longer `snaps` to stops is not asked for one.
      */
-    again(here: number, paged: boolean): number | undefined {
-      const lost = unheard && !taken && paged;
+    again(here: number, snaps: boolean): number | undefined {
+      const lost = unheard && !taken && snaps;
       unheard = false;
       if (!lost || target === undefined || Math.abs(here - target) <= ARRIVED_PX) return undefined;
       return target;
