@@ -406,7 +406,8 @@ describe('the Jenkinsfile', () => {
       'description = "${description}; the build is unstable"',
       "} else if (result == 'ABORTED') {",
       "state = 'error'",
-      "description = 'the build was stopped'",
+      // A person's stop and a stage that ran out of time are thrown alike: the words fit both.
+      'description = "stopped, or out of time, at: ${stoppedAt}"',
       "} else if (result != 'SUCCESS') {",
       "state = 'failure'",
       'description = "stopped at: ${stoppedAt}"',

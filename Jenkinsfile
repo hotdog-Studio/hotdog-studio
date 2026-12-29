@@ -132,7 +132,8 @@ def commitStatus(String commit, String release, String stoppedAt, String page, S
             description = "${description}; the build is unstable"
         } else if (result == 'ABORTED') {
             state = 'error'
-            description = 'the build was stopped'
+            // A stage that runs out of time is thrown as a person's stop is, so the words fit both.
+            description = "stopped, or out of time, at: ${stoppedAt}"
         } else if (result != 'SUCCESS') {
             state = 'failure'
             description = "stopped at: ${stoppedAt}"
