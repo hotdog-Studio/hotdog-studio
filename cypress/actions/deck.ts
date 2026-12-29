@@ -139,17 +139,29 @@ export function swipeBack(deck: DeckName): void {
   swipe(deck, 120);
 }
 
+// What a deck has on its way by the clock. The stage of its shelf also grows and fades with the
+// scrolling, which has no moment to be put at.
+function onTheClock(section: Element): Animation[] {
+  return section
+    .getAnimations({ subtree: true })
+    .filter((animation) => animation.timeline === section.ownerDocument.timeline);
+}
+
 /**
- * The home page with every transition of the decks held where it starts from the moment they go live,
- * which is the deck's first turn by itself.
+ * The home page with each deck's first turn by itself held where it starts: what the card in front
+ * has on its way as the deck goes live. The rest is brought to its end: in Chrome and Firefox the
+ * cards at the sides are on their way at load too, from values the stylesheet does not give them,
+ * which is no turn of the deck.
  */
 export function visitHoldingTheFirstTurn(): void {
   cy.visit('/', {
     onBeforeLoad: (page) => {
       new (page as Window & typeof globalThis).MutationObserver((changes) => {
         for (const { target } of changes) {
-          const section = target as Element;
-          for (const animation of section.getAnimations({ subtree: true })) animation.pause();
+          for (const animation of onTheClock(target as Element)) {
+            if (deckPage.movesTheFrontCard(animation)) animation.pause();
+            else animation.finish();
+          }
         }
       }).observe(page.document, { subtree: true, attributeFilter: ['data-deck-live'] });
     },
@@ -167,7 +179,7 @@ export function holdTurnOversAtTheNextClick(deck: DeckName): void {
     section.ownerDocument.addEventListener(
       'click',
       () => {
-        for (const animation of section.getAnimations({ subtree: true })) animation.pause();
+        for (const animation of onTheClock(section)) animation.pause();
       },
       { once: true },
     );
@@ -177,7 +189,7 @@ export function holdTurnOversAtTheNextClick(deck: DeckName): void {
 /** Puts everything that the deck has on its way this many milliseconds along. */
 export function showTheTurnAt(deck: DeckName, milliseconds: number): void {
   deckPage.deck(deck).then(($deck) => {
-    for (const animation of $deck[0]?.getAnimations({ subtree: true }) ?? []) {
+    for (const animation of $deck[0] ? onTheClock($deck[0]) : []) {
       animation.currentTime = milliseconds;
     }
   });
@@ -186,7 +198,7 @@ export function showTheTurnAt(deck: DeckName, milliseconds: number): void {
 /** Brings everything that the deck has on its way to its end. */
 export function endTheTurn(deck: DeckName): void {
   deckPage.deck(deck).then(($deck) => {
-    for (const animation of $deck[0]?.getAnimations({ subtree: true }) ?? []) animation.finish();
+    for (const animation of $deck[0] ? onTheClock($deck[0]) : []) animation.finish();
   });
 }
 

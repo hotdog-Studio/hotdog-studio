@@ -474,11 +474,18 @@ describe('Card decks', () => {
     // A turn takes 700ms, and its faces change half way through.
     const MOMENTS = [0, 100, 200, 300, 400, 500, 600, 690];
 
+    // Each click is sent to the card itself: these are about the turn, not about where a pointer lands,
+    // and a card need not be in the window for them.
+    function openAtRest(): void {
+      open();
+      deckActions.endTheTurn(SIDE);
+    }
+
     it('show no face backwards at any moment of a turn by two places', () => {
       siteActions.resizeTo(1280, 800);
-      open();
+      openAtRest();
       deckActions.holdTurnOversAtTheNextClick(SIDE);
-      deckActions.clickCardBehind(SIDE, THIRD);
+      deckActions.tapCard(SIDE, THIRD);
       deckPage.frontName(SIDE).should('eq', THIRD);
       for (const moment of MOMENTS) {
         deckActions.showTheTurnAt(SIDE, moment);
@@ -493,13 +500,13 @@ describe('Card decks', () => {
     // turn is half done, takes it across to the right.
     it('show no face backwards when a second turn takes a card across in the middle of its turn', () => {
       siteActions.resizeTo(1280, 800);
-      open();
+      openAtRest();
       deckActions.holdTurnOversAtTheNextClick(SIDE);
-      deckActions.clickCardBehind(SIDE, SECOND);
+      deckActions.tapCard(SIDE, SECOND);
       deckPage.frontName(SIDE).should('eq', SECOND);
       deckActions.showTheTurnAt(SIDE, 100);
       deckActions.holdTurnOversAtTheNextClick(SIDE);
-      deckActions.clickCardBehind(SIDE, LAST);
+      deckActions.tapCard(SIDE, LAST);
       deckPage.frontName(SIDE).should('eq', LAST);
       for (const moment of MOMENTS) {
         deckActions.showTheTurnAt(SIDE, moment);
@@ -530,16 +537,15 @@ describe('Card decks', () => {
     // it to the left: turned on from where it is, it would go nearly the whole way round.
     it('show no face backwards when a card on its way to the front is sent to the left', () => {
       siteActions.resizeTo(1280, 800);
-      open();
-      deckActions.swipeOn(SIDE);
-      deckActions.swipeOn(SIDE);
+      openAtRest();
+      deckActions.tapCard(SIDE, THIRD);
       deckPage.frontName(SIDE).should('eq', THIRD);
+      deckActions.endTheTurn(SIDE);
       deckActions.holdTurnOversAtTheNextClick(SIDE);
-      deckActions.clickCardBehind(SIDE, 'Fixture tool');
+      deckActions.tapCard(SIDE, 'Fixture tool');
       deckPage.frontName(SIDE).should('eq', 'Fixture tool');
       deckActions.showTheTurnAt(SIDE, 100);
       deckActions.holdTurnOversAtTheNextClick(SIDE);
-      // Hardly in sight yet, so the click is sent to it.
       deckActions.tapCard(SIDE, GADGET);
       deckPage.frontName(SIDE).should('eq', GADGET);
       expectNoFaceBackwards();
@@ -550,13 +556,13 @@ describe('Card decks', () => {
     // whole turn-over: the faces would change after it is past the quarter.
     it('show no face backwards when a turn is taken back after its faces have changed', () => {
       siteActions.resizeTo(1280, 800);
-      open();
+      openAtRest();
       deckActions.holdTurnOversAtTheNextClick(SIDE);
-      deckActions.clickCardBehind(SIDE, SECOND);
+      deckActions.tapCard(SIDE, SECOND);
       deckPage.frontName(SIDE).should('eq', SECOND);
       deckActions.showTheTurnAt(SIDE, 500);
       deckActions.holdTurnOversAtTheNextClick(SIDE);
-      deckActions.clickCardBehind(SIDE, FIRST);
+      deckActions.tapCard(SIDE, FIRST);
       deckPage.frontName(SIDE).should('eq', FIRST);
       expectNoFaceBackwards();
       expectAtRest(['B', 'A', 'A', 'A', 'A', 'A', 'A']);
@@ -564,6 +570,7 @@ describe('Card decks', () => {
 
     it('show no face backwards for a click while the deck makes its first turn by itself', () => {
       siteActions.resizeTo(1280, 800);
+      clockActions.takeClock();
       deckActions.visitHoldingTheFirstTurn();
       deckPage.deck(SIDE).should('have.attr', 'data-deck-live');
       deckPage.turnOvers(SIDE).should((cards) => {
@@ -571,7 +578,7 @@ describe('Card decks', () => {
       });
       deckActions.showTheTurnAt(SIDE, 100);
       deckActions.holdTurnOversAtTheNextClick(SIDE);
-      deckActions.clickCardBehind(SIDE, SECOND);
+      deckActions.tapCard(SIDE, SECOND);
       deckPage.frontName(SIDE).should('eq', SECOND);
       expectNoFaceBackwards();
       expectAtRest(ALL_ON_A);
@@ -580,13 +587,13 @@ describe('Card decks', () => {
     // Left of the front by one place or by two is one side: the turn that runs ends where it should.
     it('let a card turn on whose side a second turn does not change', () => {
       siteActions.resizeTo(1280, 800);
-      open();
+      openAtRest();
       deckActions.holdTurnOversAtTheNextClick(SIDE);
-      deckActions.clickCardBehind(SIDE, SECOND);
+      deckActions.tapCard(SIDE, SECOND);
       deckPage.frontName(SIDE).should('eq', SECOND);
       deckActions.showTheTurnAt(SIDE, 100);
       deckActions.holdTurnOversAtTheNextClick(SIDE);
-      deckActions.clickCardBehind(SIDE, THIRD);
+      deckActions.tapCard(SIDE, THIRD);
       deckPage.frontName(SIDE).should('eq', THIRD);
       deckPage.turnOvers(SIDE).should((cards) => {
         expect(cards[0], 'the card that goes on to the left').to.equal('turning');
