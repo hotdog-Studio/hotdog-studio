@@ -57,6 +57,11 @@ export function screenshotAlts(): Cypress.Chainable<string[]> {
   return read.attributes(screenshots().getByRole('img'), 'alt');
 }
 
+/** The link round the lead screenshot, to the picture at its full size. */
+export function leadScreenshotLink(): Cypress.Chainable<JQuery<HTMLElement>> {
+  return screenshots().findOne<HTMLElement>('.lead a');
+}
+
 // Where each screenshot's link leads, the lead's first.
 export function screenshotTargets(): Cypress.Chainable<string[]> {
   return read.attributes(screenshots().getByRole('link'), 'href');

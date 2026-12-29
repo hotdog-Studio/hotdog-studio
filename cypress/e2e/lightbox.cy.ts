@@ -277,8 +277,9 @@ describe('Lightbox', () => {
     });
   });
 
-  it('the album page ships one external module script and no inline script', () => {
+  // The viewer's script and the slot's (plug-in.cy.ts).
+  it('the album page ships two external module scripts and no inline script', () => {
     servedPage.inlineScripts('/photos/album-newer').should('have.length', 0);
-    servedPage.moduleScripts('/photos/album-newer').should('have.length', 1);
+    servedPage.moduleScripts('/photos/album-newer').should('have.length', 2);
   });
 });

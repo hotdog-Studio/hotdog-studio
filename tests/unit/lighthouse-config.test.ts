@@ -19,8 +19,8 @@ describe('measuredPages', () => {
   it('measures home, the first product page, the first page under /side-projects, the newest album, About and /quality, each to the budgets of spec §8.7', () => {
     expect(measuredPages(BUILT)).toEqual([
       { path: '/', performance: 0.95, scriptBytes: 15_000 },
-      { path: '/products/aim', performance: 0.95, scriptBytes: 0 },
-      { path: '/side-projects/alpha', performance: 0.95, scriptBytes: 0 },
+      { path: '/products/aim', performance: 0.95, scriptBytes: 15_000 },
+      { path: '/side-projects/alpha', performance: 0.95, scriptBytes: 15_000 },
       { path: '/photos/newer', performance: 0.9, scriptBytes: 15_000 },
       { path: '/about', performance: 0.95, scriptBytes: 0 },
       { path: '/quality', performance: 0.95, scriptBytes: 15_000 },

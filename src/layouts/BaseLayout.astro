@@ -41,6 +41,8 @@ const documentTitle = pageTitle(site, title);
 // A page that search engines leave out has no address to offer them.
 const canonical = noindex ? undefined : canonicalUrl(import.meta.env.SITE, Astro.url.pathname);
 const buildStamp = formatBuildStamp(process.env, resolveSiteMode(process.env.SITE_MODE));
+// A page about one item gives its cartridge in the `cartridge` slot.
+const ownsCartridge = Astro.slots.has('cartridge');
 ---
 
 <html lang="en-GB">
@@ -73,12 +75,11 @@ const buildStamp = formatBuildStamp(process.env, resolveSiteMode(process.env.SIT
   </head>
   <body>
     <SiteHeader name={site.name} pathname={Astro.url.pathname} />
-    <main id="main" tabindex="-1" class="frame">
+    <main id="main" tabindex="-1" class="frame" data-comes-in={ownsCartridge ? '' : undefined}>
       <slot />
     </main>
     <SiteFooter links={site.links} email={site.email} buildStamp={buildStamp} />
-    {/* A page about one item gives its cartridge in the `cartridge` slot; the rest leave it empty. */}
-    <SlotBar own={Astro.slots.has('cartridge')}>
+    <SlotBar own={ownsCartridge}>
       <slot name="cartridge" />
     </SlotBar>
   </body>

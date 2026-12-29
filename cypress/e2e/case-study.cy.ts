@@ -45,11 +45,12 @@ describe('Case study', () => {
       ]);
   });
 
-  it('highlights code at build time, declares en-GB and ships no client-side JavaScript or inline styles', () => {
+  it("highlights code at build time, declares en-GB and ships no script but the slot's, a file", () => {
     caseStudyActions.visit('fixture-public');
     caseStudyPage.firstHighlightedToken().should('be.visible');
     servedPage.lang('/side-projects/fixture-public').should('eq', 'en-GB');
-    servedPage.scripts('/side-projects/fixture-public').should('have.length', 0);
+    servedPage.moduleScripts('/side-projects/fixture-public').should('have.length', 1);
+    servedPage.scripts('/side-projects/fixture-public').should('have.length', 1);
     // Prism, unlike Shiki, writes classes only, so the token colours need no inline styles.
     servedPage.styleAttributes('/side-projects/fixture-public').should('have.length', 0);
     servedPage.styleElements('/side-projects/fixture-public').should('have.length', 0);

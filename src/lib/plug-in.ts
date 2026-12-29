@@ -160,8 +160,8 @@ export function traversedFrom(
 }
 
 /**
- * The card to give a cartridge back to: the one that links to the page left, with its fragment if one
- * does, or else by path alone.
+ * The card to give a cartridge back to: the one that links to the page left, on its origin, with its
+ * fragment if one does, or else by path alone.
  */
 export function cardLinkingTo<T extends { href: string }>(
   cards: readonly T[],
@@ -170,7 +170,7 @@ export function cardLinkingTo<T extends { href: string }>(
   const path = barePath(from);
   const linking = cards.filter((card) => {
     const to = read(card.href, from.href);
-    return to !== null && barePath(to) === path;
+    return to !== null && to.origin === from.origin && barePath(to) === path;
   });
   return linking.find((card) => read(card.href, from.href)?.hash === from.hash) ?? linking[0];
 }

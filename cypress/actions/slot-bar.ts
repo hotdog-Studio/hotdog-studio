@@ -1,28 +1,49 @@
 // What a visitor does near the bar at the bottom of the page, and the way in that the stylesheet
-// plays as a page loads, held at one end or the other.
+// plays as a page loads, held where a test wants it: the cartridge going into the slot, the light
+// coming on, and then what the page holds coming in.
 import * as albumPage from '../pages/album';
 import * as deckPage from '../pages/deck';
 import type { DeckName } from '../pages/deck';
 import * as sitePage from '../pages/site';
 import * as slotBarPage from '../pages/slot-bar';
 
+/** The animations of the way in, on this page. */
+export function wayIn(page: Document): Animation[] {
+  return [
+    ...(page.querySelector('[data-slot-bar]')?.getAnimations({ subtree: true }) ?? []),
+    ...(page.querySelector('main')?.getAnimations() ?? []),
+  ];
+}
+
 function eachAnimation(move: (animation: Animation) => void): void {
   slotBarPage.bar().then(($bar) => {
-    for (const animation of $bar[0]?.getAnimations({ subtree: true }) ?? []) move(animation);
+    const page = $bar[0]?.ownerDocument;
+    if (page) wayIn(page).forEach(move);
   });
 }
 
+function holdAt(animation: Animation, milliseconds: number): void {
+  // Under Cypress, Firefox at times styles the page before its stylesheets have come and then
+  // starts a transition on the light, which would lie over the way in. That is no part of it.
+  if ('transitionProperty' in animation) {
+    animation.finish();
+    return;
+  }
+  animation.pause();
+  animation.currentTime = milliseconds;
+}
+
+export function holdAtStart(animation: Animation): void {
+  holdAt(animation, 0);
+}
+
 export function holdWayInAtItsStart(): void {
-  eachAnimation((animation) => {
-    // Under Cypress, Firefox at times styles the page before its stylesheets have come and then
-    // starts a transition on the light, which would lie over the way in. That is no part of it.
-    if ('transitionProperty' in animation) {
-      animation.finish();
-      return;
-    }
-    animation.pause();
-    animation.currentTime = 0;
-  });
+  eachAnimation(holdAtStart);
+}
+
+/** As far as this, counted from the page's first frame. */
+export function moveWayInTo(milliseconds: number): void {
+  eachAnimation((animation) => holdAt(animation, milliseconds));
 }
 
 export function finishWayIn(): void {

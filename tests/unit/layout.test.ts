@@ -111,6 +111,17 @@ describe('BaseLayout', () => {
     ]).toEqual([true, 'FOOTER', false, 0]);
   });
 
+  it('has what a page with a cartridge of its own holds wait for that cartridge, and no other page', async () => {
+    const own = await renderPage(BaseLayout, {
+      props: { title: 'About', description: DESCRIPTION },
+      slots: { cartridge: '<div>Tide Tracker</div>' },
+    });
+    const waits = [own, await page()].map((doc) =>
+      doc.querySelector('main')?.hasAttribute('data-comes-in'),
+    );
+    expect(waits).toEqual([true, false]);
+  });
+
   it('puts in the slot the cartridge that a page gives it', async () => {
     const doc = await renderPage(BaseLayout, {
       props: { title: 'About', description: DESCRIPTION },

@@ -5,23 +5,33 @@
 // The click watched last: empty until it happens, and again once a test has asked about it.
 let watched: { leftToTheBrowser?: boolean } = {};
 
-/** Watches the next click: notes whether the page left its default action alone, then cancels it. */
-export function watchNextClick(): void {
-  cy.document().then((page) => {
-    const click: { leftToTheBrowser?: boolean } = {};
-    watched = click;
-    // In the bubble phase, on the document, so that the page's own handlers have already run.
-    page.addEventListener(
-      'click',
-      (event) => {
-        click.leftToTheBrowser = !event.defaultPrevented;
-        // Cancelled once noted: left alone, WebKit would load the image into the frame the test
-        // runs in (design §4.7).
-        event.preventDefault();
-      },
-      { once: true },
-    );
-  });
+/**
+ * Watches the next click that reaches `target`: notes whether the page left its default action alone,
+ * then cancels it.
+ */
+function watch(target: EventTarget): void {
+  const click: { leftToTheBrowser?: boolean } = {};
+  watched = click;
+  target.addEventListener(
+    'click',
+    (event) => {
+      click.leftToTheBrowser = !event.defaultPrevented;
+      // Cancelled once noted: left alone, WebKit would load the image into the frame the test
+      // runs in (design §4.7).
+      event.preventDefault();
+    },
+    { once: true },
+  );
+}
+
+/**
+ * Watches the next click on the page: on the document, in the bubble phase, so that the handlers of
+ * the page's elements have already run. A page whose handler is on the window has to be given that:
+ * of the window's handlers this one is added last, and so runs last.
+ */
+export function watchNextClick(window?: EventTarget): void {
+  if (window) watch(window);
+  else cy.document().then(watch);
 }
 
 /** True if the click watched last was left to the browser. */

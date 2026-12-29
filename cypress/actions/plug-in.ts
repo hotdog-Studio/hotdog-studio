@@ -1,0 +1,117 @@
+// What a visitor does that takes a cartridge out of the slot, and the animations of it held where a
+// test wants them.
+import { scripted } from '../pages/plug-in';
+import * as productPage from '../pages/product';
+import * as sitePage from '../pages/site';
+import * as slotBarPage from '../pages/slot-bar';
+import * as click from '../support/click-default';
+import { watchForDeparture } from '../support/departure';
+import { holdAtStart, wayIn } from './slot-bar';
+
+/**
+ * A page with a cartridge of its own, held as its way in begins. The stylesheet starts it with the
+ * page's first frame, so each frame is asked for it until it is there.
+ */
+export function visitHeldAtTheStart(path: string): void {
+  cy.visit(path, {
+    onBeforeLoad: (page) => {
+      const hold = (): void => {
+        const all = wayIn(page.document);
+        const content = page.document.querySelector('main')?.getAnimations() ?? [];
+        const cartridge = page.document.querySelector('[data-slot-cart]')?.getAnimations() ?? [];
+        if (content.length === 0 || cartridge.length === 0) page.requestAnimationFrame(hold);
+        else all.forEach(holdAtStart);
+      };
+      page.requestAnimationFrame(hold);
+    },
+  });
+}
+
+export function watchForLeaving(): void {
+  watchForDeparture();
+}
+
+/** Watches the next click once every handler of the page's own has had it, the window's too. */
+export function watchNextClick(): void {
+  cy.window().then((page) => click.watchNextClick(page));
+}
+
+export function followSkipLink(): void {
+  // It is not seen, and so cannot be clicked, until it has the focus.
+  sitePage.skipLink().focus();
+  sitePage.skipLink().click();
+}
+
+export function followRepositoryLink(): void {
+  productPage.headerLink('Repository').click();
+}
+
+export function followScreenshot(): void {
+  productPage.leadScreenshotLink().click();
+}
+
+export function followNavLinkWithControl(label: 'Photos'): void {
+  sitePage.navLink(label).click({ ctrlKey: true });
+}
+
+/**
+ * Holds the eject of the next click as it starts: this listener is added to the window after the
+ * page's own, and so runs after it, in the same click. An eject left to run is over in a third of a
+ * second, and the page then waits only a moment more.
+ */
+export function holdEjectAsItStarts(): void {
+  slotBarPage.slotCarts().then(($cart) => {
+    const page = $cart[0]?.ownerDocument.defaultView;
+    page?.addEventListener(
+      'click',
+      () =>
+        $cart
+          .toArray()
+          .flatMap(scripted)
+          .forEach((animation) => animation.pause()),
+      { once: true },
+    );
+  });
+}
+
+function eachEject(move: (animation: Animation) => unknown): void {
+  slotBarPage.slotCarts().then(($cart) => Promise.all($cart.toArray().flatMap(scripted).map(move)));
+}
+
+/**
+ * Holds the cartridge at this much of its way out, by what its keyframes count and not by the clock:
+ * the eject eases, so the time that gets there is searched for.
+ */
+export function holdEjectAt(progress: number): void {
+  eachEject((animation) => {
+    animation.pause();
+    let [early, late] = [0, Number(animation.effect?.getTiming().duration)];
+    for (let halvings = 0; halvings < 30; halvings += 1) {
+      const middle = (early + late) / 2;
+      animation.currentTime = middle;
+      if ((animation.effect?.getComputedTiming().progress ?? 1) < progress) early = middle;
+      else late = middle;
+    }
+  });
+}
+
+export function finishEject(): void {
+  eachEject((animation) => {
+    animation.finish();
+    // Resolved after the page's own wait for it, which was asked for first.
+    return animation.finished;
+  });
+}
+
+/**
+ * The page is told that it is shown again from the back-forward cache, which no page inside a frame,
+ * as these are, ever is. What starts in answer is stopped where it is, before a frame has passed.
+ */
+export function showAgain(): void {
+  cy.window().then((page) => {
+    page.dispatchEvent(new page.PageTransitionEvent('pageshow', { persisted: true }));
+    for (const animation of wayIn(page.document)) {
+      if ('animationName' in animation) animation.pause();
+    }
+  });
+}

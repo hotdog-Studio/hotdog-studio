@@ -98,6 +98,13 @@
       1
     );
 
+    /*
+     * The way of a page's own cartridge into the slot: how long it waits, and then takes to go down
+     * (SlotBar.astro). What the page holds comes in when both are over (global.css).
+     */
+    --way-in-wait: 100ms;
+    --way-in-time: 190ms;
+
     /* Vertical rhythm: between page sections, between a section's own parts, and between cards. */
     --space-section: clamp(3.5rem, 2.5rem + 5vw, 6.5rem);
     --space-stack: clamp(1.5rem, 1.25rem + 1vw, 2.25rem);

@@ -288,6 +288,14 @@ describe('cardLinkingTo', () => {
     expect(cardLinkingTo([unread, rooted], left('/photos/wales'))).toBe(rooted);
   });
 
+  // A home page's cards may lead elsewhere, and another site's root has this site's home page's path.
+  it('passes over a card that links to the same path of another site', () => {
+    const elsewhere = { href: 'https://example.com/' };
+    expect(cardLinkingTo([elsewhere], left('/'))).toBeUndefined();
+    const home = { href: `${SITE}/` };
+    expect(cardLinkingTo([elsewhere, home], left('/'))).toBe(home);
+  });
+
   it.each([
     ['no card links to the page left', cards, '/about'],
     ['only the fragment is the same', cards, '/photos/italy#aaaaaaaaaa'],

@@ -33,7 +33,12 @@ export function setTextSize(pixels: number): void {
   devtools('Page.setFontSizes', { fontSizes: { standard: pixels, fixed: (pixels * 13) / 16 } });
 }
 
-// Takes back what showIn() and showPrinted() asked for.
+// The same with no word about motion, so that what keeps still is what keeps still on paper.
+export function printWithMotion(): void {
+  devtools('Emulation.setEmulatedMedia', { media: 'print', features: [] });
+}
+
+// Takes back what showIn(), showPrinted() and printWithMotion() asked for.
 export function showAsUsual(): void {
   devtools('Emulation.setEmulatedMedia', { features: [] });
 }

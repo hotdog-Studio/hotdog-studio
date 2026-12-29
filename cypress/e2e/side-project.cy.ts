@@ -212,13 +212,13 @@ describe('Side project', () => {
     servedPage.status('/side-projects/fixture-draft-project').should('eq', 404);
   });
 
-  it('declares en-GB and ships its one script as a file, with no inline script or style', () => {
+  it('declares en-GB and ships its two scripts as files, with no inline script or style', () => {
     for (const slug of PAGES) {
       const path = `/side-projects/${slug}`;
       servedPage.lang(path).should('eq', 'en-GB');
-      // The script of the cartridges at the foot of the page.
-      servedPage.moduleScripts(path).should('have.length', 1);
-      servedPage.scripts(path).should('have.length', 1);
+      // The script of the cartridges at the foot of the page, and the slot's.
+      servedPage.moduleScripts(path).should('have.length', 2);
+      servedPage.scripts(path).should('have.length', 2);
       servedPage.styleAttributes(path).should('have.length', 0);
       servedPage.styleElements(path).should('have.length', 0);
     }

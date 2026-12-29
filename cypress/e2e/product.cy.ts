@@ -330,12 +330,12 @@ describe('Product', () => {
     servedPage.status('/products/fixture-draft').should('eq', 404);
   });
 
-  it('declares en-GB and ships its one script as a file, with no inline script or style', () => {
+  it('declares en-GB and ships its two scripts as files, with no inline script or style', () => {
     for (const path of ['/products/fixture-app', '/products/fixture-private']) {
       servedPage.lang(path).should('eq', 'en-GB');
-      // The script of the cartridges at the foot of the page.
-      servedPage.moduleScripts(path).should('have.length', 1);
-      servedPage.scripts(path).should('have.length', 1);
+      // The script of the cartridges at the foot of the page, and the slot's.
+      servedPage.moduleScripts(path).should('have.length', 2);
+      servedPage.scripts(path).should('have.length', 2);
       // The pictures, the highlighted code sample and the badge all get by without inline styles.
       servedPage.styleAttributes(path).should('have.length', 0);
       servedPage.styleElements(path).should('have.length', 0);

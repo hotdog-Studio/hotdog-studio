@@ -46,6 +46,24 @@
   }
 
   /*
+   * On a page with a cartridge of its own, what the page holds comes in once that cartridge is in the
+   * slot. `backwards`, and not `both`: an element with an animation of its opacity is a stacking
+   * context of its own, and the photo viewer lies in `main` and has to cover everything.
+   */
+  @media screen and (prefers-reduced-motion: no-preference) {
+    main[data-comes-in] {
+      animation: main-comes-in 360ms ease-out calc(var(--way-in-wait) + var(--way-in-time))
+        backwards;
+    }
+  }
+
+  @keyframes main-comes-in {
+    from {
+      opacity: 0;
+    }
+  }
+
+  /*
  * The frame the header, main and footer share: --gutter at each side on a phone, widening with
  * the viewport (--frame-gutter), and never more than --wide across.
  */

@@ -46,6 +46,15 @@ describe('SlotBar', () => {
     expect(doc.querySelectorAll('#own-cartridge')).toHaveLength(0);
   });
 
+  it('loads the script that takes its cartridge out, and only with a cartridge of its own', async () => {
+    const scripts = async (own: boolean) =>
+      [...(await render(own)).querySelectorAll('script')].map((script) =>
+        script.getAttribute('src'),
+      );
+    expect(await scripts(true)).toEqual([expect.stringContaining('/PlugIn.astro')]);
+    expect(await scripts(false)).toEqual([]);
+  });
+
   it('holds the cartridge it is given above the slot, and says that it is plugged in', async () => {
     const doc = await render(true);
     const [bar] = bars(doc);

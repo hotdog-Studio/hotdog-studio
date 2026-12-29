@@ -1,6 +1,8 @@
 // What the visual gate does before it looks at a page.
+import { settled } from '../support/settled';
 
-// The fonts are in, and every picture in view has been decoded: one taken sooner shows the colour
+// Nothing on the page is still on its way, as what an entry's page holds is until its cartridge is
+// in. The fonts are in, and every picture in view has been decoded: one taken sooner shows the colour
 // that stands in for a photo.
 //
 // Each picture is then laid out afresh. Chrome paints the colour under a photo, or leaves it out,
@@ -8,6 +10,7 @@
 // that for the life of the page: nine pixels at each rounded corner come out one way or the other.
 // Laid out again once it is decoded, a picture always comes out the same way.
 export function settle(): void {
+  cy.window().then((window) => settled(window));
   cy.document().then((page) => {
     const height = page.documentElement.clientHeight;
     const inView = Array.from(page.images).filter((image) => {

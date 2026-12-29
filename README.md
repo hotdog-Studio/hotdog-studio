@@ -257,7 +257,7 @@ The cards behind are shaded and partly covered, so the accessibility gate cannot
 
 ## The bar at the bottom of every page
 
-Every page ends in a narrow bar, fixed to the foot of the window, with a slot in the middle and a light beside it (`src/components/SlotBar.astro`). It is decoration: it is hidden from assistive technology, and nothing in it takes the focus or a click. It adds no script.
+Every page ends in a narrow bar, fixed to the foot of the window, with a slot in the middle and a light beside it (`src/components/SlotBar.astro`). It is decoration: it is hidden from assistive technology, and nothing in it takes the focus or a click. Only where it holds a cartridge does it load a script, the one that [takes that cartridge out again](#loading-a-cartridge).
 
 The page of one item has that item's cartridge in the slot, all of it but the top band out of sight, and the light on. Every other page has an empty slot and the light off.
 
@@ -273,9 +273,21 @@ At the foot of a product's page and of a side project's page (a write-up's has n
 
 The cartridge in the slot is the one a deck draws (`src/components/Cartridge.astro`, its A side alone), made small as a whole with `zoom`: 0.4565 of its size, or 0.6 in a window narrower than 44rem. Its picture is asked for at that width, so it is a small file; an album's cover is asked for as [its own polaroid](#photos-as-polaroids) on the page asks for it, so it is a file the page fetches anyway.
 
-As the page loads, the cartridge starts just clear of the bar, waits 100ms and goes down into the slot in 190ms, and the light comes on as it arrives. The stylesheet does this alone. With reduced motion asked for there is no way in: the cartridge is in the slot and the light on from the start. On paper the bar is not drawn and no room is kept for it.
+As the page loads, the cartridge starts just clear of the bar, waits 100ms and goes down into the slot in 190ms, and the light comes on as it arrives. What the page holds then [comes in](#loading-a-cartridge). The stylesheet does this alone. With reduced motion asked for there is no way in: the cartridge is in the slot and the light on from the start. On paper the bar is not drawn and no room is kept for it.
 
 The page keeps the bar's height (`--slot-bar-size`, in `src/styles/tokens.css`) free at its end, so the foot of the footer can be scrolled above the bar, and as scroll padding, so a browser that scrolls something into view stops above it. Firefox does not scroll to a thing with the focus that already shows in part, and can leave the rest of it under the bar. A dialog, such as the photo lightbox, covers the bar.
+
+## Loading a cartridge
+
+The bar and the pages together act a game cartridge being loaded. What there is of it is on the page of one item: the cartridge goes in as the page loads, what the page holds comes in after it, and the cartridge comes out again before the page is left.
+
+**Going in** is the stylesheet's alone, as [above](#the-bar-at-the-bottom-of-every-page). What the page holds, `main`, which `src/layouts/BaseLayout.astro` marks `data-comes-in`, is not seen until the cartridge is in the slot, and then fades in over 360ms. Its wait is the cartridge's wait and way down, both from `--way-in-wait` and `--way-in-time` in `src/styles/tokens.css`, and its rule is in `src/styles/global.css`. The header, the footer and the bar are there from the start. Nothing of the fade is left when it is over (`animation-fill-mode: backwards`): an element with an animation of its opacity is a stacking context of its own, and the photo viewer lies in `main`. A viewer that opens with the page, at a photo's address, is over everything all the while, because a modal dialog is drawn above the page whatever holds it.
+
+**Coming out** is `src/scripts/plug-in.ts`, which `src/components/PlugIn.astro` loads. The bar renders that where it has a cartridge, so a page without one loads no script for it. A plain click on a link to another page of this site turns the light off, brings the cartridge up out of the slot in 340ms, and then follows the link: 60ms after the cartridge is out, and 1.2s after the click at the latest. Until the page has gone, another click on a link does nothing. Everything else is left to the browser, as with any link: a link to somewhere on the same page (the skip link, a photo of the album), to another site, to an e-mail address or to a file; a link that opens elsewhere or downloads; a click with a modifier key; and a click that something else on the page has taken, as the photo viewer takes one on a photo. The decisions and the figures are in `src/lib/plug-in.ts`. The script sets no style.
+
+A browser may show a page again as it was left, from its back-forward cache (`pageshow` with `persisted`). The script then cancels what it had started, and the way in is played again from its beginning: the cartridge goes in, the light comes on and what the page holds comes in.
+
+With **reduced motion** wanted nothing moves: a link is followed at once, the cartridge is in the slot, and what the page holds is there from the start, as it is on paper. **Without scripting** every link is an ordinary link, and the cartridge still goes in and the page still comes in.
 
 ## Photos as polaroids
 
@@ -392,9 +404,10 @@ A Cypress query yields every element that matches, so an assertion meant for one
 - Cypress simulates clicks, and a simulated click does not always move focus where a visitor's would.
 - Real keys come from `cy.press()`, which WebKit does not support, so the nine tests that need a real key are pending there. In Chrome, Esc goes through the DevTools protocol instead, because Chrome does not close a dialog on the Esc that `cy.press()` sends.
 - The test of a held arrow key sends synthetic `keydown` events.
-- One test needs a real click, four a real turn of the mouse wheel, two need reduced motion asked of the browser, three need it told that it is printing, one asks it for each colour scheme in turn and three set its text size. Only Chromium browsers can be given any of these, so all fourteen are pending in Firefox and WebKit.
+- One test needs a real click, four a real turn of the mouse wheel, three need reduced motion asked of the browser, three need it told that it is printing, one needs each of those in turn, one asks it for each colour scheme in turn and three set its text size. Only Chromium browsers can be given any of these, so all sixteen are pending in Firefox and WebKit.
+- A page shown again from the back-forward cache is told so by a `pageshow` that the test sends: a page inside a frame, as the suite's pages are, is never cached that way. A real restore is tried by hand.
 - The card decks' swipes, and their arrow keys in all but one test, are made of synthetic events.
-- That makes 18 tests pending in `firefox` and 30 in `webkit`, out of more than a hundred in each pass. So nothing here tests Safari's keyboard behaviour, or what it does with focus on a real click. The runner holds those two numbers (`scripts/e2e/passes.ts`), so a test that dropped out of a browser would fail the run.
+- That makes 20 tests pending in `firefox` and 32 in `webkit`, out of more than a hundred in each pass. So nothing here tests Safari's keyboard behaviour, or what it does with focus on a real click. The runner holds those two numbers (`scripts/e2e/passes.ts`), so a test that dropped out of a browser would fail the run.
 - The checks that pages ship no JavaScript or inline styles read the HTML as served, because Cypress adds a script of its own to every page it loads. A block of JSON-LD is data, which no browser runs, so it is not counted as a script, and `servedPage.dataBlocks()` yields the text of each block.
 - Chrome runs with its scrollbars hidden (`--hide-scrollbars`), and Firefox is told to draw overlay scrollbars (`ui.useOverlayScrollbars`), both in `cypress.config.ts`, so a page is as wide as its viewport, as it was in Playwright's Chromium. Every sideways-scroll test asserts that first.
 
