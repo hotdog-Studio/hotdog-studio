@@ -1,7 +1,9 @@
-// Accessibility (spec §8.5): every page of the real build, in both schemes, and the lightbox open.
+// Accessibility (spec §8.5): every page of the real build, in both schemes, and the lightbox open, on
+// an album and on a product page.
 import * as a11yActions from '../actions/a11y';
 import * as albumActions from '../actions/album';
 import * as chromeActions from '../actions/chrome';
+import * as productActions from '../actions/product';
 import * as siteActions from '../actions/site';
 import * as a11yPage from '../pages/a11y';
 import * as buildPage from '../pages/build';
@@ -32,6 +34,18 @@ describe('the accessibility of the real build', () => {
       chromeActions.showIn(scheme);
       siteActions.visit(route);
       albumActions.openPhoto(1);
+      lightboxPage.dialog().should('be.visible');
+      a11yPage.scheme().should('equal', scheme);
+      a11yPage.violations({ route, scheme, state: 'lightbox open' }).should('equal', 'none');
+    });
+  }
+
+  for (const scheme of SCHEMES) {
+    it(`the first product has no violation with a screenshot open, in the ${scheme} scheme`, () => {
+      const route = buildPage.firstProduct();
+      chromeActions.showIn(scheme);
+      siteActions.visit(route);
+      productActions.openScreenshot(1);
       lightboxPage.dialog().should('be.visible');
       a11yPage.scheme().should('equal', scheme);
       a11yPage.violations({ route, scheme, state: 'lightbox open' }).should('equal', 'none');
