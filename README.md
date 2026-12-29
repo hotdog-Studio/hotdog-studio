@@ -429,12 +429,13 @@ A Cypress query yields every element that matches, so an assertion meant for one
 ### What is simulated
 
 - Cypress simulates clicks, and a simulated click does not always move focus where a visitor's would.
-- Real keys come from `cy.press()`, which WebKit does not support, so the nine tests that need a real key are pending there. In Chrome, Esc goes through the DevTools protocol instead, because Chrome does not close a dialog on the Esc that `cy.press()` sends.
+- Real keys come from `cy.press()`, which WebKit does not support, so the tests that need a real key are pending there. In Chrome, Esc goes through the DevTools protocol instead, because Chrome does not close a dialog on the Esc that `cy.press()` sends.
 - The test of a held arrow key sends synthetic `keydown` events.
-- One test needs a real click, four a real turn of the mouse wheel, three need reduced motion asked of the browser, four need it told that it is printing, one needs each of those in turn, one asks it for each colour scheme in turn and three set its text size. Only Chromium browsers can be given any of these, so all seventeen are pending in Firefox and WebKit.
+- Some tests need what only a Chromium browser can be given: a real click, a real pointer over a deck, a real turn of the mouse wheel, a wish for reduced motion or for one colour scheme, another text size, or the word that it is printing. One needs view timelines for certain. All of these are pending in Firefox and WebKit.
+- One test waits for the browser to say that a scroll has ended (`scrollend`), and is pending in WebKit.
 - A page shown again from the back-forward cache is told so by a `pageshow` that the test sends: a page inside a frame, as the suite's pages are, is never cached that way. A real restore is tried by hand.
 - The card decks' swipes, and their arrow keys in all but one test, are made of synthetic events.
-- That makes 22 tests pending in `firefox` and 34 in `webkit`, out of more than a hundred in each pass. So nothing here tests Safari's keyboard behaviour, or what it does with focus on a real click. The runner holds those two numbers (`scripts/e2e/passes.ts`), so a test that dropped out of a browser would fail the run.
+- That makes 25 tests pending in `firefox` and 38 in `webkit`, out of more than a hundred in each pass. So nothing here tests Safari's keyboard behaviour, or what it does with focus on a real click. The runner holds those two numbers (`scripts/e2e/passes.ts`), so a test that dropped out of a browser would fail the run.
 - The checks that pages ship no JavaScript or inline styles read the HTML as served, because Cypress adds a script of its own to every page it loads. A block of JSON-LD is data, which no browser runs, so it is not counted as a script, and `servedPage.dataBlocks()` yields the text of each block.
 - Chrome runs with its scrollbars hidden (`--hide-scrollbars`), and Firefox is told to draw overlay scrollbars (`ui.useOverlayScrollbars`), both in `cypress.config.ts`, so a page is as wide as its viewport, as it was in Playwright's Chromium. Every sideways-scroll test asserts that first.
 

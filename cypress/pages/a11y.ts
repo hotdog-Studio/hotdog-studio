@@ -10,6 +10,8 @@ const AXE = 'node_modules/axe-core/axe.min.js';
 const TAGS = ['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'];
 // With the elements themselves in the results, so that judge() can tell which are on a deck's card.
 const OPTIONS: RunOptions = { runOnly: { type: 'tag', values: TAGS }, elementRef: true };
+// How long one look may take, on a machine that is doing other things too.
+const LOOK_MS = 30_000;
 
 type WithAxe = Window & {
   eval(code: string): void;
@@ -60,14 +62,25 @@ function look(
   options: RunOptions = OPTIONS,
 ): Cypress.Chainable<AxeResults> {
   return cy.readFile(AXE, { log: false }).then((source: string) =>
-    cy.window({ log: false }).then((window) => {
+    cy.window({ log: false }).then({ timeout: LOOK_MS }, (window) => {
       const page = window as WithAxe;
       if (page.axe === undefined) page.eval(source);
       const { axe } = page;
       if (axe === undefined) throw new Error('axe did not load into the page');
-      return settled(page).then(() => axe.run(of(page), options));
+      return settled(page).then(() => withTimersThatRun(page, () => axe.run(of(page), options)));
     }),
   );
+}
+
+// axe keeps time with the page's own timers, and a test may be holding them: while it looks, it has
+// the runner's, and the page then has its own again.
+function withTimersThatRun<T>(page: Window, work: () => Promise<T>): Promise<T> {
+  const held = { setTimeout: page.setTimeout, clearTimeout: page.clearTimeout };
+  Object.assign(page, {
+    setTimeout: globalThis.setTimeout.bind(globalThis),
+    clearTimeout: globalThis.clearTimeout.bind(globalThis),
+  });
+  return work().finally(() => Object.assign(page, held));
 }
 
 // Writes down what counts against the page, and says it in words.

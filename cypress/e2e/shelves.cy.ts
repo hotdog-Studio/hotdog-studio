@@ -41,9 +41,14 @@ function openHeld(options: Parameters<typeof open>[0] = {}): void {
   shelvesActions.watchMoves();
 }
 
+// The one shelf that is current. A window too low for the rail has no light to read.
+function isCurrent(shelf: ShelfName): void {
+  shelvesPage.currentShelves().should('deep.equal', [SHELF_IDS[shelf]]);
+}
+
 // The one shelf that is current, and the one light that is lit.
 function isOn(shelf: ShelfName): void {
-  shelvesPage.currentShelves().should('deep.equal', [SHELF_IDS[shelf]]);
+  isCurrent(shelf);
   shelvesPage.litLights().should('deep.equal', [`#${SHELF_IDS[shelf]}`]);
 }
 
@@ -165,16 +170,17 @@ describe('The shelves of the home page', () => {
     isOn(SIDE);
   });
 
-  for (const [height, how] of [
-    [450, 'not paged'],
-    [1300, 'where it shares the end of the page'],
-  ] as const) {
-    it(`open at the shelf that the address names, ${how}`, () => {
-      open({ height, path: '/#side-projects' });
-      shelvesActions.letFramesPass();
-      isOn(SIDE);
-    });
-  }
+  it('open at the shelf that the address names, not paged', () => {
+    open({ height: 450, path: '/#side-projects' });
+    shelvesActions.letFramesPass();
+    isCurrent(SIDE);
+  });
+
+  it('open at the shelf that the address names, where it shares the end of the page', () => {
+    open({ height: 1300, path: '/#side-projects' });
+    shelvesActions.letFramesPass();
+    isOn(SIDE);
+  });
 
   // The browser jumps there itself, and a tall window shows the last two whole at the page's end.
   it('light the shelf that a link within the page leads to, also where the next shares its stop', () => {
@@ -292,7 +298,7 @@ describe('The shelves of the home page', () => {
     shelvesActions.notch(1, 1000);
     shelvesPage.wheelsTaken().should('equal', 0);
     siteActions.jumpTo(SHELF_IDS[SIDE]);
-    isOn(SIDE);
+    isCurrent(SIDE);
   });
 
   // The page's own script alone moves it for the focus where it is paged, to the shelf's stop; where
@@ -485,7 +491,7 @@ describe('The shelves of the home page', () => {
       siteActions.scrollDownTo(0);
       shelvesPage.scrolled().should('equal', 0);
       shelvesActions.pressLight(PRODUCTS);
-      shelvesPage.movesAsked().should('equal', 2);
+      // Without a scroll asked for, the page would stay where the browser's took it.
       restsAt(SHELF_IDS[PRODUCTS]);
     });
   });

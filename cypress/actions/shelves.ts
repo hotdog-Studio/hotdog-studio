@@ -1,7 +1,7 @@
 // What a visitor does on a page of shelves, and what a test does to the page to stand for it.
 import * as shelvesPage from '../pages/shelves';
 import type { ShelfName } from '../pages/shelves';
-import { realClick, realHover, realPointerAway } from '../support/real-input';
+import { pressToEnd, realClick, realHover, realPointerAway } from '../support/real-input';
 import { noteShelfChanges, type Noted } from '../support/shelf-notes';
 
 /**
@@ -87,11 +87,11 @@ export function pressLight(name: ShelfName): void {
 }
 
 export function pressEnd(): void {
-  cy.press(Cypress.Keyboard.Keys.END);
+  pressToEnd('End');
 }
 
 export function pressHome(): void {
-  cy.press(Cypress.Keyboard.Keys.HOME);
+  pressToEnd('Home');
 }
 
 /** Lets the page draw two frames, in which its script does what it put off to the next. */

@@ -6,20 +6,23 @@ function devtools(command: string, params: Record<string, unknown>): void {
   cy.then(() => Cypress.automation('remote:debugger:protocol', { command, params }));
 }
 
-/** A real Esc. Chrome needs it sent with its key code, through the DevTools protocol (design §4.3). */
+// Chrome does what a key does only when it is sent with its code, through the DevTools protocol.
+function pressWithItsCode(key: string, code: number): void {
+  const sent = { key, code: key, windowsVirtualKeyCode: code, nativeVirtualKeyCode: code };
+  devtools('Input.dispatchKeyEvent', { type: 'keyDown', ...sent });
+  devtools('Input.dispatchKeyEvent', { type: 'keyUp', ...sent });
+}
+
+/** A real Esc, which closes a dialog (design §4.3). */
 export function pressEscape(): void {
-  if (Cypress.browser.family !== 'chromium') {
-    cy.press(Cypress.Keyboard.Keys.ESC);
-    return;
-  }
-  const key = {
-    key: 'Escape',
-    code: 'Escape',
-    windowsVirtualKeyCode: 27,
-    nativeVirtualKeyCode: 27,
-  };
-  devtools('Input.dispatchKeyEvent', { type: 'keyDown', ...key });
-  devtools('Input.dispatchKeyEvent', { type: 'keyUp', ...key });
+  if (Cypress.browser.family === 'chromium') pressWithItsCode('Escape', 27);
+  else cy.press(Cypress.Keyboard.Keys.ESC);
+}
+
+/** A real End or Home, which scrolls the page. */
+export function pressToEnd(key: 'End' | 'Home'): void {
+  if (Cypress.browser.family === 'chromium') pressWithItsCode(key, key === 'End' ? 35 : 36);
+  else cy.press(Cypress.Keyboard.Keys[key === 'End' ? 'END' : 'HOME']);
 }
 
 /**
