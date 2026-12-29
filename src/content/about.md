@@ -1,11 +1,10 @@
 ---
 # Claude drafted this file on 2026-12-25 from what Thomas said that day, from his public
 # repositories and from the original design, and on 2026-12-28 from his CV. Every line is his to
-# change. A value that starts with TODO(thomas) is one only he can give, and the page shows it
-# until he does.
+# change.
 history:
   - employer: Volue
-    title: 'TODO(thomas): your job title at Volue'
+    title: QA Engineer
     period: January 2025 to now
     summary: The UK energy market, mainly the Balancing Mechanism.
   - employer: Cubic Transportation
@@ -66,4 +65,4 @@ I'm a software engineer in test. I have built test automation since 2019: at Cub
 
 What I'm good at is the structure of software: working out where the boundaries go, defining each interface fully, and keeping hold of the details. Most of that has gone into test frameworks, and it is also how I build my own software.
 
-Outside work I build and ship that software as hotdog.studio. The finished things are under [Products](/products), and the smaller ones are under [Side projects](/side-projects).
+Outside work I build and ship that software as hotdog.studio. The finished things are under [Products](/products), and the smaller ones are under [Side projects](/side-projects). I also take photographs on hikes, and the albums are under [Photos](/photos).
