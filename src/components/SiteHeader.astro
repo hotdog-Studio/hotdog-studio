@@ -1,4 +1,7 @@
 ---
+// The drawing under a hashed name, kept for a year, and never a data: address. /favicon.svg is
+// checked on every page, and a page's load event waits for the answer.
+import logo from '../assets/logo.svg?url&no-inline';
 import { isCurrent, NAV_ITEMS } from '../lib/nav';
 
 interface Props {
@@ -14,7 +17,7 @@ const { name, pathname } = Astro.props;
 </a>
 <header class="site-header frame">
   <a class="home" href="/">
-    <img class="mark" src="/favicon.svg" alt="" width="40" height="40" />
+    <img class="mark" src={logo} alt="" width="40" height="40" />
     {name}
   </a>
   <nav aria-label="Main">

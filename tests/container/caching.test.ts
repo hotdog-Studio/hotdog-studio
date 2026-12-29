@@ -1,6 +1,8 @@
+import { parseHTML } from 'linkedom';
 import { describe, expect, it } from 'vitest';
 import {
   addressOf,
+  built,
   builtFiles,
   CONTAINER,
   firstAddress,
@@ -19,6 +21,28 @@ const caching = async (path: string, init = {}): Promise<[number, string | null]
 };
 const photo = firstAddress('photo', isPhoto);
 const asset = firstAddress('hashed file', isHashed);
+
+const OWN = 'https://hotdog.studio';
+/**
+ * The site's own files that the page in `file` loads and that its `load` event waits for: its
+ * scripts, stylesheets and pictures. Lazy pictures are put in as well, which is simpler than
+ * leaving them out.
+ */
+function loadedBy(file: string): string[] {
+  const page = new URL(addressOf(file), OWN);
+  const { document } = parseHTML(built(file).toString('utf8'));
+  const elements = document.querySelectorAll('script[src], link[rel="stylesheet"], img, source');
+  return [...elements]
+    .flatMap((element) => [
+      element.getAttribute('src'),
+      element.getAttribute('href'),
+      ...(element.getAttribute('srcset') ?? '').split(',').map((one) => one.trim().split(/\s/)[0]),
+    ])
+    .filter((named): named is string => Boolean(named))
+    .map((named) => new URL(named, page))
+    .filter((url) => url.origin === OWN)
+    .map((url) => url.pathname + url.search);
+}
 
 describe('caching', () => {
   // One request a file: the timeout is for a site with thousands of photos.
@@ -39,6 +63,36 @@ describe('caching', () => {
         const [status, cacheControl] = await caching(address);
         if (status !== 200 || cacheControl !== (kept.includes(address) ? YEAR : NO_CACHE))
           wrong.push(`${address}: ${status} ${cacheControl}`);
+      }
+      expect(wrong).toEqual([]);
+    },
+  );
+  // A file that is checked every time is answered 304 to a browser that has it. Cypress now and then
+  // loses that answer, and then the page's `load` event never comes.
+  it(
+    "every file that a page's load waits for is kept for a year",
+    { timeout: 120_000 },
+    async () => {
+      // Each file once, with the first page that loads it.
+      const loaded = new Map<string, string>();
+      for (const file of builtFiles().filter((name) => name.endsWith('.html'))) {
+        for (const address of loadedBy(file)) {
+          if (!loaded.has(address)) loaded.set(address, addressOf(file));
+        }
+      }
+      // A walk that found no stylesheet or script, or no AVIF, which only a srcset names, would pass
+      // on too little.
+      const addresses = [...loaded.keys()];
+      expect([
+        addresses.some((address) => address.endsWith('.css')),
+        addresses.some((address) => address.endsWith('.js')),
+        addresses.some((address) => address.endsWith('.avif')),
+      ]).toEqual([true, true, true]);
+      const wrong: string[] = [];
+      for (const [address, page] of loaded) {
+        const [status, cacheControl] = await caching(address);
+        if (status !== 200 || cacheControl !== YEAR)
+          wrong.push(`${page} loads ${address}: ${status} ${cacheControl}`);
       }
       expect(wrong).toEqual([]);
     },

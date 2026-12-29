@@ -62,7 +62,7 @@ describe('the accessibility of the real build', () => {
     a11yActions.addPictureWithNoText();
     a11yPage
       .violations({ route: '/', scheme: 'light', state: 'control' })
-      .should('equal', 'image-alt: body > img[src$="favicon.svg"]');
+      .should('equal', 'image-alt: img[src$="favicon.svg"]');
   });
 
   // The home page has the decks: what is set aside there, and what is not.
@@ -80,7 +80,7 @@ describe('the accessibility of the real build', () => {
     a11yActions.addPictureWithNoTextToACard();
     a11yPage
       .violations({ route: '/', scheme: 'light', state: 'control' })
-      .should('match', /^image-alt: [^,;]+img\[src\$="favicon\.svg"\]$/);
+      .should('equal', 'image-alt: img[src$="favicon.svg"]');
   });
 
   // The deck's own layout cannot show this one, so only the audit of the plain grid can find it.

@@ -33,6 +33,11 @@ describe('the site icons', () => {
     expect(svg.toString('utf8')).toContain('role="img" aria-label="hotdog.studio"');
   });
 
+  // The header shows a copy under src/, which the build names with a hash. `npm run icons` writes it.
+  it("the header's copy is the SVG, byte for byte", () => {
+    expect(readFileSync('src/assets/logo.svg').equals(svg)).toBe(true);
+  });
+
   // An .ico file starts with a zero, a 1 for "icons" and the number of pictures. Each picture then
   // has a 16-byte entry whose first byte is its width, with 0 standing for 256.
   it('the .ico holds the nine sizes Windows asks an icon for', () => {

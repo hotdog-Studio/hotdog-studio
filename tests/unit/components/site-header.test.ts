@@ -56,7 +56,8 @@ describe('SiteHeader', () => {
     const home = doc.querySelector('a[href="/"]');
     expect(home?.textContent?.trim()).toBe('Alex Example');
     const icon = home?.querySelector('img');
-    expect(icon?.getAttribute('src')).toBe('/favicon.svg');
+    // The build's own file, and so hashed: not /favicon.svg, and not a data: address.
+    expect(icon?.getAttribute('src')).toMatch(/^\/src\/assets\/logo\.svg\b/);
     expect(icon?.getAttribute('alt')).toBe('');
     expect([icon?.getAttribute('width'), icon?.getAttribute('height')]).toEqual(['40', '40']);
   });
