@@ -21,10 +21,10 @@ const VERSION = /^\d+\.\d+\.\d+$/;
 const COMMIT = /^[0-9a-f]{7,40}$/;
 const TAG = /^v\d+\.\d+\.\d+$/;
 
-// How long GitHub is given to answer. Three answers and one upload stay within the time that the
+// How long GitHub is given to answer. Four answers and one upload stay within the time that the
 // pipeline gives this script, so that a GitHub which hangs ends in a line of this script's own.
 export const ANSWER_MS = 60_000;
-export const UPLOAD_MS = 300_000;
+export const UPLOAD_MS = 240_000;
 
 export interface PublishDeps {
   readonly env: NodeJS.ProcessEnv;
@@ -50,6 +50,7 @@ interface Release {
   readonly fields: Record<string, unknown>;
   readonly name: string; // of the archive
   readonly archive: Buffer | undefined; // undefined when the guard keeps it back
+  readonly unattached: string; // the body where no archive could be attached
 }
 
 /** What GitHub says of a release. */
@@ -96,17 +97,19 @@ function prepare(deps: PublishDeps, { version, commit, previousTag }: Build): Re
 
   const name = archiveName(version);
   const listed = parseCommits(commits.toString('utf8'));
-  const body = releaseBody({
+  const facts = {
     repository: site.repository,
     version,
     previousTag,
     gates: summary.gates,
     commits: listed,
-    archive: held ? undefined : name,
-  });
+  };
+  const body = releaseBody({ ...facts, archive: held ? undefined : name });
+  const unattached = releaseBody({ ...facts, archive: undefined });
   // The subjects as they were written, too: the body escapes them, which a reader does not see and
   // the patterns do.
-  const inBody = privateKinds([body, ...listed.map(({ subject }) => subject)].join('\n'), hosts);
+  const texts = [body, unattached, ...listed.map(({ subject }) => subject)];
+  const inBody = privateKinds(texts.join('\n'), hosts);
   if (inBody.length > 0) {
     throw new Error(`the text of the release holds ${inBody.join(' and ')}, so nothing is posted`);
   }
@@ -124,6 +127,7 @@ function prepare(deps: PublishDeps, { version, commit, previousTag }: Build): Re
     },
     name,
     archive: held ? undefined : deps.pack(name.replace(/\.tar\.gz$/, ''), files),
+    unattached,
   };
 }
 
@@ -162,10 +166,26 @@ async function ask(
   return answer.status === 204 ? undefined : ((await answer.json()) as Written);
 }
 
+/**
+ * Writes the body of a release once more, without its archive. It says in the log when it cannot:
+ * the error that brought it here is the one that the script ends with.
+ */
+async function withdraw(deps: PublishDeps, url: string, body: string): Promise<void> {
+  try {
+    await ask(deps, url, {
+      method: 'PATCH',
+      body: JSON.stringify({ body }),
+      type: 'application/json',
+    });
+  } catch (error) {
+    deps.log(`the body of the release still says that the reports are attached: ${why(error)}`);
+  }
+}
+
 /** Writes the release and attaches its archive. `written` is called once there is a release. */
 async function send(
   deps: PublishDeps,
-  { tag, fields, name, archive }: Release,
+  { tag, fields, name, archive, unattached }: Release,
   written: (page: string) => void,
 ): Promise<void> {
   const repository = new URL(site.repository).pathname.slice(1);
@@ -179,14 +199,20 @@ async function send(
   if (!release) throw new Error('GitHub gave no release back');
   written(release.html_url);
 
-  const old = release.assets?.find((asset) => asset.name === name);
-  if (old) await ask(deps, `${api}/releases/assets/${old.id}`, { method: 'DELETE' });
-  if (!archive) return;
-  await ask(
-    deps,
-    `https://uploads.github.com/repos/${repository}/releases/${release.id}/assets?name=${name}`,
-    { method: 'POST', body: new Uint8Array(archive), type: 'application/gzip', ms: UPLOAD_MS },
-  );
+  try {
+    const old = release.assets?.find((asset) => asset.name === name);
+    if (old) await ask(deps, `${api}/releases/assets/${old.id}`, { method: 'DELETE' });
+    if (!archive) return;
+    await ask(
+      deps,
+      `https://uploads.github.com/repos/${repository}/releases/${release.id}/assets?name=${name}`,
+      { method: 'POST', body: new Uint8Array(archive), type: 'application/gzip', ms: UPLOAD_MS },
+    );
+  } catch (error) {
+    // The body is written, and says that the archive is attached. Nothing runs this again.
+    if (archive) await withdraw(deps, `${api}/releases/${release.id}`, unattached);
+    throw error;
+  }
 }
 
 /** The message of an error, and of its cause: `fetch failed` says nothing without it. */
@@ -237,7 +263,7 @@ export async function publishRelease(deps: PublishDeps): Promise<number> {
       },
     );
     held = !release.archive;
-    await send(deps, release, (written) => {
+    await send({ ...deps, log }, release, (written) => {
       page = written;
       deps.note(written);
     });

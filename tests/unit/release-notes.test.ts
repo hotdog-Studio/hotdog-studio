@@ -110,7 +110,7 @@ describe('the body of a release', () => {
     const text = body({ archive: undefined });
     expect(text).not.toContain('attached');
     expect(text).toContain(
-      'The site shows the results of the build that it is running on https://hotdog.studio/quality.',
+      'The reports of this build are kept on the build server, and the site shows the results of the build that it is running on https://hotdog.studio/quality.',
     );
   });
 

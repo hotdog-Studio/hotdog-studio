@@ -386,9 +386,10 @@ describe('the Jenkinsfile', () => {
     const longest = bounds.reduce((sum, [, kill, after]) => sum + Number(kill) + Number(after), 0);
     // Half a minute is left for what no shell bound covers: git, the credential, the start of a step.
     expect(longest).toBeLessThanOrEqual(10 * 60 - 30);
-    // The script's own limits are to end it first: three requests of GitHub and one upload.
+    // The script's own limits are to end it first: four requests of GitHub and one upload, where
+    // the upload fails and the body is written again.
     const script = /\btimeout -k \d+ (\d+) docker exec --env GITHUB_TOKEN /.exec(release)?.[1];
-    expect(Number(script) * 1000).toBeGreaterThan(3 * ANSWER_MS + UPLOAD_MS);
+    expect(Number(script) * 1000).toBeGreaterThan(4 * ANSWER_MS + UPLOAD_MS);
   });
 
   it('posts the status of the commit to GitHub, and says in it how the build went', () => {

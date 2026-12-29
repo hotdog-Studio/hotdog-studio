@@ -81,7 +81,9 @@ function testsSection(gates: readonly Gate[]): string {
 
 function reportsParagraph(archive: string | undefined): string {
   const site = `shows the results of the build that it is running on ${QUALITY_PAGE}.`;
-  if (archive === undefined) return `The site ${site}\n`;
+  if (archive === undefined) {
+    return `The reports of this build are kept on the build server, and the site ${site}\n`;
+  }
   return `The reports of this build are attached (\`${archive}\`: JUnit XML files, Lighthouse's HTML reports, and the results of the accessibility, link and photo-privacy checks as JSON), and the site ${site}\n`;
 }
 

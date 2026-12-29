@@ -175,6 +175,67 @@ describe('a release that is there', () => {
   });
 });
 
+// The body is written before the archive goes up, and says that it is attached. Nothing runs the
+// script again, so a body that is left saying so stays on the public page.
+describe('an archive that cannot be attached', () => {
+  const UPLOAD = `POST ${UPLOADS}/releases/7/assets?name=${ARCHIVE}`;
+  const PATCH = `PATCH ${API}/releases/7`;
+  const KEPT = 'The reports of this build are kept on the build server';
+
+  it.each([
+    ['a status of GitHub', { status: 502 }, 'answered 502'],
+    ['a refusal', { status: 403 }, 'answered 403'],
+    ['no answer in time', new Error('the upload took too long'), 'the upload took too long'],
+  ])('has the body written again without it, after %s', async (_what, answer, why) => {
+    const { exit, calls, log, notes } = await run({ answers: { [UPLOAD]: answer } });
+    expect(asked(calls)).toEqual([
+      `GET ${API}/releases/tags/v0.2.0`,
+      `POST ${API}/releases`,
+      UPLOAD,
+      PATCH,
+    ]);
+    expect(Object.keys(sent(calls[3]))).toEqual(['body']);
+    expect(sent(calls[3])['body']).toContain(KEPT);
+    expect(sent(calls[3])['body']).not.toContain('attached');
+    expect(sent(calls[3])['body']).toContain('- feat: a new page (abc1234)');
+    expect([exit, notes]).toEqual([1, [PAGE]]);
+    expect(log.at(-1)).toMatch(/^GitHub release FAILED: /);
+    expect(log.at(-1)).toContain(why);
+  });
+
+  it('has the body written again where the archive of an earlier run cannot be taken off', async () => {
+    const old = release([{ id: 41, name: ARCHIVE }]);
+    const { exit, calls } = await run({
+      answers: {
+        [`GET ${API}/releases/tags/v0.2.0`]: { status: 200, body: old },
+        [PATCH]: { status: 200, body: old },
+        [`DELETE ${API}/releases/assets/41`]: { status: 500 },
+      },
+    });
+    expect(asked(calls)).toEqual([
+      `GET ${API}/releases/tags/v0.2.0`,
+      PATCH,
+      `DELETE ${API}/releases/assets/41`,
+      PATCH,
+    ]);
+    expect(sent(calls[3])['body']).toContain(KEPT);
+    expect(exit).toBe(1);
+  });
+
+  it('is said in the log where the body cannot be written again either, with the token nowhere', async () => {
+    const { exit, log } = await run({
+      answers: {
+        [UPLOAD]: { status: 502 },
+        [PATCH]: new TypeError(`"Bearer ${TOKEN}" is no header`),
+      },
+    });
+    expect(exit).toBe(1);
+    expect(said(log)).toContain('the body of the release still says that the reports are attached');
+    expect(said(log)).not.toContain(TOKEN);
+    expect(log.at(-1)).toContain('answered 502');
+  });
+});
+
 describe('what is wrong here is found before GitHub is asked', () => {
   it.each([
     ['no version', { ...ENV, VERSION: '' }],
@@ -244,6 +305,7 @@ describe('the guard on what leaves', () => {
     expect(packed).toEqual([]);
     expect(asked(calls)).toEqual([`GET ${API}/releases/tags/v0.2.0`, `POST ${API}/releases`]);
     expect(sent(calls[1])['body']).not.toContain('attached');
+    expect(sent(calls[1])['body']).toContain('are kept on the build server');
     expect(said(log)).toContain(
       "reports/junit/unit.xml holds a private address and the CI server's host name",
     );
