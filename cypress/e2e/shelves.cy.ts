@@ -164,6 +164,29 @@ describe('The shelves of the home page', () => {
     isOn(SIDE);
   });
 
+  // There the last two share the end of the page, and each has its turn.
+  it('light one shelf after another for the notches of a wheel in a tall window, the page moving where it can', () => {
+    open({ width: 1280, height: 1300 });
+    isOn(PRODUCTS);
+    shelvesActions.watchMoves();
+    shelvesActions.notch(1, 1000);
+    siteActions.letThePageComeToRest();
+    shelvesPage.offEnd().should('be.closeTo', 0, 1);
+    isOn(SIDE);
+    // The second leads to the last, and the third to nothing.
+    for (const time of [2000, 3000]) {
+      shelvesActions.notch(1, time);
+      isOn(PHOTOS);
+      shelvesActions.letFramesPass();
+      shelvesPage.offEnd().should('be.closeTo', 0, 1);
+      isOn(PHOTOS);
+    }
+    shelvesPage.movesAsked().should('equal', 1);
+    shelvesActions.notch(-1, 4000);
+    sitePage.scrolled().should('equal', 0);
+    isOn(PRODUCTS);
+  });
+
   // From the last card of the first shelf into the second: at the top of the page the first may be
   // wholly in view, and then nothing has to move for it. cy.press() sends the key through the browser
   // itself, which Cypress cannot do in WebKit.

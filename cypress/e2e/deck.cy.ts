@@ -176,6 +176,21 @@ describe('Card decks', () => {
       deckPage.positions(PRODUCTS).should('deep.equal', ['0', '1']);
     });
 
+    // The shelf after it shares the end of the page with it in a window as tall as this.
+    it('turns once for a notch of the wheel that takes the page to its end, where the last two shelves rest', () => {
+      siteActions.resizeTo(1280, 1300);
+      open();
+      shelvesActions.notch(1, 1000);
+      siteActions.letThePageComeToRest();
+      shelvesPage.offEnd().should('be.closeTo', 0, 1);
+      seen(SIDE);
+      clockActions.passTime(899);
+      deckPage.positions(SIDE).should('deep.equal', AT_THE_START);
+      clockActions.passTime(1);
+      deckPage.positions(SIDE).should('deep.equal', ONE_ON);
+      deckPage.positions(PRODUCTS).should('deep.equal', ['0', '1']);
+    });
+
     it('turns once more when the page has been on another shelf and come back', () => {
       open();
       bring(SIDE);

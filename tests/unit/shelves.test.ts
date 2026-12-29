@@ -13,6 +13,7 @@ import {
   sharesStop,
   shelfStop,
   staysInView,
+  stepFrom,
   takesWheel,
   type Layout,
   type Way,
@@ -99,6 +100,159 @@ describe('nextStop', () => {
     ['5px past a stop, up', 458, -1, 453],
   ])('from %s', (_where, here, way, expected) => {
     expect(nextStop(HOME, here, way)).toBe(expected);
+  });
+});
+
+describe('stepFrom', () => {
+  // A page whose shelves would rest at these places, were it long enough, and what stands over the
+  // first with it at the top.
+  const page = (places: readonly number[], end: number): Layout => ({
+    over: { top: 88, margin: 0 },
+    shelves: places.map((place) => ({ top: 88 + place, margin: 0 })),
+    together: true,
+    lead: 88,
+    end,
+  });
+  const none = undefined;
+
+  // Each step is given by where the page is, the shelf it is on and the way.
+  type Step = readonly [here: number, current: number, way: Way];
+  it.each<[string, Layout, Step, { to: number | undefined; shelf: number | undefined }]>([
+    [
+      'two at the end: down from the top',
+      page([0, 700, 1200], 600),
+      [0, 0, 1],
+      { to: 600, shelf: 1 },
+    ],
+    [
+      'two at the end: down from the first of them',
+      page([0, 700, 1200], 600),
+      [600, 1, 1],
+      { to: none, shelf: 2 },
+    ],
+    [
+      'two at the end: down from the last',
+      page([0, 700, 1200], 600),
+      [600, 2, 1],
+      { to: none, shelf: none },
+    ],
+    [
+      'two at the end: up from the last',
+      page([0, 700, 1200], 600),
+      [600, 2, -1],
+      { to: 0, shelf: none },
+    ],
+    [
+      'two at the end: up from the first of them',
+      page([0, 700, 1200], 600),
+      [600, 1, -1],
+      { to: 0, shelf: none },
+    ],
+    [
+      'two at the end: up from the top',
+      page([0, 700, 1200], 600),
+      [0, 0, -1],
+      { to: none, shelf: none },
+    ],
+    [
+      'two at the end: down from short of it, on the first of them',
+      page([0, 700, 1200], 600),
+      [500, 1, 1],
+      { to: 600, shelf: 2 },
+    ],
+    [
+      'three at the end: down to it',
+      page([0, 400, 800, 1200, 1600], 700),
+      [400, 1, 1],
+      { to: 700, shelf: 2 },
+    ],
+    [
+      'three at the end: down from the first of them',
+      page([0, 400, 800, 1200, 1600], 700),
+      [700, 2, 1],
+      { to: none, shelf: 3 },
+    ],
+    [
+      'three at the end: down from the second',
+      page([0, 400, 800, 1200, 1600], 700),
+      [700, 3, 1],
+      { to: none, shelf: 4 },
+    ],
+    [
+      'three at the end: down from the last',
+      page([0, 400, 800, 1200, 1600], 700),
+      [700, 4, 1],
+      { to: none, shelf: none },
+    ],
+    [
+      'three at the end: up from the last',
+      page([0, 400, 800, 1200, 1600], 700),
+      [700, 4, -1],
+      { to: 400, shelf: none },
+    ],
+    ['a stop for each: down', page([0, 400, 800], 800), [0, 0, 1], { to: 400, shelf: 1 }],
+    [
+      'a stop for each: down to the last',
+      page([0, 400, 800], 800),
+      [400, 1, 1],
+      { to: 800, shelf: 2 },
+    ],
+    [
+      'a stop for each: down from the last',
+      page([0, 400, 800], 800),
+      [800, 2, 1],
+      { to: none, shelf: none },
+    ],
+    [
+      'an end past the last: down to it, where no shelf rests',
+      page([0, 400, 800], 900),
+      [800, 2, 1],
+      { to: 900, shelf: none },
+    ],
+    ['between two stops: down', page([0, 400, 800], 800), [500, 1, 1], { to: 800, shelf: 2 }],
+    [
+      'between two stops, on the shelf that rests at the next: down',
+      page([0, 400, 800], 800),
+      [300, 1, 1],
+      { to: 400, shelf: none },
+    ],
+    [
+      'stops 2px apart: down to the first',
+      page([0, 598, 1200], 600),
+      [0, 0, 1],
+      { to: 598, shelf: 1 },
+    ],
+    [
+      'stops 2px apart: down from there',
+      page([0, 598, 1200], 600),
+      [598, 1, 1],
+      { to: none, shelf: 2 },
+    ],
+    [
+      'stops 2px apart: down, the page at the second',
+      page([0, 598, 1200], 600),
+      [600, 1, 1],
+      { to: none, shelf: 2 },
+    ],
+    [
+      'stops 2px apart: up, the page at the second',
+      page([0, 598, 1200], 600),
+      [600, 2, -1],
+      { to: 0, shelf: none },
+    ],
+    [
+      'a page that does not scroll: down',
+      page([0, 300, 600], 0),
+      [0, 0, 1],
+      { to: none, shelf: none },
+    ],
+  ])('%s', (_what, layout, [here, current, way], expected) => {
+    expect(stepFrom(layout, { here, current }, way)).toEqual(expected);
+  });
+
+  // The first shelf has a stop of its own below what stands over it, and is the current one at both.
+  it('leads to no shelf where the current one comes to its own stop', () => {
+    expect(stepFrom(unshared, { here: 0, current: 0 }, 1)).toEqual({ to: 453, shelf: undefined });
   });
 });
 

@@ -75,6 +75,27 @@ export function nextStop(stops: readonly number[], here: number, way: Way): numb
 }
 
 /**
+ * What a gesture of the wheel asks for with the page at `here` and on the shelf `current`: the stop
+ * to go `to`, and the `shelf` that leads to. On the way down that is the first one after the current
+ * one that rests where the page then does. In a tall window several rest at the page's end, and so
+ * each has its turn, the page staying where it is for all but the first. The way up only ever moves
+ * the page, and a page that does not scroll has nothing to lead to.
+ */
+export function stepFrom(
+  layout: Layout,
+  { here, current }: { here: number; current: number },
+  way: Way,
+): { to: number | undefined; shelf: number | undefined } {
+  const to = nextStop(pageStops(layout), here, way);
+  if (way < 0 || layout.end < SCROLL_PX) return { to, shelf: undefined };
+  const rests = to ?? here;
+  const next = layout.shelves.findIndex(
+    (_, index) => index > current && Math.abs(shelfStop(layout, index) - rests) <= HERE_PX,
+  );
+  return { to, shelf: next < 0 ? undefined : next };
+}
+
+/**
  * Whether the page can move a shelf at a time: each shelf must fit in the room, and what stands over
  * the first with its margin, which is room the header takes up where the page rests with it.
  */
@@ -113,10 +134,11 @@ export function isWhole(shelf: Span, view: Span): boolean {
 }
 
 /**
- * The shelf the page is on: the one `led` to by a light or the focus, while it is wholly in view;
- * otherwise the topmost one that is, or failing that the one with the most of itself in view. At the
- * end of the page it is the last one that is wholly in view: a tall window shows the last two whole
- * there, and the last would never have its turn. A page that does not scroll is at no such end.
+ * The shelf the page is on: the one `led` to, as by the wheel, a light or the focus, while it is
+ * wholly in view; otherwise the topmost one that is, or failing that the one with the most of itself
+ * in view. At the end of the page it is the last one that is wholly in view: a tall window shows
+ * several whole there, and a page scrolled there by its scroll bar, a finger or a key has reached the
+ * last. A page that does not scroll is at no such end.
  */
 export function currentShelf(
   shelves: readonly Span[],
@@ -240,8 +262,8 @@ const SCROLL_KEYS = ['Home', 'End', 'PageUp', 'PageDown', 'ArrowUp', 'ArrowDown'
  * the page one stop, and a hand that holds on moves it again once the last move is over. A gesture
  * that starts during a move waits for its end, and only one can wait; whatever else the visitor asks
  * for meanwhile drops it. The wheel waits its turn behind a move by the rail or the focus too. It
- * also remembers which shelf a light or the focus led to, and what had the focus when the window
- * lost it.
+ * also remembers which shelf the wheel, a light or the focus led to, and what had the focus when the
+ * window lost it.
  */
 export function pager() {
   let read = hand();
@@ -317,7 +339,7 @@ export function pager() {
       taken = false;
       return true;
     },
-    /** A light or the focus has led to the shelf at `index`, the page being at `here`. */
+    /** The wheel, a light or the focus has led to the shelf at `index`, the page being at `here`. */
     lead(index: number, here: number): void {
       led = { index, to: heading(here), arrived: false };
     },

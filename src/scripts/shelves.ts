@@ -11,13 +11,13 @@ import {
   fitsRoom,
   isEnlarged,
   litLight,
-  nextStop,
   pager,
   pageStops,
   restAt,
   sharesStop,
   shelfStop,
   staysInView,
+  stepFrom,
   takesWheel,
   type Layout,
   type Place,
@@ -93,12 +93,17 @@ function enhance(holder: Element): void {
     }
   };
 
+  // The shelf the page is on at this moment. What `settle` keeps is from the last frame.
+  const current = (): ReturnType<typeof currentShelf> => {
+    const boxes = shelves.map((shelf) => shelf.getBoundingClientRect());
+    const rest = { here: scrollY, end: pageEnd() };
+    return currentShelf(boxes, measure().view, rest, pages.leads(scrollY));
+  };
+
   let at = -1;
   let whole = false;
   const settle = (): void => {
-    const boxes = shelves.map((shelf) => shelf.getBoundingClientRect());
-    const rest = { here: scrollY, end: pageEnd() };
-    const now = currentShelf(boxes, measure().view, rest, pages.leads(scrollY));
+    const now = current();
     if (now.index === at && now.whole === whole) return;
     at = now.index;
     whole = now.whole;
@@ -154,8 +159,15 @@ function enhance(holder: Element): void {
     window.scrollTo({ top: to, behavior: reduced.matches ? 'auto' : 'smooth' });
   };
   const step = (way: Way): void => {
-    const to = nextStop(pageStops(layout()), Math.round(scrollY), way);
+    if (plugging()) return;
+    const from = { here: Math.round(scrollY), current: current().index };
+    const { to, shelf } = stepFrom(layout(), from, way);
     if (to !== undefined) go(to);
+    if (shelf === undefined) return;
+    // After the move is asked for, which forgets what was led to before.
+    pages.lead(shelf, scrollY);
+    // Where the page stays, no scroll will ask for this.
+    later(false);
   };
 
   addEventListener(
