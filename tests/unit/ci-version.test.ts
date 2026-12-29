@@ -108,6 +108,17 @@ describe('scripts/ci-version.sh', { timeout: 60_000 }, () => {
     expect(after('feat: a', 'fix!: b', 'feat: c')).toEqual(prints('2.0.0'));
   });
 
+  // git log lists the newest first, so these lie after the breaking commit in what the script reads.
+  // More than a pipe holds: a script that stopped reading at the breaking commit would end git with a
+  // broken pipe, and print nothing.
+  it('reads on to the end of a long history below a breaking commit, and stays with the major', () => {
+    const long = `\n\n${'a long body '.repeat(2500)}`;
+    const history = ['feat: a', 'fix: b', 'chore: c', 'docs: d', 'feat: e', 'fix: f'];
+    expect(after(...history.map((subject) => subject + long), 'feat!: the newest')).toEqual(
+      prints('2.0.0'),
+    );
+  });
+
   it('skips a merge commit, which carries no type of its own', () => {
     const made = repository('chore: start');
     made.tag('v1.2.3');

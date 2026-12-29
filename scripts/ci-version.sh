@@ -22,15 +22,18 @@ RE_BREAKING='^[a-z]+(\([^)]*\))?!:'   # feat!: / fix(scope)!: - the "!" marks a 
 RE_FOOTER=$'\nBREAKING[ -]CHANGE: '    # the footer form: a LINE that starts "BREAKING CHANGE: ..." (prose mentioning the words does not count)
 RE_FEAT='^feat(\([^)]*\))?:'
 
-# reads NUL-separated "subject\nbody" records on stdin; prints major | minor | patch
+# reads NUL-separated "subject\nbody" records on stdin; prints major | minor | patch.
+# It reads every record, whatever it has found: to stop at a breaking change would close the pipe while git
+# log still writes into it, which ends git, and by pipefail this script, with 141 and nothing printed.
 bump_of() {
   local b=patch rec subj
   while IFS= read -r -d '' rec; do
     subj=${rec%%$'\n'*}
     if [[ $subj =~ $RE_BREAKING ]] || [[ $rec =~ $RE_FOOTER ]]; then
-      b=major; break
+      b=major
+    elif [[ $b != major && $subj =~ $RE_FEAT ]]; then
+      b=minor
     fi
-    if [[ $subj =~ $RE_FEAT ]]; then b=minor; fi
   done
   echo "$b"
 }
