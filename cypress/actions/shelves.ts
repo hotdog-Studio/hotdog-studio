@@ -1,6 +1,7 @@
 // What a visitor does on a page of shelves, and what a test does to the page to stand for it.
 import * as shelvesPage from '../pages/shelves';
 import type { ShelfName } from '../pages/shelves';
+import { jumpOnceStyled } from '../support/first-jump';
 import { pressToEnd, realClick, realHover, realPointerAway } from '../support/real-input';
 import { TIME_TO_SCROLL } from '../support/settled';
 import { noteShelfChanges, type Noted } from '../support/shelf-notes';
@@ -13,6 +14,7 @@ export function visit(path = '/', { withoutScrollEnd = false } = {}): void {
   cy.visit(path, {
     onBeforeLoad: (page) => {
       noteShelfChanges(page);
+      jumpOnceStyled(page);
       if (withoutScrollEnd) {
         // At the window on the way down, so that the event goes no further.
         page.addEventListener('scrollend', (event) => event.stopImmediatePropagation(), {
