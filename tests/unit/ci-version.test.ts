@@ -181,6 +181,63 @@ describe('scripts/ci-version.sh', { timeout: 60_000 }, () => {
     expect(made.version('--base')).toEqual(prints('v0.4.0'));
   });
 
+  // The pipeline releases only where the two are the same tag: a commit that does not come after the
+  // newest one would put older code on the server.
+  describe('with --newest, beside --base', () => {
+    /** v0.2.0, a fix released as v0.2.1, a feature released as v0.3.0. */
+    function released() {
+      const made = repository('chore: start');
+      made.tag('v0.2.0');
+      made.commit('fix: a');
+      made.tag('v0.2.1');
+      made.commit('feat: b');
+      made.tag('v0.3.0');
+      return made;
+    }
+    const asked = (made: ReturnType<typeof repository>) => [
+      made.version(),
+      made.version('--base'),
+      made.version('--newest'),
+    ];
+
+    it('names a higher tag than the one an old commit is counted from, whether or not that commit would take a free number', () => {
+      const made = released();
+      made.git('checkout', '--quiet', 'v0.2.1');
+      // v0.2.2 is free, so nothing but the newest tag says that this is an old commit.
+      expect(asked(made)).toEqual([prints('0.2.2'), prints('v0.2.1'), prints('v0.3.0')]);
+      made.git('checkout', '--quiet', 'v0.2.0');
+      expect(asked(made)).toEqual([prints('0.2.1'), prints('v0.2.0'), prints('v0.3.0')]);
+    });
+
+    it("names the tag that is counted from where HEAD is the newest tag's own commit, or comes after it", () => {
+      const made = released();
+      expect(asked(made)).toEqual([prints('0.3.1'), prints('v0.3.0'), prints('v0.3.0')]);
+      made.commit('fix: c');
+      expect(asked(made)).toEqual([prints('0.3.1'), prints('v0.3.0'), prints('v0.3.0')]);
+    });
+
+    it('takes the highest by number, of three parts alone, on whatever branch it is', () => {
+      const made = repository('chore: start');
+      made.tag('v1.9.0');
+      made.git('checkout', '--quiet', '-b', 'side');
+      made.commit('fix: a');
+      for (const name of ['v1.10.0', 'v2', 'v3.0.0-rc1']) made.tag(name);
+      made.git('checkout', '--quiet', 'main');
+      expect([made.version('--base'), made.version('--newest')]).toEqual([
+        prints('v1.9.0'),
+        prints('v1.10.0'),
+      ]);
+    });
+
+    it('says that there is none in a repository with no tag', () => {
+      const made = repository('chore: start', 'feat: a');
+      expect([made.version('--base'), made.version('--newest')]).toEqual([
+        prints('(none)'),
+        prints('(none)'),
+      ]);
+    });
+  });
+
   it('replays a history with --replay, with the major pinned, from the root or from a commit', () => {
     const made = repository('chore: start', 'feat: a', 'fix: b', 'fix!: c', 'docs: d');
     expect(made.version('--replay', '1')).toEqual(prints('1.2.1'));
@@ -200,6 +257,6 @@ describe('scripts/ci-version.sh', { timeout: 60_000 }, () => {
     const made = repository('chore: start');
     const { code, out, error } = made.version('--next');
     expect([code, out]).toEqual([2, '']);
-    expect(error).toContain('[--base | --replay <major> [<from-commit>]]');
+    expect(error).toContain('[--base | --newest | --replay <major> [<from-commit>]]');
   });
 });

@@ -155,17 +155,21 @@ describe('the Jenkinsfile', () => {
     expect(code).toMatch(/def noCredential = 'no checkout credential is visible to the pipeline,/);
   });
 
-  it('stops in Version a build that releases, where a tag of its number is there already', () => {
-    // The number is counted from the tags that HEAD reaches: one of that number is out of its reach.
+  // A replay of an old build, or a branch pushed back, has a number that may well be free, and its
+  // release would move :latest, which the server follows, to older code.
+  it('stops in Version a build that releases and is not counted from the newest tag of all', () => {
     inOrder(
       stage('Version'),
+      "previousTag = sh(returnStdout: true, script: 'bash scripts/ci-version.sh --base').trim()",
       'if (main && !weekly && env.HOTDOG_STUDIO_REGISTRY) {',
-      'if (sh(returnStatus: true, script: "git rev-parse --quiet --verify refs/tags/v${version}") == 0) {',
-      'error "the tag v${version} exists already',
+      "def newest = sh(returnStdout: true, script: 'bash scripts/ci-version.sh --newest').trim()",
+      'if (newest != previousTag) {',
+      'error "this commit does not come after ${newest}',
     );
-    expect(/error "the tag v[^\n]+/.exec(stage('Version'))?.[0]).toMatch(
-      /merge .*or delete the tag/,
+    expect(/error "[^\n]*\$\{newest\}[^\n]+/.exec(stage('Version'))?.[0]).toMatch(
+      /[Bb]uild the newest commit of main.*merge .*or delete the tag/,
     );
+    expect(code.match(/ci-version\.sh --newest/g)).toHaveLength(1);
   });
 
   // After the new tag is pushed the script would name that one.

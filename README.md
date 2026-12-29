@@ -72,6 +72,8 @@ Step 5 serves what step 4 built, so keep that order. Step 8 tests the image that
 
 Every release has a version, `MAJOR.MINOR.PATCH`. `scripts/ci-version.sh` works it out from the newest `v*` git tag that the commit can reach and the commits since that tag, and `bash scripts/ci-version.sh` prints the next one for any checkout. Their Conventional Commit prefixes are the step: a breaking change (`feat!:`, `fix(scope)!:`, or a line that starts `BREAKING CHANGE: `) is a major one, a `feat:` a minor one, and anything else a patch. One build is one step, the biggest that its commits ask for. A new build of a commit that already has the newest tag is the next patch version: the photos are not in git, so it can hold other photos, and two releases never share a number.
 
+Only a commit that comes after the newest release is released. [The Jenkinsfile](#the-jenkinsfile) stops a build of `main` unless the tag that its version is counted from is the highest `v<major>.<minor>.<patch>` tag of all (`bash scripts/ci-version.sh --base` and `--newest` name the two): a build of an old commit, such as a replay, would put older code on the server, even where its own number is free. Build the newest commit of `main`.
+
 Git tags are the source of truth, and nothing is written back to the repository. [The Jenkinsfile](#the-jenkinsfile) makes each tag as it releases, so nobody writes a version into a file or makes a tag by hand after the first one. The first is made by hand, because the script counts from a tag:
 
 ```

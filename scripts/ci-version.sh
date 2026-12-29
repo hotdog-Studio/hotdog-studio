@@ -3,7 +3,9 @@
 # Commit subjects. Tags are the source of truth; nothing is written back to the repo.
 #
 #   scripts/ci-version.sh                      next version: newest reachable v<M>.<m>.<p> tag + the commits since it
-#   scripts/ci-version.sh --base               the tag it counts from (debugging)
+#   scripts/ci-version.sh --base               the tag it counts from
+#   scripts/ci-version.sh --newest             the highest v<M>.<m>.<p> tag of all, reachable or not: the
+#                                              pipeline releases only where that is the tag it counts from
 #   scripts/ci-version.sh --replay <major> [<from-commit>]
 #                                              derive a version by replaying the whole history from <from-commit>
 #                                              (default: the root commit) with the major pinned
@@ -48,10 +50,11 @@ inc() {
   esac
 }
 
-# The highest v<M>.<m>.<p> tag that HEAD can reach, or nothing. Highest by number, so that of two
-# tags on one commit it is the newer, and a tag of another shape is passed over.
+# The highest v<M>.<m>.<p> tag of those that the arguments leave, or nothing: all of them with none,
+# and with `--merged HEAD` those that HEAD can reach. Highest by number, so that of two tags on one
+# commit it is the newer, and a tag of another shape is passed over.
 newest_tag() {
-  git tag --list 'v[0-9]*' --merged HEAD --sort=-version:refname \
+  git tag --list 'v[0-9]*' "$@" --sort=-version:refname \
     | sed -nE '/^v[0-9]+\.[0-9]+\.[0-9]+$/p' | sed -n 1p
 }
 
@@ -67,12 +70,14 @@ case "${1:-}" in
     done < <(git log -z --reverse --no-merges --format='%s%n%b' "$from..HEAD")
     echo "$v"; exit 0 ;;
   --base)
-    base=$(newest_tag); echo "${base:-(none)}"; exit 0 ;;
+    base=$(newest_tag --merged HEAD); echo "${base:-(none)}"; exit 0 ;;
+  --newest)
+    newest=$(newest_tag); echo "${newest:-(none)}"; exit 0 ;;
   "") ;;
-  *) echo "usage: $0 [--base | --replay <major> [<from-commit>]]" >&2; exit 2 ;;
+  *) echo "usage: $0 [--base | --newest | --replay <major> [<from-commit>]]" >&2; exit 2 ;;
 esac
 
-base=$(newest_tag)
+base=$(newest_tag --merged HEAD)
 if [ -z "$base" ]; then
   echo "no v<major>.<minor>.<patch> tag is reachable from HEAD - seed one first (see README, 'Versions')" >&2
   exit 1

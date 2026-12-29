@@ -11,7 +11,8 @@
 // VERSIONS: scripts/ci-version.sh gives the commit MAJOR.MINOR.PATCH, from the newest v* git tag and the
 // Conventional Commit prefixes since it (README, "Versions"). Git tags are the source of truth, and nothing is
 // written back to the repository. The script needs one tag to count from, which is made by hand once. A build
-// is named #<Jenkins' number> v<version>.
+// is named #<Jenkins' number> v<version>. A build of main that would release stops in "Version" unless its
+// version is counted from the newest v* tag of all: an old commit does not take the place of a newer release.
 //
 // RELEASE: for main, once the release image has passed its test, and never in the weekly run. The git tag
 // v<version> is pushed first, because a number is used up only once its tag exists, and then the image, as
@@ -257,11 +258,13 @@ node {
                     if (!gitCred) {
                         error noCredential
                     }
-                    // The version is counted from the tags that HEAD reaches, so a tag of it that is there
-                    // already is on a commit that HEAD does not come after: main was rewritten, or this is a
-                    // build of an old commit.
-                    if (sh(returnStatus: true, script: "git rev-parse --quiet --verify refs/tags/v${version}") == 0) {
-                        error "the tag v${version} exists already, on a commit that this one does not come after, so its release would fail: merge that commit into main and build again, or delete the tag if nothing was released from it"
+                    // The version is counted from the newest tag that HEAD reaches. A higher one elsewhere
+                    // says that HEAD does not come after the last release: a build of an old commit (a replay,
+                    // or main pushed back), or a main that was rewritten. Its own number can be free all the
+                    // same, and its release would move :latest, which the server follows, to older code.
+                    def newest = sh(returnStdout: true, script: 'bash scripts/ci-version.sh --newest').trim()
+                    if (newest != previousTag) {
+                        error "this commit does not come after ${newest}, the newest release tag (it is counted from ${previousTag}), so its release would put older code on the server. Build the newest commit of main. Where that does not come after ${newest} either, because main was rewritten, merge the tag's commit into main, or delete the tag if nothing was released from it"
                     }
                 }
             }
