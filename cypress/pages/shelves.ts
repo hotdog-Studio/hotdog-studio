@@ -130,6 +130,87 @@ export function stageZoom(name: ShelfName): Cypress.Chainable<number> {
   );
 }
 
+/** Whether all of a thing shows between the header and the bar. */
+export function showsInFull(
+  target: Cypress.Chainable<JQuery<HTMLElement>>,
+): Cypress.Chainable<boolean> {
+  return target
+    .invoke('map', (_index: number, element: HTMLElement) => {
+      const page = element.ownerDocument.defaultView;
+      if (!page) throw new Error('It is in no window');
+      const header = page.document.querySelector('header.site-header');
+      const { top, bottom } = element.getBoundingClientRect();
+      return (
+        top >= (header?.getBoundingClientRect().bottom ?? 0) - 0.5 &&
+        bottom <= page.innerHeight - bar(page) + 0.5
+      );
+    })
+    .invoke('get', 0) as Cypress.Chainable<boolean>;
+}
+
+/** A shelf's height with the gap under it, as a share of the room. */
+export function shareWithItsGap(name: ShelfName): Cypress.Chainable<number> {
+  return measure(`#${SHELF_IDS[name]}`, (element, page) => {
+    const gap = pixels(page.getComputedStyle(element.parentElement as Element).rowGap);
+    return (
+      (element.getBoundingClientRect().height + gap) / (page.innerHeight - lead(page) - bar(page))
+    );
+  });
+}
+
+/**
+ * How much room the cards of a deck that show have, in pixels: between their title line and the
+ * highest of them, and between the lowest and the next shelf. Less than nothing is a card that lies
+ * over a line. `cutBelow` says whether the stage would cut off a card that reached past its foot.
+ */
+export function roomRoundTheCards(
+  name: ShelfName,
+): Cypress.Chainable<{ underTheLine: number; aboveTheNext: number; cutBelow: boolean }> {
+  return cy.getOne<HTMLElement>(`#${SHELF_IDS[name]}`).then(($shelf) => {
+    const holder = $shelf[0];
+    const line = holder?.querySelector('.shelf-line')?.getBoundingClientRect();
+    const stage = holder?.querySelector('.deck-stage');
+    const next = holder?.nextElementSibling?.getBoundingClientRect();
+    const page = holder?.ownerDocument.defaultView;
+    if (!holder || !line || !stage || !next || !page)
+      throw new Error(`${name} is no shelf with a deck and another under it`);
+    const cards = [
+      ...holder.querySelectorAll('[data-deck-card]:not([data-pos="out"]) article'),
+    ].map((card) => card.getBoundingClientRect());
+    return {
+      underTheLine: Math.min(...cards.map((card) => card.top - line.bottom)),
+      aboveTheNext: Math.min(...cards.map((card) => next.top - card.bottom)),
+      cutBelow: page.getComputedStyle(stage).overflowY !== 'visible',
+    };
+  });
+}
+
+/** How faint a shelf's stage is: '1' at its full strength. */
+export function stageOpacity(name: ShelfName): Cypress.Chainable<number> {
+  return measure(`#${SHELF_IDS[name]} .shelf-stage`, (stage, page) =>
+    Number(page.getComputedStyle(stage).opacity),
+  );
+}
+
+/** Whatever has the focus. */
+export function focused(): Cypress.Chainable<JQuery<HTMLElement>> {
+  return cy.focused();
+}
+
+/** Whether the page is not paged, or shows all of a thing between the header and the bar. */
+export function clearOrNotPaged(
+  target: Cypress.Chainable<JQuery<HTMLElement>>,
+): Cypress.Chainable<boolean> {
+  return target
+    .invoke('map', (_index: number, element: HTMLElement) => {
+      const page = element.ownerDocument.defaultView;
+      if (!page) throw new Error('It is in no window');
+      const paged = page.document.documentElement.hasAttribute('data-paged');
+      return !paged || element.getBoundingClientRect().bottom <= page.innerHeight - bar(page) + 0.5;
+    })
+    .invoke('get', 0) as Cypress.Chainable<boolean>;
+}
+
 /** How far below the bar's top edge the foot of the introduction is: nothing or less when clear. */
 export function introductionUnderTheBar(): Cypress.Chainable<number> {
   return measure('#introduction', (element, page) => {

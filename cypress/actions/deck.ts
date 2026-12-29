@@ -174,13 +174,3 @@ export function lengthenDescription(deck: DeckName, card: string): void {
     summary.textContent = `${summary.textContent} ${'And more words of it. '.repeat(24)}`;
   });
 }
-
-// The page's timers are the test's from the next page load on: a deck that would turn by itself waits
-// until the test says that the time has passed.
-export function takeClock(): void {
-  cy.clock(0, ['setTimeout', 'clearTimeout']);
-}
-
-export function passTime(milliseconds: number): void {
-  cy.tick(milliseconds);
-}

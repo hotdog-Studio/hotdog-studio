@@ -3,6 +3,7 @@ import type { AxeResults, ElementContext, NodeResult, Result, RunOptions } from 
 import { judge } from '../support/a11y-audit';
 import { emulateMedia, type Scheme } from '../support/emulate-media';
 import { settled } from '../support/settled';
+import { wordsOfCardsAndPolaroids } from './contrast';
 
 const AXE = 'node_modules/axe-core/axe.min.js';
 // WCAG 2.2 at level AA, and everything below it (spec §8.5).
@@ -170,36 +171,42 @@ function shelvesInView(page: Window): HTMLElement[] {
 }
 
 /**
- * What fails axe's check of colour contrast in the introduction and the shelves that are in view,
- * with the page as it is shown, motion and all. Of what axe cannot decide, a deck's card is left to
- * the gate, which judges every card's words in the plain grid, and so is what lies out of view,
- * under the header or the bar.
+ * The words that have too little contrast in the introduction and the shelves that are in view, with
+ * the page as it is shown, motion and all. axe judges them, and what it cannot decide counts as
+ * failing while it lies between the header and the bar, but for the cards of the decks and the
+ * polaroids: theirs is worked out from the colours (pages/contrast.ts).
  */
 export function faintWordsInView(): Cypress.Chainable<string[]> {
-  const contrast: RunOptions = {
+  const options: RunOptions = {
     runOnly: { type: 'rule', values: ['color-contrast'] },
     elementRef: true,
   };
-  return look((page) => ({ include: shelvesInView(page) }), contrast).then(
+  const between = (element: Element): boolean => {
+    const page = element.ownerDocument.defaultView;
+    if (!page) return true;
+    const { top, bottom } = element.getBoundingClientRect();
+    const style = page.getComputedStyle(page.document.documentElement);
+    return (
+      bottom > Number.parseFloat(style.scrollPaddingTop) &&
+      top < page.innerHeight - Number.parseFloat(style.scrollPaddingBottom)
+    );
+  };
+  return look((page) => ({ include: shelvesInView(page) }), options).then(
     ({ violations, incomplete }) => {
-      const nodes = [
-        ...violations.flatMap((result) => result.nodes),
-        ...incomplete
-          .flatMap((result) => result.nodes)
-          .filter((node) => !node.element?.closest('[data-deck-card]'))
-          .filter((node) => {
-            const element = node.element;
-            const page = element?.ownerDocument.defaultView;
-            if (!element || !page) return true;
-            const { top, bottom } = element.getBoundingClientRect();
-            const style = page.getComputedStyle(page.document.documentElement);
-            return (
-              top >= Number.parseFloat(style.scrollPaddingTop) &&
-              bottom <= page.innerHeight - Number.parseFloat(style.scrollPaddingBottom)
-            );
-          }),
-      ];
-      return nodes.map((node) => `${node.target.join(' ')}: ${summary(node) ?? reasons(node)}`);
+      const failed = violations.flatMap((result) => result.nodes);
+      const undecided = incomplete
+        .flatMap((result) => result.nodes)
+        .filter(({ element }) => !element?.closest('[data-deck-card], .polaroid'))
+        .filter(({ element }) => !element || between(element));
+      const said = [...failed, ...undecided].map(
+        (node) => `${node.target.join(' ')}: ${summary(node) ?? reasons(node)}`,
+      );
+      return cy.window({ log: false }).then((page) => [
+        ...said,
+        ...wordsOfCardsAndPolaroids(page)
+          .filter(({ ratio, needs }) => ratio < needs)
+          .map(({ words, ratio, needs }) => `${words}: ${ratio}, not ${needs}`),
+      ]);
     },
   );
 }

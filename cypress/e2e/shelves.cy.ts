@@ -1,6 +1,7 @@
 // The home page's shelves: where the page rests, what moves it and which shelf it says it is on. What
 // the decks on them do is in deck.cy.ts.
 import * as chromeActions from '../actions/chrome';
+import * as clockActions from '../actions/clock';
 import * as deckActions from '../actions/deck';
 import * as shelvesActions from '../actions/shelves';
 import * as siteActions from '../actions/site';
@@ -31,6 +32,13 @@ function open({ width = 1280, height = 800, path = '/', withoutScrollEnd = false
 
 function restsAt(id: string): void {
   shelvesPage.offStop(id).should('be.closeTo', 0, 1);
+}
+
+// The home page with its timers held: a move is over when the test says that its time has passed.
+function openHeld(options: Parameters<typeof open>[0] = {}): void {
+  clockActions.takeClock();
+  open(options);
+  shelvesActions.watchMoves();
 }
 
 // The one shelf that is current, and the one light that is lit.
@@ -75,14 +83,15 @@ describe('The shelves of the home page', () => {
     isOn(PRODUCTS);
   });
 
-  // The notch that follows goes on by one, which it would not if six had moved the page further or
-  // left a move waiting.
+  // With the timers held, the move is over when the test says so: a gesture left waiting would then
+  // make a second one.
   it('move one stop for six notches within 125ms', () => {
-    open();
+    openHeld();
     shelvesActions.wheel(Array.from({ length: 6 }, (_, n) => [n * 25, 100] as const));
+    shelvesPage.movesAsked().should('equal', 1);
     restsAt(SHELF_IDS[PRODUCTS]);
-    shelvesActions.notch(1, 2000);
-    restsAt(SHELF_IDS[SIDE]);
+    clockActions.passTime(5000);
+    shelvesPage.movesAsked().should('equal', 1);
   });
 
   it('go on to the end of the page for a wheel that keeps turning', () => {
@@ -156,6 +165,73 @@ describe('The shelves of the home page', () => {
     isOn(SIDE);
   });
 
+  for (const [height, how] of [
+    [500, 'not paged'],
+    [1300, 'where it shares the end of the page'],
+  ] as const) {
+    it(`open at the shelf that the address names, ${how}`, () => {
+      open({ height, path: '/#side-projects' });
+      shelvesActions.letFramesPass();
+      isOn(SIDE);
+    });
+  }
+
+  // The browser jumps there itself, and a tall window shows the last two whole at the page's end.
+  it('light the shelf that a link within the page leads to, also where the next shares its stop', () => {
+    open({ height: 1300 });
+    siteActions.jumpTo(SHELF_IDS[SIDE]);
+    shelvesPage.offEnd().should('be.closeTo', 0, 1);
+    shelvesActions.letFramesPass();
+    isOn(SIDE);
+  });
+
+  it('keep the light that was pressed on a page back from the browser’s cache', () => {
+    open({ height: 1300 });
+    shelvesActions.pressLight(SIDE);
+    shelvesPage.offEnd().should('be.closeTo', 0, 1);
+    isOn(SIDE);
+    shelvesActions.leaveAndReturnFromTheCache();
+    shelvesActions.letFramesPass();
+    isOn(SIDE);
+  });
+
+  // Of the room between header and bar, where the stage is drawn between its two limits.
+  it('are each, with the gap under it, the share of the room that a window is to hold them by', () => {
+    open({ width: 1920, height: 950 });
+    for (const shelf of [PRODUCTS, SIDE] as const) {
+      shelvesPage.stageZoom(shelf).should('be.within', 0.71, 0.99);
+      shelvesPage.shareWithItsGap(shelf).should('be.closeTo', 1 / 1.8, 0.02 / 1.8);
+    }
+  });
+
+  // The stage cuts its cards off at the sides only: one may reach a little past its foot, into the
+  // gap, and no further. At 1920 by 1300 the stages are at full size.
+  for (const [width, height] of [
+    [1280, 800],
+    [1920, 950],
+    [1920, 1300],
+    [390, 844],
+  ] as const) {
+    it(`cut off no card of a deck and lay none over a title line, at ${width} by ${height}`, () => {
+      open({ width, height });
+      for (const shelf of [PRODUCTS, SIDE] as const) {
+        shelvesPage.roomRoundTheCards(shelf).should(({ underTheLine, aboveTheNext, cutBelow }) => {
+          expect(underTheLine).to.be.at.least(0);
+          expect(aboveTheNext).to.be.at.least(0);
+          expect(cutBelow).to.equal(false);
+        });
+      }
+    });
+  }
+
+  it('do not fade a stage that is still in view at the end of the page', () => {
+    open();
+    siteActions.jumpTo(SHELF_IDS[PHOTOS]);
+    restsAt(SHELF_IDS[PHOTOS]);
+    shelvesPage.stageOpacity(SIDE).should('equal', 1);
+    shelvesPage.stageOpacity(PHOTOS).should('equal', 1);
+  });
+
   it('are a little over half of the room tall at 1280 by 800, a deck’s stage drawn smaller', () => {
     open();
     for (const shelf of [PRODUCTS, SIDE] as const) {
@@ -184,6 +260,12 @@ describe('The shelves of the home page', () => {
     open({ width: 390, height: 844 });
     shelvesPage.root().should('have.attr', 'data-paged');
     shelvesPage.introductionUnderTheBar().should('be.at.most', 0);
+  });
+
+  // The introduction with its margin is what decides it here.
+  it('hide nothing of the introduction under the bar at 390 by 760, or are not paged there', () => {
+    open({ width: 390, height: 760 });
+    shelvesPage.clearOrNotPaged(homePage.heroLink('Email me')).should('equal', true);
   });
 
   it('are not paged in a window too short for them: no snapping, the wheel left to the browser, and the current shelf following the scroll', () => {
@@ -215,6 +297,52 @@ describe('The shelves of the home page', () => {
     shelvesPage.underTheBar(deckPage.link(SIDE, FIRST_SIDE)).should('be.at.most', 0.5);
   });
 
+  // The browser's own scroll to what takes the focus ends a move under way.
+  it('come to the stop of a shelf that the focus moves on within while the page is on its way', () => {
+    open();
+    shelvesActions.focusOneAndAsThePageMovesAnother(
+      shelvesPage.shelfLink(SIDE, 'All side projects'),
+      deckPage.link(SIDE, FIRST_SIDE),
+    );
+    restsAt(SHELF_IDS[SIDE]);
+    shelvesPage.showsInFull(deckPage.link(SIDE, FIRST_SIDE)).should('equal', true);
+  });
+
+  // The same with the keys themselves. cy.press() cannot send them in WebKit.
+  it(
+    'come to the stop of a shelf that Tab goes into and on within before the page is there',
+    { browser: '!webkit' },
+    () => {
+      open();
+      siteActions.focus(homePage.heroLink('Email me'));
+      siteActions.pressTab();
+      shelvesActions.letFramesPass();
+      siteActions.pressTab();
+      restsAt(SHELF_IDS[PRODUCTS]);
+      isOn(PRODUCTS);
+      shelvesPage.showsInFull(shelvesPage.focused()).should('equal', true);
+    },
+  );
+
+  for (const [width, height] of [
+    [1280, 800],
+    [390, 844],
+  ] as const) {
+    it(`show in full what takes the focus back in the introduction and on in the footer, at ${width} by ${height}`, () => {
+      open({ width, height });
+      siteActions.focus(shelvesPage.shelfLink(PRODUCTS, 'All products'));
+      restsAt(SHELF_IDS[PRODUCTS]);
+      siteActions.focus(homePage.heroLink('Email me'));
+      restsAt(TOP);
+      shelvesPage.showsInFull(homePage.heroLink('Email me')).should('equal', true);
+      siteActions.focus(shelvesPage.shelfLink(PHOTOS, 'All photos'));
+      restsAt(SHELF_IDS[PHOTOS]);
+      siteActions.focus(sitePage.footerLink('GitHub'));
+      shelvesPage.offEnd().should('be.closeTo', 0, 1);
+      shelvesPage.showsInFull(sitePage.footerLink('GitHub')).should('equal', true);
+    });
+  }
+
   // A browser says that a window has the focus again with a `focusin` like any other.
   it('stay where they are when the window has the focus back', () => {
     open();
@@ -225,6 +353,7 @@ describe('The shelves of the home page', () => {
     restsAt(SHELF_IDS[PRODUCTS]);
     shelvesActions.watchMoves();
     shelvesActions.sayFocusIsBack(link());
+    shelvesActions.letFramesPass();
     shelvesPage.movesAsked().should('equal', 0);
     // The same without the window having lost it is a move of the focus, which the page follows.
     shelvesActions.sayFocusIsBack(link(), { windowLeft: false });
@@ -232,14 +361,22 @@ describe('The shelves of the home page', () => {
     restsAt(SHELF_IDS[SIDE]);
   });
 
-  describe('during a move', () => {
-    // The page's timers are the test's: a move is over when the test says that its time has passed.
-    function openHeld(options: Parameters<typeof open>[0] = {}): void {
-      shelvesActions.holdTheTimers();
-      open(options);
-      shelvesActions.watchMoves();
-    }
+  // Browsers give the focus back on a page they bring back from their cache, too.
+  it('make no move of their own for the focus given back on a return from the cache', () => {
+    open();
+    const link = () => shelvesPage.shelfLink(SIDE, 'All side projects');
+    siteActions.focus(link());
+    restsAt(SHELF_IDS[SIDE]);
+    shelvesActions.notch(-1, 1000);
+    restsAt(SHELF_IDS[PRODUCTS]);
+    shelvesActions.watchMoves();
+    shelvesActions.leaveAndReturnFromTheCache();
+    shelvesActions.sayFocusIsBack(link(), { windowLeft: false });
+    shelvesActions.letFramesPass();
+    shelvesPage.movesAsked().should('equal', 0);
+  });
 
+  describe('during a move', () => {
     // A second notch while the first move is under way, to wait for its end.
     function withOneWaiting(): void {
       shelvesActions.notch(1, 0);
@@ -250,10 +387,10 @@ describe('The shelves of the home page', () => {
     it('make the wheel wait until 60ms after the scroll has ended', { browser: '!webkit' }, () => {
       openHeld();
       shelvesActions.notchAndHearItEnd(1, 0);
-      shelvesActions.passTime(59);
+      clockActions.passTime(59);
       shelvesActions.notch(1, 1000);
       shelvesPage.movesAsked().should('equal', 1);
-      shelvesActions.passTime(1);
+      clockActions.passTime(1);
       shelvesPage.movesAsked().should('equal', 2);
       restsAt(SHELF_IDS[SIDE]);
     });
@@ -262,9 +399,9 @@ describe('The shelves of the home page', () => {
       openHeld({ withoutScrollEnd: true });
       withOneWaiting();
       restsAt(SHELF_IDS[PRODUCTS]);
-      shelvesActions.passTime(1399);
+      clockActions.passTime(1399);
       shelvesPage.movesAsked().should('equal', 1);
-      shelvesActions.passTime(1);
+      clockActions.passTime(1);
       shelvesPage.movesAsked().should('equal', 2);
       restsAt(SHELF_IDS[SIDE]);
     });
@@ -274,7 +411,7 @@ describe('The shelves of the home page', () => {
       withOneWaiting();
       shelvesActions.pressLight(PHOTOS);
       restsAt(SHELF_IDS[PHOTOS]);
-      shelvesActions.passTime(5000);
+      clockActions.passTime(5000);
       shelvesPage.movesAsked().should('equal', 2);
     });
 
@@ -283,7 +420,7 @@ describe('The shelves of the home page', () => {
       withOneWaiting();
       siteActions.focus(shelvesPage.shelfLink(PHOTOS, 'All photos'));
       restsAt(SHELF_IDS[PHOTOS]);
-      shelvesActions.passTime(5000);
+      clockActions.passTime(5000);
       shelvesPage.movesAsked().should('equal', 2);
     });
 
@@ -292,7 +429,7 @@ describe('The shelves of the home page', () => {
       withOneWaiting();
       siteActions.resizeTo(1280, 500);
       shelvesPage.root().should('not.have.attr', 'data-paged');
-      shelvesActions.passTime(5000);
+      clockActions.passTime(5000);
       shelvesPage.movesAsked().should('equal', 1);
     });
 
@@ -300,7 +437,7 @@ describe('The shelves of the home page', () => {
       openHeld();
       withOneWaiting();
       shelvesActions.leaveAndReturnFromTheCache();
-      shelvesActions.passTime(5000);
+      clockActions.passTime(5000);
       shelvesPage.movesAsked().should('equal', 1);
       shelvesActions.notch(1, 2000);
       shelvesPage.movesAsked().should('equal', 2);
@@ -310,17 +447,17 @@ describe('The shelves of the home page', () => {
       openHeld();
       shelvesActions.pressLight(PRODUCTS);
       restsAt(SHELF_IDS[PRODUCTS]);
-      shelvesActions.passTime(5000);
+      clockActions.passTime(5000);
       siteActions.focus(shelvesPage.shelfLink(PRODUCTS, 'All products'));
-      shelvesActions.focusOneThenAtOnceAnother(
+      shelvesActions.focusOneAndAsThePageMovesAnother(
         shelvesPage.shelfLink(SIDE, 'All side projects'),
         shelvesPage.shelfLink(PRODUCTS, 'All products'),
       );
-      shelvesPage.movesAsked().should('equal', 3);
       shelvesPage.stop(SHELF_IDS[PRODUCTS]).then((stop) => {
         shelvesPage.lastMove().its('top').should('be.closeTo', stop, 1);
       });
       restsAt(SHELF_IDS[PRODUCTS]);
+      isOn(PRODUCTS);
     });
 
     // As `Home` does: the browser takes the page away while the move is still taken to be under way.
@@ -354,30 +491,58 @@ describe('The shelves of the home page', () => {
     });
   });
 
-  // With motion allowed, as a visitor at rest has it: the next shelf is partly in view and not yet at
-  // its full strength.
+  // With motion allowed, as a visitor at rest has it: the next shelf is partly in view.
   describe('at every stop', () => {
+    function keepsContrast(width: number, height: number): void {
+      clockActions.takeClock();
+      open({ width, height });
+      for (const id of [TOP, ...Object.values(SHELF_IDS)]) {
+        siteActions.jumpTo(id);
+        restsAt(id);
+        a11yPage.faintWordsInView().should('deep.equal', []);
+      }
+      // The footer can put the end a stop of its own past the last shelf's.
+      siteActions.scrollToEnd();
+      shelvesPage.offEnd().should('be.closeTo', 0, 1);
+      a11yPage.faintWordsInView().should('deep.equal', []);
+    }
+
     for (const [width, height] of [
       [1280, 800],
+      [1280, 1300],
       [390, 844],
     ] as const) {
       it(`keep the contrast the site promises in all that is in view, at ${width} by ${height}`, () => {
-        deckActions.takeClock();
-        open({ width, height });
-        for (const id of [TOP, ...Object.values(SHELF_IDS)]) {
-          siteActions.jumpTo(id);
-          restsAt(id);
-          a11yPage.faintWordsInView().should('deep.equal', []);
-        }
+        keepsContrast(width, height);
       });
+
+      // Only Chrome can be asked for a scheme.
+      it(
+        `keep it in the dark scheme too, at ${width} by ${height}`,
+        { browser: { family: 'chromium' } },
+        () => {
+          chromeActions.showSchemeInMotion('dark');
+          keepsContrast(width, height);
+          chromeActions.showAsUsual();
+        },
+      );
     }
 
-    it('control: a faint stage is reported', () => {
+    it('control: the words of a faint stage are reported, those on its cards too', () => {
       open();
       shelvesActions.fadeTheStages();
       siteActions.jumpTo(SHELF_IDS[PRODUCTS]);
       restsAt(SHELF_IDS[PRODUCTS]);
-      a11yPage.faintWordsInView().should('not.be.empty');
+      a11yPage.faintWordsInView().should((found) => {
+        expect(
+          found.some((line) => / not (3|4\.5)$/.test(line)),
+          'worked out',
+        ).to.equal(true);
+        expect(
+          found.some((line) => !/ not (3|4\.5)$/.test(line)),
+          'from axe',
+        ).to.equal(true);
+      });
     });
   });
 });

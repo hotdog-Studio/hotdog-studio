@@ -22,15 +22,6 @@ export function visit(path = '/', { withoutScrollEnd = false } = {}): void {
   });
 }
 
-/** From the next page load on, the page's timers are the test's. */
-export function holdTheTimers(): void {
-  cy.clock(0, ['setTimeout', 'clearTimeout']);
-}
-
-export function passTime(milliseconds: number): void {
-  cy.tick(milliseconds);
-}
-
 // A wheel event that says when it was made, which is what the page tells one gesture from another by.
 function turn(page: Window & typeof globalThis & Noted, time: number, delta: number): void {
   const event = new page.WheelEvent('wheel', { deltaY: delta, bubbles: true, cancelable: true });
@@ -103,15 +94,29 @@ export function pressHome(): void {
   cy.press(Cypress.Keyboard.Keys.HOME);
 }
 
-/** Two things given the focus one straight after the other, as fast as two key presses could. */
-export function focusOneThenAtOnceAnother(
+/** Lets the page draw two frames, in which its script does what it put off to the next. */
+export function letFramesPass(): void {
+  cy.window().then(
+    (page) =>
+      new Cypress.Promise<void>((resolve) => {
+        page.requestAnimationFrame(() => page.requestAnimationFrame(() => resolve()));
+      }),
+  );
+}
+
+/**
+ * Two things given the focus one after the other with two frames between, as two key presses would:
+ * the page has begun to move for the first when the second takes the focus.
+ */
+export function focusOneAndAsThePageMovesAnother(
   first: Cypress.Chainable<JQuery<HTMLElement>>,
   second: Cypress.Chainable<JQuery<HTMLElement>>,
 ): void {
   first.then(($first) => {
     second.then(($second) => {
       $first[0]?.focus();
-      $second[0]?.focus();
+      letFramesPass();
+      cy.then(() => $second[0]?.focus());
     });
   });
 }

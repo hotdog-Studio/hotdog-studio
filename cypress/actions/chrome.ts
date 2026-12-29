@@ -1,6 +1,6 @@
 // What only Chrome can be told, through its DevTools protocol: the gates that use these run in
 // Chrome alone.
-import { devtools, emulateMedia, type Scheme } from '../support/emulate-media';
+import { devtools, emulateMedia, emulateScheme, type Scheme } from '../support/emulate-media';
 
 export type { Scheme };
 
@@ -8,6 +8,11 @@ export type { Scheme };
 // down with it, so that a picture never catches a transition half way.
 export function showIn(scheme: Scheme): void {
   emulateMedia(scheme);
+}
+
+/** The scheme with motion left as it is, for what is to be seen as a visitor sees it. */
+export function showSchemeInMotion(scheme: Scheme): void {
+  emulateScheme(scheme);
 }
 
 // Chrome keeps no file from one page to the next. With a larger copy of a photo at hand it draws

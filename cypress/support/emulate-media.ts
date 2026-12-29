@@ -15,6 +15,13 @@ export function emulateMedia(scheme: Scheme, media: '' | 'print' = ''): void {
   });
 }
 
+/** The colour scheme alone: motion stays as the browser has it. */
+export function emulateScheme(scheme: Scheme): void {
+  devtools('Emulation.setEmulatedMedia', {
+    features: [{ name: 'prefers-color-scheme', value: scheme }],
+  });
+}
+
 export function devtools(command: string, params: Record<string, unknown>): void {
   cy.then(() => Cypress.automation('remote:debugger:protocol', { command, params }));
 }

@@ -1,4 +1,5 @@
 import * as chromeActions from '../actions/chrome';
+import * as clockActions from '../actions/clock';
 import * as deckActions from '../actions/deck';
 import * as shelvesActions from '../actions/shelves';
 import * as siteActions from '../actions/site';
@@ -24,7 +25,7 @@ const AT_TWO = ['-2', '-1', '0', '1', '2', 'out', 'out'];
 // The home page, once the decks' script has run. Its timers are the test's, so that no deck makes its
 // one turn by itself in the middle of a test that does not ask for it.
 function open(): void {
-  deckActions.takeClock();
+  clockActions.takeClock();
   shelvesActions.visit('/');
   deckPage.deck(PRODUCTS).should('have.attr', 'data-deck-live');
   deckPage.deck(SIDE).should('have.attr', 'data-deck-live');
@@ -154,12 +155,12 @@ describe('Card decks', () => {
       open();
       shelvesActions.pressLight(SIDE);
       seen(SIDE);
-      deckActions.passTime(899);
+      clockActions.passTime(899);
       deckPage.positions(SIDE).should('deep.equal', AT_THE_START);
-      deckActions.passTime(1);
+      clockActions.passTime(1);
       deckPage.positions(SIDE).should('deep.equal', ONE_ON);
       deckPage.status(SIDE).should('eq', '');
-      deckActions.passTime(60_000);
+      clockActions.passTime(60_000);
       deckPage.positions(SIDE).should('deep.equal', ONE_ON);
       deckPage.positions(PRODUCTS).should('deep.equal', ['0', '1']);
     });
@@ -167,13 +168,13 @@ describe('Card decks', () => {
     it('turns once more when the page has been on another shelf and come back', () => {
       open();
       bring(SIDE);
-      deckActions.passTime(900);
+      clockActions.passTime(900);
       deckPage.positions(SIDE).should('deep.equal', ONE_ON);
       bring(PRODUCTS);
-      deckActions.passTime(900);
+      clockActions.passTime(900);
       deckPage.positions(PRODUCTS).should('deep.equal', ['1', '0']);
       bring(SIDE);
-      deckActions.passTime(900);
+      clockActions.passTime(900);
       deckPage.positions(SIDE).should('deep.equal', AT_TWO);
     });
 
@@ -181,7 +182,7 @@ describe('Card decks', () => {
     it('does not turn while only part of its shelf is in view', () => {
       open();
       shelvesPage.lastShelfChange().should('deep.equal', { id: 'built-and-shipped', whole: false });
-      deckActions.passTime(60_000);
+      clockActions.passTime(60_000);
       deckPage.positions(PRODUCTS).should('deep.equal', ['0', '1']);
       deckPage.positions(SIDE).should('deep.equal', AT_THE_START);
     });
@@ -190,7 +191,7 @@ describe('Card decks', () => {
       open();
       bring(SIDE);
       deckActions.focusCard(SIDE, FIRST);
-      deckActions.passTime(900);
+      clockActions.passTime(900);
       deckPage.positions(SIDE).should('deep.equal', AT_THE_START);
     });
 
@@ -198,7 +199,7 @@ describe('Card decks', () => {
       open();
       bring(SIDE);
       deckActions.swipeOn(SIDE);
-      deckActions.passTime(900);
+      clockActions.passTime(900);
       deckPage.positions(SIDE).should('deep.equal', ONE_ON);
     });
 
@@ -210,12 +211,12 @@ describe('Card decks', () => {
         open();
         bring(SIDE);
         shelvesActions.moveThePointerOver(deckPage.card(SIDE, FIRST));
-        deckActions.passTime(900);
+        clockActions.passTime(900);
         deckPage.positions(SIDE).should('deep.equal', AT_THE_START);
         shelvesActions.moveThePointerAway();
         bring(PRODUCTS);
         bring(SIDE);
-        deckActions.passTime(900);
+        clockActions.passTime(900);
         deckPage.positions(SIDE).should('deep.equal', ONE_ON);
       },
     );
@@ -363,7 +364,7 @@ describe('Card decks', () => {
     });
 
     it('turn over the card of a deck of one too, which the arrow keys leave as it is', () => {
-      deckActions.takeClock();
+      clockActions.takeClock();
       deckActions.visitWithOneProduct();
       deckPage.positions(PRODUCTS).should('deep.equal', ['0']);
       deckPage.faces(PRODUCTS).should('deep.equal', ['B']);
@@ -411,7 +412,7 @@ describe('Card decks', () => {
     // out as a fan for these.
     it('stand in a fan where there is room, two to each side in view', () => {
       siteActions.resizeTo(1280, 800);
-      deckActions.takeClock();
+      clockActions.takeClock();
       deckActions.visitWithTheSideProjectsAsAFan();
       deckPage.deck(SIDE).should('have.attr', 'data-deck-live');
       deckActions.scrollTo(SIDE);
@@ -428,7 +429,7 @@ describe('Card decks', () => {
 
     it('stand as they did where the fan has no room', () => {
       siteActions.resizeTo(390, 844);
-      deckActions.takeClock();
+      clockActions.takeClock();
       deckActions.visitWithTheSideProjectsAsAFan();
       deckPage.deck(SIDE).should('have.attr', 'data-deck-live');
       deckPage.veils(SIDE).should('deep.equal', ['0', '0.16', '0.42', '0', '0', '0.42', '0.16']);
@@ -608,7 +609,7 @@ describe('Card decks', () => {
       chromeActions.showIn('light');
       open();
       bring(SIDE);
-      deckActions.passTime(60_000);
+      clockActions.passTime(60_000);
       deckPage.positions(SIDE).should('deep.equal', AT_THE_START);
     });
   });
