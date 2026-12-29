@@ -225,6 +225,7 @@ describe('A click on a card', () => {
     const from = { href: SCRIPT_PAGE, stage: 'cart-shelves' };
     open('/side-projects');
     flightActions.clickCardThatGoesNowhere(SCRIPT_PAGE);
+    flightPage.plays().should('deep.equal', [HALF]);
     flightActions.finishFlights();
     clockActions.passTime(1);
     sitePage.address().should('eq', `${SCRIPT_PAGE}#main`);
@@ -296,6 +297,8 @@ describe('A click on a card', () => {
     open('/#latest-photos');
     homePage.latestThumbnailHrefs().then(([first = '']) => {
       flightActions.clickCard(first);
+      // The carrier's appearing and the flight, which the page is then shown again in the middle of.
+      flightPage.playCount().should('eq', 2);
       plugInActions.showAgain();
       flightPage.marks().should('deep.equal', flightPage.NOTHING_MARKED);
       flightPage.carrierIsInACard().should('eq', false);
@@ -322,6 +325,7 @@ function goThereAndBack(
 ): void {
   click(from.href);
   flightPage.position().then(({ scrollY }) => {
+    flightPage.plays().should('deep.include', HALF);
     flightActions.finishFlights();
     clockActions.passTime(1);
     sitePage.address().should('eq', from.href);

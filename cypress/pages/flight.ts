@@ -1,6 +1,6 @@
 // A cartridge on its way to the slot, or home from it: what the page marks, what its scripts play,
 // and where the eye would find the thing that flies.
-import type { Recording } from '../support/plays';
+import type { Play, Recording } from '../support/plays';
 import * as slotBarPage from './slot-bar';
 
 /** A card of a list, by where its link leads. */
@@ -52,18 +52,19 @@ export function playCount(): Cypress.Chainable<number> {
   return cy.window().its('plays.length') as unknown as Cypress.Chainable<number>;
 }
 
-/** Those animations, in the order they were started. */
+const played = ({ element, frames, duration, direction }: Play): Played => ({
+  of: subject(element),
+  frames,
+  duration: Math.round(duration * 10) / 10,
+  direction,
+});
+
+/**
+ * Those animations, in the order they were started. Retried until it holds: a flight starts a moment
+ * after its click.
+ */
 export function plays(): Cypress.Chainable<Played[]> {
-  return cy.window().then((window) =>
-    ((window as unknown as Recording).plays ?? []).map(
-      ({ element, frames, duration, direction }) => ({
-        of: subject(element),
-        frames,
-        duration: Math.round(duration * 10) / 10,
-        direction,
-      }),
-    ),
-  );
+  return cy.window().its('plays').invoke('map', played) as unknown as Cypress.Chainable<Played[]>;
 }
 
 const flyerIn = (page: Document): HTMLElement => {
