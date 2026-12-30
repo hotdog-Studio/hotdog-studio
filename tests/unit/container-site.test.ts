@@ -70,19 +70,25 @@ describe('faultsOf', () => {
     ]);
   });
 
-  it('names a file whose connection was dropped, and one whose answer never came', async () => {
-    // Half a minute is too long for a test to wait.
+  const statusOf = async (file: string): Promise<string | undefined> => {
+    const { status } = await get(file);
+    return status === 200 ? undefined : `${status}`;
+  };
+
+  it('names a file whose connection was dropped', async () => {
+    expect(await faultsOf(['/dropped', '/there'], itself, statusOf)).toEqual([
+      expect.stringMatching(/^\/dropped: no answer, TypeError: fetch failed \([A-Z_]+\)$/),
+    ]);
+  });
+
+  it('names a file whose answer never came', async () => {
+    // Half a minute is too long for a test to wait. Only this file is asked for in the short time: on
+    // a busy computer any other could need longer for its answer.
     const timeout = AbortSignal.timeout.bind(AbortSignal);
-    const patience = vi.spyOn(AbortSignal, 'timeout').mockImplementation(() => timeout(200));
-    const found = await faultsOf(['/dropped', '/silent', '/there'], itself, async (file) => {
-      const { status } = await get(file);
-      return status === 200 ? undefined : `${status}`;
-    });
+    const patience = vi.spyOn(AbortSignal, 'timeout').mockImplementation(() => timeout(50));
+    const found = await faultsOf(['/silent'], itself, statusOf);
     expect(patience).toHaveBeenCalledWith(30_000);
     patience.mockRestore();
-    expect(found).toEqual([
-      expect.stringMatching(/^\/dropped: no answer, TypeError: fetch failed \([A-Z_]+\)$/),
-      expect.stringMatching(/^\/silent: no answer, TimeoutError/),
-    ]);
+    expect(found).toEqual([expect.stringMatching(/^\/silent: no answer, TimeoutError/)]);
   });
 });
