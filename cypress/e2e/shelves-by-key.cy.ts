@@ -266,9 +266,9 @@ describe('Enter on a page of shelves', () => {
     shelvesActions.tellKey('Enter');
     flightPage.marks().its('cards').should('deep.equal', ['/side-quests/fixture-sanitized']);
     listPage.wholeShelf('Fixture sanitized study').should('eq', true);
-    // Which is where Back finds the page.
+    // Which is where Back finds the page. Firefox keeps a place to a fraction of a pixel.
     flightPage.position().then(({ scrollY }) => {
-      flightPage.historyState().should('deep.equal', { plugScroll: scrollY });
+      flightPage.historyState().its('plugScroll').should('be.closeTo', scrollY, 1);
     });
   });
 
