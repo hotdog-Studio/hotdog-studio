@@ -21,6 +21,18 @@ describe('Home', () => {
     homePage.heroLink('Email me').should('have.attr', 'href', 'mailto:hello@example.com');
   });
 
+  // From 1528px on the page gets no wider, so 1920 stands for every larger window.
+  for (const [width, height] of [
+    [1280, 720],
+    [1920, 1080],
+  ] as const) {
+    it(`gives the hero's words the whole width of the rows below, at ${width} by ${height}`, () => {
+      siteActions.resizeTo(width, height);
+      homeActions.visit();
+      homePage.heroTextShortOfTheRow().should('deep.equal', [0, 0]);
+    });
+  }
+
   it('shows a card for every published project under Built and shipped, in their order', () => {
     homeActions.visit();
     homePage.shippedProjectNames().should('deep.equal', ['Fixture private project', 'Fixture app']);

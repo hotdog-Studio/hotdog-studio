@@ -1,6 +1,7 @@
 // The home page: the open-to-work banner, the hero, the project cards, the side quests and the
 // latest photos. What the two decks of cards do is in deck.ts.
 import * as read from './read';
+import { SHELF_IDS } from './shelves';
 import * as sitePage from './site';
 
 // The hero is the region its own heading names: the fixture site's name.
@@ -20,6 +21,21 @@ export function bannerText(): Cypress.Chainable<string> {
 /** A link in the hero, by its exact name. */
 export function heroLink(name: string): Cypress.Chainable<JQuery<HTMLElement>> {
   return hero().oneByRole('link', { name });
+}
+
+/**
+ * How much narrower the room for each of the hero's paragraphs is than the first row under it, in whole
+ * pixels. The room, not the words: a statement may break into even lines.
+ */
+export function heroTextShortOfTheRow(): Cypress.Chainable<number[]> {
+  return read.reading(hero(), (section) => {
+    const row = section.ownerDocument.getElementById(SHELF_IDS['Built and shipped']);
+    if (!row) throw new Error('There is no row under the hero');
+    const across = row.getBoundingClientRect().width;
+    return [...section.querySelectorAll('p')].map((paragraph) =>
+      Math.round(across - paragraph.getBoundingClientRect().width),
+    );
+  });
 }
 
 function shipped(): Cypress.Chainable<JQuery<HTMLElement>> {
