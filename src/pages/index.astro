@@ -120,7 +120,9 @@ const numberOf = (id: string): number => shelves.findIndex((shelf) => shelf.id =
     )}
   </div>
   <script>
-    // The decks first, so that they are listening when the page first says which shelf it is on.
+    // Both here: with a script in CardDeck.astro too, the page would load the same code in twice as many
+    // files. The bundler decides which of the two runs first. It may, for the page first says which
+    // shelf it is on a frame later, when the decks are listening.
     import '../scripts/card-deck';
     import '../scripts/shelves';
   </script>

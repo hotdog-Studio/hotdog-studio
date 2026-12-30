@@ -153,10 +153,11 @@ describe('Home', () => {
 
   it('declares en-GB and ships its scripts as files, with no inline script or style', () => {
     servedPage.lang('/').should('eq', 'en-GB');
-    // For the decks, the shelves and the way a card is loaded, each a module in a file of its own:
-    // none is inline.
-    servedPage.moduleScripts('/').should('have.length', 3);
-    servedPage.scripts('/').should('have.length', 3);
+    // One for the decks and the shelves, and one for the way a card is loaded. Neither is inline. What
+    // several ask for is split off into files of its own, each with headers of 740 bytes, and the page
+    // has a budget for what it sends (scripts/prod/lighthouse-config.ts).
+    servedPage.moduleScripts('/').should('have.length', 2);
+    servedPage.scripts('/').should('have.length', 2);
     servedPage.styleAttributes('/').should('have.length', 0);
     servedPage.styleElements('/').should('have.length', 0);
   });

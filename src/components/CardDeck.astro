@@ -2,8 +2,9 @@
 // A shelf whose stage is a deck of cards: a cover-flow, the front card in the highlight and up to two
 // more on each side of it. The list itself is never changed, so it reads and tabs as a list, and
 // without scripting it is the plain card grid. DeckCard.astro is one card of it and DeckBackdrop.astro
-// what the stage shows behind it; src/styles/deck.css draws them all. The shelf's title line holds
-// the deck's heading, and what the `end` slot is given at its far end.
+// what the stage shows behind it; src/styles/deck.css draws them all. The page that holds it loads
+// src/scripts/card-deck.ts, which turns it. The shelf's title line holds the deck's heading, and what
+// the `end` slot is given at its far end.
 import '../styles/deck.css';
 import PlugIn from './PlugIn.astro';
 import ShelfLine from './ShelfLine.astro';
@@ -52,7 +53,3 @@ const headingId = `${id}-heading`;
   </section>
 )}
 {count > 0 && <PlugIn />}
-
-<script>
-  import '../scripts/card-deck';
-</script>
