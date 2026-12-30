@@ -6,10 +6,8 @@ export type Noted = Window & {
   lastShelfChange?: { id: string; whole: boolean };
   /** How many of the wheel events a test made the page took for itself. */
   wheelsTaken?: number;
-  /** How far down the page was scrolled at each frame. */
-  way?: number[];
-  /** How far the first frame of a glide took it. */
-  firstStep?: number;
+  /** How far down the page was scrolled at each frame, and whether it was gliding. */
+  way?: { at: number; gliding: boolean }[];
   /** Where it could come to rest while a test's finger was still moving it. */
   placesToRest?: PlacesToRest;
 };
@@ -38,25 +36,14 @@ export function noteShelfChanges(page: Noted): void {
   });
 }
 
-/** Notes how far the first frame of the next glide takes the page from where it is now. */
-export function noteTheFirstStepOf(page: Window & typeof globalThis & Noted): void {
-  const from = page.scrollY;
-  const root = page.document.documentElement;
-  // Told once the frame's callbacks are over, and so after the step.
-  const watch = new page.MutationObserver(() => {
-    page.firstStep = Math.abs(page.scrollY - from);
-    watch.disconnect();
-  });
-  watch.observe(root, { attributes: true, attributeFilter: ['data-gliding'] });
-}
-
-/** Notes where the page is at every frame from here on. */
+/** Notes where the page is at every frame from here on, before a glide moves it in that frame. */
 export function noteTheWayOf(page: Noted): void {
-  const way: number[] = [page.scrollY];
+  const way: NonNullable<Noted['way']> = [];
   page.way = way;
-  const next = (): void => {
-    way.push(page.scrollY);
-    page.requestAnimationFrame(next);
+  const note = (): void => {
+    const gliding = page.document.documentElement.hasAttribute('data-gliding');
+    way.push({ at: page.scrollY, gliding });
+    page.requestAnimationFrame(note);
   };
-  page.requestAnimationFrame(next);
+  note();
 }

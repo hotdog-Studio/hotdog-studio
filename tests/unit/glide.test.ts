@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { glideOn, isThere, speedOf, takeOver, type Motion } from '../../src/lib/glide';
+import { glideOn, isThere, speedOf, takeOver, type Motion, type Seen } from '../../src/lib/glide';
 
 const FRAME_MS = 16;
 const REST: Motion = { at: 0, speed: 0 };
@@ -159,25 +159,36 @@ describe('takeOver', () => {
   const seen = [
     { time: 100, at: 0 },
     { time: 116, at: 40 },
+    { time: 132, at: 80 },
   ];
   const STANDSTILL = { speed: 0, ms: 0 };
 
   // The page told of a scroll in one frame is shown a frame further on already.
   it('goes on at the speed that the page has, from a frame further on', () => {
-    expect(takeOver(seen, 116)).toEqual({ speed: 2.5, ms: 16 });
+    expect(takeOver(seen, 132)).toEqual({ speed: 2.5, ms: 16 });
+    expect(takeOver(seen.slice(1), 132)).toEqual({ speed: 2.5, ms: 16 });
+  });
+
+  // As Firefox does now and then in the middle of its own smooth scroll.
+  it('keeps to that speed where a frame tells of two at once, and the next of nothing', () => {
+    const two = { time: 132, at: 120 };
+    const [first, second] = seen;
+    expect(takeOver([first, second, two] as Seen[], 148)).toEqual({ speed: 2.5, ms: 16 });
+    const next = { time: 164, at: 160 };
+    expect(takeOver([second, two, next] as Seen[], 164)).toEqual({ speed: 2.5, ms: 17 });
   });
 
   // The end of a move is known only some time after the last scroll of it.
   it.each([
-    ['a frame', 132],
-    ['ten', 276],
+    ['three frames', 180],
+    ['ten', 292],
   ])('sets off from standstill where the page was last seen to move %s ago', (_long, now) => {
     expect(takeOver(seen, now)).toEqual(STANDSTILL);
   });
 
   it('sets off from standstill where the page was seen in one frame alone, or in none', () => {
-    expect(takeOver(seen.slice(1), 116)).toEqual(STANDSTILL);
-    expect(takeOver([], 116)).toEqual(STANDSTILL);
+    expect(takeOver(seen.slice(2), 132)).toEqual(STANDSTILL);
+    expect(takeOver([], 132)).toEqual(STANDSTILL);
   });
 
   it('takes a frame to be no longer than a screen’s, also after a stall', () => {

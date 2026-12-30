@@ -16,6 +16,9 @@ const PULL = 0.018;
 const SLOWEST = 0.15;
 // How long a screen shows a frame at most (ms), unless the machine is behind.
 const FRAME_MS = 17;
+// A page that has told of no scroll for longer than this (ms) has arrived. Firefox leaves out a frame in
+// the middle of its own smooth scroll now and then, and has told of two in the frame before.
+const SILENT_MS = 40;
 
 /** The page after so many `ms` more on its way to `goal`: a spring, damped so as not to swing. */
 export function glideOn({ at, speed }: Motion, goal: number, ms: number): Motion {
@@ -48,12 +51,14 @@ export function speedOf(seen: readonly Seen[], least = 0): number {
 
 /**
  * How a glide takes over, in a frame at `now`, a page that the browser has been taking somewhere and
- * that was `seen` on its way: at what speed, and how many ms further on. A browser draws its own smooth
- * scroll a frame ahead of what it tells the page. A page that has not moved in this very frame has
- * arrived, though nobody may have said so yet, and sets off from standstill.
+ * that was `seen` in the last frames of its way: at what speed, and how many ms further on. A browser
+ * draws its own smooth scroll a frame ahead of what it tells the page. A page that has arrived sets off
+ * from standstill, also where nobody has said yet that its scroll is over.
  */
 export function takeOver(seen: readonly Seen[], now: number): { speed: number; ms: number } {
-  const [before, last] = seen.slice(-2);
-  if (!before || !last || now - last.time >= 1) return { speed: 0, ms: 0 };
-  return { speed: speedOf([before, last]), ms: Math.min(FRAME_MS, last.time - before.time) };
+  const [first] = seen;
+  const last = seen.at(-1);
+  if (!first || !last || first === last || now - last.time > SILENT_MS) return { speed: 0, ms: 0 };
+  const frame = (last.time - first.time) / (seen.length - 1);
+  return { speed: speedOf([first, { time: now, at: last.at }]), ms: Math.min(FRAME_MS, frame) };
 }

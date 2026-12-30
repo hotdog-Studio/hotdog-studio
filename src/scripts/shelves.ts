@@ -353,7 +353,7 @@ function enhance(holder: Element): void {
     'scroll',
     () => {
       const now = { time: frameTime(), at: scrollY };
-      seen = [...seen.slice(-1), now];
+      seen = [...seen.slice(-2), now];
       dragged(now);
       heard('scroll');
       later(false);

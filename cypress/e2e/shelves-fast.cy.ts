@@ -2,6 +2,7 @@
 // that is held down go past several entries. The page then glides on at the speed it has, and does not
 // stop at each. One notch, or one press, at a time is in shelves.cy.ts and shelves-by-key.cy.ts.
 import * as chromeActions from '../actions/chrome';
+import * as clockActions from '../actions/clock';
 import * as fingerActions from '../actions/finger';
 import * as listActions from '../actions/list-shelves';
 import * as shelvesActions from '../actions/shelves';
@@ -78,12 +79,21 @@ describe('A page of shelves', () => {
     shelvesPage.furthestBack().should('be.at.most', 1);
   });
 
-  // The page waits a little to be sure that its move is over, and a notch until then goes on from it.
-  it('sets off from standstill for a notch that comes just as it has arrived', () => {
+  // From the browser's own scroll, of which Firefox does not tell the page in every frame.
+  it('goes on with no stop for a notch that comes on the way', () => {
     open();
-    shelvesActions.notchAndAnotherOnArrival();
+    shelvesActions.notchAndAnother('on the way');
     restsOn(3);
-    shelvesPage.firstStepOfAGlide().should('be.at.most', 1);
+    shelvesPage.firstStepOfAGlide().should('be.at.least', 3);
+  });
+
+  // The page waits a little to be sure that its move is over, and with its timers held for good.
+  it('sets off from standstill for a notch that comes once it has arrived', () => {
+    clockActions.takeClock();
+    open();
+    shelvesActions.notchAndAnother('at rest');
+    restsOn(3);
+    shelvesPage.firstStepOfAGlide().should('be.closeTo', 0, 1);
   });
 
   it('turns round for a notch the other way', () => {

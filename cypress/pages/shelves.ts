@@ -420,13 +420,18 @@ export function wheelsTaken(): Cypress.Chainable<number> {
 export function furthestBack(): Cypress.Chainable<number> {
   return cy.window().then(({ way = [] }: Noted) => {
     if (way.length < 2) throw new Error('The way of the page has not been noted');
-    return Math.max(...way.slice(1).map((at, index) => (way[index] ?? at) - at));
+    return Math.max(...way.slice(1).map(({ at }, index) => (way[index]?.at ?? at) - at));
   });
 }
 
-/** How far the first frame of a glide took the page, once that was to be noted: nothing without one. */
+/** How far down the first frame of a glide took the page, since its way was noted. */
 export function firstStepOfAGlide(): Cypress.Chainable<number> {
-  return cy.window().then(({ firstStep = 0 }: Noted) => firstStep);
+  return cy.window().then(({ way = [] }: Noted) => {
+    const first = way.findIndex(({ gliding }) => gliding);
+    const [before, after] = [way[first - 1], way[first]];
+    if (!before || !after) throw new Error('The page was not seen to begin a glide');
+    return after.at - before.at;
+  });
 }
 
 /** How many times the page has asked the browser for a scroll, since the moves were watched. */
