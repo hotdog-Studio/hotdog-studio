@@ -19,6 +19,18 @@ describe('About', () => {
       ]);
   });
 
+  // From 1528px on the page gets no wider, so 1920 stands for every larger window.
+  for (const [width, height] of [
+    [1280, 720],
+    [1920, 1080],
+  ] as const) {
+    it(`gives the bio the whole width of the rows below, at ${width} by ${height}`, () => {
+      siteActions.resizeTo(width, height);
+      aboutActions.visit();
+      aboutPage.bioShortOfTheRow().should('deep.equal', [0, 0]);
+    });
+  }
+
   it('shows its sections in order: work history, skills, education, CV and contact', () => {
     aboutActions.visit();
     sitePage

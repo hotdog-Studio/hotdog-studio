@@ -278,6 +278,20 @@ describe('The lists', () => {
     });
   });
 
+  // From 1528px on the page gets no wider, so 1920 stands for every larger window.
+  for (const [width, height] of [
+    [1280, 800],
+    [1920, 1080],
+  ] as const) {
+    for (const { path } of LISTS) {
+      it(`gives the line on ${path} the whole width of the shelves, at ${width} by ${height}`, () => {
+        siteActions.resizeTo(width, height);
+        listActions.visit(path);
+        listPage.lineShortOfTheShelves().should('eq', 0);
+      });
+    }
+  }
+
   // Chrome alone can be given a real turn of the wheel.
   describe('the wheel', { browser: { family: 'chromium' } }, () => {
     for (const { path, names, lights, short } of LISTS) {

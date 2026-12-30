@@ -44,6 +44,19 @@ export function bioParagraphs(): Cypress.Chainable<string[]> {
   return read.texts(sitePage.main().find<HTMLElement>('.bio p'));
 }
 
+// How much narrower the room for each of the bio's paragraphs is than the first row under it, in
+// whole pixels. The room, not the words: a short paragraph does not fill it.
+export function bioShortOfTheRow(): Cypress.Chainable<number[]> {
+  return read.reading(sitePage.main(), (main) => {
+    const row = main.querySelector('.about-row');
+    if (!row) throw new Error('There is no row under the bio');
+    const across = row.getBoundingClientRect().width;
+    return [...main.querySelectorAll('.bio p')].map((paragraph) =>
+      Math.round(across - paragraph.getBoundingClientRect().width),
+    );
+  });
+}
+
 // Whether the bio's one table is wider than the box round it. A selector, because the box has no
 // role or name.
 export function bioTableBoxOverflows(): Cypress.Chainable<boolean> {

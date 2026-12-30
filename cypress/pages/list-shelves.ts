@@ -44,6 +44,19 @@ function shelves(): Cypress.Chainable<JQuery<HTMLElement>> {
   return sitePage.main().find<HTMLElement>('[data-shelf]');
 }
 
+/**
+ * How much narrower the room for the line under the title is than the shelves, in whole pixels. The
+ * room, not the words: a short line does not fill it.
+ */
+export function lineShortOfTheShelves(): Cypress.Chainable<number> {
+  return read.reading(sitePage.main(), (main) => {
+    const line = main.querySelector('[data-shelf-over] p');
+    const list = main.querySelector('[data-plug-stage]');
+    if (!line || !list) throw new Error('There is no line over a list');
+    return Math.round(list.getBoundingClientRect().width - line.getBoundingClientRect().width);
+  });
+}
+
 /** The shelf whose heading's whole name is the entry's. */
 export function shelf(name: string): Cypress.Chainable<JQuery<HTMLElement>> {
   return cy.oneByRole('heading', { name }).closest<HTMLElement>('li');
