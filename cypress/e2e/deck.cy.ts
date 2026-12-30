@@ -90,7 +90,9 @@ describe('Card decks', () => {
     deckPage.frontName(SIDE).should('eq', THIRD);
     deckPage.link(SIDE, THIRD).should('have.focus');
     deckPage.status(SIDE).should('eq', '');
-    // A card of another deck keeps it.
+    // A card of another deck keeps it. The page sees a frame later whether what has the focus is in view,
+    // and would come back for it if it had been scrolled away by then.
+    siteActions.letThePageComeToRest();
     deckActions.swipeOn(PROJECTS);
     deckPage.frontName(PROJECTS).should('eq', 'Fixture app');
     deckPage.link(SIDE, THIRD).should('have.focus');
