@@ -47,6 +47,14 @@ const { site } = Astro.props;
     text-wrap: balance;
   }
 
+  /* In a laptop's window of 1280px today's statement (src/site.config.ts) is some 40px too long for one
+     line, and would break into two halves. A little smaller, it fits. */
+  @media (78rem <= width < 84rem) {
+    .tagline {
+      font-size: 2.08vw;
+    }
+  }
+
   .pitch {
     margin: 0.875rem 0 0;
     color: var(--color-text-muted);
