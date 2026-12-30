@@ -1,7 +1,7 @@
 // A page of shelves: where it rests, which shelf it is on, what its rail says and how large its
 // stages are drawn.
 import { waitForRest } from '../support/settled';
-import type { Noted } from '../support/shelf-notes';
+import { placesToRestOf, type Noted, type PlacesToRest } from '../support/shelf-notes';
 import * as read from './read';
 import * as sitePage from './site';
 
@@ -148,6 +148,21 @@ export function stopsNoFlickPasses(): Cypress.Chainable<number> {
   });
 }
 
+/**
+ * Which shelves, counted from 0, are no place for the page to rest just now, and how many ends of what
+ * is taller than the window are one.
+ */
+export function placesToRest(): Cypress.Chainable<PlacesToRest> {
+  return root()
+    .invoke('map', (_index: number, element: HTMLElement) => placesToRestOf(element.ownerDocument))
+    .invoke('get', 0) as Cypress.Chainable<PlacesToRest>;
+}
+
+/** The same as it was while the finger of a test was still moving the page. */
+export function placesToRestUnderTheFinger(): Cypress.Chainable<PlacesToRest> {
+  return cy.window().its('placesToRest') as unknown as Cypress.Chainable<PlacesToRest>;
+}
+
 /** Which shelves, counted from 0, have their top where one comes to rest: one, or none. */
 export function shelvesAtTheLead(): Cypress.Chainable<number[]> {
   return cy
@@ -157,6 +172,16 @@ export function shelvesAtTheLead(): Cypress.Chainable<number[]> {
       if (!page) throw new Error('A shelf is in no window');
       return Math.abs(shelf.getBoundingClientRect().top - lead(page)) <= 1 ? index : null;
     })
+    .invoke('toArray') as Cypress.Chainable<number[]>;
+}
+
+/** Which shelves, counted from 0, have a picture that the browser is to fetch when it comes near. */
+export function shelvesWithLatePictures(): Cypress.Chainable<number[]> {
+  return cy
+    .get<HTMLElement>('[data-shelf]')
+    .invoke('map', (index: number, shelf: HTMLElement) =>
+      shelf.querySelector('img[loading="lazy"]') ? index : null,
+    )
     .invoke('toArray') as Cypress.Chainable<number[]>;
 }
 
@@ -354,9 +379,9 @@ export function looks(): Cypress.Chainable<string[]> {
     .invoke('toArray') as Cypress.Chainable<string[]>;
 }
 
-/** How a finger moves the page: `each`, `free`, or nothing where it moves it as any other page. */
-export function swiped(): Cypress.Chainable<string | undefined> {
-  return root().invoke('attr', 'data-swiped') as unknown as Cypress.Chainable<string | undefined>;
+/** Whether a finger moves the page a shelf at a time, and not as any other page. */
+export function swiped(): Cypress.Chainable<boolean> {
+  return root().invoke('is', '[data-swiped]') as unknown as Cypress.Chainable<boolean>;
 }
 
 /**
@@ -391,7 +416,15 @@ export function wheelsTaken(): Cypress.Chainable<number> {
   return cy.window().its('wheelsTaken' as keyof Window) as unknown as Cypress.Chainable<number>;
 }
 
-/** How many times the page has asked to be scrolled, since the moves were watched. */
+/** The furthest that the page has gone back up from one frame to the next, since its way was noted. */
+export function furthestBack(): Cypress.Chainable<number> {
+  return cy.window().then(({ way = [] }: Noted) => {
+    if (way.length < 2) throw new Error('The way of the page has not been noted');
+    return Math.max(...way.slice(1).map((at, index) => (way[index] ?? at) - at));
+  });
+}
+
+/** How many times the page has asked the browser for a scroll, since the moves were watched. */
 export function movesAsked(): Cypress.Chainable<number> {
   return cy.get<Cypress.Agent<sinon.SinonSpy>>('@moves').its('callCount');
 }

@@ -5,7 +5,7 @@ import { watchNextKey } from '../support/default-action';
 import { jumpOnceStyled } from '../support/first-jump';
 import { pressToScroll, realClick, realHover, realPointerAway } from '../support/real-input';
 import { TIME_TO_SCROLL } from '../support/settled';
-import { noteShelfChanges, type Noted } from '../support/shelf-notes';
+import { noteShelfChanges, noteTheWayOf, type Noted } from '../support/shelf-notes';
 import { visitUntilShown } from '../support/shown';
 
 /**
@@ -43,6 +43,47 @@ export function wheel(events: readonly (readonly [time: number, delta: number])[
 /** One notch of a wheel, down (1) or up (-1), made at `time`. */
 export function notch(way: 1 | -1, time: number): void {
   wheel([[time, 100 * way]]);
+}
+
+/**
+ * So many notches down (1) or up (-1), each `apart` ms after the one before by its own account and all
+ * before the page has drawn a frame.
+ */
+export function notches(count: number, apart: number, { way = 1, from = 0 } = {}): void {
+  wheel(Array.from({ length: count }, (_, at) => [from + at * apart, 100 * way] as const));
+}
+
+/** As many notches down 25ms apart by their own account, one a frame: the page is under way for them. */
+export function turnFast(count: number): void {
+  cy.window().then(
+    TIME_TO_SCROLL,
+    (page) =>
+      new Cypress.Promise<void>((resolve) => {
+        let told = 0;
+        const next = (): void => {
+          if (told === count) return resolve();
+          turn(page, told * 25, 100);
+          told += 1;
+          page.requestAnimationFrame(next);
+        };
+        next();
+      }),
+  );
+}
+
+/**
+ * A swipe on a trackpad: up to its peak, and then what the pad sends once the fingers have left, which
+ * only falls. Its events are 12ms apart by their own account.
+ */
+export function swipeOnATrackpad(peak: number, from = 0): void {
+  const sizes = [4, 14, 33, 58, 82].filter((size) => size < peak);
+  for (let size = peak; size >= 1; size *= 0.95) sizes.push(size);
+  wheel(sizes.map((size, at) => [from + at * 12, size] as const));
+}
+
+/** Notes where the page is at every frame from here on. */
+export function noteTheWay(): void {
+  cy.window().then((page) => noteTheWayOf(page));
 }
 
 /** A notch, waiting until the browser says that the scroll it caused has ended. */
@@ -143,11 +184,21 @@ export function pressUp(): void {
 
 // The events are made by the test, so they move nothing by themselves, and every browser can be sent
 // them.
-function keyDown(page: Window & typeof globalThis, key: string, held: KeyboardEventInit): void {
+function keyDown(
+  page: Window & typeof globalThis,
+  key: string,
+  held: KeyboardEventInit,
+  time?: number,
+): void {
   const on = page.document.activeElement ?? page.document.body;
-  on.dispatchEvent(
-    new page.KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, ...held }),
-  );
+  const event = new page.KeyboardEvent('keydown', {
+    key,
+    bubbles: true,
+    cancelable: true,
+    ...held,
+  });
+  if (time !== undefined) Object.defineProperty(event, 'timeStamp', { value: time });
+  on.dispatchEvent(event);
 }
 
 /** A key pressed down on whatever has the focus. Whether it was left to the browser can be asked. */
@@ -172,6 +223,14 @@ export function focusAndTellKey(target: Cypress.Chainable<JQuery<HTMLElement>>, 
 /** Keys pressed one straight after another, with no frame between them. */
 export function tellKeysAtOnce(keys: readonly string[]): void {
   cy.window().then((page) => keys.forEach((key) => keyDown(page, key, {})));
+}
+
+/** A key held down for `ms`: sent as it is pressed, and from half a second on every 40ms again. */
+export function holdKey(key: string, ms: number): void {
+  cy.window().then((page) => {
+    keyDown(page, key, {}, 0);
+    for (let time = 500; time <= ms; time += 40) keyDown(page, key, { repeat: true }, time);
+  });
 }
 
 /** Lets the page draw two frames, in which its script does what it put off to the next. */
@@ -212,6 +271,18 @@ export function notchAndAsThePageMoves(
   target.then(($element) => {
     notch(1, 1000);
     letFramesPass();
+    cy.then(() => $element[0]?.[act]());
+  });
+}
+
+/** As that, for a wheel that is turned fast, so that the page glides. */
+export function turnFastAndAsThePageGlides(
+  count: number,
+  act: 'focus' | 'click',
+  target: Cypress.Chainable<JQuery<HTMLElement>>,
+): void {
+  target.then(($element) => {
+    turnFast(count);
     cy.then(() => $element[0]?.[act]());
   });
 }

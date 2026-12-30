@@ -7,18 +7,19 @@ import {
   fitsRoom,
   hand,
   isEnlarged,
+  isSwiped,
   isWhole,
   keyStep,
   litLight,
   nextStop,
   pager,
   pageStops,
+  passedBy,
   restThatShows,
   sharesStop,
   shelfStop,
   staysInView,
   stepFrom,
-  swipedAs,
   takesWheel,
   tooTall,
   type Layout,
@@ -252,14 +253,14 @@ describe('stepFrom', () => {
       { to: none, shelf: none },
     ],
   ])('%s', (_what, layout, [here, current, way], expected) => {
-    expect(stepFrom(layout, { here, current, fromRest: true }, way)).toEqual(expected);
+    expect(stepFrom(layout, { here, current, leadsOn: true }, way)).toEqual(expected);
   });
 
   // What stands over the first shelf is alone at the top, and the current shelf there is the first,
   // not all of it in view: the next one after that is the second.
   it('leads past a first shelf that rests at the end with others', () => {
     const layout = { ...page([500, 800, 1100], 300), together: false };
-    expect(stepFrom(layout, { here: 0, current: 0, fromRest: true }, 1)).toEqual({
+    expect(stepFrom(layout, { here: 0, current: 0, leadsOn: true }, 1)).toEqual({
       to: 300,
       shelf: 1,
     });
@@ -273,24 +274,54 @@ describe('stepFrom', () => {
   ])(
     'on a page that scrolls by %ipx only passes the light on: from %i to %s',
     (end, current, shelf) => {
-      const from = { here: 0, current, fromRest: true };
+      const from = { here: 0, current, leadsOn: true };
       expect(stepFrom(page([0, 300, 600], end), from, 1)).toEqual({ to: none, shelf });
     },
   );
 
-  // A hand that holds on, or a gesture that waited for the end of a move.
   it.each<[string, Step, { to: number | undefined; shelf: number | undefined }]>([
     ['moves the page, and leads to where that goes', [0, 0, 1], { to: 600, shelf: 1 }],
     ['leads to no other shelf where the page stays', [600, 1, 1], { to: none, shelf: none }],
     ['moves the page back up', [600, 2, -1], { to: 0, shelf: none }],
-  ])('for a gesture that did not begin at rest, %s', (_what, [here, current, way], expected) => {
-    const from = { here, current, fromRest: false };
+  ])('for a hand that only holds on, %s', (_what, [here, current, way], expected) => {
+    const from = { here, current, leadsOn: false };
     expect(stepFrom(page([0, 700, 1200], 600), from, way)).toEqual(expected);
+  });
+
+  // A quick hand goes on by several at once.
+  type Steps = readonly [here: number, current: number, by: number];
+  it.each<[string, Layout, Steps, { to: number | undefined; shelf: number | undefined }]>([
+    ['two down', page([0, 400, 800, 1200], 1200), [0, 0, 2], { to: 800, shelf: 2 }],
+    ['two up', page([0, 400, 800, 1200], 1200), [1200, 3, -2], { to: 400, shelf: none }],
+    [
+      'down to the last of two at the end',
+      page([0, 700, 1200], 600),
+      [0, 0, 2],
+      { to: 600, shelf: 2 },
+    ],
+    ['down by more than there are', page([0, 700, 1200], 600), [0, 0, 9], { to: 600, shelf: 2 }],
+    [
+      'down past the last to an end where no shelf rests',
+      page([0, 400, 800], 900),
+      [400, 1, 9],
+      { to: 900, shelf: none },
+    ],
+    ['down from the end', page([0, 700, 1200], 600), [600, 2, 3], { to: none, shelf: none }],
+    [
+      'up from two at the end',
+      page([0, 400, 1000, 1300], 900),
+      [900, 3, -2],
+      { to: 0, shelf: none },
+    ],
+    ['up by more than there are', page([0, 400, 800], 800), [800, 2, -9], { to: 0, shelf: none }],
+    ['up from the top', page([0, 400, 800], 800), [0, 0, -2], { to: none, shelf: none }],
+  ])('goes %s', (_what, layout, [here, current, by], expected) => {
+    expect(stepFrom(layout, { here, current, leadsOn: true }, by)).toEqual(expected);
   });
 
   // The first shelf has a stop of its own below what stands over it, and is the current one at both.
   it('leads to no shelf where the current one comes to its own stop', () => {
-    expect(stepFrom(unshared, { here: 0, current: 0, fromRest: true }, 1)).toEqual({
+    expect(stepFrom(unshared, { here: 0, current: 0, leadsOn: true }, 1)).toEqual({
       to: 453,
       shelf: undefined,
     });
@@ -635,6 +666,17 @@ function swipe(peak: number, fall = 0.965): number[] {
   return sizes;
 }
 const upwards = (sizes: readonly number[]) => sizes.map((size) => -size);
+// What a busy page is told of such a run: now one of its events, now several in one, which has the
+// time of the last.
+function lumped(run: Run, counts: readonly number[]): Run {
+  const told: [number, number][] = [];
+  for (let from = 0, turn = 0; from < run.length; turn += 1) {
+    const some = run.slice(from, from + (counts[turn % counts.length] ?? 1));
+    told.push([some.at(-1)?.[0] ?? 0, some.reduce((sum, [, delta]) => sum + delta, 0)]);
+    from += some.length;
+  }
+  return told;
+}
 
 describe('hand', () => {
   const read = (run: Run) => {
@@ -643,6 +685,7 @@ describe('hand', () => {
   };
   const starts = (run: Run) => read(run).map((one) => one.starts);
   const holds = (run: Run) => read(run).map((one) => one.holds);
+  const further = (run: Run) => read(run).map((one) => one.further);
   const [no, yes] = [false, true];
 
   it('starts a gesture with its first event of 4px', () => {
@@ -687,6 +730,72 @@ describe('hand', () => {
   ])('holds on with an event %s', (_how, sizes, held) => {
     expect(holds(every(50, sizes))).toEqual([no, no, held]);
   });
+
+  // A busy page is told of several events in one.
+  it('starts no gesture with two notches in one event', () => {
+    expect(starts(every(60, [100, 100, 200, 100, 200]))).toEqual([yes, no, no, no, no]);
+  });
+
+  it.each([
+    ['a gentle swipe', every(16, swipe(22)), 0],
+    ['an ordinary one', every(16, swipe(60)), 0],
+    ['a hard one', every(12, swipe(240, 0.95)), 5],
+  ])('starts one gesture for %s that a busy page is told of in lumps', (_what, run, gone) => {
+    const events = lumped(run, [1, 3, 1, 2, 4]);
+    const told = read(events);
+    expect(told.filter((one) => one.starts)).toHaveLength(1);
+    expect(told.reduce((sum, one) => sum + one.further, 0)).toBe(gone);
+    // The fingers have left long before the page is there.
+    const late = told.filter((one, at) => one.holds && (events[at]?.[0] ?? 0) > 300);
+    expect(late).toEqual([]);
+  });
+
+  it('starts another for a second swipe into the tail of the first, told of in lumps', () => {
+    const first = every(16, swipe(60)).filter(([time]) => time < 720);
+    const told = read(lumped([...first, ...every(16, swipe(60), 720)], [1, 3, 1, 2, 4]));
+    expect(told.filter((one) => one.starts)).toHaveLength(2);
+  });
+
+  it.each<[string, Run, number[]]>([
+    ['35ms apart', every(35, times(7, 100)), [0, 0, 1, 0, 1, 0, 1]],
+    ['36ms apart, which is not quick', every(36, times(7, 100)), [0, 0, 0, 0, 0, 0, 0]],
+    ['up the page', every(25, times(5, -100)), [0, 0, 1, 0, 1]],
+    [
+      'told of two at a time',
+      [
+        [0, 100],
+        [50, 200],
+        [100, 200],
+        [180, 200],
+      ],
+      [0, 1, 1, 0],
+    ],
+    ['the first told of with two more', every(30, [300, 100, 100]), [0, 0, 1]],
+    ['of 40px', every(25, times(3, 40)), [0, 0, 1]],
+    ['of a size with a fraction', every(25, [200 / 3, 400 / 3, 200 / 3]), [0, 1, 0]],
+    ['the other way halfway through', every(25, [100, 100, -100, -100, -100]), [0, 0, 0, 0, 1]],
+    [
+      'with a pause halfway through',
+      [...every(25, times(2, 100)), ...every(25, times(3, 100), 300)],
+      [0, 0, 0, 0, 1],
+    ],
+  ])('goes a shelf further for every two notches after the first: %s', (_how, run, gone) => {
+    expect(further(run)).toEqual(gone);
+  });
+
+  // Fingers on a trackpad begin with less than a notch, and send no two sizes in a whole ratio.
+  it.each<[string, Run, number]>([
+    ['a gentle swipe', every(16, swipe(22)), 0],
+    ['an ordinary one', every(16, swipe(60)), 0],
+    ['a firm one', every(12, swipe(95)), 2],
+    ['a hard one', every(12, swipe(240, 0.95)), 5],
+    ['a hard one up the page', every(12, upwards(swipe(240, 0.95))), 5],
+    ['fingers that push on slowly', every(12, times(200, 30)), 0],
+    ['fingers that push on fast', every(12, [4, ...times(100, 36)]), 4],
+    ['one that begins with much', every(12, [47, 90, 130, 170, 210, 230, 240, 240]), 1],
+  ])('goes a shelf further for each 800px that a trackpad sends fast: %s', (_how, run, gone) => {
+    expect(further(run).reduce((sum, one) => sum + one)).toBe(gone);
+  });
 });
 
 describe('pager', () => {
@@ -698,94 +807,95 @@ describe('pager', () => {
     const made: number[] = [];
     let here = 0;
     let ends = Infinity; // when the move under way is over
-    const move = (way: Way | 0, time: number) => {
-      const to = way === 0 ? undefined : nextStop(HOME, here, way);
-      if (to === undefined || !pages.go(to, here)) return;
+    for (const [time, delta] of run) {
+      if (ends <= time) {
+        pages.ended();
+        ends = Infinity;
+      }
+      const by = pages.wheel(time, delta);
+      const { to } = stepFrom(unshared, { here, current: 0, leadsOn: true }, by);
+      if (to === undefined || !pages.go(to, here)) continue;
       here = to;
       made.push(to);
       ends = time + MOVE_MS;
-    };
-    const restUntil = (time: number) => {
-      while (ends !== Infinity && ends <= time) {
-        const at = ends;
-        ends = Infinity;
-        move(pages.ended(true), at);
-      }
-    };
-    for (const [time, delta] of run) {
-      restUntil(time);
-      move(pages.wheel(time, delta), time);
     }
-    restUntil(Number.MAX_VALUE);
     return made;
   }
 
-  const down = every(12, swipe(95));
+  const down = every(16, swipe(60));
 
   it.each<[string, Run, number[]]>([
     ['a swipe', down, [453]],
-    ['a hard swipe', every(12, swipe(240, 0.95)), [453]],
     ['a gentle swipe', every(16, swipe(22)), [453]],
-    ['a swipe that begins with a hand barely moving', every(12, [1, 1, 2, 3, ...swipe(95)]), [453]],
+    ['a firm swipe', every(12, swipe(95)), [453, 836, 1095]],
+    ['a hard swipe up the page, from its top', every(12, upwards(swipe(240, 0.95))), []],
+    ['a swipe that begins with a hand barely moving', every(16, [1, 1, 2, 3, ...swipe(60)]), [453]],
     [
       'two swipes, the second into the tail of the first',
-      [...down.filter(([time]) => time < 720), ...every(12, swipe(95), 720)],
+      [...down.filter(([time]) => time < 720), ...every(16, swipe(60), 720)],
+      [453, 836],
+    ],
+    [
+      'two swipes, the second while the page is on its way for the first',
+      [...down.filter(([time]) => time < 400), ...every(16, swipe(60), 400)],
       [453, 836],
     ],
     [
       'a swipe down and at once one up',
-      [...down.slice(0, 20), ...every(12, upwards(swipe(95)), 240)],
+      [...down.slice(0, 20), ...every(16, upwards(swipe(60)), 320)],
       [453, 0],
     ],
     [
       'a swipe up as soon as one down has run out',
-      every(12, [...swipe(95), ...upwards(swipe(95))]),
+      every(16, [...swipe(60), ...upwards(swipe(60))]),
       [453, 0],
     ],
     ['200 events of 18', every(12, times(200, 18)), [453, 836, 1095]],
     ['a notch, and another 300ms later', every(300, times(2, 100)), [453, 836]],
     ['50 notches', every(60, times(50, 100)), [453, 836, 1095]],
-    ['six notches within 125ms', every(25, times(6, 100)), [453]],
+    ['four notches, 40ms apart', every(40, times(4, 100)), [453]],
+    ['three notches, 25ms apart', every(25, times(3, 100)), [453, 836]],
+    ['six notches within 125ms', every(25, times(6, 100)), [453, 836, 1095]],
     ['60 events of 2', every(12, times(60, 2)), []],
-    ['three notches within one move: only one waits', every(170, times(3, 100)), [453, 836]],
-    [
-      'a notch up after one down that is waiting: the last one asked for',
-      every(170, [100, 100, -100]),
-      [453, 0],
-    ],
+    ['three notches within one move', every(170, times(3, 100)), [453, 836, 1095]],
+    ['a notch up after two down', every(170, [100, 100, -100]), [453, 836, 453]],
   ])('makes of %s its stops', (_what, run, made) => {
     expect(play(run)).toEqual(made);
   });
 });
 
-describe('whether a gesture began with the page at rest', () => {
+describe('whether the wheel may lead on where the page stays', () => {
   const spin = every(12, times(20, 18));
   const turn = (pages: ReturnType<typeof pager>, run: Run) =>
     run.map(([time, delta]) => pages.wheel(time, delta)).at(-1);
 
-  it('is so of its first event, and not of a hand that holds on', () => {
+  it('is so of the first event of a gesture, and not of a hand that holds on', () => {
     const pages = pager();
-    expect([turn(pages, spin.slice(0, 1)), pages.fromRest()]).toEqual([1, true]);
-    expect([turn(pages, spin.slice(1)), pages.fromRest()]).toEqual([1, false]);
-    expect([turn(pages, [[1000, 100]]), pages.fromRest()]).toEqual([1, true]);
+    expect([turn(pages, spin.slice(0, 1)), pages.leadsOn()]).toEqual([1, true]);
+    expect([turn(pages, spin.slice(1)), pages.leadsOn()]).toEqual([1, false]);
+    expect([turn(pages, [[1000, 100]]), pages.leadsOn()]).toEqual([1, true]);
   });
 
-  // A busy page is told of two notches of a wheel in one event, and a size that rises again begins a
-  // gesture. The wheel has not paused, though.
+  it('is so of a quick hand', () => {
+    const pages = pager();
+    expect([turn(pages, every(25, times(3, 100))), pages.leadsOn()]).toEqual([1, true]);
+  });
+
+  // A busy page is told of two notches of a wheel in one event.
   it('is not so of a wheel turned evenly whose events tell of one notch and of two', () => {
     const pages = pager();
     const uneven = every(
-      70,
+      90,
       times(12, 120).map((size, at) => size * (1 + (at % 2))),
     );
-    expect([turn(pages, uneven.slice(0, 1)), pages.fromRest()]).toEqual([1, true]);
-    const ways = uneven
+    expect([turn(pages, uneven.slice(0, 1)), pages.leadsOn()]).toEqual([1, true]);
+    const steps = uneven
       .slice(1)
-      .map(([time, delta]) => [pages.wheel(time, delta), pages.fromRest()]);
+      .map(([time, delta]) => [pages.wheel(time, delta), pages.leadsOn()]);
     // The page may still be moved on by it.
-    expect(ways.map(([way]) => way)).toContain(1);
-    expect(ways.map(([, fromRest]) => fromRest)).not.toContain(true);
-    expect([turn(pages, [[770 + 160, 120]]), pages.fromRest()]).toEqual([1, true]);
+    expect(steps.map(([by]) => by)).toContain(1);
+    expect(steps.map(([, leadsOn]) => leadsOn)).not.toContain(true);
+    expect([turn(pages, [[990 + 160, 120]]), pages.leadsOn()]).toEqual([1, true]);
   });
 
   it('is so of one that begins, after a pause, with a hand barely moving', () => {
@@ -798,22 +908,24 @@ describe('whether a gesture began with the page at rest', () => {
         [1012, 1],
         [1024, 14],
       ]),
-      pages.fromRest(),
+      pages.leadsOn(),
     ]).toEqual([1, true]);
   });
 
-  it('is not so of one that waited for the end of a move, but is of the next', () => {
+  it('is so of one that begins after a pause during a move, and not of one that only rises again', () => {
     const pages = pager();
     turn(pages, [[0, 100]]);
     pages.go(836, 453);
-    expect(turn(pages, [[300, 100]])).toBe(0);
-    expect([pages.ended(true), pages.fromRest()]).toEqual([1, false]);
-    expect([turn(pages, [[1000, 100]]), pages.fromRest()]).toEqual([1, true]);
+    expect([turn(pages, [[300, 100]]), pages.leadsOn()]).toEqual([1, true]);
+    // A second swipe into the tail of the first.
+    expect([turn(pages, every(16, [4, 30, 60, 30, 14, 40], 600)), pages.leadsOn()]).toEqual([
+      1,
+      false,
+    ]);
   });
 });
 
 describe('when a move is over', () => {
-  const STOPS = Array.from({ length: 12 }, (_, at) => at * 400);
   type Page = {
     /** How long the page takes to scroll from stop to stop, and from one frame to the next. */
     lasts?: number;
@@ -821,16 +933,13 @@ describe('when a move is over', () => {
     /** Whether the browser says when a scroll has ended. */
     saysEnd?: boolean;
     /** When the visitor presses Home. */
-    home?: number;
+    home?: number | undefined;
   };
 
-  // When each move began, for notches down the page at these times.
-  function begun(
-    notches: readonly number[],
-    { lasts = 300, frame = 20, saysEnd = true, home }: Page = {},
-  ): number[] {
+  // The times at which a move that is asked for at 0 is taken to be over.
+  function over({ lasts = 300, frame = 20, saysEnd = true, home }: Page = {}): number[] {
     const pages = pager();
-    const began: number[] = [];
+    const times: number[] = [];
     let now = 0;
     let here = 0;
     let scroll: { from: number; to: number; at: number } | undefined;
@@ -841,13 +950,6 @@ describe('when a move is over', () => {
       const over = pages.overIn(what, here);
       if (over) due = { at: now + over.ms, drawn: over.drawn };
     };
-    const step = (way: Way | 0) => {
-      const to = way === 0 ? undefined : nextStop(STOPS, here, way);
-      if (to === undefined || !pages.go(to, here)) return;
-      began.push(now);
-      scroll = { from: here, to, at: now };
-      hear('asked');
-    };
     const draw = () => {
       if (!scroll || now === scroll.at || now % frame !== 0) return;
       const { from, to, at } = scroll;
@@ -857,45 +959,37 @@ describe('when a move is over', () => {
       hear('scroll');
       if (share === 1 && saysEnd) hear('scrollend');
     };
+    pages.go(400, 0);
+    scroll = { from: 0, to: 400, at: 0 };
+    hear('asked');
     for (; now < 10_000; now += 1) {
       if (now === home) scroll = { from: here, to: 0, at: now };
-      if (notches.includes(now)) step(pages.wheel(now, 100));
       draw();
       // What a frame has scrolled is said before its callbacks are called.
       if (due && now >= due.at && (!due.drawn || (now > due.at && now % frame === 0))) {
         due = undefined;
-        step(pages.ended(true));
+        pages.ended();
+        times.push(now);
       }
     }
-    return began;
+    return times;
   }
 
-  const EITHER = [
-    ['says when a scroll has ended', true],
-    ['does not', false],
-  ] as const;
-
-  it.each(EITHER)(
-    'loses none of seven notches half a second apart in a browser that %s',
-    (_, saysEnd) => {
-      const notches = [0, 500, 1000, 1500, 2000, 2500, 3000];
-      expect(begun(notches, { saysEnd })).toEqual(notches);
-    },
-  );
-
-  // The page ends its scroll at the top, which is not where the move was bound.
-  it.each(EITHER)(
-    'has the wheel back once the page is still after Home, in a browser that %s',
-    (_, saysEnd) => {
-      expect(begun([0, 600], { home: 100, saysEnd })).toEqual([0, 600]);
-    },
-  );
+  // The second time the page ends its scroll at the top, which is not where the move was bound.
+  it.each([
+    ['once the page is there', 'says when a scroll has ended', true, none, 360],
+    ['once the page is there', 'does not', false, none, 460],
+    ['once the page is still after Home', 'says when a scroll has ended', true, 100, 560],
+    ['once the page is still after Home', 'does not', false, 100, 560],
+  ])('is %s, in a browser that %s', (_when, _browser, saysEnd, home, at) => {
+    expect(over({ saysEnd, home })).toEqual([at]);
+  });
 
   it.each([
     ['says when a scroll has ended', true, 660],
     ['does not', false, 800],
-  ])('takes no move for over between two slow frames, in a browser that %s', (_, saysEnd, next) => {
-    expect(begun([0, 250], { lasts: 600, frame: 100, saysEnd })).toEqual([0, next]);
+  ])('is not between two slow frames, in a browser that %s', (_, saysEnd, at) => {
+    expect(over({ lasts: 600, frame: 100, saysEnd })).toEqual([at]);
   });
 
   // Further apart than the page has to be still for: the move ends at the first frame that has not
@@ -905,12 +999,12 @@ describe('when a move is over', () => {
     [400, true, 1260],
     [200, false, 1400],
     [400, false, 1600],
-  ])('nor between frames %ims apart, the end being said: %s', (frame, saysEnd, next) => {
-    expect(begun([0, 250], { lasts: 1200, frame, saysEnd })).toEqual([0, next]);
+  ])('nor between frames %ims apart, the end being said: %s', (frame, saysEnd, at) => {
+    expect(over({ lasts: 1200, frame, saysEnd })).toEqual([at]);
   });
 
-  it('takes no move for over while the page still scrolls, however long that takes', () => {
-    expect(begun([0, 1900], { lasts: 2000 })).toEqual([0, 2060]);
+  it('is not while the page still scrolls, however long that takes', () => {
+    expect(over({ lasts: 2000 })).toEqual([2060]);
   });
 
   // The page at 453 has been asked for 836.
@@ -946,51 +1040,28 @@ describe('a move under way', () => {
     expect(pages.go(836, 453)).toBe(true);
     return pages;
   };
-  // The same, with a second notch waiting for it to end.
-  const withOneWaiting = () => {
-    const pages = underWay();
-    expect(pages.wheel(170, 100)).toBe(0);
-    return pages;
-  };
-
-  it('makes the waiting gesture wait no longer than its end', () => {
-    const pages = withOneWaiting();
-    expect(pages.ended(true)).toBe(1);
-    expect(pages.ended(true)).toBe(0);
-  });
-
   it.each([
-    ['another place, as a light of the rail or the focus does', 1095],
-    ['the place it is heading for', 836],
-    ['the place it is just leaving', 453],
-  ])('drops the waiting gesture when the page is asked for %s', (_which, to) => {
-    const pages = withOneWaiting();
-    pages.go(to, 460);
-    expect(pages.ended(true)).toBe(0);
+    ['down the page', 100, 1],
+    ['back up it', -100, -1],
+  ])('is taken on at once by another notch %s', (_way, delta, by) => {
+    expect(underWay().wheel(170, delta)).toBe(by);
   });
 
-  it('drops the waiting gesture when told to, and goes on', () => {
-    const pages = withOneWaiting();
-    pages.drop();
-    expect(pages.sees(second, view, 460)).toBe(true);
-    expect(pages.ended(true)).toBe(0);
-  });
-
-  it('makes no further move on a page that is no longer paged', () => {
-    const pages = withOneWaiting();
-    expect(pages.ended(false)).toBe(0);
-    expect(pages.ended(true)).toBe(0);
-    // The wheel is not held back either.
-    expect(pages.wheel(340, 100)).toBe(1);
+  // The hand goes on with the page once that is there.
+  it('is not taken on by a hand that only holds on, until it is over', () => {
+    const pages = underWay();
+    const held = every(60, times(6, 100), 60).map(([time, delta]) => pages.wheel(time, delta));
+    expect(held).toEqual([0, 0, 0, 0, 0, 0]);
+    pages.ended();
+    expect(pages.wheel(420, 100)).toBe(1);
   });
 
   it('leaves nothing behind when it is forgotten', () => {
-    const pages = withOneWaiting();
+    const pages = underWay();
     pages.reset();
     expect(pages.sees(first, view, 460)).toBe(true);
-    expect(pages.ended(true)).toBe(0);
-    // Nor is the wheel held back, or the gesture it was in the middle of.
-    expect(pages.wheel(180, 100)).toBe(1);
+    // Nor is the wheel in the middle of a gesture.
+    expect(pages.wheel(60, 100)).toBe(1);
   });
 
   // The browser's own scrolling may have taken the page elsewhere since, so where it was bound is
@@ -1008,7 +1079,7 @@ describe('a move under way', () => {
     expect(pages.bound()).toBeUndefined();
     pages.go(836, 453);
     expect(pages.bound()).toBe(836);
-    pages.ended(true);
+    pages.ended();
     expect(pages.bound()).toBeUndefined();
   });
 
@@ -1026,7 +1097,7 @@ describe('a move under way', () => {
     // The next move is another.
     pages.go(1095, 0);
     expect(pages.goesOn()).toBe(1095);
-    pages.ended(true);
+    pages.ended();
     expect(pages.goesOn()).toBeUndefined();
   });
 
@@ -1037,7 +1108,7 @@ describe('a move under way', () => {
     expect(pages.followsIn()).toBe(1);
     pages.go(836, 453);
     expect(pages.followsIn()).toBe(2);
-    pages.ended(true);
+    pages.ended();
     expect(pages.followsIn()).toBe(1);
   });
 
@@ -1067,7 +1138,7 @@ describe('a move under way', () => {
 
   it('judges it by where the page is, once it rests', () => {
     const pages = underWay();
-    pages.ended(true);
+    pages.ended();
     expect([pages.sees(first, view, 460), pages.sees(second, view, 460)]).toEqual([true, false]);
   });
 });
@@ -1133,6 +1204,46 @@ describe('where a key finds the page', () => {
   });
 });
 
+// A keyboard sends a key that is held down some thirty times a second, after a while.
+describe('which presses of an arrow are acted on', () => {
+  const taken = (presses: readonly (readonly [time: number, repeat: boolean])[]) => {
+    const pages = pager();
+    return presses.filter(([time, repeat]) => pages.takesPress(time, repeat)).map(([time]) => time);
+  };
+
+  it('are all that are made anew, however quick', () => {
+    const quick = [0, 40, 80, 120].map((time) => [time, false] as const);
+    expect(taken(quick)).toEqual([0, 40, 80, 120]);
+  });
+
+  it('are, of one that is held down, those 160ms apart', () => {
+    const held = every(32, times(12, 0), 500).map(([time]) => [time, true] as const);
+    expect(taken([[0, false], ...held])).toEqual([0, 500, 660, 820]);
+  });
+
+  it('count from the last that was made anew', () => {
+    expect(
+      taken([
+        [0, false],
+        [500, true],
+        [600, false],
+        [700, true],
+        [760, true],
+      ]),
+    ).toEqual([0, 500, 600, 760]);
+  });
+
+  // A key may be held down since the page before.
+  it('are those of a key that this page has not seen pressed, too', () => {
+    expect(
+      taken([
+        [30, true],
+        [62, true],
+      ]),
+    ).toEqual([30]);
+  });
+});
+
 describe('what has the focus, when a key is pressed', () => {
   const view = { top: 88, bottom: 752 };
   const shows = (top: number, bottom: number) => pager().shows({ top, bottom }, view, 0);
@@ -1186,18 +1297,16 @@ describe('a move that the page never made', () => {
   it('may be asked for once more each time there is a new one', () => {
     const pages = lost();
     pages.again(453, true);
-    pages.ended(true);
+    pages.ended();
     pages.go(1095, 453);
     expect(pages.again(453, true)).toBe(1095);
   });
 
-  it('keeps what it led to, and the gesture that waits for its end', () => {
+  it('keeps what it led to', () => {
     const pages = lost();
-    pages.wheel(0, 100);
     pages.again(453, true);
     expect(pages.leads(453)).toBeUndefined();
     expect(pages.leads(836)).toBe(1);
-    expect(pages.ended(true)).toBe(1);
   });
 
   it.each<[string, (pages: ReturnType<typeof pager>) => unknown, number, boolean]>([
@@ -1206,7 +1315,7 @@ describe('a move that the page never made', () => {
     ['the page is there all the same', () => undefined, 834.5, true],
     ['a key has scrolled the page elsewhere', (pages) => pages.drop('Home'), 453, true],
     ['the page no longer snaps to stops', () => undefined, 453, false],
-    ['it is over', (pages) => pages.ended(true), 453, true],
+    ['it is over', (pages) => pages.ended(), 453, true],
     ['the page has been left', (pages) => pages.reset(), 453, true],
     ['the browser has jumped to a shelf', (pages) => pages.jumped(2, 1095), 453, true],
   ])('is not asked for again where %s', (_when, happen, here, snaps) => {
@@ -1235,7 +1344,7 @@ describe('a shelf led to by a light or the focus', () => {
     const pages = led();
     expect(pages.leads(900)).toBeUndefined();
     expect(pages.leads(1093)).toBe(2);
-    pages.ended(true);
+    pages.ended();
     expect(pages.leads(1095)).toBe(2);
   });
 
@@ -1248,7 +1357,7 @@ describe('a shelf led to by a light or the focus', () => {
 
   it('is forgotten where the move ends elsewhere', () => {
     const pages = led();
-    pages.ended(true);
+    pages.ended();
     expect(pages.leads(900)).toBeUndefined();
     expect(pages.leads(1095)).toBeUndefined();
   });
@@ -1290,7 +1399,7 @@ describe('a shelf led to by a light or the focus', () => {
     ['nothing has happened', () => undefined, true],
     ['a move is under way', (pages) => pages.go(453, 0), false],
     ['a light or the focus has led somewhere', (pages) => pages.lead(1, 453), false],
-    ['a move is over that led nowhere', (pages) => [pages.go(453, 0), pages.ended(true)], true],
+    ['a move is over that led nowhere', (pages) => [pages.go(453, 0), pages.ended()], true],
   ])('says whether the visitor has moved on: %s', (_when, happen, idle) => {
     const pages = pager();
     happen(pages);
@@ -1304,7 +1413,6 @@ describe('a shelf led to by a light or the focus', () => {
     pages.jumped(1, 1095);
     expect(pages.bound()).toBeUndefined();
     expect(pages.leads(1095)).toBe(1);
-    expect(pages.ended(true)).toBe(0);
   });
 
   it('is kept through a key or a press that moves nothing', () => {
@@ -1355,42 +1463,111 @@ describe('the focus a window gives back', () => {
   });
 });
 
-describe('swipedAs', () => {
+describe('isSwiped', () => {
   const phone = { finger: true, enlarged: false };
   const rows = (count: number): number[] => Array.from({ length: count }, () => 500);
 
   it.each([
-    ['one shelf', 1, 'each'],
-    ['the longest list that a finger goes through row by row', 8, 'each'],
-    ['one more than that', 9, 'free'],
-    ['a list of albums', 29, 'free'],
-    ['nothing', 0, undefined],
-  ])('is how a finger moves a page of %s', (_what, count, swiped) => {
-    expect(swipedAs(rows(count), 555, phone)).toBe(swiped);
+    ['one shelf', 1, true],
+    ['a list of albums', 29, true],
+    ['nothing', 0, false],
+  ])('says of a page of %s whether a finger moves it shelf by shelf', (_what, count, swiped) => {
+    expect(isSwiped(rows(count), 555, phone)).toBe(swiped);
   });
 
   it.each([
     ['a mouse or a trackpad', { finger: false, enlarged: false }],
     ['a finger where a pinch has enlarged the page', { finger: true, enlarged: true }],
     ['a mouse where a pinch has enlarged the page', { finger: false, enlarged: true }],
-  ])('is nothing for %s', (_what, by) => {
-    expect(swipedAs(rows(3), 555, by)).toBeUndefined();
+  ])('is not so for %s', (_what, by) => {
+    expect(isSwiped(rows(3), 555, by)).toBe(false);
   });
 
   // Two rooms of 445px less the 48px that are to be seen at both ends are 842px.
   it.each([
-    ['as tall as its two ends show together', 842, 'each', 'free'],
-    ['a pixel taller than that', 843, undefined, undefined],
-  ])('goes by the tallest shelf, which is %s', (_how, tallest, few, many) => {
-    expect(swipedAs([500, tallest, 400], 445, phone)).toBe(few);
-    expect(swipedAs([...rows(9), tallest], 445, phone)).toBe(many);
+    ['as tall as its two ends show together', 842, true],
+    ['a pixel taller than that', 843, false],
+  ])('goes by the tallest shelf, which is %s', (_how, tallest, swiped) => {
+    expect(isSwiped([500, tallest, 400], 445, phone)).toBe(swiped);
   });
 
   it.each([
-    ['as tall as its two ends show together', 782, 'each'],
-    ['a pixel taller than that', 783, undefined],
+    ['as tall as its two ends show together', 782, true],
+    ['a pixel taller than that', 783, false],
   ])('goes by what stands over the first, which with its margin is %s', (_how, height, swiped) => {
-    expect(swipedAs(rows(3), 445, { ...phone, over: { height, margin: 60 } })).toBe(swiped);
+    expect(isSwiped(rows(3), 445, { ...phone, over: { height, margin: 60 } })).toBe(swiped);
+  });
+});
+
+describe('passedBy', () => {
+  // An introduction and eight shelves, and the page between the first shelf and the second.
+  const tops = [0, 300, 700, 1100, 1500, 1900, 2300, 2700, 3100];
+  const names = ['introduction', 1, 2, 3, 4, 5, 6, 7, 8];
+  const passed = (here: number, speed: number, of = tops) => {
+    const { from, to } = passedBy(of, here, speed);
+    return names.slice(from, to);
+  };
+  const foot = (here: number, speed: number, of = tops) => names[passedBy(of, here, speed).foot];
+
+  it.each<[string, number, (string | number)[]]>([
+    ['at rest', 0, []],
+    ['as slow as a finger that reads', 0.4, []],
+    ['a little slower than a fast one', 2.4, []],
+    ['fast', 2.5, [2]],
+    ['a little slower than for one more', 3.9, [2]],
+    ['faster', 4, [2, 3]],
+    ['faster still', 5.5, [2, 3, 4]],
+    ['as fast as a finger can', 8.5, [2, 3, 4, 5, 6]],
+    // Told of several events at once, a busy page may take it for as much.
+    ['faster than any finger', 40, [2, 3, 4, 5, 6]],
+  ])('is what a finger that is %s carries the page past, down it', (_how, speed, shelves) => {
+    expect(passed(450, speed)).toEqual(shelves);
+  });
+
+  it.each<[string, number, (string | number)[]]>([
+    ['a little slower than a fast one', -2.4, []],
+    ['fast', -2.5, [4]],
+    ['faster', -4, [3, 4]],
+    ['as fast as a finger can', -8.5, [1, 2, 3, 4]],
+  ])('and up it for one that is %s', (_how, speed, shelves) => {
+    expect(passed(1700, speed)).toEqual(shelves);
+  });
+
+  it('is not where the page is already', () => {
+    expect(passed(697, 2.5)).toEqual([3]);
+    expect(passed(1503, -2.5)).toEqual([3]);
+  });
+
+  // Of a shelf taller than the room the foot is a place to rest too, and the page has that ahead. Its
+  // top stays one: should the finger have come to rest unnoticed, the page is to go back there.
+  it('has the foot of the shelf that the page is in, on the way down', () => {
+    expect(foot(300, 2.5)).toBe(1);
+    expect(foot(297, 2.5)).toBe(1);
+    expect(foot(690, 2.5)).toBe(1);
+    expect(foot(120, 5.5)).toBe('introduction');
+    expect(foot(300, 2.4)).toBeUndefined();
+    expect(foot(1700, -2.5)).toBeUndefined();
+  });
+
+  // The introduction with the first shelf, and the last three at the end of the page.
+  it('counts what rests at one place as one', () => {
+    const shared = [0, 0, 400, 800, 1200, 1200, 1200];
+    expect(passed(10, 2.5, shared)).toEqual([2]);
+    expect(foot(10, 2.5, shared)).toBe(1);
+    expect(passed(10, 4, shared)).toEqual([2, 3]);
+    expect(passed(1190, -2.5, shared)).toEqual([3]);
+    expect(passed(1190, -8.5, shared)).toEqual([2, 3]);
+  });
+
+  it('leaves the end of the page to a finger that is faster than there are shelves for', () => {
+    expect(passed(2800, 2.5)).toEqual([8]);
+    expect(passed(3120, 8.5)).toEqual([]);
+    expect(foot(3120, 8.5)).toBe(8);
+  });
+
+  it('leaves the top to one that is as fast up the page', () => {
+    expect(passed(350, -2.5)).toEqual([1]);
+    expect(passed(100, -8.5)).toEqual([]);
   });
 });
 

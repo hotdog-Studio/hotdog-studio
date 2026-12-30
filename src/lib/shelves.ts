@@ -74,28 +74,41 @@ export function nextStop(stops: readonly number[], here: number, way: Way): numb
     : stops.findLast((stop) => stop < here - HERE_PX);
 }
 
-/**
- * What a gesture of the wheel asks for with the page at `here` and on the shelf `current`: the stop
- * to go `to`, and the `shelf` that leads to. On the way down that is the first one after the current
- * one that rests where the page then does. In a tall window several rest at the page's end, and so
- * each has its turn, the page staying where it is for all but the first. For those it takes a gesture
- * that began after a pause with the page at rest (`fromRest`): a hand that has not let go, or was
- * quick, would otherwise be past a shelf as soon as the page is there. The way up only ever moves the
- * page, and a page that does not scroll has nothing to lead to.
- */
-export function stepFrom(
-  layout: Layout,
-  { here, current, fromRest }: { here: number; current: number; fromRest: boolean },
-  way: Way,
-): { to: number | undefined; shelf: number | undefined } {
+type From = { here: number; current: number; leadsOn: boolean };
+type Step = { to: number | undefined; shelf: number | undefined };
+
+function oneStep(layout: Layout, { here, current, leadsOn }: From, way: Way): Step {
   const to = nextStop(pageStops(layout), here, way);
-  const leads = way > 0 && layout.end >= SCROLL_PX && (to !== undefined || fromRest);
+  const leads = way > 0 && layout.end >= SCROLL_PX && (to !== undefined || leadsOn);
   if (!leads) return { to, shelf: undefined };
   const rests = to ?? here;
   const next = layout.shelves.findIndex(
     (_, index) => index > current && Math.abs(shelfStop(layout, index) - rests) <= HERE_PX,
   );
   return { to, shelf: next < 0 ? undefined : next };
+}
+
+/**
+ * What the wheel asks for with the page at `here` and on the shelf `current`, `by` so many steps down
+ * the page, or up it below 0: the stop to go `to`, and the `shelf` that leads to. On the way down that
+ * is the first one after the current one that rests where the page then does. In a tall window several
+ * rest at the page's end, and so each has its turn, the page staying where it is for all but the
+ * first. A hand that only holds on does not lead on to those (`leadsOn`): it would be past a shelf as
+ * soon as the page is there. The way up only ever moves the page, and a page that does not scroll has
+ * nothing to lead to.
+ */
+export function stepFrom(layout: Layout, from: From, by: number): Step {
+  const way: Way = by < 0 ? -1 : 1;
+  let made: Step = { to: undefined, shelf: undefined };
+  let { here, current, leadsOn } = from;
+  for (let left = Math.abs(by); left > 0; left -= 1) {
+    const { to, shelf } = oneStep(layout, { here, current, leadsOn }, way);
+    if (to !== undefined || shelf !== undefined) made = { to: to ?? made.to, shelf };
+    here = to ?? here;
+    current = shelf ?? current;
+    leadsOn = true;
+  }
+  return made;
 }
 
 type KeyPress = Record<'ctrlKey' | 'altKey' | 'metaKey' | 'shiftKey', boolean> & { key: string };
@@ -153,33 +166,58 @@ export function fitsRoom(heights: readonly number[], room: number, over?: Over):
   return heights.length > 0 && tallest(heights, over) <= room + FITS_PX;
 }
 
-/**
- * How a finger's flick moves a page: to each shelf in turn, or `free`, so that it may go past several.
- * On a long list one row for each flick would be slow going, and a phone shows no rail to go by.
- */
-export type Swiped = 'each' | 'free';
-
-// The most shelves that a finger goes through one at a time.
-const EACH_UP_TO = 8;
 // A line of text or two: seen from both ends of a shelf, so that what the edge of the window cuts at
 // the one is whole at the other.
 const SEEN_TWICE_PX = 48;
 
 /**
- * How a page of shelves of these `heights` is moved by the main pointer where that is a finger. The
- * browser's own snapping does it, and need not let the page rest between the two ends of a shelf
- * taller than the room. So a page is moved like that only where the views at the two ends together
- * show all of each shelf, and of what stands over the first. A page that a pinch has enlarged is moved
- * about freely.
+ * Whether the main pointer, where that is a finger, moves a page of shelves of these `heights` a shelf
+ * at a time. The browser's own snapping does it, and need not let the page rest between the two ends
+ * of a shelf taller than the room. So a page is moved like that only where the views at the two ends
+ * together show all of each shelf, and of what stands over the first. A page that a pinch has enlarged
+ * is moved about freely.
  */
-export function swipedAs(
+export function isSwiped(
   heights: readonly number[],
   room: number,
   { finger, enlarged, over }: { finger: boolean; enlarged: boolean; over?: Over | undefined },
-): Swiped | undefined {
-  if (!finger || enlarged || heights.length === 0) return undefined;
-  if (tallest(heights, over) > room * 2 - SEEN_TWICE_PX) return undefined;
-  return heights.length <= EACH_UP_TO ? 'each' : 'free';
+): boolean {
+  if (!finger || enlarged || heights.length === 0) return false;
+  return tallest(heights, over) <= room * 2 - SEEN_TWICE_PX;
+}
+
+// A finger that lets go of the page at this speed (px a millisecond) carries it past one shelf,
+const FAST_FINGER = 2.5;
+// past one more for each so much faster,
+const FASTER = 1.5;
+// and never past more than these.
+const PAST_AT_MOST = 5;
+
+/** The shelves `from` the one up `to` the other, and one of which it is only the `foot`, if not -1. */
+export type Passed = { foot: number; from: number; to: number };
+export const NONE_PASSED: Passed = { foot: -1, from: 0, to: 0 };
+
+/**
+ * What a finger that moves the page at `speed` (px a millisecond, below 0 up the page) carries it past
+ * if it lets go now, with the page at `here`: nothing where it is slow, as the page then goes to the
+ * next stop. `tops` are where the page rests with what stands over the first shelf, if anything does,
+ * and with each shelf, and the answer counts along those. On the way down the shelf that the page is
+ * in may have its foot still ahead.
+ */
+export function passedBy(tops: readonly number[], here: number, speed: number): Passed {
+  const past = Math.floor((Math.abs(speed) - FAST_FINGER) / FASTER) + 1;
+  if (past < 1) return NONE_PASSED;
+  const count = Math.min(past, PAST_AT_MOST);
+  // Several shelves may rest at one place.
+  const places = [...new Set(tops)];
+  if (speed > 0) {
+    const held = places.filter((top) => top > here + HERE_PX)[count];
+    const foot = tops.findLastIndex((top) => top <= here + HERE_PX);
+    return { foot, from: foot + 1, to: held === undefined ? tops.length : tops.indexOf(held) };
+  }
+  const held = places.filter((top) => top < here - HERE_PX).at(-1 - count) ?? places[0] ?? 0;
+  const to = tops.findIndex((top) => top >= here - HERE_PX);
+  return { foot: -1, from: tops.lastIndexOf(held) + 1, to: to < 0 ? tops.length : to };
 }
 
 // Up to this many times the room, a flick from a shelf's title may pass its foot.
@@ -313,30 +351,59 @@ const RISE = 1.5; // times the smallest since the peak
 const HOLD = 0.95; // of the size a moment before
 const MOMENT_MS = 100;
 const KEPT_MS = 200;
+// A quick hand goes on by more than one shelf.
+const NOTCH_PX = 40; // a pause ended by this much is a wheel with notches: fingers begin with less
+const EVEN = 0.02; // of a notch: this far from whole ones, sizes are not such a wheel's
+const QUICK_MS = 35; // from one notch to the next
+const NOTCHES = 2; // this many that quick go one shelf further
+const FAST = 3; // px a millisecond, on a trackpad
+const FAR_PX = 800; // this far that fast goes one shelf further
+
+/**
+ * How many px one notch of the wheel is, given what the gesture has shown it to be so far and the size
+ * of its next event, which may tell of several. It is 0 for a trackpad, whose sizes are in no such
+ * ratio.
+ */
+function notchOf(notch: number, size: number): number {
+  const isWhole = (ratio: number) => ratio > 0.5 && Math.abs(ratio - Math.round(ratio)) <= EVEN;
+  if (notch === 0 || isWhole(size / notch)) return notch;
+  return size >= NOTCH_PX && isWhole(notch / size) ? size : 0;
+}
 
 /**
  * Reads a run of wheel events. Each is given by the time it was made and its deltaY. `starts` says
  * that a gesture has begun, and `paused` that it began after a pause and not by a turn or a rise in
- * size: a busy page may be told of two notches in one event, which is such a rise. `holds` says that
- * somebody is still turning or pushing: what a trackpad sends after the fingers have left only ever
- * falls, so it never holds on.
+ * size. `holds` says that somebody is still turning or pushing: what a trackpad sends after the
+ * fingers have left only ever falls, so it never holds on. `further` is how many shelves more than one
+ * a quick hand goes on by at this event: one for every two quick notches of a wheel after the first,
+ * or for so many px that a trackpad has sent fast.
  */
 export function hand(): (
   time: number,
   delta: number,
-) => { starts: boolean; paused: boolean; holds: boolean } {
+) => { starts: boolean; paused: boolean; holds: boolean; further: number } {
   let last = -Infinity;
   let way = 0;
   let armed = false; // a new gesture that has not reached LEAST_PX yet
   let quiet = false; // whether nothing came for QUIET_MS before that gesture
   let peak = 0;
-  let low = 0; // the smallest since the peak
-  let past: { time: number; size: number }[] = [];
+  let low = { size: 0, pace: 0 }; // the smallest since the peak
+  let past: { time: number; size: number; pace: number }[] = [];
+  let notch = 0; // the size of one, for a wheel that has them
+  let gone = 0; // how much of the way to the next shelf a quick hand has gone
   return (time, delta) => {
     const size = Math.abs(delta);
+    const since = time - last;
+    const pause = since >= QUIET_MS;
+    if (pause) notch = size >= NOTCH_PX ? size : 0;
+    else notch = notchOf(notch, size);
+    // A busy page is told of several events in one, which is larger than those before it, and no
+    // faster. Nor is a wheel ever faster for its size.
+    const pace = size / since;
     const turned = Math.sign(delta) !== way && size >= LEAST_PX;
-    const rose = low <= peak * FALLEN && size >= FIRM_PX && size >= low * RISE;
-    const pause = time - last >= QUIET_MS;
+    const fell = low.size <= peak * FALLEN;
+    const larger = size >= FIRM_PX && size >= low.size * RISE;
+    const rose = notch === 0 && fell && larger && pace >= low.pace * RISE;
     if (pause || turned || rose) {
       quiet = pause || (armed && quiet);
       armed = true;
@@ -345,17 +412,23 @@ export function hand(): (
       past = [];
     }
     last = time;
-    if (size >= peak) {
-      peak = size;
-      low = size;
-    } else low = Math.min(low, size);
-    past = [...past.filter((one) => time - one.time <= KEPT_MS), { time, size }];
+    if (size >= peak) peak = size;
+    if (size === peak || size < low.size) low = { size, pace };
+    past = [...past.filter((one) => time - one.time <= KEPT_MS), { time, size, pace }];
     const starts = armed && size >= LEAST_PX;
     if (starts) armed = false;
     const before = past.findLast((one) => time - one.time >= MOMENT_MS);
-    const holds =
-      !starts && !armed && size >= FIRM_PX && before !== undefined && size >= before.size * HOLD;
-    return { starts, paused: starts && quiet, holds };
+    const kept = before !== undefined && size >= before.size * HOLD;
+    const keptPace = notch > 0 || pace >= (before?.pace ?? 0) * HOLD;
+    const holds = !starts && !armed && size >= FIRM_PX && kept && keptPace;
+    if (starts) gone = 0;
+    else if (notch > 0) {
+      const notches = Math.round(size / notch);
+      if (since <= QUICK_MS * notches) gone += notches / NOTCHES;
+    } else if (pace >= FAST) gone += size / FAR_PX;
+    const further = Math.floor(gone);
+    gone -= further;
+    return { starts, paused: starts && quiet, holds, further };
   };
 }
 
@@ -371,20 +444,21 @@ const GIVE_UP_MS = 1400;
 
 // The keys with which a browser scrolls the page.
 const SCROLL_KEYS = ['Home', 'End', 'PageUp', 'PageDown', 'ArrowUp', 'ArrowDown', ' '];
+// How long a key that is held down stays on a shelf before it goes on to the next. A keyboard sends it
+// some thirty times a second.
+const HELD_MS = 160;
 
 /**
- * The page's moves, one at a time, and the last thing asked for wins. A gesture of the wheel moves
- * the page one stop, and a hand that holds on moves it again once the last move is over. A gesture
- * that starts during a move waits for its end, and only one can wait; whatever else the visitor asks
- * for meanwhile drops it. The wheel waits its turn behind a move by the rail or the focus too. To
- * lead to another shelf where the page stays, though, a gesture must begin after a pause with the page
- * at rest (`fromRest`). The pager also remembers which shelf the wheel, a light or the focus led to,
- * and what had the focus when the window lost it.
+ * The page's moves, one at a time, and the last thing asked for wins. A gesture of the wheel takes the
+ * page one stop on from where it is, or from where the move under way is bound, and a quick hand takes
+ * it several. A hand that only holds on moves it again once the last move is over. The pager also
+ * remembers which shelf the wheel, a light or the focus led to, and what had the focus when the window
+ * lost it.
  */
 export function pager() {
   let read = hand();
-  let fromRest = false; // whether the wheel's last event began one after a pause, with no move under way
-  let waiting: Way | 0 = 0;
+  let leadsOn = false; // whether the wheel's last event may lead to another shelf where the page stays
+  let pressed = -Infinity; // when an arrow key was last acted on
   let target: number | undefined; // where the move under way will end
   let taken = false; // whether the visitor has scrolled the page elsewhere with a key since it began
   let unheard = false; // whether it has been asked for once, and nothing has been heard of it since
@@ -395,21 +469,29 @@ export function pager() {
   // elsewhere since.
   const keyed = (here: number): number => (taken ? here : heading(here));
   return {
-    /** The way to move a stop now, or 0. */
-    wheel(time: number, delta: number): Way | 0 {
-      const { starts, paused, holds } = read(time, delta);
-      fromRest = paused && target === undefined;
-      const way: Way = delta < 0 ? -1 : 1;
-      if (target === undefined) return starts || holds ? way : 0;
-      if (starts) waiting = way;
-      return 0;
+    /** How many stops to go on by now: down the page, or up it below 0. */
+    wheel(time: number, delta: number): number {
+      const { starts, paused, holds, further } = read(time, delta);
+      leadsOn = paused || further > 0;
+      const goesOn = starts || (holds && further === 0 && target === undefined);
+      const by = further + (goesOn ? 1 : 0);
+      return delta < 0 && by > 0 ? -by : by;
     },
     /**
-     * Whether the wheel's last event began a gesture after a pause with the page at rest. It did not
-     * where the wheel is still turning, or where the gesture had to wait for the end of a move.
+     * Whether the wheel's last event may lead on to another shelf where the page stays. It may where
+     * it began a gesture after a pause, or came from a quick hand, and not where a hand holds on.
      */
-    fromRest(): boolean {
-      return fromRest;
+    leadsOn(): boolean {
+      return leadsOn;
+    },
+    /**
+     * Whether a press of an arrow key at `time` is to be acted on. One that `repeat`s is of a key held
+     * down, which goes on from shelf to shelf at an even pace.
+     */
+    takesPress(time: number, repeat: boolean): boolean {
+      if (repeat && time - pressed < HELD_MS) return false;
+      pressed = time;
+      return true;
     },
     /** Where the move under way is bound, if one is. */
     bound(): number | undefined {
@@ -462,7 +544,6 @@ export function pager() {
      * have taken the page elsewhere since. What that move led to is then kept.
      */
     go(to: number, here: number): boolean {
-      waiting = 0;
       if (to !== target) led = undefined;
       if (target === undefined && Math.abs(to - here) < SCROLL_PX) return false;
       target = to;
@@ -474,8 +555,8 @@ export function pager() {
      * Where the page is to be asked for once more, as the time of the move under way is up with the
      * page at `here`: where that was bound, if the page has not scrolled at all since. A browser may
      * drop a scroll without a word: WebKit does, until it has done with loading a page that it has
-     * opened at the part its address names. It is the same move, so what it led to and the gesture that
-     * waits for it are kept. A page that no longer `snaps` to stops is not asked for one.
+     * opened at the part its address names. It is the same move, so what it led to is kept. A page that
+     * no longer `snaps` to stops is not asked for one.
      */
     again(here: number, snaps: boolean): number | undefined {
       const lost = unheard && !taken && snaps;
@@ -492,7 +573,6 @@ export function pager() {
      * within the page: that ends a move under way.
      */
     jumped(index: number, to: number): void {
-      waiting = 0;
       target = undefined;
       led = { index, to, arrived: false };
     },
@@ -536,12 +616,8 @@ export function pager() {
       const { top, bottom } = scrolledOn(thing, keyed(here) - here);
       return Math.min(bottom, view.bottom) - Math.max(top, view.top) > HERE_PX;
     },
-    /**
-     * Forgets the gesture that is waiting: the visitor has turned to something else, with `key` where
-     * it was the press of one.
-     */
+    /** The visitor has turned to something else than the wheel, with `key` where it was the press of one. */
     drop(key?: string): void {
-      waiting = 0;
       left = undefined;
       if (key !== undefined && SCROLL_KEYS.includes(key)) taken = true;
     },
@@ -558,12 +634,9 @@ export function pager() {
       left = undefined;
       return returned;
     },
-    /** The move is over. The way of the gesture that waited, or 0: none on a page not paged. */
-    ended(paged: boolean): Way | 0 {
-      const way = paged ? waiting : 0;
+    /** The move is over. */
+    ended(): void {
       target = undefined;
-      waiting = 0;
-      return way;
     },
     /**
      * Forgets what was under way, as when the page is left. The shelf led to is kept: a page back
@@ -572,7 +645,6 @@ export function pager() {
      */
     reset(focused?: unknown): void {
       read = hand();
-      waiting = 0;
       target = undefined;
       left = focused;
     },

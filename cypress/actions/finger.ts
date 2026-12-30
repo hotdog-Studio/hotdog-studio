@@ -2,7 +2,8 @@
 import * as shelvesPage from '../pages/shelves';
 import { jumpOnceStyled } from '../support/first-jump';
 import { realSwipe, realTap } from '../support/real-input';
-import { waitForRest } from '../support/settled';
+import { TIME_TO_SCROLL, waitForRest } from '../support/settled';
+import { placesToRestOf, type Noted } from '../support/shelf-notes';
 import { visitUntilShown } from '../support/shown';
 
 /** What a page is to be, whatever the fixtures and the machine's fonts make of it. */
@@ -59,29 +60,25 @@ export function visit(path: string, made: Made = {}): void {
   visitUntilShown(path, jumpOnceStyled);
 }
 
-// How fast the finger of a flick goes, in pixels a millisecond. With no snapping the page would run on
-// past several shelves.
-const QUICK = 2.3;
+// How fast the finger of an ordinary flick goes at most, in pixels a millisecond, and that of a fast one
+// at least.
+const QUICK = 1.2;
+const FAST = 5;
 
-function swipe(by: number, takes: number, held?: number): void {
-  realSwipe({ by, takes, ...(held !== undefined && { held }) });
+/**
+ * An ordinary flick that takes the page down (1) or back up (-1), seen to its end: the finger itself
+ * goes `by` pixels. The page is held by the first stop that is past where the finger leaves off, by 15
+ * pixels or more, and by none that the finger passes itself. Chromium only.
+ */
+export function flick(way: 1 | -1, by = 40): void {
+  realSwipe({ by: way * by, takes: by / QUICK });
   waitForRest();
 }
 
-/**
- * A quick flick that takes the page down (1) or back up (-1), seen to its end: the finger itself goes
- * `by` pixels. No stop holds the page that it passes itself, nor one in the next 75 or so, as the page
- * is that much further on when a browser begins to look for one, and some 130 on a busy computer. So a
- * stop that a test counts on is 160 or more past where the finger leaves off. Only the end of the page,
- * which nothing goes past, may be nearer. Chromium only.
- */
-export function flick(way: 1 | -1, by = 40): void {
-  swipe(way * by, by / QUICK);
-}
-
-/** One as hard as a finger makes it. Chromium only. */
-export function flickHard(way: 1 | -1): void {
-  swipe(way * 300, 60);
+/** One of a finger in a hurry, which goes 500 pixels itself. Chromium only. */
+export function flickFast(way: 1 | -1): void {
+  realSwipe({ by: way * 500, takes: 500 / FAST, hurries: true });
+  waitForRest();
 }
 
 /** A tap on what shows of a thing. Chromium only. */
@@ -91,5 +88,40 @@ export function tap(target: Cypress.Chainable<JQuery<HTMLElement>>): void {
 
 /** A slow drag, with the finger held still before it is lifted, seen to its end. Chromium only. */
 export function drag(by: number): void {
-  swipe(by, 600, 300);
+  realSwipe({ by, takes: 300, held: 150 });
+  waitForRest();
+}
+
+/**
+ * A finger that takes the page along at `speed` (pixels a millisecond) for 80ms and is `then` lifted, or
+ * held still, as the page is told of it: by its own frames, whose times are made up. The browser's
+ * snapping is kept out of it, and where the page could rest under the finger is noted.
+ */
+export function pull(speed: number, then: 'lifted' | 'held'): void {
+  cy.window().then(
+    TIME_TO_SCROLL,
+    (page: Cypress.AUTWindow & Noted) =>
+      new Cypress.Promise<void>((resolve) => {
+        page.document.documentElement.style.scrollSnapType = 'none';
+        let time = 0;
+        Object.defineProperty(page.document, 'timeline', { get: () => ({ currentTime: time }) });
+        const touch = (type: string, touches: number): void => {
+          const event = new page.Event(type);
+          Object.defineProperty(event, 'touches', { value: { length: touches } });
+          page.dispatchEvent(event);
+        };
+        touch('touchstart', 1);
+        const next = (left: number): void => {
+          if (left === 0) {
+            page.placesToRest = placesToRestOf(page.document);
+            if (then === 'lifted') touch('touchend', 0);
+            return resolve();
+          }
+          page.addEventListener('scroll', () => next(left - 1), { once: true });
+          time += 16;
+          page.scrollBy({ top: speed * 16, behavior: 'instant' });
+        };
+        next(5);
+      }),
+  );
 }

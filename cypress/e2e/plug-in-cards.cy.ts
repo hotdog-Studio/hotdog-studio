@@ -156,6 +156,18 @@ describe('A click on a card', () => {
     waitsAboveTheSlot();
   });
 
+  it('stops a page that glides on for a wheel turned fast', () => {
+    open('/side-quests');
+    shelvesActions.turnFastAndAsThePageGlides(
+      10,
+      'click',
+      flightPage.cardLink('/side-quests/fixture-private'),
+    );
+    siteActions.letThePageComeToRest();
+    shelvesPage.root().should('not.have.attr', 'data-gliding');
+    waitsAboveTheSlot();
+  });
+
   // On a page that snaps to no stop, so that nothing brings it back to where it was.
   it('is measured where the page comes to rest, also when it moves on after the click', () => {
     open(APP_PAGE);

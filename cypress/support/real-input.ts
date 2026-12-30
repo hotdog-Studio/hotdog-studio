@@ -135,17 +135,25 @@ export type Swipe = {
   /** How long the finger takes, in ms, and how long it is then held still before it is lifted. */
   takes: number;
   held?: number;
+  /**
+   * Whether it goes on at its own pace on a busy computer, where the page may then see several of its
+   * moves at once. Otherwise each waits until the browser has dealt with the one before.
+   */
+  hurries?: boolean;
 };
 
-const SWIPE_STEPS = 6;
+// How often the browser is told where the finger is, in ms, and how many times at least.
+const TOUCH_MS = 16;
+const TOUCHES = 3;
 
 /**
  * A real finger put on the page, moved and lifted, and the wait for the scroll that it makes to end:
- * the page says when that is. Each touch says when it was made, in a time that has passed already: how
- * fast the finger went, by which the browser lets the page run on, is then the same on a busy computer.
- * Chromium only.
+ * the page says when that is. Each touch says when it was due: how fast the finger is, by which the
+ * browser lets the page run on, is then the same on a busy computer. The page tells it from its own
+ * frames, so the finger takes that time too, and there one that waits for the browser is slower and
+ * never faster. Chromium only.
  */
-export function realSwipe({ by, takes, held = 0 }: Swipe): void {
+export function realSwipe({ by, takes, held = 0, hurries = false }: Swipe): void {
   cy.window().then(TIME_TO_SCROLL, (pageWindow) => {
     if (Cypress.browser.family !== 'chromium') {
       throw new Error(`A real finger needs a Chromium browser, not ${Cypress.browser.name}`);
@@ -155,25 +163,35 @@ export function realSwipe({ by, takes, held = 0 }: Swipe): void {
     const x = box.left + (pageWindow.innerWidth / 2) * scale;
     const y = (share: number): number =>
       box.top + (pageWindow.innerHeight / 2 + by * (0.5 - share)) * scale;
-    const begun = (Date.now() - takes - held) / 1000;
-    const touch = (type: string, share: number, after: number): PromiseLike<unknown> =>
+    const touch = (type: string, share: number, made: number): PromiseLike<unknown> =>
       Cypress.automation('remote:debugger:protocol', {
         command: 'Input.dispatchTouchEvent',
         params: {
           type,
           touchPoints: type === 'touchEnd' ? [] : [{ x, y: y(share) }],
-          timestamp: begun + after / 1000,
+          timestamp: made / 1000,
         },
+      });
+    const until = (time: number): Promise<void> =>
+      new Promise((resolve) => {
+        setTimeout(resolve, Math.max(0, time - Date.now()));
       });
     const ended = new Cypress.Promise<void>((resolve) => {
       pageWindow.addEventListener('scrollend', () => resolve(), { once: true });
     });
     const swipe = async (): Promise<void> => {
-      await touch('touchStart', 0, 0);
-      for (let step = 1; step <= SWIPE_STEPS; step += 1) {
-        await touch('touchMove', step / SWIPE_STEPS, (takes * step) / SWIPE_STEPS);
+      const steps = Math.max(TOUCHES, Math.round(takes / TOUCH_MS));
+      const every = takes / steps;
+      let due = Date.now();
+      await touch('touchStart', 0, due);
+      for (let step = 1; step <= steps; step += 1) {
+        due += every;
+        await until(hurries ? due : Date.now() + every);
+        const moved = touch('touchMove', step / steps, due);
+        if (!hurries) await moved;
       }
-      await touch('touchEnd', 1, takes + held);
+      await until(Date.now() + held);
+      await touch('touchEnd', 1, due + held);
       await ended;
     };
     return swipe();

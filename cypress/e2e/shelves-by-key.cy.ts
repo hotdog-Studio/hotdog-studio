@@ -136,20 +136,15 @@ describe('The up and down arrows on a page of shelves', () => {
     shelvesPage.offStop(SHELF_IDS[SIDE]).should('be.closeTo', 0, 1);
   });
 
-  it('go on by one each time a move is over while a key is held down', () => {
+  // How far it goes for how long is in shelves-fast.cy.ts.
+  it('take a key that is held down for themselves, and go on for it no faster than from shelf to shelf', () => {
     openHome();
-    shelvesActions.watchMoves();
     shelvesActions.tellKey('ArrowDown');
     for (let told = 0; told < 3; told += 1) {
       shelvesActions.tellKey('ArrowDown', { repeat: true });
       deckPage.keyWasLeftToTheBrowser().should('eq', false);
     }
     isOn(BUILT);
-    shelvesPage.movesAsked().should('equal', 1);
-    endTheMove();
-    shelvesActions.tellKey('ArrowDown', { repeat: true });
-    isOn(SIDE);
-    shelvesPage.movesAsked().should('equal', 2);
   });
 
   it('are left to the browser with a modifier held, and on a page that is not paged', () => {
@@ -267,6 +262,21 @@ describe('Enter on a page of shelves', () => {
     flightPage.marks().its('cards').should('deep.equal', ['/side-quests/fixture-sanitized']);
     listPage.wholeShelf('Fixture sanitized study').should('eq', true);
     // Which is where Back finds the page. Firefox keeps a place to a fraction of a pixel.
+    flightPage.position().then(({ scrollY }) => {
+      flightPage.historyState().its('plugScroll').should('be.closeTo', scrollY, 1);
+    });
+  });
+
+  it('pressed while the page glides on for a wheel turned fast, does so too', () => {
+    clockActions.takeClock();
+    flightActions.holdTheFlights();
+    openList('/side-quests');
+    shelvesActions.turnFast(10);
+    shelvesActions.tellKey('Enter');
+    flightPage.marks().its('cards').should('deep.equal', ['/side-quests/fixture-gadget']);
+    siteActions.letThePageComeToRest();
+    listPage.wholeShelf('Fixture gadget').should('eq', true);
+    shelvesPage.root().should('not.have.attr', 'data-gliding');
     flightPage.position().then(({ scrollY }) => {
       flightPage.historyState().its('plugScroll').should('be.closeTo', scrollY, 1);
     });

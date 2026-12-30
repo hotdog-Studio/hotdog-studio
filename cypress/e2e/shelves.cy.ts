@@ -51,8 +51,8 @@ function openHeld({
   shelvesActions.watchMoves({ makeNone, loseTheFirst });
 }
 
-// With the timers held: lets the page come to rest and any move be over, and a gesture that waited for
-// its end make another. A scroll heard after the time has passed would put that end off for good.
+// With the timers held: lets the page come to rest and any move be over. A scroll heard after the time
+// has passed would put that end off for good.
 function letTheMoveBeOver(): void {
   siteActions.letThePageComeToRest();
   clockActions.passTime(5000);
@@ -106,15 +106,17 @@ describe('The shelves of the home page', () => {
     isOn(PROJECTS);
   });
 
-  // With the timers held, the move is over when the test says so: a gesture left waiting would then
-  // make a second one.
-  it('move one stop for six notches within 125ms', () => {
-    openHeld();
-    shelvesActions.wheel(Array.from({ length: 6 }, (_, n) => [n * 25, 100] as const));
-    shelvesPage.movesAsked().should('equal', 1);
-    restsAt(SHELF_IDS[PROJECTS]);
-    letTheMoveBeOver();
-    shelvesPage.movesAsked().should('equal', 1);
+  it('pass one for a wheel that is turned fast, down to the last and back to the top', () => {
+    open();
+    shelvesActions.notches(4, 25);
+    restsAt(SHELF_IDS[SIDE]);
+    isOn(SIDE);
+    shelvesActions.notches(2, 25, { from: 1000 });
+    restsAt(SHELF_IDS[PHOTOS]);
+    isOn(PHOTOS);
+    shelvesActions.notches(6, 25, { way: -1, from: 2000 });
+    sitePage.scrolled().should('equal', 0);
+    isOn(PROJECTS);
   });
 
   it('go on to the end of the page for a wheel that keeps turning', () => {
@@ -133,13 +135,13 @@ describe('The shelves of the home page', () => {
   ] as const) {
     it(`light the first shelf that rests at the end for a wheel that keeps turning, told ${told}, and the next for a new gesture`, () => {
       const turning = (from: number) =>
-        Array.from({ length: 40 }, (_, n) => [from + n * 40, sizes[n % 2] ?? 0] as const);
+        Array.from({ length: 20 }, (_, n) => [from + n * 90, sizes[n % 2] ?? 0] as const);
       openHeld({ height: 1300 });
       shelvesActions.wheel(turning(0));
       letTheMoveBeOver();
       shelvesPage.offEnd().should('be.closeTo', 0, 1);
       isOn(SIDE);
-      shelvesActions.wheel(turning(1600));
+      shelvesActions.wheel(turning(1800));
       shelvesActions.letFramesPass();
       isOn(SIDE);
       shelvesPage.movesAsked().should('equal', 1);
@@ -585,55 +587,69 @@ describe('The shelves of the home page', () => {
   });
 
   describe('during a move', () => {
-    // A second notch while the first move is under way, to wait for its end.
-    function withOneWaiting(): void {
-      shelvesActions.notch(1, 0);
-      shelvesActions.notch(1, 1000);
-      shelvesPage.movesAsked().should('equal', 1);
+    // A wheel that turns on evenly has the page move again as soon as the move before is over, and no
+    // sooner. So it tells when that is.
+    function aWheelThatTurnsOn({ from = 0 } = {}): () => void {
+      let time = from;
+      return () => {
+        shelvesActions.notches(3, 90, { from: time });
+        time += 270;
+      };
     }
 
-    it('make the wheel wait until 60ms after the scroll has ended', { browser: '!webkit' }, () => {
+    it('are over 60ms after the scroll has ended', { browser: '!webkit' }, () => {
+      const turnOn = aWheelThatTurnsOn({ from: 90 });
       openHeld();
       shelvesActions.notchAndHearItEnd(1, 0);
       clockActions.passTime(59);
-      shelvesActions.notch(1, 1000);
+      turnOn();
       shelvesPage.movesAsked().should('equal', 1);
       clockActions.passTime(1);
+      turnOn();
       shelvesPage.movesAsked().should('equal', 2);
       restsAt(SHELF_IDS[SIDE]);
     });
 
     // Two shelves rest at the end of a page in a window as tall as this.
-    it('leave the first shelf at the end lit for a gesture that waited, and light the next for one made at rest', () => {
+    it('lead on to the last shelf for a second notch, where the page is on its way to the end that both rest at', () => {
       openHeld({ height: 1300 });
-      withOneWaiting();
+      shelvesActions.notches(2, 200);
       letTheMoveBeOver();
       shelvesPage.offEnd().should('be.closeTo', 0, 1);
-      isOn(SIDE);
-      shelvesActions.notch(1, 2000);
       isOn(PHOTOS);
       shelvesPage.movesAsked().should('equal', 1);
     });
 
     it('are over 150ms after the page is still where the end of the scroll is never said', () => {
+      const turnOn = aWheelThatTurnsOn();
       openHeld({ withoutScrollEnd: true });
-      withOneWaiting();
+      turnOn();
       restsAt(SHELF_IDS[PROJECTS]);
       siteActions.letThePageComeToRest();
-      clockActions.passTime(150);
+      clockActions.passTime(149);
+      turnOn();
+      shelvesPage.movesAsked().should('equal', 1);
+      clockActions.passTime(1);
+      // The frame that must be drawn, too.
+      shelvesActions.letFramesPass();
+      turnOn();
       shelvesPage.movesAsked().should('equal', 2);
       restsAt(SHELF_IDS[SIDE]);
     });
 
     it('are not over for as long as the page still scrolls', () => {
+      const turnOn = aWheelThatTurnsOn();
       openHeld({ makeNone: true });
-      withOneWaiting();
+      turnOn();
       for (let scrolled = 0; scrolled < 12; scrolled += 1) {
         shelvesActions.sayItScrolled();
         clockActions.passTime(149);
+        turnOn();
       }
       shelvesPage.movesAsked().should('equal', 1);
       clockActions.passTime(1);
+      shelvesActions.letFramesPass();
+      turnOn();
       shelvesPage.movesAsked().should('equal', 2);
     });
 
@@ -649,13 +665,16 @@ describe('The shelves of the home page', () => {
     });
 
     it('are over 1400ms after they were asked for the second time, where the page never scrolls', () => {
+      const turnOn = aWheelThatTurnsOn();
       openHeld({ makeNone: true });
-      withOneWaiting();
+      turnOn();
       clockActions.passTime(1400);
       shelvesPage.movesAsked().should('equal', 2);
       clockActions.passTime(1399);
+      turnOn();
       shelvesPage.movesAsked().should('equal', 2);
       clockActions.passTime(1);
+      turnOn();
       shelvesPage.movesAsked().should('equal', 3);
     });
 
@@ -677,43 +696,6 @@ describe('The shelves of the home page', () => {
       letTheMoveBeOver();
       shelvesPage.offEnd().should('be.closeTo', 0, 1);
       isOn(SIDE);
-    });
-
-    it('forget the wheel that waits when a light is pressed', () => {
-      openHeld();
-      withOneWaiting();
-      shelvesActions.pressLight(PHOTOS);
-      restsAt(SHELF_IDS[PHOTOS]);
-      letTheMoveBeOver();
-      shelvesPage.movesAsked().should('equal', 2);
-    });
-
-    it('forget the wheel that waits when the focus is moved', () => {
-      openHeld();
-      withOneWaiting();
-      siteActions.focus(shelvesPage.shelfLink(PHOTOS, 'All photos'));
-      restsAt(SHELF_IDS[PHOTOS]);
-      letTheMoveBeOver();
-      shelvesPage.movesAsked().should('equal', 2);
-    });
-
-    it('make no further move on a window that has become too short', () => {
-      openHeld();
-      withOneWaiting();
-      siteActions.resizeTo(1280, 450);
-      shelvesPage.root().should('not.have.attr', 'data-paged');
-      letTheMoveBeOver();
-      shelvesPage.movesAsked().should('equal', 1);
-    });
-
-    it('leave nothing waiting, and the wheel free, on a page back from the browser’s cache', () => {
-      openHeld();
-      withOneWaiting();
-      shelvesActions.leaveAndReturnFromTheCache();
-      clockActions.passTime(5000);
-      shelvesPage.movesAsked().should('equal', 1);
-      shelvesActions.notch(1, 2000);
-      shelvesPage.movesAsked().should('equal', 2);
     });
 
     it('go back to a shelf that the focus returns to as the page is leaving it', () => {

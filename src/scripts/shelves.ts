@@ -10,6 +10,7 @@
  * The decisions are in lib/shelves.ts, and this wires them to the page.
  */
 import { arrowTurn, turnedFront } from '../lib/card-deck';
+import { glideOn, isThere, speedOf, takeOverMs, type Motion, type Seen } from '../lib/glide';
 import {
   arrowStep,
   asksToOpen,
@@ -17,20 +18,23 @@ import {
   currentShelf,
   fitsRoom,
   isEnlarged,
+  isSwiped,
   keyStep,
   litLight,
+  NONE_PASSED,
   pager,
   pageStops,
+  passedBy,
   restAt,
   restThatShows,
   sharesStop,
   shelfStop,
   staysInView,
   stepFrom,
-  swipedAs,
   takesWheel,
   tooTall,
   type Layout,
+  type Passed,
   type Place,
   type ShelfChange,
   type Way,
@@ -38,6 +42,21 @@ import {
 
 // What opens a page: a shelf itself, or each card of a shelf that has several.
 const CARD = '[data-plug-card]';
+
+// Further than this from where a glide put it, the page has been moved by something else.
+const ASTRAY_PX = 2;
+
+// How fast a finger goes is told from the page's last frames: for so long back, and over no less than
+// this.
+const FINGER_MS = 50;
+const TOLD_MS = 30;
+// Without a scroll for so long a finger has come to rest.
+const RESTING_MS = 50;
+// So long after it has let go, the browser has settled where the page is going.
+const RESTED_MS = 150;
+
+// A flick goes up to six shelves, and two more may be in view there.
+const NEAR = 8;
 
 const linkOf = (card: Element | undefined): HTMLAnchorElement | null | undefined =>
   card?.querySelector<HTMLAnchorElement>('a[href]');
@@ -96,6 +115,8 @@ function enhance(holder: Element): void {
   const paged = (): boolean => root.hasAttribute('data-paged');
   const snaps = (): boolean => paged() || root.hasAttribute('data-swiped');
   const pages = pager();
+  // The time of the frame that is being drawn.
+  const frameTime = (): number => Number(document.timeline.currentTime ?? 0);
   // While a cartridge is on its way to or from the slot (scripts/plug-in.ts) the page stays where it
   // is: a move would carry the cartridge away from the slot.
   const plugging = (): boolean => document.querySelector('[data-plugging]') !== null;
@@ -129,7 +150,7 @@ function enhance(holder: Element): void {
     const heights = shelves.map((shelf) => shelf.offsetHeight);
     root.toggleAttribute('data-paged', !enlarged && fitsRoom(heights, room, above));
     const by = { finger: finger.matches, enlarged, over: above };
-    write(root, 'data-swiped', swipedAs(heights, room, by));
+    root.toggleAttribute('data-swiped', isSwiped(heights, room, by));
     shelves.forEach((shelf, index) => {
       write(shelf, 'data-shelf-tall', tooTall(heights[index] ?? 0, room));
     });
@@ -150,12 +171,25 @@ function enhance(holder: Element): void {
 
   let at = -1;
   let whole = false;
+  // The pictures of the shelves that a fast hand can bring next are fetched before it does. A browser
+  // by itself begins some three shelves ahead, and those further on would come by empty. It is for
+  // when the page has loaded, so that what is in view comes first.
+  const fetchNear = (): void => {
+    if (document.readyState !== 'complete') return;
+    for (const shelf of shelves.slice(Math.max(0, at - NEAR), at + NEAR + 1)) {
+      for (const picture of shelf.querySelectorAll<HTMLImageElement>('img[loading="lazy"]')) {
+        picture.loading = 'eager';
+      }
+    }
+  };
+  addEventListener('load', fetchNear);
   const settle = (): void => {
     const now = current();
     if (now.index === at && now.whole === whole) return;
     at = now.index;
     whole = now.whole;
     const shelf = shelves[at] ?? first;
+    fetchNear();
     shelves.forEach((other) => other.toggleAttribute('data-shelf-current', other === shelf));
     const lit = litLight(lightShelves, at);
     lights.forEach((light, index) => {
@@ -189,12 +223,8 @@ function enhance(holder: Element): void {
   };
   const rested = (): void => {
     const again = plugging() ? undefined : pages.again(scrollY, snaps());
-    if (again !== undefined) {
-      ask(again);
-      return;
-    }
-    const way = pages.ended(paged());
-    if (way !== 0) step(way);
+    if (again === undefined) pages.ended();
+    else ask(again);
   };
   // Each word of the move under way puts off its end, or brings it near.
   const heard = (what: Parameters<typeof pages.overIn>[0]): void => {
@@ -206,22 +236,65 @@ function enhance(holder: Element): void {
       else rested();
     }, over.ms);
   };
+  // Where the last frames of a smooth scroll of the browser's own had the page.
+  let seen: Seen[] = [];
   const ask = (to: number): void => {
+    seen = [];
     heard('asked');
     window.scrollTo({ top: to, behavior: reduced.matches ? 'auto' : 'smooth' });
   };
-  const go = (to: number): void => {
-    if (!plugging() && pages.go(to, scrollY)) ask(to);
+
+  // A move that the wheel or a key takes further while it is under way goes on as a glide, at the
+  // speed that the page has (lib/glide.ts). It is bound for wherever the pager's move is, and the
+  // stylesheet has the page snap to nothing meanwhile (data-gliding).
+  let glide: { frame: number; last?: { time: number; motion: Motion; at: number } } | undefined;
+  const land = (): void => {
+    if (!glide) return;
+    cancelAnimationFrame(glide.frame);
+    glide = undefined;
+    root.removeAttribute('data-gliding');
   };
-  const step = (way: Way): void => {
+  const glideFrame = (now: number): void => {
+    const goal = pages.goesOn();
+    if (!glide || goal === undefined || plugging() || !paged()) {
+      land();
+      return;
+    }
+    const { last } = glide;
+    if (last && Math.abs(scrollY - last.at) > ASTRAY_PX) {
+      land();
+      return;
+    }
+    const from = last?.motion ?? { at: scrollY, speed: speedOf(seen) };
+    const motion = glideOn(from, goal, last ? now - last.time : takeOverMs(seen, now));
+    const there = isThere(motion, goal);
+    // Not before: this alone stops a smooth scroll of the browser's own.
+    if (!last) root.toggleAttribute('data-gliding', true);
+    root.scrollTop = there ? goal : motion.at;
+    glide.last = { time: now, motion, at: scrollY };
+    if (there) land();
+    else glide.frame = requestAnimationFrame(glideFrame);
+  };
+  const glideOnward = (): void => {
+    heard('asked');
+    glide ??= { frame: requestAnimationFrame(glideFrame) };
+  };
+
+  const go = (to: number): void => {
+    if (plugging() || !pages.go(to, scrollY)) return;
+    if (glide) glideOnward();
+    else ask(to);
+  };
+  // As `go`, for what takes a move under way further.
+  const goOn = (to: number): void => {
+    const underWay = pages.bound() !== undefined;
+    if (!underWay || reduced.matches) go(to);
+    else if (!plugging() && pages.go(to, scrollY)) glideOnward();
+  };
+  const step = (by: number): void => {
     if (plugging()) return;
-    const from = {
-      here: Math.round(scrollY),
-      current: current().index,
-      fromRest: pages.fromRest(),
-    };
-    const { to, shelf } = stepFrom(layout(), from, way);
-    if (to !== undefined) go(to);
+    const { to, shelf } = stepFrom(layout(), { ...found(), leadsOn: pages.leadsOn() }, by);
+    if (to !== undefined) goOn(to);
     if (shelf === undefined) return;
     // After the move is asked for, which forgets what was led to before.
     pages.lead(shelf, scrollY);
@@ -229,9 +302,58 @@ function enhance(holder: Element): void {
     later(false);
   };
 
+  // A flick goes as far as the finger is fast: what that carries the page past is no place for it to
+  // rest (data-shelf-passed) until it has come to rest beyond. How far the same flick would go
+  // otherwise is anyone's guess: Chrome goes by how much of a frame was left when the finger let go.
+  const rows = over ? [over, ...shelves] : shelves;
+  let passed = NONE_PASSED;
+  const pass = (now: Passed): void => {
+    const { foot, from, to } = now;
+    if (foot === passed.foot && from === passed.from && to === passed.to) return;
+    passed = now;
+    rows.forEach((row, index) => {
+      const part = index === foot ? 'foot' : index >= from && index < to ? 'all' : undefined;
+      write(row, 'data-shelf-passed', part);
+    });
+  };
+  let still: number | undefined;
+  const passNoneIn = (ms: number): void => {
+    window.clearTimeout(still);
+    still = window.setTimeout(() => pass(NONE_PASSED), ms);
+  };
+  // The one finger on the page: where the page rests, and where the last frames of the finger had it.
+  let drag: { tops?: number[]; seen: Seen[] } | undefined;
+  const dragged = (now: Seen): void => {
+    if (!drag) return;
+    const recent = drag.seen.filter(({ time }) => now.time - time <= FINGER_MS);
+    drag.seen = [...(recent.length > 0 ? recent : drag.seen.slice(-1)), now];
+    if (!drag.tops) {
+      const places = layout();
+      const tops = shelves.map((_, index) => shelfStop(places, index));
+      drag.tops = places.over ? [restAt(places.over, places.lead, places.end), ...tops] : tops;
+    }
+    pass(passedBy(drag.tops, scrollY, speedOf(drag.seen, TOLD_MS)));
+    passNoneIn(RESTING_MS);
+  };
+  const touched = ({ touches }: TouchEvent): void => {
+    if (touches.length === 1 && snaps()) drag = { seen: [{ time: frameTime(), at: scrollY }] };
+    else drag = undefined;
+  };
+  const letGo = ({ touches }: TouchEvent): void => {
+    if (touches.length > 0) return;
+    drag = undefined;
+    if (passed !== NONE_PASSED) passNoneIn(RESTED_MS);
+  };
+  addEventListener('touchstart', touched, { passive: true });
+  addEventListener('touchend', letGo, { passive: true });
+  addEventListener('touchcancel', letGo, { passive: true });
+
   addEventListener(
     'scroll',
     () => {
+      const now = { time: frameTime(), at: scrollY };
+      seen = [...seen.slice(-1), now];
+      dragged(now);
       heard('scroll');
       later(false);
     },
@@ -252,6 +374,7 @@ function enhance(holder: Element): void {
   };
   // A page that is left, or comes back from the browser's cache, has no move under way or to make.
   const forget = (): void => {
+    land();
     hold();
     unfollow();
     pages.reset(document.activeElement);
@@ -278,18 +401,16 @@ function enhance(holder: Element): void {
     later(true);
   });
 
-  // Where a key finds the page, and on which shelf.
+  // Where the wheel or a key finds the page, and on which shelf.
   const found = (): ReturnType<typeof pages.finds> => {
     const boxes = shelves.map((shelf) => shelf.getBoundingClientRect());
     return pages.finds(boxes, measure().view, { here: scrollY, end: pageEnd() });
   };
-  // The up and down arrows go from shelf to shelf, and take the focus along. One that is held down
-  // goes on each time the move before is over.
-  const stepByKey = (way: Way, repeat: boolean): void => {
-    if (repeat && pages.bound() !== undefined) return;
+  // The up and down arrows go from shelf to shelf, and take the focus along.
+  const stepByKey = (way: Way): void => {
     pages.drop();
     const { to, shelf } = keyStep(layout(), found(), way);
-    go(to);
+    goOn(to);
     if (shelf === undefined) return;
     pages.lead(shelf, scrollY);
     later(false);
@@ -328,6 +449,7 @@ function enhance(holder: Element): void {
     // A page on its way is there at once: the cartridge then flies from where the page rests, and Back
     // finds it there (scripts/plug-in.ts).
     if (here !== scrollY && link?.closest(CARD) && !plugging()) {
+      land();
       window.scrollTo({ top: here, behavior: 'instant' });
     }
     if (own || !link) return;
@@ -342,11 +464,12 @@ function enhance(holder: Element): void {
     // cartridge is on its way.
     if (way !== 0 && (paged() || held)) {
       event.preventDefault();
-      if (!held) stepByKey(way, event.repeat);
+      if (!held && pages.takesPress(event.timeStamp, event.repeat)) stepByKey(way);
       return;
     }
-    // The browser may scroll for it, and a gesture still waiting must not undo that.
     pages.drop(event.key);
+    // The browser scrolls for it, from where the page is.
+    if (pages.goesOn() === undefined) land();
     if (event.defaultPrevented) return;
     const by = arrowTurn(event);
     if (by !== 0 && (held || goAlong(by))) event.preventDefault();
@@ -363,8 +486,8 @@ function enhance(holder: Element): void {
       event.preventDefault();
       if (held) return;
       // When the event was made, not when it is dealt with: a busy page is not a hand at rest.
-      const way = pages.wheel(event.timeStamp, event.deltaY);
-      if (way !== 0) step(way);
+      const by = pages.wheel(event.timeStamp, event.deltaY);
+      if (by !== 0) step(by);
     },
     { passive: false },
   );

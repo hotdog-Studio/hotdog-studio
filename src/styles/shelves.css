@@ -243,6 +243,11 @@ html:is([data-paged], [data-swiped]) {
   scroll-snap-type: y mandatory;
 }
 
+/* The script is taking the page there a frame at a time, and each frame would snap. */
+html[data-gliding] {
+  scroll-snap-type: none;
+}
+
 html:is([data-paged], [data-swiped]) :is([data-shelf-over], [data-shelf]:not([data-shelf-under])) {
   scroll-snap-align: start;
 }
@@ -261,7 +266,7 @@ html[data-swiped] :is([data-shelf-over], [data-shelf]) {
 }
 
 html[data-swiped] :is([data-shelf-over], [data-shelf-tall])::after,
-html[data-swiped='each'] [data-shelf]:not([data-shelf-under])::before {
+html[data-swiped] [data-shelf]:not([data-shelf-under])::before {
   content: '';
   position: absolute;
   inset-inline: 0;
@@ -275,19 +280,26 @@ html[data-swiped] :is([data-shelf-over], [data-shelf-tall])::after {
 }
 
 /*
- * Row by row, a flick is held by the next title, by the end of the introduction and by that of a shelf
- * far too tall, unless the finger itself has gone past them. The stop at the title is a mark just above
- * the shelf: were it the title line, Chrome would take the page back to it from anywhere in the shelf
- * where a part of the line is in view.
+ * A flick is held by the next title, by the end of the introduction and by that of a shelf far too
+ * tall, unless the finger itself has gone past them. The stop at the title is a mark just above the
+ * shelf: were it the title line, Chrome would take the page back to it from anywhere in the shelf where
+ * a part of the line is in view.
  */
-html[data-swiped='each'] [data-shelf]:not([data-shelf-under])::before {
+html[data-swiped] [data-shelf]:not([data-shelf-under])::before {
   inset-block-start: -1px;
   scroll-snap-align: start;
 }
 
-html[data-swiped='each'] :is([data-shelf-over], [data-shelf-tall='far'])::after,
-html[data-swiped='each'] [data-shelf]:not([data-shelf-under])::before {
+html[data-swiped] :is([data-shelf-over], [data-shelf-tall='far'])::after,
+html[data-swiped] [data-shelf]:not([data-shelf-under])::before {
   scroll-snap-stop: always;
+}
+
+/* What a fast finger is carrying the page past is no place for it to rest: a shelf, or its foot. */
+html:is([data-paged], [data-swiped]) :is([data-shelf-over], [data-shelf])[data-shelf-passed='all'],
+html[data-swiped] :is([data-shelf-over], [data-shelf])[data-shelf-passed='all']::before,
+html[data-swiped] :is([data-shelf-over], [data-shelf])[data-shelf-passed]::after {
+  scroll-snap-align: none;
 }
 
 /*
