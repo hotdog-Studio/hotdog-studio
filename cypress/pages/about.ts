@@ -82,6 +82,18 @@ export function rolePoints(employer: string): Cypress.Chainable<string[]> {
   return read.texts(rolePointItems(employer));
 }
 
+// The room over each of a role's points, in page order: over the first it is what lies between it
+// and the summary, over any other what lies between it and the point before.
+export function roomOverPoints(employer: string): Cypress.Chainable<number[]> {
+  return roleText(employer).then(($text) => {
+    const boxes = $text
+      .find('p, li')
+      .toArray()
+      .map((part) => part.getBoundingClientRect());
+    return boxes.slice(1).map((box, before) => box.top - (boxes[before] as DOMRect).bottom);
+  });
+}
+
 export function skillGroups(): Cypress.Chainable<string[]> {
   return read.texts(skills().getByRole('term'));
 }

@@ -64,6 +64,16 @@ describe('About', () => {
       ]);
   });
 
+  it('the points of a role keep clear of its summary, no less than of each other', () => {
+    aboutActions.visit();
+    aboutPage
+      .roomOverPoints('Fixture Employer Two')
+      .should(([underSummary = 0, betweenPoints = 0]) => {
+        expect(betweenPoints).to.be.greaterThan(0);
+        expect(underSummary).to.be.at.least(betweenPoints);
+      });
+  });
+
   it('a role with neither shows only its employer, period and job title', () => {
     aboutActions.visit();
     aboutPage
