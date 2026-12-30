@@ -424,6 +424,11 @@ export function furthestBack(): Cypress.Chainable<number> {
   });
 }
 
+/** How far the first frame of a glide took the page, once that was to be noted: nothing without one. */
+export function firstStepOfAGlide(): Cypress.Chainable<number> {
+  return cy.window().then(({ firstStep = 0 }: Noted) => firstStep);
+}
+
 /** How many times the page has asked the browser for a scroll, since the moves were watched. */
 export function movesAsked(): Cypress.Chainable<number> {
   return cy.get<Cypress.Agent<sinon.SinonSpy>>('@moves').its('callCount');

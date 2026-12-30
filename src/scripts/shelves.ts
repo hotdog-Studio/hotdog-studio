@@ -10,7 +10,7 @@
  * The decisions are in lib/shelves.ts, and this wires them to the page.
  */
 import { arrowTurn, turnedFront } from '../lib/card-deck';
-import { glideOn, isThere, speedOf, takeOverMs, type Motion, type Seen } from '../lib/glide';
+import { glideOn, isThere, speedOf, takeOver, type Motion, type Seen } from '../lib/glide';
 import {
   arrowStep,
   asksToOpen,
@@ -171,15 +171,14 @@ function enhance(holder: Element): void {
 
   let at = -1;
   let whole = false;
-  // The pictures of the shelves that a fast hand can bring next are fetched before it does. A browser
-  // by itself begins some three shelves ahead, and those further on would come by empty. It is for
-  // when the page has loaded, so that what is in view comes first.
+  // The pictures that the shelves which a fast hand can bring next show first are fetched before it
+  // does. A browser by itself begins some three shelves ahead, and those further on would come by empty.
+  // It is for when the page has loaded, so that what is in view comes first.
   const fetchNear = (): void => {
     if (document.readyState !== 'complete') return;
     for (const shelf of shelves.slice(Math.max(0, at - NEAR), at + NEAR + 1)) {
-      for (const picture of shelf.querySelectorAll<HTMLImageElement>('img[loading="lazy"]')) {
-        picture.loading = 'eager';
-      }
+      const late = cardOf(shelf)?.querySelector<HTMLImageElement>('img[loading="lazy"]');
+      if (late) late.loading = 'eager';
     }
   };
   addEventListener('load', fetchNear);
@@ -265,8 +264,10 @@ function enhance(holder: Element): void {
       land();
       return;
     }
-    const from = last?.motion ?? { at: scrollY, speed: speedOf(seen) };
-    const motion = glideOn(from, goal, last ? now - last.time : takeOverMs(seen, now));
+    const { speed, ms } = takeOver(seen, now);
+    const motion = last
+      ? glideOn(last.motion, goal, now - last.time)
+      : glideOn({ at: scrollY, speed }, goal, ms);
     const there = isThere(motion, goal);
     // Not before: this alone stops a smooth scroll of the browser's own.
     if (!last) root.toggleAttribute('data-gliding', true);
@@ -374,6 +375,7 @@ function enhance(holder: Element): void {
   };
   // A page that is left, or comes back from the browser's cache, has no move under way or to make.
   const forget = (): void => {
+    drag = undefined;
     land();
     hold();
     unfollow();

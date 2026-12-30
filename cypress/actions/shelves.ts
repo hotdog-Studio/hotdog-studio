@@ -5,7 +5,12 @@ import { watchNextKey } from '../support/default-action';
 import { jumpOnceStyled } from '../support/first-jump';
 import { pressToScroll, realClick, realHover, realPointerAway } from '../support/real-input';
 import { TIME_TO_SCROLL } from '../support/settled';
-import { noteShelfChanges, noteTheWayOf, type Noted } from '../support/shelf-notes';
+import {
+  noteShelfChanges,
+  noteTheFirstStepOf,
+  noteTheWayOf,
+  type Noted,
+} from '../support/shelf-notes';
 import { visitUntilShown } from '../support/shown';
 
 /**
@@ -94,6 +99,34 @@ export function notchAndHearItEnd(way: 1 | -1, time: number): void {
       new Cypress.Promise<void>((resolve) => {
         page.addEventListener('scrollend', () => resolve(), { once: true });
         turn(page, time, 100 * way);
+      }),
+  );
+}
+
+/**
+ * A notch down, and another as soon as the page has stood still for two frames where that took it. How
+ * far the first frame of a glide then takes the page is noted.
+ */
+export function notchAndAnotherOnArrival(): void {
+  cy.window().then(
+    TIME_TO_SCROLL,
+    (page) =>
+      new Cypress.Promise<void>((resolve) => {
+        const from = page.scrollY;
+        let [last, still] = [from, 0];
+        const look = (): void => {
+          still = page.scrollY === last && last !== from ? still + 1 : 0;
+          last = page.scrollY;
+          if (still < 2) {
+            page.requestAnimationFrame(look);
+            return;
+          }
+          noteTheFirstStepOf(page);
+          turn(page, 1000, 100);
+          resolve();
+        };
+        turn(page, 0, 100);
+        page.requestAnimationFrame(look);
       }),
   );
 }

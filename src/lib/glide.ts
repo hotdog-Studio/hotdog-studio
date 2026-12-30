@@ -14,18 +14,22 @@ const PULL = 0.018;
 // It goes no slower than this (px a millisecond) before it is there. A spring alone would creep over
 // its last few px, a pixel at a time.
 const SLOWEST = 0.15;
+// How long a screen shows a frame at most (ms), unless the machine is behind.
+const FRAME_MS = 17;
 
 /** The page after so many `ms` more on its way to `goal`: a spring, damped so as not to swing. */
 export function glideOn({ at, speed }: Motion, goal: number, ms: number): Motion {
   const off = at - goal;
-  const least = SLOWEST * ms;
-  if (Math.abs(off) <= least && Math.abs(speed) <= SLOWEST) return { at: goal, speed: 0 };
   const push = speed + PULL * off;
   const left = Math.exp(-PULL * ms);
+  const sprung = goal + (off + push * ms) * left;
   const next = (speed - PULL * push * ms) * left;
-  if (Math.abs(next) >= SLOWEST) return { at: goal + (off + push * ms) * left, speed: next };
-  const way = Math.sign(-off);
-  return { at: at + way * least, speed: way * SLOWEST };
+  if (Math.abs(next) >= SLOWEST) return { at: sprung, speed: next };
+  // The spring is slower than that by now, though it may have gone far in a long frame.
+  const way = Math.sign(goal - at);
+  const further = Math.max(way * sprung, way * at + SLOWEST * ms);
+  if (further >= way * goal) return { at: goal, speed: 0 };
+  return { at: way * further, speed: way * SLOWEST };
 }
 
 /** Whether a page is at rest at `goal`. */
@@ -43,12 +47,13 @@ export function speedOf(seen: readonly Seen[], least = 0): number {
 }
 
 /**
- * For how long the page has gone on by itself, in a frame at `now`, since it was last `seen`: a browser
- * draws its own smooth scroll a frame ahead of what it tells the page.
+ * How a glide takes over, in a frame at `now`, a page that the browser has been taking somewhere and
+ * that was `seen` on its way: at what speed, and how many ms further on. A browser draws its own smooth
+ * scroll a frame ahead of what it tells the page. A page that has not moved in this very frame has
+ * arrived, though nobody may have said so yet, and sets off from standstill.
  */
-export function takeOverMs(seen: readonly Seen[], now: number): number {
-  const last = seen.at(-1);
-  if (!last) return 0;
-  const before = seen.at(-2) ?? last;
-  return Math.max(0, now - last.time) + (last.time - before.time);
+export function takeOver(seen: readonly Seen[], now: number): { speed: number; ms: number } {
+  const [before, last] = seen.slice(-2);
+  if (!before || !last || now - last.time >= 1) return { speed: 0, ms: 0 };
+  return { speed: speedOf([before, last]), ms: Math.min(FRAME_MS, last.time - before.time) };
 }

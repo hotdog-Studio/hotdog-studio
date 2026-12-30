@@ -8,6 +8,8 @@ export type Noted = Window & {
   wheelsTaken?: number;
   /** How far down the page was scrolled at each frame. */
   way?: number[];
+  /** How far the first frame of a glide took it. */
+  firstStep?: number;
   /** Where it could come to rest while a test's finger was still moving it. */
   placesToRest?: PlacesToRest;
 };
@@ -34,6 +36,18 @@ export function noteShelfChanges(page: Noted): void {
     const { shelf, whole } = (event as CustomEvent<ShelfChange>).detail;
     page.lastShelfChange = { id: shelf.id, whole };
   });
+}
+
+/** Notes how far the first frame of the next glide takes the page from where it is now. */
+export function noteTheFirstStepOf(page: Window & typeof globalThis & Noted): void {
+  const from = page.scrollY;
+  const root = page.document.documentElement;
+  // Told once the frame's callbacks are over, and so after the step.
+  const watch = new page.MutationObserver(() => {
+    page.firstStep = Math.abs(page.scrollY - from);
+    watch.disconnect();
+  });
+  watch.observe(root, { attributes: true, attributeFilter: ['data-gliding'] });
 }
 
 /** Notes where the page is at every frame from here on. */

@@ -94,27 +94,40 @@ export function drag(by: number): void {
 
 /**
  * A finger that takes the page along at `speed` (pixels a millisecond) for 80ms and is `then` lifted, or
- * held still, as the page is told of it: by its own frames, whose times are made up. The browser's
- * snapping is kept out of it, and where the page could rest under the finger is noted.
+ * held still.
  */
 export function pull(speed: number, then: 'lifted' | 'held'): void {
+  run(speed, then);
+}
+
+/** The page taken along as `pull` does it, with no finger that anybody has told it of. */
+export function runOn(speed: number): void {
+  run(speed);
+}
+
+// A page is told of it by its own frames, whose times are made up. The browser's snapping is kept out of
+// it, and where the page could rest at the end of it is noted.
+function run(speed: number, finger?: 'lifted' | 'held'): void {
   cy.window().then(
     TIME_TO_SCROLL,
     (page: Cypress.AUTWindow & Noted) =>
       new Cypress.Promise<void>((resolve) => {
         page.document.documentElement.style.scrollSnapType = 'none';
-        let time = 0;
-        Object.defineProperty(page.document, 'timeline', { get: () => ({ currentTime: time }) });
+        let time = page.performance.now();
+        Object.defineProperty(page.document, 'timeline', {
+          configurable: true,
+          get: () => ({ currentTime: time }),
+        });
         const touch = (type: string, touches: number): void => {
           const event = new page.Event(type);
           Object.defineProperty(event, 'touches', { value: { length: touches } });
           page.dispatchEvent(event);
         };
-        touch('touchstart', 1);
+        if (finger) touch('touchstart', 1);
         const next = (left: number): void => {
           if (left === 0) {
             page.placesToRest = placesToRestOf(page.document);
-            if (then === 'lifted') touch('touchend', 0);
+            if (finger === 'lifted') touch('touchend', 0);
             return resolve();
           }
           page.addEventListener('scroll', () => next(left - 1), { once: true });

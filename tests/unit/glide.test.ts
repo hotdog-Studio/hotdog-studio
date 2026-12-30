@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { glideOn, isThere, speedOf, takeOverMs, type Motion } from '../../src/lib/glide';
+import { glideOn, isThere, speedOf, takeOver, type Motion } from '../../src/lib/glide';
 
 const FRAME_MS = 16;
 const REST: Motion = { at: 0, speed: 0 };
@@ -79,6 +79,26 @@ describe('glideOn', () => {
     expect(speed).toBeGreaterThan(0);
   });
 
+  // Such as the first after the page was in a tab behind another, or after a stall.
+  it.each([13, 19, 25, 300])(
+    'is as far on after one frame as long as %i as after those',
+    (frames) => {
+      for (const off of [5, 200, 500, 1500]) {
+        for (const speed of [0, 3]) {
+          const from = { at: 1000 - off, speed };
+          const many = glide(from, () => 1000, frames).at(-1) ?? from;
+          const { at } = glideOn(from, 1000, frames * FRAME_MS);
+          expect(Math.abs(at - many.at), `from ${off}px short at ${speed}`).toBeLessThan(10);
+        }
+      }
+    },
+  );
+
+  it('is not past its goal after a frame as long as a visit to another tab', () => {
+    expect(glideOn({ at: 400, speed: 3 }, 1000, 5000)).toEqual({ at: 1000, speed: 0 });
+    expect(glideOn({ at: 400, speed: -6 }, -1100, 30_000)).toEqual({ at: -1100, speed: 0 });
+  });
+
   it('stays where it is while no time passes', () => {
     expect(glideOn({ at: 120, speed: 2 }, 900, 0)).toEqual({ at: 120, speed: 2 });
   });
@@ -135,21 +155,36 @@ describe('speedOf', () => {
   });
 });
 
-describe('takeOverMs', () => {
+describe('takeOver', () => {
   const seen = [
     { time: 100, at: 0 },
     { time: 116, at: 40 },
   ];
+  const STANDSTILL = { speed: 0, ms: 0 };
 
   // The page told of a scroll in one frame is shown a frame further on already.
-  it('is the time since the page was last seen, and a frame that the browser is ahead', () => {
-    expect(takeOverMs(seen, 116)).toBe(16);
-    expect(takeOverMs(seen, 132)).toBe(32);
+  it('goes on at the speed that the page has, from a frame further on', () => {
+    expect(takeOver(seen, 116)).toEqual({ speed: 2.5, ms: 16 });
   });
 
-  it('is none of it for a page that was not seen to move, and never less than none', () => {
-    expect(takeOverMs([], 132)).toBe(0);
-    expect(takeOverMs(seen.slice(0, 1), 132)).toBe(32);
-    expect(takeOverMs(seen.slice(0, 1), 90)).toBe(0);
+  // The end of a move is known only some time after the last scroll of it.
+  it.each([
+    ['a frame', 132],
+    ['ten', 276],
+  ])('sets off from standstill where the page was last seen to move %s ago', (_long, now) => {
+    expect(takeOver(seen, now)).toEqual(STANDSTILL);
+  });
+
+  it('sets off from standstill where the page was seen in one frame alone, or in none', () => {
+    expect(takeOver(seen.slice(1), 116)).toEqual(STANDSTILL);
+    expect(takeOver([], 116)).toEqual(STANDSTILL);
+  });
+
+  it('takes a frame to be no longer than a screen’s, also after a stall', () => {
+    const stalled = [
+      { time: 100, at: 0 },
+      { time: 300, at: 400 },
+    ];
+    expect(takeOver(stalled, 300)).toEqual({ speed: 2, ms: 17 });
   });
 });

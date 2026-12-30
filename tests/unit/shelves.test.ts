@@ -692,6 +692,12 @@ describe('hand', () => {
     expect(starts(every(12, [3, 3, 4, 5]))).toEqual([no, no, yes, no]);
   });
 
+  // A browser may round the time of an event to one that it has given already.
+  it('takes an event with the time of the one before to be as fast as that, and no faster', () => {
+    const pairs = every(24, Array<number>(40).fill(30)).flatMap((one) => [one, one]);
+    expect(further(pairs).filter((more) => more > 0)).toEqual([]);
+  });
+
   it.each([
     [159, no],
     [160, yes],

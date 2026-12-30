@@ -398,8 +398,8 @@ export function hand(): (
     if (pause) notch = size >= NOTCH_PX ? size : 0;
     else notch = notchOf(notch, size);
     // A busy page is told of several events in one, which is larger than those before it, and no
-    // faster. Nor is a wheel ever faster for its size.
-    const pace = size / since;
+    // faster. Nor is a wheel ever faster for its size, or an event whose time is that of the last.
+    const pace = since > 0 ? size / since : (past.at(-1)?.pace ?? 0);
     const turned = Math.sign(delta) !== way && size >= LEAST_PX;
     const fell = low.size <= peak * FALLEN;
     const larger = size >= FIRM_PX && size >= low.size * RISE;

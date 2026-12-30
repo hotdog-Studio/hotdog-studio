@@ -78,6 +78,14 @@ describe('A page of shelves', () => {
     shelvesPage.furthestBack().should('be.at.most', 1);
   });
 
+  // The page waits a little to be sure that its move is over, and a notch until then goes on from it.
+  it('sets off from standstill for a notch that comes just as it has arrived', () => {
+    open();
+    shelvesActions.notchAndAnotherOnArrival();
+    restsOn(3);
+    shelvesPage.firstStepOfAGlide().should('be.at.most', 1);
+  });
+
   it('turns round for a notch the other way', () => {
     open();
     shelvesActions.turnFast(8);

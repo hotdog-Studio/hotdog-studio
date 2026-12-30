@@ -153,25 +153,19 @@ describe('A page of shelves under a finger', () => {
       fingerActions.flick(1);
       shelvesPage.shelvesAtTheLead().should('deep.equal', [0]);
       // How fast a finger is, a busy computer may be out by a good deal.
-      const goesPast = (way: 1 | -1, from: number): void => {
-        fingerActions.flickFast(way);
-        shelvesPage.shelvesAtTheLead().should((at) => {
-          expect(at).to.have.length(1);
-          expect((at[0] ?? 0) - from).to.be.within(
-            ...((way > 0 ? [2, 6] : [-6, -2]) as [number, number]),
-          );
+      const goes = (way: 1 | -1, least: number, most: number): void => {
+        shelvesPage.shelvesAtTheLead().then(([from = 0]) => {
+          if (most > 1) fingerActions.flickFast(way);
+          else fingerActions.flick(way);
+          shelvesPage.shelvesAtTheLead().should((at) => {
+            expect(at).to.have.length(1);
+            expect(way * ((at[0] ?? 0) - from), 'rows on').to.be.within(least, most);
+          });
         });
       };
-      goesPast(1, 0);
-      goesPast(1, 2);
-      shelvesPage.shelvesAtTheLead().then(([at = 0]) => {
-        fingerActions.flick(1);
-        shelvesPage.shelvesAtTheLead().should('deep.equal', [at + 1]);
-        fingerActions.flickFast(-1);
-        shelvesPage.shelvesAtTheLead().should(([rests = 0]) => {
-          expect(rests).to.be.within(Math.max(0, at - 5), at - 1);
-        });
-      });
+      for (let flick = 0; flick < 3; flick += 1) goes(1, 2, 6);
+      goes(1, 1, 1);
+      goes(-1, 2, 6);
     });
 
     it('moves as any page while a pinch has enlarged it, and by rows again at its own size', () => {
@@ -254,6 +248,16 @@ describe('A page of shelves under a finger', () => {
       fingerActions.pull(4.5, 'held');
       shelvesPage.placesToRestUnderTheFinger().should('deep.equal', { passed: [0, 1], feet: 0 });
       shelvesPage.placesToRest().should('deep.equal', { passed: [], feet: 1 });
+    });
+
+    // Nobody tells such a page that the finger which was on it has gone.
+    it('has them all, however fast it goes, once it is back from the browser’s cache', () => {
+      open('/photos', 390, 663, told({ ...HOME, shelves: [500], count: 12 }));
+      fingerActions.pull(4.5, 'held');
+      shelvesPage.placesToRest().should('deep.equal', { passed: [], feet: 1 });
+      shelvesActions.leaveAndReturnFromTheCache();
+      fingerActions.runOn(4.5);
+      shelvesPage.placesToRestUnderTheFinger().should('deep.equal', { passed: [], feet: 1 });
     });
 
     // How far past the end of what is taller than the window a page may rest, browsers do not agree on:
