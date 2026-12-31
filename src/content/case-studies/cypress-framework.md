@@ -10,13 +10,13 @@ order: 4
 cover: ./cypress-framework/cover.png
 ---
 
-[Reel Raffle](https://reelraffle.org) is my web app for film clubs, built with Next.js. Its repository is private, so this page describes its browser tests instead of linking to them: what they cover, how they are put together, what I changed as they grew, and what is still wrong. Every figure here is from the repository as it stood on 10 November 2026. Much of the Cypress code was written with an AI assistant, and [the last section](#how-it-was-written) says how much.
+[Reel Raffle](https://reelraffle.org) is my web app for film clubs, built with Next.js. Its repository is private, so this page describes its browser tests instead of linking to them: what they cover, how they are put together, what I changed as they grew, and what is still wrong. Every figure here is from the repository and its pipeline as they stood on 10 November 2026. Much of the Cypress code was written with an AI assistant, and [the last section](#how-it-was-written) says how much.
 
 ## What it tests
 
 The Cypress code is two suites. Component tests mount one widget in a real browser, with no back end. End-to-end tests drive the built Docker image through its pages.
 
-On that date the pipeline ran 79 component spec files and 62 end-to-end ones. Between them they hold about 1,090 tests, 20 of them skipped. The end-to-end tests run in three lanes: the main one, the rich text editor's, and one against a second copy of the app that insists on a verified email address.
+On that date the pipeline ran 537 component tests from 79 spec files, and 612 end-to-end tests from 62. The end-to-end tests run in three lanes: the main one, the rich text editor's, and one against a second copy of the app that insists on a verified email address.
 
 ## How it is put together
 

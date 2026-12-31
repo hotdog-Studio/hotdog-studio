@@ -55,7 +55,7 @@ Jenkins builds every branch, and a green build of `main` is released to the Powe
 
 ## How it's tested
 
-The suite is written in Pester: 354 tests (`It` blocks) in nine files, counted in the source on 24 December 2026.
+The suite is written in Pester: 447 tests in nine files, as the pipeline ran them for version 2.1.1 on 30 December 2026.
 
 Only a few private functions touch the console, such as the ones that read a key, write a frame and ask for the window size. The tests replace those with fakes. Keys come from a list the test wrote, and every frame ends up in a variable where the test reads it as text. So the tests need no console, and run on a build server.
 
