@@ -689,7 +689,7 @@ Deploying is described in the [deploy notes](deploy/README.md).
 
 A page can be written before its owner has supplied every word or file. `npm run check:placeholders` reads every page of `dist/` for the texts that were left for them: `TODO(thomas)`, the unfinished LinkedIn address (`linkedin.com/in/TODO`) and a scaffold's `<!-- prompt:` comment. It also names a file that the site links to and the build lacks. It needs a real build and no Docker, and it writes `reports/placeholders.json`.
 
-A site with no CV is a choice and not a placeholder. While `src/site.config.ts` has no `cv`, "Download CV" is not a link: the gate notes that no CV is set (`placeholders: note: …`) and passes, and the site can be released so. When there is a CV, put the PDF in `public/cv/` and set `cv` to its path, `/cv/<name>.pdf`, and from then on the gate fails while the file is not there.
+A site with no CV is a choice and not a placeholder. While `src/site.config.ts` has no `cv`, "Download CV" is not a link: the gate notes that no CV is set (`placeholders: note: …`) and passes, and the site can be released so. When there is a CV, put the PDF in `public/cv/` and set `cv` to its path, `/cv/<name>.pdf`, and from then on the gate fails while the file is not there. No check reads what is in the PDF, so read its text and its properties (author, title, comments) before you put it there: everybody can.
 
 A link to a CV that is not there is also a broken link, so `npm run test:prod` fails its `links` stage for it too. `npm run test:prod -- --allow-placeholders` lets a link to that file through: the link gate names it, counts it and does not fail for it. The flag lets nothing else through, neither another broken link nor another stage, and CI never passes it.
 
