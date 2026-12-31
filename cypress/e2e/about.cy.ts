@@ -145,11 +145,11 @@ describe('About', () => {
     sitePage.currentNavItems().should('have.length', 1);
   });
 
-  it('is titled with the page name and the site name, and has one h1, "About"', () => {
+  it('is titled with the page name and the site name, and has one h1, "About me"', () => {
     aboutActions.visit();
-    sitePage.title().should('eq', 'About · Thomas Southcott');
+    sitePage.title().should('eq', 'About me · Thomas Southcott');
     // Every h1 is listed, so a second one fails this too.
-    sitePage.h1Texts().should('deep.equal', ['About']);
+    sitePage.h1Texts().should('deep.equal', ['About me']);
   });
 
   it('declares en-GB and ships no client-side JavaScript or inline styles', () => {
