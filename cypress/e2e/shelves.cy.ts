@@ -689,6 +689,16 @@ describe('The shelves of the home page', () => {
       isOn(SIDE);
     });
 
+    // Firefox at times drops the first scroll and says all the same that one has ended.
+    it('come to their stop for the second asking, also where the browser said that the lost one had ended', () => {
+      openHeld({ loseTheFirst: true });
+      shelvesActions.notch(1, 0);
+      shelvesActions.sayAScrollEnded();
+      clockActions.passTime(1400);
+      shelvesPage.movesAsked().should('equal', 2);
+      restsAt(SHELF_IDS[PROJECTS]);
+    });
+
     it('light the shelf the wheel led to, also where a link in the header takes the focus on the way', () => {
       openHeld({ height: 1300 });
       shelvesActions.notchAndAsThePageMoves('focus', sitePage.navLink('About'));

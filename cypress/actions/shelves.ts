@@ -150,8 +150,8 @@ export function keepTurningToTheEnd(): void {
 
 /**
  * Notes every move that the page's script asks of the window from here on. With `makeNone` the page
- * stays where it is, and hears of a scroll only what `sayItScrolled` says. With `loseTheFirst` it
- * does so for the first of them alone.
+ * stays where it is, and hears of a scroll only what `sayItScrolled` and `sayAScrollEnded` say.
+ * With `loseTheFirst` it does so for the first of them alone.
  */
 export function watchMoves({ makeNone = false, loseTheFirst = false } = {}): void {
   cy.window().then((page) => {
@@ -166,6 +166,13 @@ export function watchMoves({ makeNone = false, loseTheFirst = false } = {}): voi
 export function sayItScrolled(): void {
   cy.window().then((page) => {
     page.document.dispatchEvent(new page.Event('scroll', { bubbles: true }));
+  });
+}
+
+/** What a browser tells a page as a scroll ends, with the page staying where it is. */
+export function sayAScrollEnded(): void {
+  cy.window().then((page) => {
+    page.document.dispatchEvent(new page.Event('scrollend', { bubbles: true }));
   });
 }
 

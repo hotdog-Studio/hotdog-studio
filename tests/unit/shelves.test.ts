@@ -1317,7 +1317,12 @@ describe('a move that the page never made', () => {
 
   it.each<[string, (pages: ReturnType<typeof pager>) => unknown, number, boolean]>([
     ['a scroll has been heard since', (pages) => pages.overIn('scroll', 453), 453, true],
-    ['the end of one has, wherever it was', (pages) => pages.overIn('scrollend', 453), 453, true],
+    [
+      'a scroll and its end have been heard, wherever that was',
+      (pages) => [pages.overIn('scroll', 500), pages.overIn('scrollend', 500)],
+      500,
+      true,
+    ],
     ['the page is there all the same', () => undefined, 834.5, true],
     ['a key has scrolled the page elsewhere', (pages) => pages.drop('Home'), 453, true],
     ['the page no longer snaps to stops', () => undefined, 453, false],
@@ -1328,6 +1333,13 @@ describe('a move that the page never made', () => {
     const pages = lost();
     happen(pages);
     expect(pages.again(here, snaps)).toBeUndefined();
+  });
+
+  // Firefox may drop a scroll that is asked for right after its own to what takes the focus.
+  it('is asked for again where only the end of a scroll has been heard', () => {
+    const pages = lost();
+    expect(pages.overIn('scrollend', 453)).toBeUndefined();
+    expect(pages.again(453, true)).toBe(836);
   });
 
   it('is asked for again after a key that scrolls nothing', () => {

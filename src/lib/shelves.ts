@@ -461,7 +461,7 @@ export function pager() {
   let pressed = -Infinity; // when an arrow key was last acted on
   let target: number | undefined; // where the move under way will end
   let taken = false; // whether the visitor has scrolled the page elsewhere with a key since it began
-  let unheard = false; // whether it has been asked for once, and nothing has been heard of it since
+  let unheard = false; // whether it has been asked for once, and the page has not scrolled since
   let led: { index: number; to: number; arrived: boolean } | undefined;
   let left: unknown; // what had the focus when the window lost it
   const heading = (here: number): number => target ?? here;
@@ -526,8 +526,11 @@ export function pager() {
       here: number,
     ): { ms: number; drawn: boolean } | undefined {
       if (target === undefined) return undefined;
-      if (what !== 'asked') unheard = false;
-      if (what === 'scroll') return { ms: STILL_MS, drawn: true };
+      if (what === 'scroll') {
+        // Not at the end of one by itself: that may be said of a scroll that was dropped (`again`).
+        unheard = false;
+        return { ms: STILL_MS, drawn: true };
+      }
       const off = Math.abs(here - target);
       // A scroll to where the page is already may end with nothing said.
       if (what === 'asked') return { ms: off < SCROLL_PX ? SETTLE_MS : GIVE_UP_MS, drawn: false };
@@ -555,8 +558,9 @@ export function pager() {
      * Where the page is to be asked for once more, as the time of the move under way is up with the
      * page at `here`: where that was bound, if the page has not scrolled at all since. A browser may
      * drop a scroll without a word: WebKit does, until it has done with loading a page that it has
-     * opened at the part its address names. It is the same move, so what it led to is kept. A page that
-     * no longer `snaps` to stops is not asked for one.
+     * opened at the part its address names. Firefox at times drops one that is asked for right after its
+     * own scroll to what takes the focus, and says no more than that a scroll has ended. It is the same
+     * move, so what it led to is kept. A page that no longer `snaps` to stops is not asked for one.
      */
     again(here: number, snaps: boolean): number | undefined {
       const lost = unheard && !taken && snaps;
