@@ -57,7 +57,7 @@ describe('Hero', () => {
     expect(cv?.getAttribute('aria-disabled')).toBe('true');
     expect(cv?.getAttribute('class')?.split(' ')).toContain('button');
     expect([...doc.querySelectorAll('.actions a')].map((a) => a.textContent)).toEqual([
-      "See what I've built",
+      'See about me',
       'Download CV',
       'Email me',
     ]);
@@ -76,17 +76,17 @@ describe('Hero', () => {
   it.each([
     ['open to work', openToWork],
     ['not open to work', notOpenToWork],
-  ])('links to the projects and the email address while %s', async (_state, site) => {
+  ])('links to the About page and the email address while %s', async (_state, site) => {
     const doc = await renderHtml(Hero, { site });
-    expect(linkWithText(doc, "See what I've built")?.getAttribute('href')).toBe('/projects');
+    expect(linkWithText(doc, 'See about me')?.getAttribute('href')).toBe('/about');
     expect(linkWithText(doc, 'Email me')?.getAttribute('href')).toBe('mailto:hello@example.com');
   });
 
   // The flex gap spaces the links on screen. These spaces keep them apart when CSS is off.
   it.each([
-    ['open to work', openToWork, "See what I've built Download CV Email me"],
-    ['not open to work', notOpenToWork, "See what I've built Email me"],
-    ['open to work with no CV', noCv, "See what I've built Download CV Email me"],
+    ['open to work', openToWork, 'See about me Download CV Email me'],
+    ['not open to work', notOpenToWork, 'See about me Email me'],
+    ['open to work with no CV', noCv, 'See about me Download CV Email me'],
   ])('keeps its links apart in plain text while %s', async (_state, site, links) => {
     const doc = await renderHtml(Hero, { site });
     expect(doc.body.textContent.replace(/\s+/g, ' ')).toContain(links);

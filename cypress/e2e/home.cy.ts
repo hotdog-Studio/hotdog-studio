@@ -14,9 +14,9 @@ describe('Home', () => {
     homePage.bannerText().should('eq', 'Fixture: open to QA automation roles.');
   });
 
-  it('the hero links to the projects, the CV and email', () => {
+  it('the hero links to the About page, the CV and email', () => {
     homeActions.visit();
-    homePage.heroLink("See what I've built").should('have.attr', 'href', '/projects');
+    homePage.heroLink('See about me').should('have.attr', 'href', '/about');
     homePage.heroLink('Download CV').should('have.attr', 'href', '/cv/thomas-southcott-cv.pdf');
     homePage.heroLink('Email me').should('have.attr', 'href', 'mailto:hello@example.com');
   });
@@ -177,7 +177,7 @@ describe('Home', () => {
   it('the primary hero action is filled in the text colour, leaving mustard to links', () => {
     homeActions.visit();
     sitePage.bodyColour().then((text) => {
-      homePage.heroLink("See what I've built").should('have.css', 'background-color', text);
+      homePage.heroLink('See about me').should('have.css', 'background-color', text);
     });
   });
 });
