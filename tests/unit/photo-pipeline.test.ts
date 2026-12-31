@@ -252,6 +252,50 @@ describe('photo pipeline', { timeout: 60_000 }, () => {
       await expect(stat(options.manifestPath)).rejects.toThrow();
     });
 
+    it('fails when one album keeps a photo back and another offers it, before writing anything', async () => {
+      const root = await temp();
+      const source = join(root, 'src');
+      const same = await image('same');
+      await writeAlbum(source, 'keeps', {
+        'album.yaml': 'title: Keeps\ndate: 2025-01-01\nphotos:\n  k.jpg:\n    download: false\n',
+        'k.jpg': same,
+      });
+      await writeAlbum(source, 'offers', {
+        'album.yaml': 'title: Offers\ndate: 2025-01-02\n',
+        'o.jpg': same,
+      });
+      const options = { sourceDir: source, includeDrafts: false, ...outputPaths(root) };
+      await mkdir(options.outputDir, { recursive: true });
+      await writeFile(join(options.outputDir, 'stale.txt'), 'old');
+
+      const error = await runPhotoPipeline(options).catch((e: unknown) => e);
+      expect(error).toBeInstanceOf(PhotoPipelineError);
+      const message = (error as PhotoPipelineError).message;
+      expect(message).toContain('keeps/k.jpg');
+      expect(message).toContain('offers/o.jpg');
+      expect(message).toContain('only one of them says download: false');
+      expect(await listAll(options.outputDir)).toEqual(['stale.txt']);
+    });
+
+    it.each([false, true])(
+      'takes a photo from two albums that both say download: %s',
+      async (download) => {
+        const root = await temp();
+        const source = join(root, 'src');
+        const same = await image('same');
+        for (const slug of ['one', 'two']) {
+          await writeAlbum(source, slug, {
+            'album.yaml': `title: Album ${slug}\ndate: 2025-01-01\nphotos:\n  p.jpg:\n    download: ${download}\n`,
+            'p.jpg': same,
+          });
+        }
+        const options = { sourceDir: source, includeDrafts: false, ...outputPaths(root) };
+        const { manifest } = await runPhotoPipeline(options);
+        const offered = manifest.albums.map(({ photos }) => photos[0]?.fullSize !== undefined);
+        expect(offered).toEqual([download, download]);
+      },
+    );
+
     it('a run that includes drafts leaves a marker beside the manifest, and the next run without them takes it away', async () => {
       const root = await temp();
       await buildSource(join(root, 'src'));

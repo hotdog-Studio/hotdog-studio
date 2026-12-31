@@ -133,6 +133,20 @@ export async function runPhotoPipeline(options: PipelineOptions): Promise<Pipeli
     }
     prepared.set(album.slug, photos);
   }
+  // What one album keeps back would be public all the same if another album offered it.
+  const places = new Map<string, { path: string; download: boolean }>();
+  for (const [slug, photos] of prepared) {
+    for (const { id, name, download } of photos) {
+      const path = `${slug}/${name}`;
+      const first = places.get(id);
+      if (first === undefined) places.set(id, { path, download });
+      else if (first.download !== download) {
+        problems.push(
+          `${first.path} and ${path} are the same photo, and only one of them says download: false`,
+        );
+      }
+    }
+  }
   if (problems.length > 0) throw new PhotoPipelineError(options.sourceDir, problems);
 
   const warnings: string[] = [];
