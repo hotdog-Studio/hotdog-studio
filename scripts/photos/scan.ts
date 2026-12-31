@@ -48,11 +48,16 @@ export const albumConfigSchema = z.strictObject({
   photos: z
     .record(
       z.string(),
-      z.strictObject({ alt: nonEmpty().optional(), caption: nonEmpty().optional() }),
+      z.strictObject({
+        alt: nonEmpty().optional(),
+        caption: nonEmpty().optional(),
+        download: z.boolean().optional(),
+      }),
     )
     .default({}),
 });
 export type AlbumConfig = z.infer<typeof albumConfigSchema>;
+type PhotoConfig = AlbumConfig['photos'][string];
 
 /** Every problem found in the photo folder, reported together so one run shows them all. */
 export class PhotoPipelineError extends Error {
@@ -70,13 +75,12 @@ export class PhotoPipelineError extends Error {
   }
 }
 
-export type ScannedPhoto = {
+/** With what `album.yaml` says of the photo, where it says anything. */
+export type ScannedPhoto = PhotoConfig & {
   /** The filename exactly as it is on disk. */
   name: string;
   /** Absolute. */
   path: string;
-  alt?: string | undefined;
-  caption?: string | undefined;
 };
 
 export type ScannedAlbum = {
@@ -191,7 +195,7 @@ async function scanAlbum(
       problems.push(`${label}: cover "${config.cover}" is not a photo in this album`);
     }
   }
-  const extras = new Map<string, { alt?: string | undefined; caption?: string | undefined }>();
+  const extras = new Map<string, PhotoConfig>();
   const keyFor = new Map<string, string>();
   for (const [key, extra] of Object.entries(config.photos)) {
     const name = byKey.get(nameKey(key));

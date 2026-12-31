@@ -47,6 +47,10 @@ describe('compression', () => {
       'a WebP photo',
       firstAddress('WebP photo', (address) => isPhoto(address) && address.endsWith('.webp')),
     ],
+    [
+      'a photo to download',
+      firstAddress('photo to download', (address) => isPhoto(address) && address.endsWith('.jpg')),
+    ],
     ['a PNG', '/og-default.png'],
   ])('%s is never compressed again, even for a client that takes gzip', async (_kind, path) => {
     expect(await encoding(path, { 'Accept-Encoding': 'gzip' })).toEqual([200, null]);

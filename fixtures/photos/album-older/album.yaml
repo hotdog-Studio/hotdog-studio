@@ -5,5 +5,6 @@ cover: older-2.jpg
 photos:
   older-1.jpg:
     alt: 'Fixture: older photo one'
+    download: false
   older-2.jpg:
     alt: 'Fixture: older photo two'

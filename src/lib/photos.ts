@@ -37,6 +37,12 @@ export function formatPhotoCount(count: number): string {
   return count === 1 ? '1 photo' : `${count} photos`;
 }
 
+/** How large a file is, as the link to it says: in kB below a megabyte, in MB with one decimal from there. */
+export function formatFileSize(bytes: number): string {
+  const kilobytes = Math.round(bytes / 1000);
+  return kilobytes < 1000 ? `${kilobytes} kB` : `${(kilobytes / 1000).toFixed(1)} MB`;
+}
+
 /**
  * How many photos an album has and from what month, as a sentence: what stands for the description
  * of an album that has none.
@@ -127,19 +133,31 @@ export function coverPhoto(album: Album): Photo {
 export type PhotoGridItem = {
   photo: Photo;
   href: string;
-  lightbox?: { caption?: string | undefined; exifLine?: string | undefined } | undefined;
+  /** What the viewer says of the photo, and the file that it offers to download, if there is one. */
+  lightbox?:
+    | {
+        caption?: string | undefined;
+        exifLine?: string | undefined;
+        download?: { href: string; name: string; size: string } | undefined;
+      }
+    | undefined;
   /** What the photo's polaroid says of it, where its album shows its EXIF. */
   cameraData?: CameraData | undefined;
 };
 
 /** Grid items for an album page: each links to the full image, which the lightbox opens. */
 export function lightboxItems(album: Album): PhotoGridItem[] {
-  return album.photos.map((photo) => ({
+  return album.photos.map((photo, index) => ({
     photo,
     href: largestWebp(photo),
     lightbox: {
       caption: photo.caption,
       exifLine: album.showExif ? formatExifLine(photo.exif) : undefined,
+      download: photo.fullSize && {
+        href: photo.fullSize.src,
+        name: `${album.slug}-${String(index + 1).padStart(2, '0')}.jpg`,
+        size: formatFileSize(photo.fullSize.bytes),
+      },
     },
     cameraData: album.showExif ? cameraData(photo.exif) : undefined,
   }));

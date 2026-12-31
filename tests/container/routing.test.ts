@@ -231,6 +231,11 @@ describe('routing', () => {
       firstAddress('WebP photo', (address) => isPhoto(address) && address.endsWith('.webp')),
       'image/webp',
     ],
+    [
+      'a photo to download',
+      firstAddress('photo to download', (address) => isPhoto(address) && address.endsWith('.jpg')),
+      'image/jpeg',
+    ],
     ['the SVG icon', '/favicon.svg', 'image/svg+xml'],
     ['the sitemap', '/sitemap-index.xml', 'text/xml'],
     ['robots.txt', '/robots.txt', 'text/plain'],

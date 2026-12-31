@@ -36,8 +36,8 @@ it('has a container to look inside, unless TARGET_URL names the site', () => {
 });
 
 // With TARGET_URL there is no container to look inside, and these are reported as skipped.
-// The timeout is for a site with thousands of photos, each of which is hashed on both sides.
-describe.skipIf(CONTAINER === undefined)('the running container', { timeout: 60_000 }, () => {
+// The timeout is for gigabytes of photos, every byte of which is hashed on both sides.
+describe.skipIf(CONTAINER === undefined)('the running container', { timeout: 240_000 }, () => {
   it('serves as a user that is not root, with no capability and no way to gain one', () => {
     const uids = ofServer('Uid');
     expect([uids.length, uids.includes('0')]).toEqual([4, false]);

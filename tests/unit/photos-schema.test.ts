@@ -58,4 +58,19 @@ describe('photoManifestSchema', () => {
     });
     expect(parse(makeAlbum({ photos: [photo] })).success).toBe(false);
   });
+
+  it('accepts a photo with no file to download', () => {
+    const photo = makePhoto({ fullSize: undefined });
+    expect(parse(makeAlbum({ photos: [photo] })).success).toBe(true);
+  });
+
+  it.each([
+    '/photos/test-album/DSC03133.jpg',
+    '/photos/test-album/0123456789-full.jpg',
+    '/elsewhere/0123456789-full-0a1b2c3d.jpg',
+    '/photos/test-album/0123456789-full-0a1b2c3d.png',
+  ])('rejects %s as the file to download', (src) => {
+    const photo = makePhoto({ fullSize: { src, bytes: 1 } });
+    expect(parse(makeAlbum({ photos: [photo] })).success).toBe(false);
+  });
 });

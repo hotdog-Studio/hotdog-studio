@@ -130,7 +130,8 @@ export function addressOf(file: string): string {
 
 /** Under /_astro/, where every name carries a hash of what the file holds. */
 export const isHashed = (address: string): boolean => address.startsWith('/_astro/');
-export const isPhoto = (address: string): boolean => /^\/photos\/.+\.(avif|webp)$/.test(address);
+export const isPhoto = (address: string): boolean =>
+  /^\/photos\/.+\.(avif|webp|jpg)$/.test(address);
 
 /** The first built file that `pick` accepts, as an address. With none, it throws `dist/ has no <what>`. */
 export function firstAddress(what: string, pick: (address: string) => boolean): string {

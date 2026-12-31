@@ -41,6 +41,7 @@ async function buildSource(root: string): Promise<void> {
       '    alt: First',
       '  b-2.jpg:',
       '    alt: Second',
+      '    download: false',
     ].join('\n'),
     'b-1.jpg': await image('b1', '2025:06:14 10:00:00'),
     'b-2.jpg': await image('b2', '2025:06:14 09:00:00'),
@@ -192,16 +193,21 @@ describe('photo pipeline', { timeout: 60_000 }, () => {
       await writeFile(join(options.outputDir, 'stale.txt'), 'old');
 
       const { manifest } = await runPhotoPipeline(options);
+      const names = await listAll(options.outputDir);
 
+      const keptBack = photoId(await readFile(join(source, 'trip-b', 'b-2.jpg')));
       for (const album of manifest.albums) {
-        for (const photo of album.photos) {
-          for (const { src } of [...photo.sources.avif, ...photo.sources.webp]) {
+        for (const { id, sources, fullSize } of album.photos) {
+          for (const { src } of [...sources.avif, ...sources.webp]) {
             const onDisk = join(options.outputDir, src.replace('/photos/', ''));
             await expect(stat(onDisk)).resolves.toBeTruthy();
           }
+          // The whole photo is there and in the manifest, or it is in neither.
+          const whole = names.filter((name) => name.includes(`${id}-full-`));
+          expect(whole, id).toHaveLength(id === keptBack ? 0 : 1);
+          expect(fullSize?.src.split('/').at(-1), id).toBe(whole[0]?.split(/[\\/]/).at(-1));
         }
       }
-      const names = await listAll(options.outputDir);
       expect(names).not.toContain('stale.txt');
       expect(names).not.toContain('trip-draft');
       const json = await readFile(options.manifestPath, 'utf8');

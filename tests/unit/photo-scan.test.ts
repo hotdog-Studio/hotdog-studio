@@ -75,6 +75,17 @@ describe('scanPhotosDir', () => {
     ]);
   });
 
+  it('reads which photos are not to be downloaded', async () => {
+    await writeAlbum(root, 'iceland', {
+      'album.yaml': `${YAML}photos:\n  a.jpg:\n    alt: A bay\n  b.jpg:\n    download: false\n`,
+      'a.jpg': '',
+      'b.jpg': '',
+      'c.jpg': '',
+    });
+    const [album] = await scanPhotosDir(root);
+    expect(album?.photos.map((photo) => photo.download)).toEqual([undefined, false, undefined]);
+  });
+
   it('returns albums sorted by slug', async () => {
     await writeAlbum(root, 'b', { 'album.yaml': YAML, 'x.jpg': '' });
     await writeAlbum(root, 'a', { 'album.yaml': YAML, 'x.jpg': '' });
@@ -182,6 +193,17 @@ describe('problems', () => {
     const problems = await problemsOf();
     expect(problems).toHaveLength(1);
     expect(problems[0]).toMatch(/^iceland\/album\.yaml: date: /);
+  });
+
+  // Taken for a yes, it would put on the site what the album keeps back.
+  it('reports a `download` that is neither true nor false', async () => {
+    await writeAlbum(root, 'iceland', {
+      'album.yaml': `${YAML}photos:\n  a.jpg:\n    download: no\n`,
+      'a.jpg': '',
+    });
+    const problems = await problemsOf();
+    expect(problems).toHaveLength(1);
+    expect(problems[0]).toMatch(/^iceland\/album\.yaml: photos\.a\.jpg\.download: .*boolean/);
   });
 
   it('reports a cover that is not a photo', async () => {

@@ -16,6 +16,20 @@ function setLine(line: HTMLElement, text: string | undefined): void {
   line.hidden = line.textContent === '';
 }
 
+/**
+ * Points the viewer's download link at the file of the photo on show, and says how large it is. An
+ * album can keep a photo back, which then has no file, and the link is not there while it is on show.
+ */
+function offer(link: HTMLAnchorElement, item: HTMLAnchorElement): void {
+  const { download, downloadName = '', downloadSize } = item.dataset;
+  link.hidden = download === undefined;
+  if (download === undefined) return;
+  link.href = download;
+  link.download = downloadName;
+  const size = link.querySelector('[data-lightbox-size]');
+  if (size !== null) size.textContent = `(${downloadSize})`;
+}
+
 /** How wide a link's picture is drawn, as `sizes` says it: where it says nothing, the window. */
 function sizesOf(item: HTMLAnchorElement): string {
   return item.dataset.sizes ?? '100vw';
@@ -65,7 +79,9 @@ function enhance(): void {
   const caption = dialog.querySelector<HTMLElement>('.caption');
   const exif = dialog.querySelector<HTMLElement>('.exif');
   const slot = dialog.querySelector('[data-lightbox-picture]');
-  const close = dialog.querySelector('[data-lightbox-close]');
+  const close = dialog.querySelector<HTMLElement>('[data-lightbox-close]');
+  // Only an album's viewer has it.
+  const download = dialog.querySelector<HTMLAnchorElement>('[data-lightbox-download]');
   if (counter === null || caption === null || exif === null || slot === null || close === null) {
     return;
   }
@@ -121,6 +137,11 @@ function enhance(): void {
     counter.textContent = `${index + 1} / ${items.length}`;
     setLine(caption, item.dataset.caption);
     setLine(exif, item.dataset.exif);
+    if (download === null) return;
+    const focused = document.activeElement === download;
+    offer(download, item);
+    // The focus would go with the link, and the arrow keys are heard only while it is in the dialog.
+    if (focused && download.hidden) close.focus();
   };
 
   // Opening and closing update the hash at once. A move updates it only once moves pause for

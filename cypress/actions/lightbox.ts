@@ -14,6 +14,14 @@ export function close(): void {
   lightboxPage.closeButton().click();
 }
 
+export function download(): void {
+  lightboxPage.downloadLink().click();
+}
+
+export function focusDownload(): void {
+  lightboxPage.downloadLink().focus();
+}
+
 // Next, clicked many times over within a few milliseconds, which no run of Cypress clicks could do:
 // each of those waits for the element and takes its own turn in the command queue.
 export function nextInOneBurst(times: number): void {

@@ -51,6 +51,6 @@ const cover = coverPhoto(album);
       {album.description !== undefined && <p>{album.description}</p>}
     </header>
     <PhotoGrid items={lightboxItems(album)} layout="collage" label="Photos" eager={3} />
-    <Lightbox count={album.photos.length} />
+    <Lightbox count={album.photos.length} downloads />
   </div>
 </BaseLayout>

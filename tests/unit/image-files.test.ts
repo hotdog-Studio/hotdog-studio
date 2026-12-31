@@ -49,7 +49,7 @@ it('the photo files have a layer of their own, and everything else of the site i
   expect(split).toContain('COPY dist/ /site/');
   // Every build writes dist/ anew, and a layer holds the times of its files and folders.
   expect(split).toContain('find /photo-files -exec touch -h -d @0 {} +');
-  expect(split).toContain("-name '*.avif' -o -name '*.webp'");
+  expect(split).toContain("-name '*.avif' -o -name '*.webp' -o -name '*.jpg'");
 });
 
 // The servers keep their images in Docker's classic store, which knows a layer by itself together with

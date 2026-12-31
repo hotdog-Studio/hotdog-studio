@@ -27,6 +27,14 @@ export type PhotoSource = z.output<typeof photoSourceSchema>;
 
 const sourceList = () => z.array(photoSourceSchema).min(1);
 
+/** The whole photo, as the file that the viewer offers to download, and how large that file is. */
+const fullSizeSchema = z.strictObject({
+  src: z.string().regex(/^\/photos\/[a-z0-9-]+\/[0-9a-f]{10}-full-[0-9a-f]{8}\.jpg$/, {
+    error: 'Must be a /photos/<album>/<id>-full-<key>.jpg path',
+  }),
+  bytes: z.int().positive(),
+});
+
 export const photoSchema = z.strictObject({
   id: z.string().regex(/^[0-9a-f]{10}$/, { error: 'Must be 10 lower-case hex digits' }),
   alt: nonEmpty(),
@@ -36,6 +44,8 @@ export const photoSchema = z.strictObject({
   height: z.int().positive(),
   dominantColor: z.string().regex(/^#[0-9a-f]{6}$/, { error: 'Must be a #rrggbb colour' }),
   sources: z.strictObject({ avif: sourceList(), webp: sourceList() }),
+  /** Not there where the album keeps the photo back (`download: false`). */
+  fullSize: fullSizeSchema.optional(),
   exif: photoExifSchema.optional(),
 });
 export type Photo = z.output<typeof photoSchema>;

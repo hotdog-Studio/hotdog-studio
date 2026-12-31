@@ -373,6 +373,8 @@ describe("A project's picture viewer", () => {
     projectActions.visit('fixture-app');
     projectActions.openScreenshot(2);
     lightboxPage.dialog().should('be.visible').and('have.attr', 'aria-label', 'Picture viewer');
+    // Only a photo has a file to download.
+    lightboxPage.links().should('have.length', 0);
     lightboxPage.image().should('have.attr', 'alt', 'Fixture: a second wide screenshot');
     lightboxPage.shownAddress().should('match', /\/_astro\/second\..+\.(avif|webp)$/);
     lightboxPage.counter().should('have.text', '2 / 3');

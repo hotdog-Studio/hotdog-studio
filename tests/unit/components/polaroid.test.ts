@@ -11,10 +11,15 @@ const camera = {
   settings: '35 mm · f/1.8 · 1/250 s · ISO 100',
 };
 const plain: PhotoGridItem = { photo, href: '/photos/test-album#0123456789', cameraData: camera };
+const full = '/photos/test-album/0123456789-full-0a1b2c3d.jpg';
 const inViewer: PhotoGridItem = {
   photo,
   href: largestWebp(photo),
-  lightbox: { caption: photo.caption, exifLine: 'FixtureCam X1 · ISO 100' },
+  lightbox: {
+    caption: photo.caption,
+    exifLine: 'FixtureCam X1 · ISO 100',
+    download: { href: full, name: 'test-album-01.jpg', size: '5.1 MB' },
+  },
   cameraData: camera,
 };
 
@@ -55,6 +60,9 @@ describe('Polaroid', () => {
     expect(dataAttributes(link)).toEqual([
       'data-avif',
       'data-caption',
+      'data-download',
+      'data-download-name',
+      'data-download-size',
       'data-exif',
       'data-height',
       'data-lightbox-item',
@@ -67,6 +75,20 @@ describe('Polaroid', () => {
     expect(link?.getAttribute('data-height')).toBe(String(photo.height));
     expect(link?.getAttribute('data-caption')).toBe(photo.caption);
     expect(link?.getAttribute('data-exif')).toBe('FixtureCam X1 · ISO 100');
+    expect(link?.getAttribute('data-download')).toBe(full);
+    expect(link?.getAttribute('data-download-name')).toBe('test-album-01.jpg');
+    expect(link?.getAttribute('data-download-size')).toBe('5.1 MB');
+  });
+
+  it('says nothing of a file to download where the photo has none', async () => {
+    const link = (await render({ ...inViewer, lightbox: {} })).querySelector('a');
+    expect(dataAttributes(link)).toEqual([
+      'data-avif',
+      'data-height',
+      'data-lightbox-item',
+      'data-webp',
+      'data-width',
+    ]);
   });
 
   it('gives a plain link no id and nothing for the viewer', async () => {

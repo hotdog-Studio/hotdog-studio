@@ -12,7 +12,7 @@ COPY dist/ /site/
 # it. Every build writes dist/ anew, so what goes into the photos' layer is given one fixed time.
 RUN mkdir /photo-files && cd /site \
     && if [ -d photos ]; then \
-         find photos -type f \( -name '*.avif' -o -name '*.webp' \) -exec sh -c \
+         find photos -type f \( -name '*.avif' -o -name '*.webp' -o -name '*.jpg' \) -exec sh -c \
            'for file; do mkdir -p "/photo-files/${file%/*}" && mv "$file" "/photo-files/$file" || exit 1; done' sh {} +; \
        fi \
     && find /photo-files -exec touch -h -d @0 {} +

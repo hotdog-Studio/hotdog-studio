@@ -14,6 +14,7 @@ export function makePhoto(overrides: Partial<Photo> = {}): Photo {
       avif: [480, 960].map((w) => ({ w, src: `/photos/test-album/${id}-${w}.avif` })),
       webp: [480, 960].map((w) => ({ w, src: `/photos/test-album/${id}-${w}.webp` })),
     },
+    fullSize: { src: `/photos/test-album/${id}-full-0a1b2c3d.jpg`, bytes: 5_120_000 },
     ...overrides,
   };
 }

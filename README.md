@@ -379,7 +379,7 @@ With **reduced motion** wanted nothing moves: a link is followed at once, on the
 
 ## Photos as polaroids
 
-Where the site lists photos, each is a polaroid (`src/components/Polaroid.astro`): paper, the photo, and in the margin under it what the camera recorded, which is its name, the lens, and then the focal length, aperture, shutter speed and ISO. A line is there only for what the photo recorded, and an album with `showExif: false` leaves every margin empty. The paper is the same in the light and the dark scheme. A polaroid does not show the caption. That is read in the viewer, which a click opens on an album's page and which has under its photo the caption and then the same camera data in one line. The photo is a polaroid's one link, and the link covers the whole of the paper, so a click on the margin does what a click on the photo does.
+Where the site lists photos, each is a polaroid (`src/components/Polaroid.astro`): paper, the photo, and in the margin under it what the camera recorded, which is its name, the lens, and then the focal length, aperture, shutter speed and ISO. A line is there only for what the photo recorded, and an album with `showExif: false` leaves every margin empty. The paper is the same in the light and the dark scheme. A polaroid does not show the caption. That is read in the viewer, which a click opens on an album's page and which has under its photo the caption and then the same camera data in one line, and above it a link to [the file to download](#photos). The photo is a polaroid's one link, and the link covers the whole of the paper, so a click on the margin does what a click on the photo does.
 
 - **The home page**'s third shelf shows the first six photos of the newest album, in the order of the album, each cut to 3:2 from its middle and each a link to its place there. They stand six in a row; three and three in a window narrower than 62rem; and two and two in one narrower than 40rem, where the fifth and the sixth are not shown and, being lazy, not fetched.
 - **An album's page** lays its polaroids out like prints on a table, each photo whole, at its own proportions and `min(14rem, 46vw)` tall. A photo too wide for the page at that height is drawn smaller. The stylesheet has a photo's proportions from the generated `src/generated/photo-placeholders.css`, beside its placeholder colour, because the content policy blocks a `style` attribute.
@@ -396,7 +396,7 @@ Each polaroid lies a little askew, by its place in the list, and straightens and
 
 ## Photos
 
-Photos never live in the repository. They sit in a folder outside it, with one sub-folder per album, and `PHOTOS_DIR` points at that folder. The pipeline (`scripts/photos/`) turns each album into resized AVIF and WebP files with all metadata stripped, plus a manifest the pages read. Run it on its own with `npm run photos`; `npm run dev` and `npm run build` run it first.
+Photos never live in the repository. They sit in a folder outside it, with one sub-folder per album, and `PHOTOS_DIR` points at that folder. The pipeline (`scripts/photos/`) turns each album into resized AVIF and WebP files and one full-size JPEG of each photo that may be downloaded, all with their metadata stripped, plus a manifest the pages read. Run it on its own with `npm run photos`; `npm run dev` and `npm run build` run it first.
 
 ```
 D:\Photos\hotdog-studio\
@@ -419,6 +419,7 @@ photos: # optional per-photo metadata, keyed by filename
   DSC01234.jpg:
     alt: Black sand beach at Reynisfjara under low cloud
     caption: Optional caption
+    download: true # optional, default true
 ```
 
 - **Formats.** `.jpg`, `.jpeg`, `.png`, `.tif`, `.tiff` and `.webp`, in any letter case. Anything else, RAW and HEIC included, fails the build with a list of the files, so export those as JPEG from your editor first.
@@ -426,6 +427,7 @@ photos: # optional per-photo metadata, keyed by filename
 - **Alt text.** A photo without `alt` gets `<Album title>, photo <n> of <m>` and the build prints a warning naming the album and the files. Write real alt text for every photo before publishing.
 - **Drafts.** An album with `draft: true` shows under `npm run dev` and nowhere else. A build never publishes it, but its folder and `album.yaml` must still be valid, so a HEIC file or a bad `album.yaml` inside a draft album still fails the build. A run that includes drafts, as `npm run dev` does, leaves `src/generated/photos.json.dev` beside the manifest, and a build refuses a manifest that has it. So `astro build` on its own after `npm run dev` stops, and says to run `npm run build`.
 - **Privacy.** The derivatives carry no EXIF, location or camera serial number. Only the camera, lens, focal length, aperture, shutter speed, ISO and date go into the manifest, and the lightbox and [the polaroids](#photos-as-polaroids) show all of them but the date unless `showExif: false`.
+- **The file to download.** An album's viewer offers the photo on show at full size: a JPEG with every pixel of the original and the site's mark, `scripts/photos/watermark.svg`, in its bottom right corner. It is saved under the album's name and the photo's place, such as `iceland-2025-01.jpg`. The pictures on the pages have no mark. A photo with `download: false` is shown like any other, but no such file is made of it and the viewer has no link for it. The line has to be there before the photo is published: a browser, and a cache in front of the site, keep a photo file for a year. A part of the file's name stands for the mark and the JPEG's settings (`scripts/photos/derive.ts`): after a change to either, each of these files is a new one, which neither the pipeline's cache nor a browser takes for the old one.
 - **Problems.** The pipeline reports every problem it finds in a pass, and writes nothing until they are fixed. Folder and `album.yaml` problems come first; unreadable and duplicate photos (two identical files in one album) come in the next pass.
 - **Cache.** Encoding AVIF is slow, so finished derivatives are cached in `.cache/photos/`, keyed by the photo's content. Set `PHOTOS_CACHE_DIR` to keep the cache somewhere else, such as a folder that survives CI workspace clean-ups. Delete the folder to force a full re-encode. With every derivative cached, a build still opens each original once, to recognise it.
 - **Fixtures.** `npm run build:fixtures` always uses the made-up photos in `fixtures/photos/`, whatever `PHOTOS_DIR` says. `npm run dev` falls back to them when `PHOTOS_DIR` is unset, but `npm run build` never does, because it would publish them as yours. `npm run fixtures:photos` regenerates them.
@@ -605,7 +607,7 @@ The site is served by nginx from a container. The image is the pinned unprivileg
 
 The two sections used to have other names, so every address under `/products` and `/side-projects` moves for good (301) to the same address under `/projects` and `/side-quests`: in one hop, without a slash on the end and with its query string.
 
-The photo files (`dist/photos/**/*.avif` and `*.webp`) are nearly the whole weight of the image and seldom change, so they have a layer of their own, and a release with new pages pushes and pulls the pages alone. A stage of `docker/Dockerfile` takes them out of the site and gives them one fixed time, because a layer is told apart by the bytes of its archive, the time of every file among them, and each build writes `dist/` anew. An album's page stays with the other pages. The photos are copied straight after `FROM`, before anything that can change: a server that keeps its images in Docker's classic store knows a layer by itself together with everything under it, so the photos' layer depends on the pinned base alone.
+The photo files (`dist/photos/**/*.avif`, `*.webp` and `*.jpg`) are nearly the whole weight of the image and seldom change, so they have a layer of their own, and a release with new pages pushes and pulls the pages alone. A stage of `docker/Dockerfile` takes them out of the site and gives them one fixed time, because a layer is told apart by the bytes of its archive, the time of every file among them, and each build writes `dist/` anew. An album's page stays with the other pages. The photos are copied straight after `FROM`, before anything that can change: a server that keeps its images in Docker's classic store knows a layer by itself together with everything under it, so the photos' layer depends on the pinned base alone.
 
 To check it, build the site with `PHOTOS_DIR` set (see [Photos](#photos)), make the image and test it:
 

@@ -207,6 +207,67 @@ describe('Lightbox', () => {
     lightboxPage.exif().should('not.be.visible');
   });
 
+  it('offers the photo on show as a file, by its album and place, and says how large the file is', () => {
+    const fileOf = (id: string): RegExp =>
+      new RegExp(`^/photos/album-newer/${id}-full-[0-9a-f]{8}\\.jpg$`);
+    albumActions.visit('album-newer');
+    albumPage.photoId(1).then((first) => {
+      albumPage.photoId(2).then((second) => {
+        albumActions.openPhoto(1);
+        lightboxPage
+          .downloadLink()
+          .should('have.attr', 'download', 'album-newer-01.jpg')
+          .and('have.attr', 'href')
+          .and('match', fileOf(first));
+        lightboxPage.downloadText().should('match', /^Download full size \(\d+ kB\)$/);
+        lightboxActions.next();
+        lightboxPage
+          .downloadLink()
+          .should('have.attr', 'download', 'album-newer-02.jpg')
+          .and('have.attr', 'href')
+          .and('match', fileOf(second));
+      });
+    });
+  });
+
+  it('has no such link on a photo that its album keeps back, and does not lose the focus with it', () => {
+    albumActions.visit('album-older');
+    albumActions.openPhoto(2);
+    lightboxPage.downloadLink().should('have.attr', 'download', 'album-older-02.jpg');
+    lightboxActions.focusDownload();
+    lightboxActions.keyDown('ArrowLeft');
+    lightboxPage.counter().should('have.text', '1 / 2');
+    lightboxPage.links().should('not.exist');
+    // The arrow keys are heard only while the focus is somewhere in the viewer.
+    lightboxPage.closeButton().should('have.focus');
+    lightboxActions.keyDown('ArrowRight');
+    lightboxPage.counter().should('have.text', '2 / 2');
+    lightboxPage.downloadLink().should('be.visible');
+  });
+
+  // The second photo's original lies on its side. Playwright's WebKit saves no file for Cypress.
+  it(
+    'a click on the link saves the whole photo, upright, and the viewer stays on it',
+    { browser: '!webkit' },
+    () => {
+      albumActions.visit('album-newer');
+      albumActions.openPhoto(2);
+      lightboxActions.download();
+      lightboxPage
+        .savedPhotoSize('album-newer-02.jpg')
+        .should('deep.equal', { width: 600, height: 900 });
+      lightboxPage.dialog().should('be.visible');
+      lightboxPage.counter().should('have.text', '2 / 3');
+    },
+  );
+
+  // The link comes first, and Enter on it would save a file.
+  it('opens with the focus on Close', () => {
+    albumActions.visit('album-newer');
+    albumActions.openPhoto(1);
+    lightboxPage.closeButton().should('have.focus');
+  });
+
   it('preloads the neighbouring photos, once each, in the format the browser chose', () => {
     albumActions.visit('album-newer');
     // The ids of album-newer's three photos are read in grid order, so there have to be three.
@@ -276,6 +337,24 @@ describe('Lightbox', () => {
       });
     });
   });
+
+  for (const width of [320, 390]) {
+    it(`the counter, the link and Close stand side by side over the photo, ${width}px wide`, () => {
+      siteActions.resizeTo(width, 568);
+      albumActions.visit('album-newer');
+      albumActions.openPhoto(1);
+      lightboxPage.barBoxes().should(({ counter, download, close, image }) => {
+        expect(counter.x).to.be.at.least(0);
+        expect(download.x).to.be.at.least(counter.x + counter.width);
+        expect(close.x).to.be.at.least(download.x + download.width);
+        expect(close.x + close.width).to.be.at.most(width);
+        // Neither the counter nor the link is broken into two lines.
+        expect(counter.height).to.be.below(30);
+        expect(download.height).to.equal(close.height);
+        expect(image.y).to.be.at.least(close.y + close.height);
+      });
+    });
+  }
 
   // The viewer's script and the slot's (plug-in.cy.ts).
   it('the album page ships two external module scripts and no inline script', () => {

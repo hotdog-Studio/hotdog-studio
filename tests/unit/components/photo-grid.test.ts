@@ -35,11 +35,14 @@ describe('PhotoGrid', () => {
   it('adds data-caption and data-exif only when they have a value', async () => {
     const [first, second] = makeAlbum().photos;
     if (first === undefined || second === undefined) throw new Error('fixture');
+    const download = { href: '/a.jpg', name: 'a.jpg', size: '5.1 MB' };
+    const said = { caption: 'Hello.', exifLine: 'Sony · ISO 100', download };
+    const nothing = { caption: undefined, exifLine: undefined, download };
     const doc = await renderHtml(PhotoGrid, {
       layout: 'collage',
       items: [
-        { photo: first, href: '/a', lightbox: { caption: 'Hello.', exifLine: 'Sony · ISO 100' } },
-        { photo: second, href: '/b', lightbox: { caption: undefined, exifLine: undefined } },
+        { photo: first, href: '/a', lightbox: said },
+        { photo: second, href: '/b', lightbox: nothing },
       ],
     });
     const [a, b] = [...doc.querySelectorAll('a')];

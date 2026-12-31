@@ -6,6 +6,7 @@ import {
   collageSizes,
   coverPhoto,
   formatAlbumDate,
+  formatFileSize,
   formatExifLine,
   formatPhotoCount,
   largestWebp,
@@ -43,6 +44,18 @@ describe('formatPhotoCount', () => {
   it('pluralises', () => {
     expect(formatPhotoCount(1)).toBe('1 photo');
     expect(formatPhotoCount(3)).toBe('3 photos');
+  });
+});
+
+describe('formatFileSize', () => {
+  it.each([
+    [83_600, '84 kB'],
+    [999_600, '1.0 MB'],
+    [1_000_000, '1.0 MB'],
+    [5_149_000, '5.1 MB'],
+    [15_600_000, '15.6 MB'],
+  ])('writes %i bytes as %s', (bytes, expected) => {
+    expect(formatFileSize(bytes)).toBe(expected);
   });
 });
 
@@ -170,6 +183,16 @@ describe('lightboxItems', () => {
     expect(
       lightboxItems(makeAlbum({ ...base, showExif: false }))[0]?.lightbox?.exifLine,
     ).toBeUndefined();
+  });
+  it('offers the photos that have a file to download, under a name that says which photo of which album it is', () => {
+    const [first, third] = [makePhoto({ id: '0123456789' }), makePhoto({ id: '2123456789' })];
+    const photos = [first, makePhoto({ id: '1123456789', fullSize: undefined }), third];
+    const items = lightboxItems(makeAlbum({ slug: 'summer-2025', photos }));
+    expect(items.map((item) => item.lightbox?.download)).toEqual([
+      { href: first?.fullSize?.src, name: 'summer-2025-01.jpg', size: '5.1 MB' },
+      undefined,
+      { href: third?.fullSize?.src, name: 'summer-2025-03.jpg', size: '5.1 MB' },
+    ]);
   });
 });
 

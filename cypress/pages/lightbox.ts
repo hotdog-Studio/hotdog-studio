@@ -26,6 +26,19 @@ export function exif(): Cypress.Chainable<JQuery<HTMLElement>> {
   return dialog().findOne('.exif');
 }
 
+// The link to the file of the photo on show. Only an album's viewer has one, and not for every photo.
+export function downloadLink(): Cypress.Chainable<JQuery<HTMLElement>> {
+  return dialog().oneByRole('link', { name: /^Download/ });
+}
+
+export function downloadText(): Cypress.Chainable<string> {
+  return read.text(downloadLink());
+}
+
+export function links(): Cypress.Chainable<JQuery<HTMLElement>> {
+  return dialog().getByRole('link');
+}
+
 export function closeButton(): Cypress.Chainable<JQuery<HTMLElement>> {
   return dialog().oneByRole('button', { name: 'Close' });
 }
@@ -78,6 +91,35 @@ export function photoAndButtonBoxes(): Cypress.Chainable<{
       })),
     ),
   );
+}
+
+// The bar's three things in the order they stand in, and the photo under them. Read as above.
+export function barBoxes(): Cypress.Chainable<{
+  counter: read.Box;
+  download: read.Box;
+  close: read.Box;
+  image: read.Box;
+}> {
+  return counter().then(($counter) =>
+    downloadLink().then(($download) =>
+      photoAndButtonBoxes().then(({ close, image }) => ({
+        counter: read.box($counter),
+        download: read.box($download),
+        close,
+        image,
+      })),
+    ),
+  );
+}
+
+// How many pixels wide and high the photo is that a click on the link has saved under a name.
+export function savedPhotoSize(name: string): Cypress.Chainable<{ width: number; height: number }> {
+  return cy
+    .readFile(`${Cypress.config('downloadsFolder')}/${name}`, null)
+    .then(async (file: BlobPart) => {
+      const { width, height } = await createImageBitmap(new Blob([file], { type: 'image/jpeg' }));
+      return { width, height };
+    });
 }
 
 export function buttonNames(): Cypress.Chainable<string[]> {

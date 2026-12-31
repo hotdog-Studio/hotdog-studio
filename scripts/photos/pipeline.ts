@@ -81,6 +81,7 @@ type Prepared = {
   dominantColor: string;
   alt: string | undefined;
   caption: string | undefined;
+  download: boolean;
 };
 
 /**
@@ -122,6 +123,7 @@ export async function runPhotoPipeline(options: PipelineOptions): Promise<Pipeli
           ...(await describeImage(bytes)),
           alt: photo.alt,
           caption: photo.caption,
+          download: photo.download ?? true,
         });
       } catch (error) {
         // Name the file: sharp's own messages do not, and one bad file should not hide the rest.
@@ -155,7 +157,7 @@ export async function runPhotoPipeline(options: PipelineOptions): Promise<Pipeli
         width: photo.width,
         height: photo.height,
         dominantColor: photo.dominantColor,
-        // Filled in once the derivatives exist.
+        // Filled in once the derivatives exist, and `fullSize` with it.
         sources: { avif: [], webp: [] },
         ...(photo.exif === undefined ? {} : { exif: photo.exif }),
       };
@@ -192,7 +194,7 @@ export async function runPhotoPipeline(options: PipelineOptions): Promise<Pipeli
     for (const [index, photo] of ordered.entries()) {
       const target = album.photos[index];
       if (target === undefined) continue;
-      target.sources = await writeDerivatives({
+      const written = await writeDerivatives({
         // Read again rather than keeping every original in memory since the scan, and only when a
         // derivative is missing from the cache.
         read: async () => {
@@ -207,9 +209,11 @@ export async function runPhotoPipeline(options: PipelineOptions): Promise<Pipeli
         id: photo.id,
         album: album.slug,
         width: photo.width,
+        download: photo.download,
         outputDir: options.outputDir,
         cacheDir: options.cacheDir,
       });
+      Object.assign(target, written);
     }
   }
 

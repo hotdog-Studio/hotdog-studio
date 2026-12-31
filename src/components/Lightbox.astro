@@ -4,16 +4,25 @@ interface Props {
   count: number;
   /** What the dialog is called. An album's are photos, and not every picture is one. */
   name?: string;
+  /** Whether it offers files to download: an album's viewer does, that of a page's screenshots doesn't. */
+  downloads?: boolean;
 }
 
-const { count, name = 'Photo viewer' } = Astro.props;
+const { count, name = 'Photo viewer', downloads = false } = Astro.props;
 ---
 
 <dialog class="lightbox" aria-label={name} data-lightbox>
   <div class="bar">
     {/* Moving leaves focus where it is, so the counter announces the new position instead. */}
     <p class="counter" aria-live="polite" aria-atomic="true"></p>
-    <button type="button" data-lightbox-close>
+    {/* The script gives it the file of the photo on show, and the size of that file, or hides it. */}
+    {downloads && (
+      <a class="download" data-lightbox-download>
+        Download <span class="words">full size</span> <span class="size" data-lightbox-size></span>
+      </a>
+    )}
+    {/* The dialog would open on the first thing in it that takes focus: the link above. */}
+    <button type="button" data-lightbox-close autofocus>
       Close
     </button>
   </div>
@@ -93,6 +102,7 @@ const { count, name = 'Photo viewer' } = Astro.props;
   }
 
   .counter {
+    flex: none;
     margin: 0;
     font-variant-numeric: tabular-nums;
   }
@@ -135,7 +145,8 @@ const { count, name = 'Photo viewer' } = Astro.props;
     font-size: var(--step--1);
   }
 
-  button {
+  button,
+  .download {
     min-block-size: 44px;
     min-inline-size: 44px;
     padding: 0.5rem 1rem;
@@ -147,8 +158,33 @@ const { count, name = 'Photo viewer' } = Astro.props;
     cursor: pointer;
   }
 
-  button:hover {
+  button:hover,
+  .download:hover {
     background: #3a3a3a;
+  }
+
+  /* A link that looks like the buttons, and stands beside Close. */
+  .download {
+    margin-inline-start: auto;
+    text-align: center;
+    text-decoration-line: none;
+  }
+
+  /* On a phone there is no room for the file's size, and on the narrowest none for "full size". */
+  @media (width < 30rem) {
+    .bar {
+      gap: 0.75rem;
+    }
+
+    .size {
+      display: none;
+    }
+  }
+
+  @media (width < 22.5rem) {
+    .words {
+      display: none;
+    }
   }
 
   [data-lightbox-prev] {

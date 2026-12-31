@@ -26,6 +26,9 @@ const viewer = lightbox && {
   'data-height': photo.height,
   'data-caption': lightbox.caption,
   'data-exif': lightbox.exifLine,
+  'data-download': lightbox.download?.href,
+  'data-download-name': lightbox.download?.name,
+  'data-download-size': lightbox.download?.size,
 };
 ---
 

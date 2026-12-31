@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { makeFixtureImage } from '../../scripts/fixtures/fixture-image';
 import {
   describeImage,
+  FULL_SIZE_KEY,
   photoId,
   PIPELINE_VERSION,
   widthLadder,
@@ -68,28 +69,118 @@ describe('describeImage', { timeout: 60_000 }, () => {
 });
 
 describe('writeDerivatives', { timeout: 60_000 }, () => {
-  async function run(bytes: Buffer, width: number, dirs?: { out: string; cache: string }) {
-    const out = dirs?.out ?? (await temp());
-    const cache = dirs?.cache ?? (await temp());
+  async function run(
+    bytes: Buffer,
+    width: number,
+    options: { cache?: string; download?: boolean } = {},
+  ) {
+    const out = await temp();
+    const cache = options.cache ?? (await temp());
+    const id = photoId(bytes);
     const result = await writeDerivatives({
       read: async () => bytes,
-      id: photoId(bytes),
+      id,
       album: 'demo',
       width,
+      download: options.download ?? true,
       outputDir: out,
       cacheDir: cache,
     });
-    return { out, cache, result, id: photoId(bytes) };
+    return { out, cache, result, id, fullSize: `${id}-full-${FULL_SIZE_KEY}.jpg` };
   }
 
   it('keeps the orientation upright', async () => {
-    const { out, result } = await run(await readFile(newer2), 600);
-    expect(result.avif.map((s) => s.w)).toEqual([480, 600]);
-    for (const source of [...result.avif, ...result.webp]) {
+    const { out, result, fullSize } = await run(await readFile(newer2), 600);
+    expect(result.sources.avif.map((s) => s.w)).toEqual([480, 600]);
+    for (const source of [...result.sources.avif, ...result.sources.webp]) {
       const meta = await metaOf(join(out, source.src.replace('/photos/', '')));
       expect(meta.width).toBe(source.w);
       expect(meta.height ?? 0).toBeGreaterThan(meta.width ?? Infinity);
     }
+    // The original lies on its side and says in its metadata how to turn it, which the file to
+    // download no longer has: its pixels have to be turned.
+    const full = await metaOf(join(out, 'demo', fullSize));
+    expect([full.width, full.height, full.orientation]).toEqual([600, 900, undefined]);
+  });
+
+  it('writes the whole photo as one JPEG to download, every pixel of it, and says how large the file is', async () => {
+    // Wider than the widest derivative, which stops at 2400.
+    const bytes = await makeFixtureImage({ width: 3000, height: 2000, label: 'large' });
+    const { out, result, fullSize } = await run(bytes, 3000);
+    const file = await readFile(join(out, 'demo', fullSize));
+    const meta = await sharp(file).metadata();
+    expect([meta.format, meta.width, meta.height]).toEqual(['jpeg', 3000, 2000]);
+    expect(result.fullSize).toEqual({ src: `/photos/demo/${fullSize}`, bytes: file.length });
+  });
+
+  it('makes no such file of a photo that is not to be downloaded, in the cache either', async () => {
+    const bytes = await makeFixtureImage({ width: 400, height: 300, label: 'kept back' });
+    const { out, cache, id, result } = await run(bytes, 400, { download: false });
+    expect(result).not.toHaveProperty('fullSize');
+    for (const folder of [join(out, 'demo'), join(cache, `v${PIPELINE_VERSION}`)]) {
+      expect((await readdir(folder)).sort()).toEqual([`${id}-400.avif`, `${id}-400.webp`]);
+    }
+  });
+
+  it.each([
+    ['a photo', undefined, [1200, 800]],
+    ['a photo that its metadata turns', 6, [800, 1200]],
+  ])(
+    "puts the site's mark in the bottom right corner of the file to download, and nothing on the pictures of the pages: %s",
+    async (_, orientation, [width = 0, height = 0]) => {
+      const grey = { width: 1200, height: 800, channels: 3 as const, background: '#808080' };
+      const bytes = await sharp({ create: grey }).withMetadata({ orientation }).jpeg().toBuffer();
+      const { out, result, fullSize } = await run(bytes, width);
+
+      // Where a picture is not the plain grey that the photo is, and how dark and light it gets there.
+      const marked = async (src: string) => {
+        const { data, info } = await sharp(await readFile(join(out, src.replace('/photos/', ''))))
+          .greyscale()
+          .raw()
+          .toBuffer({ resolveWithObject: true });
+        const at = [...data.entries()].filter(([, value]) => Math.abs(value - 128) > 24);
+        const across = at.map(([index]) => index % info.width);
+        const down = at.map(([index]) => Math.floor(index / info.width));
+        const least = (of: number[]): number => of.reduce((a, b) => Math.min(a, b), Infinity);
+        const most = (of: number[]): number => of.reduce((a, b) => Math.max(a, b), -Infinity);
+        const values = at.map(([, value]) => value);
+        return {
+          size: [info.width, info.height],
+          pixels: at.length,
+          left: least(across),
+          right: info.width - 1 - most(across),
+          top: least(down),
+          bottom: info.height - 1 - most(down),
+          darkest: least(values),
+          lightest: most(values),
+        };
+      };
+
+      const mark = await marked(`demo/${fullSize}`);
+      expect(mark.size).toEqual([width, height]);
+      // A fifth of the shorter side wide, and clear of both edges.
+      expect(mark.left).toBeGreaterThan(width - 0.23 * 800);
+      expect(mark.left).toBeLessThan(width - 0.18 * 800);
+      expect(mark.top).toBeGreaterThan(height - 0.06 * 800);
+      for (const edge of [mark.right, mark.bottom]) {
+        expect(edge).toBeGreaterThan(8);
+        expect(edge).toBeLessThan(24);
+      }
+      // Light letters over a dark shadow: one of the two shows on any photo.
+      expect(mark.lightest).toBeGreaterThan(200);
+      expect(mark.darkest).toBeLessThan(100);
+
+      for (const { src } of [...result.sources.avif, ...result.sources.webp]) {
+        expect((await marked(src)).pixels).toBe(0);
+      }
+    },
+  );
+
+  it('marks a photo of any size', async () => {
+    const bytes = await makeFixtureImage({ width: 48, height: 3, label: '' });
+    const { out, fullSize } = await run(bytes, 48);
+    const meta = await metaOf(join(out, 'demo', fullSize));
+    expect([meta.width, meta.height]).toEqual([48, 3]);
   });
 
   it('strips all metadata (§6.3)', async () => {
@@ -114,27 +205,31 @@ describe('writeDerivatives', { timeout: 60_000 }, () => {
     const markers = ['FIXTURE-SERIAL', 'Fixture Artist', 'FIXTURE-XMP'];
     for (const marker of markers) expect(bait.includes(marker)).toBe(true);
 
-    const { out, result } = await run(bait, 1600);
-    const sources = [...result.avif, ...result.webp];
-    expect(sources).toHaveLength(6);
-    for (const source of sources) {
-      const bytes = await readFile(join(out, source.src.replace('/photos/', '')));
+    const { out, fullSize } = await run(bait, 1600);
+    const files = await readdir(join(out, 'demo'));
+    expect(files).toHaveLength(7);
+    expect(files).toContain(fullSize);
+    for (const file of files) {
+      const bytes = await readFile(join(out, 'demo', file));
       const meta = await sharp(bytes).metadata();
-      expect(meta.exif, source.src).toBeUndefined();
-      expect(meta.xmp, source.src).toBeUndefined();
+      expect(meta.exif, file).toBeUndefined();
+      expect(meta.xmp, file).toBeUndefined();
       // sharp cannot write IPTC, so there is no IPTC precondition; this only guards a regression.
-      expect(meta.iptc, source.src).toBeUndefined();
-      expect(meta.icc, source.src).toBeUndefined();
-      for (const marker of markers)
-        expect(bytes.includes(marker), `${source.src} ${marker}`).toBe(false);
+      expect(meta.iptc, file).toBeUndefined();
+      expect(meta.icc, file).toBeUndefined();
+      for (const marker of markers) expect(bytes.includes(marker), `${file} ${marker}`).toBe(false);
     }
   });
 
   it('never enlarges', async () => {
     const bytes = await makeFixtureImage({ width: 400, height: 300, label: 'small' });
-    const { out, id, result } = await run(bytes, 400);
-    expect((await readdir(join(out, 'demo'))).sort()).toEqual([`${id}-400.avif`, `${id}-400.webp`]);
-    expect(result.avif).toEqual([{ w: 400, src: `/photos/demo/${id}-400.avif` }]);
+    const { out, id, result, fullSize } = await run(bytes, 400);
+    expect((await readdir(join(out, 'demo'))).sort()).toEqual([
+      `${id}-400.avif`,
+      `${id}-400.webp`,
+      fullSize,
+    ]);
+    expect(result.sources.avif).toEqual([{ w: 400, src: `/photos/demo/${id}-400.avif` }]);
     for (const file of await readdir(join(out, 'demo'))) {
       expect((await metaOf(join(out, 'demo', file))).width).toBe(400);
     }
@@ -146,11 +241,12 @@ describe('writeDerivatives', { timeout: 60_000 }, () => {
     const cache = await temp();
     await mkdir(join(cache, `v${PIPELINE_VERSION}`), { recursive: true });
     await writeFile(join(cache, `v${PIPELINE_VERSION}`, `${id}-400.webp`), 'CACHED');
-    const { out } = await run(bytes, 400, { out: await temp(), cache });
+    const { out, fullSize } = await run(bytes, 400, { cache });
     expect(await readFile(join(out, 'demo', `${id}-400.webp`), 'utf8')).toBe('CACHED');
     expect((await readdir(join(cache, `v${PIPELINE_VERSION}`))).sort()).toEqual([
       `${id}-400.avif`,
       `${id}-400.webp`,
+      fullSize,
     ]);
   });
 
@@ -160,7 +256,7 @@ describe('writeDerivatives', { timeout: 60_000 }, () => {
     const cache = await temp();
     await mkdir(join(cache, 'v0'), { recursive: true });
     await writeFile(join(cache, 'v0', `${id}-400.webp`), 'CACHED');
-    const { out } = await run(bytes, 400, { out: await temp(), cache });
+    const { out } = await run(bytes, 400, { cache });
     const meta = await metaOf(join(out, 'demo', `${id}-400.webp`));
     expect(meta.format).toBe('webp');
   });
@@ -173,16 +269,18 @@ describe('writeDerivatives', { timeout: 60_000 }, () => {
       id: photoId(bytes),
       album: 'demo',
       width: 1000,
+      download: true,
       outputDir: await temp(),
       cacheDir: await temp(),
     };
     const cold = await writeDerivatives(input);
-    // Three widths in two formats, from one read.
-    expect([read.mock.calls.length, cold.avif.length + cold.webp.length]).toEqual([1, 6]);
+    // Three widths in two formats and the whole photo, from one read.
+    const { avif, webp } = cold.sources;
+    expect([read.mock.calls.length, avif.length + webp.length]).toEqual([1, 6]);
     await rm(input.outputDir, { recursive: true });
     expect(await writeDerivatives(input)).toEqual(cold);
     expect([read.mock.calls.length, (await readdir(join(input.outputDir, 'demo'))).length]).toEqual(
-      [1, 6],
+      [1, 7],
     );
     // One derivative gone from the cache: one more read, for that one.
     await rm(join(input.cacheDir, `v${PIPELINE_VERSION}`, `${input.id}-480.webp`));
